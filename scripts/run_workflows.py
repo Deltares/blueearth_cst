@@ -2021,24 +2021,20 @@ def _run_owned(
                     _link_child(history_path, history, child_path, name, child_id)
                     if name == "generate_scenarios":
                         if delta_operation is not None:
+                            from scripts.generate_scenarios import (
+                                run_delta_with_console,
+                            )
+
                             child_record["generation"] = delta_operation.provenance()
                             invocation_history.update(child_path, child_record)
-                            published = delta_operation.run(
-                                project_dir, preview=preview
+                            published = run_delta_with_console(
+                                delta_operation, project_dir, preview=preview
                             )
-                            if not preview:
-                                delta_operation.index(project_dir, published)
                             child_record["generation"]["manifest_path"] = (
                                 None if published is None else str(published)
                             )
                             child_record["generation"]["published"] = not preview
                             invocation_history.update(child_path, child_record)
-                            print(
-                                "Delta collection preview: pending upstream products (WF2 gridded changes or historical record) from this invocation"
-                                if published is None
-                                else f"Delta collection {'preview' if preview else 'published'}: {published}",
-                                flush=True,
-                            )
                             result = subprocess.CompletedProcess(cmd, 0)
                         else:
                             from scripts.generate_scenarios import run_owned

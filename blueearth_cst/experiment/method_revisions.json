@@ -1,7 +1,7 @@
 {
   "producers": {
     "delta-collection": {
-      "closure_sha256": "88d3b019be511378b1db8b1e36f04a75553626ac4103159a20ed6f16e6c42a7d",
+      "closure_sha256": "775ffbb1cf2a2077e90dddc5dc166d0c93d39475c86ac0b8b417ccc685bac724",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -25,7 +25,7 @@
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "5de07f193f5ba2dfa8ee6d13249cab5de674326496e3c2285ddab208b62bd432"
+          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -46,12 +46,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t038: legacy reservation provider check"
+        "reason": "Move delta diagnostics to the owning CLI without changing scientific outputs"
       },
       "revision": 1
     },
     "indicator-set": {
-      "closure_sha256": "c4c0407b3690cf28217d1a2e47f2fc91f5df07ecc9ec327528dcc235f4354141",
+      "closure_sha256": "efea34656672d059f72c2d9d9dd8e4f6f494615f25022df3e33083a2bf411e43",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -79,7 +79,7 @@
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "5de07f193f5ba2dfa8ee6d13249cab5de674326496e3c2285ddab208b62bd432"
+          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -304,7 +304,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Allow a shared project indicator selection and reuse the calculations for historical responses"
+        "reason": "Move delta diagnostics to the owning CLI without changing scientific outputs"
       },
       "revision": 1
     },
@@ -407,7 +407,7 @@
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "2b5c8fa1961f973ebad24d7221d895e8da337c59fef2701be4c1109902112b12",
+      "closure_sha256": "8e4881b1a6125fb576b9a930b1fc030e72df4e2277221cddcf456b5cc5b36a1e",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -443,7 +443,7 @@
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "5de07f193f5ba2dfa8ee6d13249cab5de674326496e3c2285ddab208b62bd432"
+          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -556,7 +556,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t037: named forcing sets are the only public climate form; one supported-dataset list"
+        "reason": "Move delta diagnostics to the owning CLI without changing scientific outputs"
       },
       "revision": 1
     }

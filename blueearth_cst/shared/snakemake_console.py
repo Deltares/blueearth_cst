@@ -16,6 +16,7 @@ _STARTUP = re.compile(
     r"|host: \S+"
     r"|Building DAG of jobs\.\.\."
     r"|Provided cores: \d+(?: \([^\n]*\))?"
+    r"|Provided resources: wflow_batches=\d+"
     r"|Rules claiming more threads will be scaled down\.)"
 )
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
