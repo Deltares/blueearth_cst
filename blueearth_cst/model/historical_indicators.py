@@ -3,7 +3,7 @@
 import csv
 import json
 from collections import defaultdict
-from dataclasses import asdict, replace
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -160,12 +160,10 @@ def publish_historical_indicators(
                 if declaration.reference:
                     which = "wet" if declaration.statistic == "wetmonth_mean" else "dry"
                     if which not in references:
-                        references[which] = asdict(
-                            resolve_month_reference(
-                                [item for item in series if item.variable == "q"],
-                                expected_run_ids=(run_id,),
-                                which=which,
-                            )
+                        references[which] = resolve_month_reference(
+                            [item for item in series if item.variable == "q"],
+                            expected_run_ids=(run_id,),
+                            which=which,
                         )
                     reference = references[which]
                 inputs = [

@@ -81,7 +81,14 @@ def test_historical_indicator_tables_use_complete_water_years(tmp_path):
     project = {
         "project": {"project_dir": str(tmp_path)},
         "indicators": {
-            "subset": {"default": ["q_annual_mean", "q_return_level_10yr_max"]},
+            "subset": {
+                "default": [
+                    "q_annual_mean",
+                    "q_driest_month_mean",
+                    "q_return_level_10yr_max",
+                    "q_wettest_month_mean",
+                ]
+            },
         },
     }
     settings = shared_indicator_settings(project, {"operations": ["indicators"]})
@@ -97,10 +104,13 @@ def test_historical_indicator_tables_use_complete_water_years(tmp_path):
         water_year_start="Oct",
     )
     with (output / "default" / "q_run_indicators.csv").open(newline="") as stream:
-        (row,) = csv.DictReader(stream)
+        rows = {row["indicator"]: row for row in csv.DictReader(stream)}
+    row = rows["q_annual_mean"]
     assert row["run_id"] == "run_era5"
     assert row["indicator"] == "q_annual_mean"
     assert row["status"] == "available"
+    assert float(rows["q_driest_month_mean"]["value"]) == 2
+    assert float(rows["q_wettest_month_mean"]["value"]) == 4
     assert float(row["value"]) == pytest.approx((92 * 4 + 274 * 2) / 366, abs=0.0005)
     with (output / "default" / "q_group_indicators.csv").open(newline="") as stream:
         (refused,) = csv.DictReader(stream)
