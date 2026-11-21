@@ -51,7 +51,7 @@
       "revision": 1
     },
     "indicator-set": {
-      "closure_sha256": "31abd381960f64bde26cdc0c165ca63b97924a6180ab3f8a30302849e6321b77",
+      "closure_sha256": "c4c0407b3690cf28217d1a2e47f2fc91f5df07ecc9ec327528dcc235f4354141",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -107,7 +107,7 @@
         },
         {
           "path": "blueearth_cst/experiment/indicator_plan.py",
-          "sha256": "9149e3e4bef214ec9dc624ddabc9e1b683323f2d3477dce47ef39b2a33d04ece"
+          "sha256": "82c437f274bd20c1b83031c66e4428b1342be500fc55d7215bbae85fbe6e9ded"
         },
         {
           "path": "blueearth_cst/experiment/indicator_registry.py",
@@ -243,7 +243,7 @@
         },
         {
           "path": "blueearth_cst/shared/config_paths.py",
-          "sha256": "c6aac8327a126d482c9ea80d1634f79e422fe14f15b0418c1a586f1f5e75b500"
+          "sha256": "404531303e023aea7044f4b24e2568740604b1781ca6e93848498d837c2b4641"
         },
         {
           "path": "blueearth_cst/shared/csv_output.py",
@@ -271,7 +271,7 @@
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
-          "sha256": "e0ef74941f83243e5959f2a083d09473b635ba8e95471c61aa8cb5bfd9016714"
+          "sha256": "c165747803ae2b6f6aafb3fab9fd845e6fa1033072b4aebfe2e921c8ca527c74"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -304,7 +304,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t037: simulate_system steps/indicators keys compose to the former internal shapes; remedy messages name them"
+        "reason": "Allow a shared project indicator selection and reuse the calculations for historical responses"
       },
       "revision": 1
     },

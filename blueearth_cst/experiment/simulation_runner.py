@@ -28,10 +28,7 @@ def simulation_selection(config_path, *, validate_forcing=True):
     from blueearth_cst.experiment import indicator_sets
 
     path = Path(config_path).resolve()
-    from blueearth_cst.shared.config_paths import (
-        resolve_project_paths,
-        resolve_workflow_paths,
-    )
+    from blueearth_cst.shared.config_paths import resolve_project_paths
     from blueearth_cst.shared.project_workflows import normalize_project_workflows
 
     project = normalize_project_workflows(
@@ -63,15 +60,9 @@ def simulation_selection(config_path, *, validate_forcing=True):
     settings = (
         indicator_sets.load_unique_yaml(workflow_path.read_text(encoding="utf-8")) or {}
     )
-    from blueearth_cst.shared.config_composition import (
-        internal_simulation_settings,
-        normalize_indicator_settings,
-    )
+    from blueearth_cst.shared.config_composition import simulation_indicator_settings
 
-    settings = internal_simulation_settings(normalize_indicator_settings(settings))
-    settings = resolve_workflow_paths(
-        settings, workflow_path, "simulate_system", project.get("schema_version", 2)
-    )
+    settings = simulation_indicator_settings(project, settings, workflow_path)
     from blueearth_cst.shared.forcing_recipe import (
         require_workflow_compatibility,
         resolve_climate_forcing,

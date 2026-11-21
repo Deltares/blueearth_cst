@@ -9,6 +9,8 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Calculate baseline response indicators automatically for each historical forcing set. The historical and stress-test workflows can share one indicator selection in the project YAML.
+
 ## [v0.5.0] — 2026-11-19
 
 This release updates the User Guide and Technical Manual and changes the project YAML interface and several saved output paths. Before upgrading an existing case, preserve its authored inputs and saved results, then follow the [migration notes](dev/reference/pre-release-migration.md). Use the [configuration templates annex](docs/technical-manual/configuration-templates.md) for the project and workflow YAMLs.

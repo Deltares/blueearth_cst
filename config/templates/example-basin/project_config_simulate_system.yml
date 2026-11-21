@@ -40,41 +40,7 @@ initialization:
   warmup_years: 1
 
 
-# -----------------------------------------------------------------------------
-#  INDICATOR SETS
-# -----------------------------------------------------------------------------
-
-# Named sets, each published to results/indicator_sets/<set-id>/ with an
-# indicators.csv dictionary. Bundled: default, eflow-erfa (70 discharge
-# median/IQR indicators), crop-water (also needs retained P, PET, AET, recharge
-# and Q; see blueearth_cst/indicators/sets/crop_water/README.md).
-# Select and configure indicator sets. Input: mapping.
-indicators:
-  # Sets to calculate. Input: list of bundled or custom set IDs; default [default].
-  sets: [default]
-  # Custom sets: set id -> definition file, relative to THIS file or absolute.
-  # Copy config/templates/indicator_set.template.yml. A custom file may replace
-  # a bundled set other than `default`.
-  # Register custom indicator set definition files. Input: set-ID-to-path mapping.
-#  custom_sets:
-    # Locate one set's definition file. Input: YAML path.
-#    'example_subset': indicator_sets/example_subset.yml
-  # Per set, per indicator settings; omitted settings use defaults, and
-  # `enabled: false` drops one indicator. Cannot combine with custom_sets.
-  # Override indicator settings of selected sets. Input: set-ID-to-indicator mapping.
-#  options:
-#    'crop-water':
-#      'summer_longest_dry_spell': {dry_day_mm: 2.0}
-#      'winter_longest_dry_spell': {enabled: false}
-  # Calculate only these indicators of a set; {exclude: [...]} drops them instead.
-  # Narrow selected sets to named indicators. Input: set-ID-to-list mapping.
-#  subset:
-    # Indicators to keep. Input: nonempty list of indicator names.
-#    'crop-water': [summer_low_flow_days]
-  # partial publishes an indicator lacking an input or enough data as
-  # unavailable, with a warning; strict refuses the set instead.
-  # Choose how unavailable indicators are handled. Options: partial (default) | strict.
-#  evaluation: partial
+# Select indicator sets in project_config.yml to use them for both workflows.
 
 # -----------------------------------------------------------------------------
 #  COMPUTE

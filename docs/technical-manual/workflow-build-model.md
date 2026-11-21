@@ -85,6 +85,9 @@ simulations; logs, benchmarks and configuration archives are described in [run r
   figures and scores where observations are available, including `tables/performance_indicators.csv`
   and discharge summaries under `plots/locations/` when `plotting.scales` includes `locations`
   (with several forcing sets and `view: comparison`, these are drawn across runs in `forcing_comparison/`).
+- **Baseline response indicators (`models/hydrology/wflow/historical/<forcing-set>/tables/indicator_sets/<set-id>/`).** Each selected set contains an `indicators.csv` dictionary and per-variable value tables. Calculations use saved daily responses for complete reporting years, using `climate.water_year_start`. Wettest and driest months use the historical run as their reference. Pooled return levels use its annual blocks as a single member and apply the same minimum sample and fit criteria as the hydrological simulation workflow.
+
+Use the [project indicator settings](indicator-requests.md) to select the same measures for both workflows. Changes to the selection or an indicator definition recalculate the tables from saved responses. In partial mode, the dictionary identifies missing responses, insufficient coverage and refused calculations. Strict mode fails the historical indicator rule if any selected result is unavailable.
 
 ### Native grids
 
