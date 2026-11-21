@@ -215,14 +215,18 @@ def capture_request(
     for index, locator in enumerate(catalogs):
         original = _ordinary_file(locator)
         captures.append((f"catalog_{index}", original, original.read_bytes()))
-    basin = config.get("basin") or {}
-    local = _local_inputs(basin) if need_generation or execute_model else []
-    for item in local:
-        original = Path(item["path"])
-        captures.append((item["role"], original, original.read_bytes()))
     from blueearth_cst.shared.generation_config import generation_method
 
     delta = need_generation and generation_method(config) == "delta_change"
+    basin = config.get("basin") or {}
+    # Delta generation uses the retained historical extract and projection
+    # products. Basin files are captured only by producers that consume them.
+    local = (
+        _local_inputs(basin) if execute_model or (need_generation and not delta) else []
+    )
+    for item in local:
+        original = Path(item["path"])
+        captures.append((item["role"], original, original.read_bytes()))
     generated = (
         generation_request(config, repository, captures=captures)
         if need_generation and not delta

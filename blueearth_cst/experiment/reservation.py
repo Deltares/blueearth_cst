@@ -1168,6 +1168,8 @@ def _source_roles(request: dict) -> set[str]:
         required.update(
             item["role"] for item in generation["source_request"]["local_inputs"]
         )
+    elif request["selection"]["mode"] == "delta-generation":
+        required.add("generate_scenarios")
     model = request["simulation"]["model_request"]
     if model is not None:
         required.update({"build_model", "build_template", "waterbodies_template"})

@@ -9,6 +9,8 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Fix experiment reservation for combined GCM delta scenario generation and simulation.
+
 - Calculate baseline response indicators automatically for each historical forcing set. The historical and stress-test workflows can share one indicator selection in the project YAML.
 
 ## [v0.5.0] — 2026-11-19
