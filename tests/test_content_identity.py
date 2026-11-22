@@ -1,6 +1,7 @@
 """Exact-byte and invalidation checks for R12 collection-canon/1."""
 
 import hashlib
+import subprocess
 
 import pytest
 
@@ -10,7 +11,20 @@ from blueearth_cst.experiment.content_identity import (
     content_sha256,
     identity_segment,
     read_canonical_json,
+    stage_environment,
 )
+
+
+def test_stage_environment_reports_r_dependency_error(monkeypatch):
+    def failed_probe(command, **kwargs):
+        raise subprocess.CalledProcessError(
+            1, command, stderr="Error: Missing WF3 R packages: weathergenr\n"
+        )
+
+    monkeypatch.setattr(subprocess, "run", failed_probe)
+
+    with pytest.raises(RuntimeError, match="Missing WF3 R packages: weathergenr"):
+        stage_environment([], include_weathergen=True)
 
 
 def test_canonical_bytes_have_unicode_order_and_final_lf():

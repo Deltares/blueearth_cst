@@ -215,20 +215,39 @@ def stage_environment(
     if include_weathergen:
         program = """db <- installed.packages()
 roots <- c("weathergenr", "ncdf4", "yaml")
+missing <- setdiff(roots, rownames(db))
+if (length(missing) > 0L) {
+  stop("Missing WF3 R packages: ", paste(missing, collapse = ", "), call. = FALSE)
+}
 deps <- unique(c(roots, unlist(tools::package_dependencies(roots, db=db, which=c("Depends","Imports","LinkingTo"), recursive=TRUE))))
 cat("R\\t", as.character(getRversion()), "\\n", sep="")
 for (name in sort(setdiff(deps, "R"))) {
   d <- packageDescription(name)
+  if (!is.list(d) || is.null(d$Version)) {
+    stop("Cannot read installed R package metadata for ", name, call. = FALSE)
+  }
   revision <- if (is.null(d$RemoteSha)) "" else paste0("+", d$RemoteSha)
   cat(name, "\\t", d$Version, revision, "\\n", sep="")
 }
 """
-        result = subprocess.run(
-            ["Rscript", "--vanilla", "-e", program],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        try:
+            result = subprocess.run(
+                ["Rscript", "--vanilla", "-e", program],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        except FileNotFoundError:
+            raise RuntimeError(
+                "WF3 could not find Rscript. Activate the project's Pixi environment."
+            ) from None
+        except subprocess.CalledProcessError as error:
+            detail = error.stderr.strip()
+            if not detail:
+                detail = f"Rscript exited with status {error.returncode}."
+            raise RuntimeError(
+                f"WF3 could not record its R dependencies. {detail}"
+            ) from None
         for line in result.stdout.splitlines():
             name, revision = line.split("\t")
             if not name or not revision:
