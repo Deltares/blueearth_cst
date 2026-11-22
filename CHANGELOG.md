@@ -9,6 +9,8 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Add a standalone annual climate response explorer for published simulation indicators and basin-average climate projections, adapted from the guided Egypt explorer.
+
 - Fix experiment reservation for combined GCM delta scenario generation and simulation.
 
 - Calculate baseline response indicators automatically for each historical forcing set. The historical and stress-test workflows can share one indicator selection in the project YAML.
