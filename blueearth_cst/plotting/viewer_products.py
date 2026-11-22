@@ -3,6 +3,7 @@
 import csv
 import math
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
 from yaml import YAMLError
@@ -30,6 +31,89 @@ FIGURES = {".png", ".svg", ".jpg", ".jpeg", ".webp", ".pdf"}
 TABLES = {".csv", ".tsv"}
 REPORTS = {".md", ".html", ".txt"}
 ANNUAL_PROJECTION_SUFFIX = "_change_factors_annual.csv"
+
+
+_RESPONSE_VARIABLES = {
+    "aet": "Actual evapotranspiration",
+    "gwr": "Groundwater recharge",
+    "pet": "Potential evapotranspiration",
+    "precip": "Precipitation",
+    "q": "Discharge",
+}
+
+
+def response_topic(path: Path) -> str:
+    """Keep each variable's figures and run/group indicator tables together."""
+    for token in path.stem.split("_"):
+        if token in _RESPONSE_VARIABLES:
+            return _RESPONSE_VARIABLES[token]
+    return "Indicators and metadata"
+
+
+def _climate_topic(path: Path) -> str:
+    """Group historical products by spatial support and basin diagnostic."""
+    if "subbasins" in path.parts:
+        for part in path.parts:
+            if part.startswith("subbasin_"):
+                return "Subbasin " + part.removeprefix("subbasin_")
+        suffix = path.stem.rsplit("_", 1)[-1]
+        if suffix.startswith("sub") and suffix[3:].isdigit():
+            return "Subbasin " + suffix[3:]
+        return "Subbasin results"
+    if "locations" in path.parts:
+        return "Reporting locations"
+    if "indices" in path.parts or any(
+        term in path.stem
+        for term in ("spi", "spell", "drought", "indices", "intensity")
+    ):
+        return "Extremes and drought"
+    return "Basin climate"
+
+
+def _model_topic(path: Path) -> str:
+    """Match hydrologic evaluation figures with their supporting tables."""
+    if "budyko" in path.stem:
+        return "Water balance"
+    return response_topic(path)
+
+
+def _comparison_topic(path: Path) -> str:
+    """Keep the discharge diagnostics for each temporal scale together."""
+    if "flow_duration" in path.stem:
+        return "Flow duration"
+    if "daily" in path.stem:
+        return "Daily discharge"
+    if "monthly" in path.stem or "seasonal" in path.stem:
+        return "Monthly and seasonal discharge"
+    return "Coverage and performance"
+
+
+def _projection_topic(path: Path) -> str:
+    """Group projection figures and factor tables by temporal scale."""
+    name = path.stem
+    if "coverage" in name or name == "composition":
+        return "Ensemble coverage"
+    if "monthly" in name:
+        return "Monthly climate and changes"
+    if "annual" in name:
+        return "Annual climate and changes"
+    if "seasonal" in name:
+        return "Seasonal climate and changes"
+    if "precip_temp" in name:
+        return "Cross-variable changes"
+    return "Reports and supporting files"
+
+
+def _scenario_topic(path: Path) -> str:
+    """Group retained generator diagnostics by the quantity being assessed."""
+    name = path.stem
+    if "correlation" in name:
+        return "Correlations"
+    if "spell" in name or "wetdry" in name:
+        return "Wet and dry spells"
+    if "annual" in name:
+        return "Annual patterns"
+    return "Generator diagnostics"
 
 
 def annual_projection_table(
@@ -126,6 +210,8 @@ def _label(path: Path) -> str:
 def product(path: Path, root: Path, output: Path, kind: str, label: str) -> dict:
     """Link an accessible product or report its local failure."""
     item = {"kind": kind, "label": label}
+    if kind == "figure" and path.suffix.lower() in FIGURES - {".pdf"}:
+        item["preview"] = True
     try:
         confined(path, root)
         if not path.is_file():
@@ -194,8 +280,10 @@ def _figure_metadata(path: Path, unit: Path, cache: dict) -> dict:
     return metadata
 
 
-def _products(paths: list[Path], unit: Path, output: Path) -> list[dict]:
-    """Build the group in stable order with one inline figure preview."""
+def _products(
+    paths: list[Path], unit: Path, output: Path, topic_for: Callable[[Path], str]
+) -> list[dict]:
+    """Build a stable, topic-labelled inventory of saved products."""
     result = []
     cache: dict = {}
     for path in paths:
@@ -206,13 +294,17 @@ def _products(paths: list[Path], unit: Path, output: Path) -> list[dict]:
         item = product(path, unit, output, kind, metadata.get("title") or _label(path))
         if metadata.get("caption"):
             item["caption"] = metadata["caption"]
-        if kind == "figure" and path.suffix.lower() != ".pdf":
-            item["preview"] = True
+        local_path = (
+            path.relative_to(unit) if path.is_relative_to(unit) else Path(path.name)
+        )
+        item["subsection"] = topic_for(local_path)
         result.append(item)
     return result
 
 
-def _diagnostics(unit: Path, output: Path) -> list[dict]:
+def _diagnostics(
+    unit: Path, output: Path, topic_for: Callable[[Path], str]
+) -> list[dict]:
     """Discover plots and tables owned by one historical output unit."""
     figures = [
         path
@@ -220,7 +312,7 @@ def _diagnostics(unit: Path, output: Path) -> list[dict]:
         if path.name not in {"figure_titles.md", "figure_captions.md"}
     ]
     figures.sort(key=lambda path: "_precip_annual_mean_map_basin" not in path.name)
-    return _products(figures + _paths(unit / "tables", unit), unit, output)
+    return _products(figures + _paths(unit / "tables", unit), unit, output, topic_for)
 
 
 def historical(project: Path, output: Path) -> list[dict]:
@@ -230,7 +322,7 @@ def historical(project: Path, output: Path) -> list[dict]:
     for unit in sorted(
         units, key=lambda path: (not path.name.startswith("era5_"), path.name)
     ):
-        items = _diagnostics(unit, output)
+        items = _diagnostics(unit, output, _climate_topic)
         if items:
             label = (
                 "Historical source comparison"
@@ -247,7 +339,12 @@ def models(project: Path, output: Path) -> list[dict]:
     for model in folders(project / "models/hydrology", project):
         model_groups = []
         for forcing in folders(model / "historical", model):
-            items = _diagnostics(forcing, output)
+            topic_for = (
+                _comparison_topic
+                if forcing.name == "forcing_comparison"
+                else _model_topic
+            )
+            items = _diagnostics(forcing, output, topic_for)
             if items:
                 label = (
                     "Forcing comparison"
@@ -266,7 +363,10 @@ def models(project: Path, output: Path) -> list[dict]:
             ):
                 path = spatial / relative
                 if path.is_file():
-                    context.append(product(path, project, output, kind, label))
+                    context.append(
+                        product(path, project, output, kind, label)
+                        | {"subsection": "Basin and locations"}
+                    )
             if context:
                 groups.append(
                     {
@@ -371,6 +471,7 @@ def projection_groups(project: Path, output: Path) -> list[dict]:
                         {
                             "kind": "report",
                             "label": "Production record",
+                            "subsection": "Reports and supporting files",
                             "reason": projection_reason(error, unit, project),
                         }
                     ],
@@ -380,7 +481,7 @@ def projection_groups(project: Path, output: Path) -> list[dict]:
         paths = _projection_paths(unit, record)
         if not paths:
             continue
-        items = _products(paths, unit, output)
+        items = _products(paths, unit, output, _projection_topic)
         annual_windows: set[tuple[str, str]] = set()
         for path, item in zip(paths, items, strict=True):
             is_annual = path.parent == unit / "summary" and path.name.endswith(
@@ -508,6 +609,7 @@ def scenarios(project: Path, output: Path) -> list[dict]:
                     "table",
                     title,
                 )
+                | {"subsection": "Scenario design"}
                 for key, title in refs
             ]
         except (OSError, ValueError, KeyError, TypeError, YAMLError) as error:
@@ -518,6 +620,7 @@ def scenarios(project: Path, output: Path) -> list[dict]:
                         {
                             "kind": "table",
                             "label": "Scenario run lookup",
+                            "subsection": "Scenario design",
                             "reason": local_reason(error, project),
                         }
                     ],
@@ -532,11 +635,16 @@ def scenarios(project: Path, output: Path) -> list[dict]:
                     {
                         "kind": "report",
                         "label": "Scenario diagnostic",
+                        "subsection": "Generator diagnostics",
                         "reason": local_reason(error, project),
                     }
                 )
             else:
-                items.extend(_products([path], project / marker["data_root"], output))
+                items.extend(
+                    _products(
+                        [path], project / marker["data_root"], output, _scenario_topic
+                    )
+                )
         groups.append(
             {"label": label, "summary": " · ".join(summary), "products": items}
         )

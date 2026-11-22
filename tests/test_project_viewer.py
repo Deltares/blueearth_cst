@@ -96,6 +96,40 @@ def test_historical_only_links_are_escaped_and_portable(tmp_path: Path) -> None:
     assert _snapshot(root) == before
 
 
+def test_historical_subsections_pair_figures_with_their_own_subbasin(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "outputs"
+    unit = root / "data/climate/historical/era5"
+    for basin in ("101", "102"):
+        _write(
+            unit / f"plots/subbasins/era5_precip_monthly_cycle_sub{basin}.png", "figure"
+        )
+        _write(
+            unit / f"tables/subbasins/subbasin_{basin}/precip_climatology.csv", "table"
+        )
+
+    assert main(["--project", str(root)]) == 0
+    (group,) = _payload(root / "interactive_viewer.html")["sections"][
+        "historical-climate"
+    ]
+    paths = {item["href"]: item["subsection"] for item in group["products"]}
+    for basin in ("101", "102"):
+        expected = f"Subbasin {basin}"
+        assert (
+            paths[
+                f"data/climate/historical/era5/plots/subbasins/era5_precip_monthly_cycle_sub{basin}.png"
+            ]
+            == expected
+        )
+        assert (
+            paths[
+                f"data/climate/historical/era5/tables/subbasins/subbasin_{basin}/precip_climatology.csv"
+            ]
+            == expected
+        )
+
+
 def test_standard_output_label_identifies_case_and_trial(tmp_path: Path) -> None:
     root = tmp_path / "gabon-ntoum/showcase/outputs"
     root.mkdir(parents=True)
