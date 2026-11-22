@@ -129,6 +129,9 @@
             aside label {
                 margin: 12px 0 4px;
             }
+            #ensembleControl[hidden] {
+                display: none;
+            }
             .muted,
             small {
                 color: var(--muted);
@@ -250,6 +253,11 @@
             small {
                 font-size: 14px;
             }
+            #source,
+            #setWarnings,
+            #overlayWarnings {
+                overflow-wrap: anywhere;
+            }
             .tablewrap {
                 max-height: 300px;
                 overflow: auto;
@@ -362,6 +370,7 @@
                 <aside>
                     <details open>
                         <summary>Explore the response surface</summary>
+                        <p class="muted" id="setWarnings" hidden></p>
                         <label
                             >Display units<select id="mode">
                                 <option value="absolute">Indicator units</option>
@@ -399,7 +408,9 @@
                     </details>
                     <details open>
                         <summary>Overlay climate projections</summary>
+                        <label id="ensembleControl" hidden>Ensemble<select id="ensemble"></select></label>
                         <p class="muted" id="source"></p>
+                        <p class="muted" id="overlayWarnings" hidden></p>
                         <label>Period<select id="horizon"></select></label>
                         <div id="ssps"></div>
                         <p id="summary" class="counts" aria-live="polite"></p>
@@ -673,7 +684,9 @@
                 q_wettest_month_mean: "above",
             };
 
-            const scenarios = unique(data.projections.map((p) => p.scenario));
+            const projectionChoices = data.projectionChoices || [];
+            const ensembles = projectionChoices.filter((choice) => choice.points?.length);
+            let projectionPoints = [];
             const active = new Set();
             const shown = (v) =>
                 el("mode").value === "relative" ? (100 * (v - reference)) / Math.abs(reference) : v;
@@ -1321,7 +1334,7 @@
                         r.group + " · " + fmt(shown(r.value)) + " " + unit,
                     );
                 }
-                const all = data.projections.filter((p) => p.horizon === el("horizon").value);
+                const all = projectionPoints.filter((p) => p.horizon === el("horizon").value);
                 results = [];
                 for (const p of all) {
                     const gap =
@@ -1495,6 +1508,11 @@
                 el("set"),
                 data.sets.map((s) => [s.name, s.name]),
             );
+            const setWarnings = Object.entries(data.setWarnings || {});
+            el("setWarnings").hidden = !setWarnings.length;
+            el("setWarnings").textContent = setWarnings
+                .map(([name, reason]) => name + " · " + reason)
+                .join(" ");
             function setOptions() {
                 const metrics = data.sets[el("set").selectedIndex].metrics;
                 options(
@@ -1506,54 +1524,71 @@
                 setMetric();
             }
             if (data.sets.some((s) => s.name === "default")) el("set").value = "default";
-            options(
-                el("horizon"),
-                unique(
-                    [...data.projections]
-                        .sort((a, b) => a.horizon_window.localeCompare(b.horizon_window))
-                        .map((p) => p.horizon),
-                ).map((h) => {
-                    const periods = unique(
-                        data.projections
-                            .filter((p) => p.horizon === h)
-                            .map(
-                                (p) =>
-                                    p.horizon_window.slice(0, 4) +
-                                    "–" +
-                                    p.horizon_window.split("/").at(-1).trim().slice(0, 4),
-                            ),
-                    );
-                    return [
-                        h,
-                        h + " · " + (periods.length === 1 ? periods[0] : "member-specific windows"),
-                    ];
-                }),
-            );
-            el("source").textContent =
-                (data.projectionFile
-                    ? "Basin annual means · " + data.projectionFile
-                    : "No annual projection table available.") +
-                (data.omitted
-                    ? " · " + data.omitted + " incomplete model/member pairs omitted."
-                    : "");
-            for (const s of scenarios) {
-                const label = document.createElement("label"),
-                    box = document.createElement("input"),
-                    chip = document.createElement("i"),
-                    count = document.createElement("span");
-                box.type = "checkbox";
-                box.value = s;
-                box.checked = false;
-                chip.className = "chip";
-                chip.style.background = scenarioColours[s] || "#536673";
-                label.append(box, chip, s, count);
-                el("ssps").append(label);
-                box.onchange = () => {
-                    if (box.checked) active.add(s);
-                    else active.delete(s);
+            function setOverlay(choice) {
+                projectionPoints = choice?.points || [];
+                active.clear();
+                el("ssps").replaceChildren();
+                options(
+                    el("horizon"),
+                    unique(
+                        [...projectionPoints]
+                            .sort((a, b) => a.horizon_window.localeCompare(b.horizon_window))
+                            .map((p) => p.horizon),
+                    ).map((h) => {
+                        const periods = unique(
+                            projectionPoints
+                                .filter((p) => p.horizon === h)
+                                .map((p) => p.reference_window + " → " + p.horizon_window),
+                        );
+                        return [
+                            h,
+                            h + " · " + (periods.length === 1 ? periods[0] : "member-specific windows"),
+                        ];
+                    }),
+                );
+                el("horizon").disabled = !projectionPoints.length;
+                el("source").textContent = choice
+                    ? "Basin annual means · " + choice.label + " · " + choice.file +
+                      (choice.omitted ? " · " + choice.omitted + " incomplete model/member pairs omitted." : "")
+                    : ensembles.length
+                      ? "Choose an ensemble to display its projections."
+                      : "No annual projection table available.";
+                for (const s of unique(projectionPoints.map((p) => p.scenario))) {
+                    const label = document.createElement("label"),
+                        box = document.createElement("input"),
+                        chip = document.createElement("i"),
+                        count = document.createElement("span");
+                    box.type = "checkbox";
+                    box.value = s;
+                    chip.className = "chip";
+                    chip.style.background = scenarioColours[s] || "#536673";
+                    label.append(box, chip, s, count);
+                    el("ssps").append(label);
+                    box.onchange = () => {
+                        if (box.checked) active.add(s);
+                        else active.delete(s);
+                        plot();
+                    };
+                }
+            }
+            const unavailable = projectionChoices.filter((choice) => choice.reason);
+            el("overlayWarnings").hidden = !unavailable.length;
+            el("overlayWarnings").textContent = unavailable
+                .map((choice) => choice.label + " · " + choice.reason)
+                .join(" ");
+            if (ensembles.length > 1) {
+                el("ensembleControl").hidden = false;
+                options(el("ensemble"), [
+                    ["", "Choose an ensemble"],
+                    ...ensembles.map((choice, index) => [String(index), choice.label]),
+                ]);
+                el("ensemble").onchange = () => {
+                    const index = el("ensemble").value;
+                    setOverlay(index === "" ? undefined : ensembles[Number(index)]);
                     plot();
                 };
             }
+            setOverlay(ensembles.length === 1 ? ensembles[0] : undefined);
             el("chart").onpointermove = (event) => {
                 el("crosshair").setAttribute("display", "none");
                 if (event.target.closest(".gcm-point,[tabindex]")) return;

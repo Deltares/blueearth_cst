@@ -15,6 +15,20 @@ All paths below are relative to the [output directory](glossary.md#output-direct
 `project.project_dir` in your [case](glossary.md#case)'s [project file](glossary.md#project-file). For the
 external case example, this is `C:/cst-cases/my-basin/default/outputs/`.
 
+## Browse saved results
+
+From the toolbox folder, point the viewer at the case's output directory. For the example above, run
+
+```powershell
+pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs"
+```
+
+Open the printed path, `interactive_viewer.html` in the output directory by default. Choose a workflow to find its figures, tables and reports. Under **Experiments**, open a named indicator set's tables or explore an annual response surface for a compatible stochastic grid.
+
+You can build the overview as soon as the output directory exists. For example, after historical climate analysis, you can open a precipitation map before building the hydrological model. Empty sections say “No results available”. A damaged indicator set shows a reason beside its name. Other verified sets remain accessible. If the latest attempt to update a set failed and its previous publication is still valid, the viewer identifies that publication.
+
+Run the same command again after a workflow writes results. It refreshes the overview and eligible experiment pages from saved files. Keep the overview with the output tree when moving it so its figure and table links continue to work. For a single experiment, see [Browse annual response surfaces](../technical-manual/workflow-simulate-system.md#browse-annual-response-surfaces).
+
 ## The layout
 
 ```text

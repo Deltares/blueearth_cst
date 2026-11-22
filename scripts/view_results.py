@@ -1,34 +1,54 @@
-"""Build a standalone annual climate response explorer for a saved experiment."""
+"""Browse the saved results of a CST project or experiment in a local HTML page."""
 
 import argparse
+import csv
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from blueearth_cst.plotting.annual_viewer import write_viewer
+from blueearth_cst.plotting.project_viewer import write_project_viewer
+from blueearth_cst.plotting.viewer_io import DEFAULT_OUTPUT
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--experiment", required=True, type=Path, help="saved experiment directory"
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Examples: view_results.py --project outputs or "
+        "view_results.py --experiment outputs/experiments/my-experiment",
+    )
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--project", type=Path, help="project output directory for a workflow overview"
+    )
+    mode.add_argument(
+        "--experiment",
+        type=Path,
+        help="saved experiment directory for an annual response explorer",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        help="HTML file (default: results/interactive_viewer.html in the experiment)",
+        help="HTML file (default: interactive_viewer.html in the project "
+        "or results/interactive_viewer.html in the experiment)",
     )
     parser.add_argument(
         "--projections",
         type=Path,
-        help="annual change-factor CSV (default: discover in the same project's projection summaries)",
+        help="annual change-factor CSV for --experiment (default: discover project ensembles)",
     )
     args = parser.parse_args(argv)
-    output = args.output or args.experiment / "results/interactive_viewer.html"
+    if args.project is not None and args.projections is not None:
+        parser.error("--projections requires --experiment")
     try:
-        write_viewer(args.experiment, output, args.projections)
-    except (OSError, ValueError, KeyError) as error:
+        if args.project is not None:
+            output = args.output or args.project / DEFAULT_OUTPUT
+            write_project_viewer(args.project, output)
+        else:
+            output = args.output or args.experiment / "results" / DEFAULT_OUTPUT
+            write_viewer(args.experiment, output, args.projections)
+    except (OSError, ValueError, KeyError, csv.Error) as error:
         parser.exit(1, f"Could not create the viewer: {error}\n")
     print(f"Open {output.resolve()}")
     return 0

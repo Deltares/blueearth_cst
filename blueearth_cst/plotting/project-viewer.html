@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project results | BlueEarth CST</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #172f37;
+      background: #f3f6f6;
+      --ink: #172f37;
+      --muted: #486067;
+      --line: #cbd9d9;
+      --accent: #086565;
+      --selected: #e0eeee;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.5; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid #9f4c20; outline-offset: 3px; }
+    .skip { position: absolute; left: 1rem; top: -5rem; }
+    .skip:focus { top: .5rem; padding: .5rem; background: white; }
+    header { background: #103a42; color: #fff; border-bottom: 4px solid #6fa9a4; }
+    .masthead, .layout { width: min(100% - 2rem, 78rem); margin-inline: auto; }
+    .masthead { padding-block: clamp(1.4rem, 4vw, 2.75rem); }
+    .brand { margin: 0; color: #c8e3e0; font-size: .9rem; font-weight: 650; }
+    h1 { margin: .25rem 0 0; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.13; }
+    .project { color: #e1f1ef; margin: .6rem 0 0; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(1rem, 3vw, 2.5rem);
+      padding-block: clamp(1rem, 3vw, 2rem) 3rem;
+    }
+    nav ul, .products { list-style: none; padding: 0; margin: 0; }
+    nav ul { display: grid; gap: .25rem; }
+    nav a {
+      display: block;
+      padding: .65rem .85rem;
+      color: var(--ink);
+      border-inline-start: 3px solid transparent;
+      border-radius: .25rem;
+      text-decoration: none;
+      font-weight: 620;
+      overflow-wrap: anywhere;
+    }
+    nav a:hover { background: #e8efef; }
+    nav a[aria-current="location"] { background: var(--selected); border-color: var(--accent); }
+    main { min-width: 0; overflow-wrap: anywhere; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.35rem, 3vw, 1.9rem); line-height: 1.2; }
+    h3, h4 { margin: 0; }
+    h3 { font-size: 1.15rem; }
+    h4 { font-size: 1rem; }
+    .group, .empty, .error {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      padding: clamp(.8rem, 2.5vw, 1.4rem);
+      margin: 0 0 .85rem;
+    }
+    .meta, .reason, figcaption { color: var(--muted); font-size: .92rem; }
+    .meta, .reason { margin: .25rem 0 0; }
+    .subgroup { margin-top: 1rem; }
+    .subgroup + .subgroup { border-top: 1px solid var(--line); padding-top: .9rem; }
+    .notice {
+      margin: .8rem 0 0;
+      border-inline-start: 3px solid #a55b24;
+      background: #fff3e6;
+      padding: .55rem .75rem;
+      color: #623716;
+    }
+    figure { margin: .85rem 0 0; }
+    figcaption a, figure img { display: block; max-width: 100%; }
+    figure img { width: auto; height: auto; max-height: 33rem; }
+    figcaption { margin-top: .55rem; max-width: 74ch; }
+    figcaption a { font-weight: 650; }
+    figcaption p { margin: .3rem 0 0; }
+    .products { margin-top: .65rem; }
+    .products li { border-top: 1px solid var(--line); padding: .6rem 0; }
+    .products li:last-child { padding-bottom: 0; }
+    .product-label { font-weight: 650; }
+    .kind { color: var(--muted); font-size: .85rem; margin-inline-start: .55rem; }
+    .explorer {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      border-radius: .3rem;
+      padding: .55rem .8rem;
+      text-decoration: none;
+    }
+    .explorer:hover { background: #074c4d; }
+    [hidden] { display: none !important; }
+    @media (max-width: 46rem) {
+      .layout { grid-template-columns: 1fr; }
+      nav ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#results">Skip to results</a>
+  <header>
+    <div class="masthead">
+      <p class="brand">BlueEarth CST</p>
+      <h1>Project results</h1>
+      <p id="project" class="project" hidden></p>
+    </div>
+  </header>
+  <div class="layout">
+    <nav aria-label="Workflow sections"><ul></ul></nav>
+    <main id="results" tabindex="-1">
+      <noscript><p class="error">Enable JavaScript to browse saved results.</p></noscript>
+    </main>
+  </div>
+  <script id="project-viewer-data" type="application/json">__PROJECT_VIEWER_DATA__</script>
+  <script>
+    "use strict";
+
+    const workflows = [
+      ["historical-climate", "Historical climate"],
+      ["model-performance", "Model and historical performance"],
+      ["climate-projections", "Climate projections"],
+      ["scenario-sets", "Scenario sets"],
+      ["experiments", "Experiments"],
+    ];
+    const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
+    const main = document.querySelector("main");
+    const navigation = document.querySelector("nav ul");
+
+    function element(tag, content, className) {
+      const node = document.createElement(tag);
+      if (content) node.textContent = content;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function productHref(href) {
+      // The producer provides an encoded relative path. Parent segments support output overrides.
+      if (typeof href !== "string" || !href || /[\\:#?\u0000-\u0020]/.test(href) || href.startsWith("/")) {
+        return null;
+      }
+      return href;
+    }
+
+    function productLink(item, href, className) {
+      const link = element("a", item.label, className);
+      link.setAttribute("href", href);
+      return link;
+    }
+
+    function figurePreview(item, href) {
+      const figure = element("figure");
+      const image = element("img");
+      image.alt = item.alt || item.label;
+      image.loading = "lazy";
+      image.src = href;
+      const caption = element("figcaption");
+      caption.append(productLink(item, href));
+      if (item.caption) caption.append(element("p", item.caption));
+      figure.append(image, caption);
+      return figure;
+    }
+
+    function productRow(item) {
+      const row = element("li");
+      const href = productHref(item.href);
+      const className = item.kind === "explorer" ? "product-label explorer" : "product-label";
+      row.append(href ? productLink(item, href, className) : element("span", item.label, "product-label"));
+      if (item.kind !== "explorer" && Object.hasOwn(kinds, item.kind)) {
+        row.append(element("span", kinds[item.kind], "kind"));
+      }
+      const note = href ? item.caption : item.reason || "Result unavailable";
+      if (note) row.append(element("p", note, "reason"));
+      return row;
+    }
+
+    function renderGroup(group, nested = false) {
+      const article = element(nested ? "section" : "article", "", nested ? "subgroup" : "group");
+      article.append(element(nested ? "h4" : "h3", group.label));
+      if (group.summary) article.append(element("p", group.summary, "meta"));
+      if (group.latestUpdateFailure) {
+        const notice = element("p", "", "notice");
+        notice.append(element("strong", "Latest update failed"), " · ", group.latestUpdateFailure);
+        article.append(notice);
+      }
+      const products = group.products || [];
+      const lead = products.find(item => item.kind === "figure" && item.preview && productHref(item.href));
+      if (lead) article.append(figurePreview(lead, productHref(lead.href)));
+      const rows = products.filter(item => item !== lead);
+      if (rows.length) {
+        const list = element("ul", "", "products");
+        list.append(...rows.map(productRow));
+        article.append(list);
+      }
+      if (!nested && group.groups) {
+        article.append(...group.groups.map(child => renderGroup(child, true)));
+      }
+      return article;
+    }
+
+    function renderViewer(data) {
+      if (data.version !== 1 || typeof data.project !== "string" || !data.sections) {
+        throw new Error("Unsupported project viewer data");
+      }
+      document.title = `${data.project} | Project results | BlueEarth CST`;
+      const project = document.getElementById("project");
+      project.textContent = data.project;
+      project.hidden = false;
+
+      const panels = workflows.map(([id, label]) => {
+        const section = element("section");
+        section.id = id;
+        const heading = element("h2", label);
+        heading.id = `${id}-heading`;
+        section.setAttribute("aria-labelledby", heading.id);
+        section.append(heading);
+        const groups = data.sections[id] || [];
+        if (!Array.isArray(groups)) throw new Error("Expected a list of result groups");
+        if (groups.length) section.append(...groups.map(group => renderGroup(group)));
+        else section.append(element("p", "No results available", "empty"));
+
+        const link = element("a", label);
+        link.href = `#${id}`;
+        const row = element("li");
+        row.append(link);
+        return { id, section, row, link };
+      });
+      navigation.append(...panels.map(panel => panel.row));
+      main.append(...panels.map(panel => panel.section));
+
+      function selectSection() {
+        const active = panels.find(panel => location.hash === `#${panel.id}`) || panels[0];
+        for (const panel of panels) {
+          panel.section.hidden = panel !== active;
+          if (panel === active) panel.link.setAttribute("aria-current", "location");
+          else panel.link.removeAttribute("aria-current");
+        }
+      }
+      window.addEventListener("hashchange", () => {
+        if (location.hash !== "#results") selectSection();
+      });
+      selectSection();
+    }
+
+    try {
+      renderViewer(JSON.parse(document.getElementById("project-viewer-data").textContent));
+    } catch (error) {
+      main.append(element("p", "Project results could not be loaded.", "error"));
+      console.error(error);
+    }
+  </script>
+</body>
+</html>
