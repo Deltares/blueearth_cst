@@ -9,7 +9,7 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
-- Browse saved results from all five workflows with `scripts/view_results.py --project`. The local overview links existing figures and tables and refreshes annual response explorers for eligible experiments.
+- Browse saved results from all five workflows with `scripts/view_results.py --project`. The local overview groups related figures and tables into selectable workflow subsections and refreshes annual response explorers for eligible experiments.
 
 - Add a standalone annual climate response explorer for published simulation indicators and basin-average climate projections, adapted from the guided Egypt explorer.
 

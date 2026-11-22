@@ -86,6 +86,7 @@ def _set_group(
             if filename == dictionary
             else Path(filename).stem.replace("_", " ").capitalize(),
         )
+        | {"subsection": viewer_products.response_topic(Path(filename))}
         for filename in sorted(
             record["files"], key=lambda filename: filename != dictionary
         )
@@ -155,6 +156,7 @@ def _experiment_groups(
                             {
                                 "kind": "table",
                                 "label": "Published indicator tables",
+                                "subsection": "Published indicators",
                                 "reason": errors[name],
                             }
                         ],

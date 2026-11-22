@@ -64,7 +64,20 @@
     .meta, .reason, figcaption { color: var(--muted); font-size: .92rem; }
     .meta, .reason { margin: .25rem 0 0; }
     .subgroup { margin-top: 1rem; }
-    .subgroup + .subgroup { border-top: 1px solid var(--line); padding-top: .9rem; }
+    .field { display: grid; gap: .28rem; min-width: 0; font-size: .86rem; font-weight: 650; color: var(--muted); }
+    select {
+      width: 100%; min-width: 0; min-height: 2.6rem; padding: .45rem .55rem;
+      border: 1px solid #90aaa9; border-radius: .3rem; background: white;
+      color: var(--ink); font: inherit; font-size: .96rem; font-weight: 500;
+      text-overflow: ellipsis;
+    }
+    select:focus-visible { outline: 3px solid #9f4c20; outline-offset: 2px; }
+    .group-controls, .topic-controls .field { max-width: 37rem; }
+    .topics { margin-top: 1rem; border-top: 1px solid var(--line); }
+    .topic-controls { padding-block: .85rem; }
+    .product-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .8rem; }
+    .result-panel { border-inline-start: 3px solid #94b9b3; padding-inline-start: clamp(.65rem, 2vw, 1.15rem); }
+    .result-links:empty, .product-controls:empty { display: none; }
     .notice {
       margin: .8rem 0 0;
       border-inline-start: 3px solid #a55b24;
@@ -119,11 +132,11 @@
     "use strict";
 
     const workflows = [
-      ["historical-climate", "Historical climate"],
-      ["model-performance", "Model and historical performance"],
-      ["climate-projections", "Climate projections"],
-      ["scenario-sets", "Scenario sets"],
-      ["experiments", "Experiments"],
+      ["historical-climate", "Historical climate", "Climate source"],
+      ["model-performance", "Model and historical performance", "Model results"],
+      ["climate-projections", "Climate projections", "Projection ensemble"],
+      ["scenario-sets", "Scenario sets", "Scenario set"],
+      ["experiments", "Experiments", "Experiment"],
     ];
     const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
     const main = document.querySelector("main");
@@ -176,27 +189,110 @@
       return row;
     }
 
-    function renderGroup(group, nested = false) {
-      const article = element(nested ? "section" : "article", "", nested ? "subgroup" : "group");
-      article.append(element(nested ? "h4" : "h3", group.label));
-      if (group.summary) article.append(element("p", group.summary, "meta"));
+    function choose(controls, label, entries, nameOf, display, singleHeading) {
+      if (entries.length > 1) {
+        const field = element("label", "", "field");
+        field.append(element("span", label));
+        const select = element("select");
+        entries.forEach((entry, index) => {
+          const option = element("option", nameOf(entry));
+          option.value = String(index);
+          select.append(option);
+        });
+        select.addEventListener("change", () => display(entries[select.selectedIndex]));
+        field.append(select);
+        controls.append(field);
+      } else if (singleHeading) {
+        controls.append(element(singleHeading, nameOf(entries[0])));
+      }
+      display(entries[0]);
+    }
+
+    function productChoiceName(item, items) {
+      let label = item.label;
+      if (item.href && items.some(other => other !== item && other.label === label)) {
+        label += " · " + item.href.split("/").slice(-2).join("/");
+      }
+      return item.href ? label : label + " · unavailable";
+    }
+
+    function productList(item) {
+      const list = element("ul", "", "products");
+      list.append(productRow(item));
+      return list;
+    }
+
+    function showProducts(products) {
+      const panel = element("div", "", "result-panel");
+      const controls = element("div", "", "product-controls");
+      const links = element("div", "", "result-links");
+      const plot = element("div");
+      panel.append(controls, links, plot);
+      for (const [kind, label] of Object.entries(kinds)) {
+        const items = products.filter(item => item.kind === kind);
+        if (!items.length) continue;
+        const target = element("div");
+        (kind === "figure" ? plot : links).append(target);
+        choose(controls, label, items, item => productChoiceName(item, items), item => {
+          const href = productHref(item.href);
+          target.replaceChildren(kind === "figure" && item.preview && href
+            ? figurePreview(item, href) : productList(item));
+        });
+      }
+      return panel;
+    }
+
+    function topicBrowser(products) {
+      const topics = new Map();
+      for (const item of products) {
+        const name = item.subsection || "Results";
+        if (!topics.has(name)) topics.set(name, []);
+        topics.get(name).push(item);
+      }
+      const section = element("section", "", "topics");
+      const toolbar = element("div", "", "topic-controls");
+      const body = element("div");
+      section.append(toolbar, body);
+      const names = [...topics.keys()];
+      // An ensemble report can be the first file in the inventory.
+      const ordered = names.filter(name => name !== "Reports and supporting files");
+      if (topics.has("Reports and supporting files")) ordered.push("Reports and supporting files");
+      choose(toolbar, "Subsection", ordered, name => name, name => {
+        body.replaceChildren(showProducts(topics.get(name)));
+      }, "h4");
+      return section;
+    }
+
+    function groupName(group) {
+      if (group.latestUpdateFailure) return group.label + " · latest update failed";
+      if (!group.groups?.length && group.products?.length && group.products.every(item => !item.href)) {
+        return group.label + " · unavailable";
+      }
+      return group.label;
+    }
+
+    function renderGroup(group) {
+      const content = element("div");
+      if (group.summary) content.append(element("p", group.summary, "meta"));
       if (group.latestUpdateFailure) {
         const notice = element("p", "", "notice");
         notice.append(element("strong", "Latest update failed"), " · ", group.latestUpdateFailure);
-        article.append(notice);
+        content.append(notice);
       }
       const products = group.products || [];
-      const lead = products.find(item => item.kind === "figure" && item.preview && productHref(item.href));
-      if (lead) article.append(figurePreview(lead, productHref(lead.href)));
-      const rows = products.filter(item => item !== lead);
-      if (rows.length) {
-        const list = element("ul", "", "products");
-        list.append(...rows.map(productRow));
-        article.append(list);
-      }
-      if (!nested && group.groups) {
-        article.append(...group.groups.map(child => renderGroup(child, true)));
-      }
+      for (const item of products.filter(item => item.kind === "explorer")) content.append(productList(item));
+      const results = products.filter(item => item.kind !== "explorer");
+      if (results.length) content.append(topicBrowser(results));
+      if (group.groups?.length) content.append(groupBrowser("Indicator set", group.groups, true));
+      return content;
+    }
+
+    function groupBrowser(label, groups, nested = false) {
+      const article = element(nested ? "section" : "article", "", nested ? "subgroup" : "group");
+      const toolbar = element("div", "", "group-controls");
+      const body = element("div");
+      article.append(toolbar, body);
+      choose(toolbar, label, groups, groupName, group => body.replaceChildren(renderGroup(group)), "h3");
       return article;
     }
 
@@ -209,7 +305,7 @@
       project.textContent = data.project;
       project.hidden = false;
 
-      const panels = workflows.map(([id, label]) => {
+      const panels = workflows.map(([id, label, groupLabel]) => {
         const section = element("section");
         section.id = id;
         const heading = element("h2", label);
@@ -218,7 +314,7 @@
         section.append(heading);
         const groups = data.sections[id] || [];
         if (!Array.isArray(groups)) throw new Error("Expected a list of result groups");
-        if (groups.length) section.append(...groups.map(group => renderGroup(group)));
+        if (groups.length) section.append(groupBrowser(groupLabel, groups));
         else section.append(element("p", "No results available", "empty"));
 
         const link = element("a", label);
