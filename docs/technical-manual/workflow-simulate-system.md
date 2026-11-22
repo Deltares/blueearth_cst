@@ -136,7 +136,7 @@ From the toolbox folder, generate a self-contained HTML viewer for a saved stoch
 pixi run python scripts/view_results.py --experiment "path/to/outputs/experiments/experiment_01"
 ```
 
-The default file is `results/annual_response_surface.html` in the experiment. Use `--output` to choose another HTML file. Regenerate it after updating an indicator set. It opens offline and can be shared as one file.
+The default file is `results/interactive_viewer.html` in the experiment. Use `--output` to choose another HTML file. Regenerate it after updating an indicator set. It opens offline and can be shared as one file.
 
 Choose a reporting location, named indicator set and indicator. Each dot shows the saved group value in the declared indicator units. The axes show the imposed changes in annual mean precipitation (%) and temperature (°C). The viewer accepts designs with the same settings in all twelve months and unchanged precipitation variance. It interpolates bilinearly between complete neighbouring grid points, leaves unsupported areas blank and keeps the unperturbed reference separate. The threshold starts at that reference when available. Select the vulnerable side according to the decision. Equality meets the threshold.
 
