@@ -17,7 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        help="HTML file (default: results/annual_response_surface.html in the experiment)",
+        help="HTML file (default: results/interactive_viewer.html in the experiment)",
     )
     parser.add_argument(
         "--projections",
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
         help="annual change-factor CSV (default: discover in the same project's projection summaries)",
     )
     args = parser.parse_args(argv)
-    output = args.output or args.experiment / "results/annual_response_surface.html"
+    output = args.output or args.experiment / "results/interactive_viewer.html"
     try:
         write_viewer(args.experiment, output, args.projections)
     except (OSError, ValueError, KeyError) as error:
