@@ -103,6 +103,10 @@ Axis labels name both ratios because their meaning is otherwise ambiguous. No re
   no displayed figure title. In `title` mode add it above the figure without changing plotting area;
   preserve agreed panel labels in every annotation mode.
 
+## Interactive annual response surface
+
+The results viewer follows the guided Egypt explorer. Use equal physical axis lengths for annual precipitation change (%) and temperature change (°C), a horizontal colour bar above the plot, and a labelled dashed threshold with a white halo. Binary is the initial view. Bands use threshold-centred red and blue intervals. Projection markers use the guided explorer’s scenario glyphs, colours and white outlines. The [simulation guide](../../../docs/technical-manual/workflow-simulate-system.md#browse-annual-response-surfaces) describes the contour and classification method.
+
 ## Legends, labels and points
 
 - Default to a stacked legend in the less crowded upper corner inside the axes. Use white background,
