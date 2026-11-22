@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Climate Surface Explorer</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            :root {
+                --ink: #172d3f;
+                --muted: #526776;
+                --line: #bbcbd4;
+                --bg: #eef2f5;
+                --accent: #256276;
+                --display: Bahnschrift, "Segoe UI", system-ui, sans-serif;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font:
+                    16px/1.5 system-ui,
+                    sans-serif;
+            }
+            main {
+                max-width: 1440px;
+                margin: 20px auto;
+                padding: 0 20px;
+            }
+            h1,
+            h2,
+            h3,
+            summary {
+                font-family: var(--display);
+                line-height: 1.2;
+            }
+            h1 {
+                font-size: 30px;
+                margin: 4px 0;
+            }
+            h2 {
+                font-size: 21px;
+                margin: 0;
+            }
+            h3 {
+                font-size: 17px;
+                margin: 0 0 12px;
+            }
+            .topbar,
+            .selection,
+            .actions {
+                display: flex;
+                align-items: end;
+                gap: 12px 18px;
+                flex-wrap: wrap;
+            }
+            .topbar {
+                justify-content: space-between;
+                margin-bottom: 18px;
+            }
+            .eyebrow {
+                font-size: 12px;
+                letter-spacing: 0.12em;
+                font-weight: 700;
+                color: #396879;
+            }
+            .selection label {
+                max-width: 24rem;
+            }
+            label {
+                display: block;
+                font-weight: 600;
+                font-size: 14px;
+            }
+            select,
+            input[type="number"],
+            button {
+                display: block;
+                max-width: 100%;
+                min-height: 37px;
+                margin-top: 4px;
+                padding: 6px 10px;
+                border: 1px solid var(--line);
+                border-radius: 5px;
+                background: white;
+                color: var(--ink);
+                font: inherit;
+            }
+            select {
+                width: 100%;
+            }
+            button,
+            summary {
+                cursor: pointer;
+            }
+            button:disabled {
+                opacity: 0.55;
+            }
+            input {
+                accent-color: var(--accent);
+            }
+            input[type="range"] {
+                width: 100%;
+            }
+            :focus-visible {
+                outline: 3px solid var(--accent);
+                outline-offset: 2px;
+            }
+            .layout {
+                display: grid;
+                grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+                gap: 16px;
+                align-items: start;
+            }
+            .card,
+            details {
+                background: white;
+                border: 1px solid #d8e2e8;
+                border-radius: 8px;
+                padding: 18px;
+                margin-bottom: 12px;
+            }
+            summary {
+                font-weight: 600;
+                font-size: 19px;
+            }
+            aside label {
+                margin: 12px 0 4px;
+            }
+            .muted,
+            small {
+                color: var(--muted);
+            }
+            p {
+                margin: 9px 0;
+            }
+            .stage {
+                min-width: 0;
+            }
+            .plot {
+                display: block;
+                width: 100%;
+                max-height: 66vh;
+                margin: auto;
+            }
+            .axis {
+                font: 14px system-ui;
+                fill: var(--ink);
+            }
+            .label {
+                font: bold 16px var(--display);
+            }
+            .legend {
+                display: flex;
+                gap: 12px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            .chip {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border-radius: 3px;
+                margin-right: 4px;
+            }
+            .legend,
+            .counts,
+            output,
+            small {
+                font-size: 14px;
+            }
+            .tablewrap {
+                max-height: 300px;
+                overflow: auto;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 14px;
+            }
+            td,
+            th {
+                text-align: left;
+                padding: 5px 9px;
+                border-bottom: 1px solid #dae3e9;
+            }
+            #hover {
+                display: block;
+                min-height: 1.6em;
+            }
+            #ssps label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            #ssps span:last-child {
+                margin-left: auto;
+                font-weight: 400;
+            }
+            button:hover {
+                background: #edf4f6;
+            }
+            @media (max-width: 800px) {
+                .layout {
+                    grid-template-columns: 1fr;
+                }
+                .topbar,
+                .selection {
+                    align-items: stretch;
+                }
+                .selection label {
+                    flex: auto;
+                }
+                .plot {
+                    max-height: none;
+                }
+                .plot .axis {
+                    font-size: 24px;
+                }
+                .plot .label {
+                    font-size: 20px;
+                }
+                .layout > aside {
+                    display: contents;
+                }
+                .stage {
+                    grid-row: 1;
+                }
+                .layout {
+                    gap: 4px;
+                }
+                main {
+                    padding: 0 10px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header class="topbar">
+                <div>
+                    <div class="eyebrow" id="experiment"></div>
+                    <h1>Climate Surface Explorer</h1>
+                </div>
+                <div class="selection">
+                    <label>Location<select id="loc"></select></label
+                    ><label>Indicator set<select id="set"></select></label
+                    ><label>Indicator<select id="metric"></select></label>
+                </div>
+            </header>
+            <div class="layout">
+                <aside>
+                    <details open>
+                        <summary>Explore the response surface</summary>
+                        <label
+                            >Display units<select id="mode">
+                                <option value="absolute">Indicator units</option>
+                                <option value="relative">Change from reference (%)</option>
+                            </select></label
+                        >
+                        <label
+                            >Vulnerability threshold <span id="unit"></span
+                            ><input id="cut" type="number" step="any" /></label
+                        ><input
+                            id="slider"
+                            type="range"
+                            aria-label="Adjust vulnerability threshold"
+                            step="any"
+                        />
+                        <button id="reset">Use unperturbed reference</button
+                        ><label
+                            >Vulnerable side<select id="side">
+                                <option value="below">Below threshold</option>
+                                <option value="above">Above threshold</option>
+                            </select></label
+                        >
+                        <p class="muted" id="reference"></p>
+                    </details>
+                    <details open>
+                        <summary>Overlay climate projections</summary>
+                        <p class="muted" id="source"></p>
+                        <label>Period<select id="horizon"></select></label>
+                        <div id="ssps"></div>
+                        <p id="summary" class="counts" aria-live="polite"></p>
+                    </details>
+                </aside>
+                <section class="card stage">
+                    <h2 id="title"></h2>
+                    <p id="description" class="muted"></p>
+                    <div class="legend">
+                        <span><i class="chip" style="background: #dc6551"></i>Vulnerable</span
+                        ><span><i class="chip" style="background: #5688bf"></i>Acceptable</span
+                        ><span>● Simulated group value</span><span>━ Threshold</span>
+                    </div>
+                    <div id="scale" class="muted"></div>
+                    <svg
+                        id="chart"
+                        class="plot"
+                        viewBox="0 0 720 480"
+                        role="group"
+                        aria-label="Annual climate response surface"
+                    ></svg>
+                    <output id="hover" aria-live="polite"></output>
+                    <p class="muted" id="coverage"></p>
+                    <p>
+                        <small
+                            >Axes show imposed annual mean changes. Shading interpolates between
+                            simulated groups. White areas have no supported estimate. Markers show
+                            basin-average climate projections.</small
+                        >
+                    </p>
+                    <div class="actions">
+                        <button id="surfaceCsv">Export surface CSV</button
+                        ><button id="gcmCsv">Export projections CSV</button>
+                    </div>
+                </section>
+            </div>
+            <details id="projectionDetails">
+                <summary>Climate model details</summary>
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Model / member</th>
+                                <th>SSP</th>
+                                <th>Reference → future</th>
+                                <th>ΔP (%)</th>
+                                <th>ΔT (°C)</th>
+                                <th>Response</th>
+                            </tr>
+                        </thead>
+                        <tbody id="models"></tbody>
+                    </table>
+                </div>
+            </details>
+        </main>
+        <script type="application/json" id="data">
+            __VIEWER_DATA__
+        </script>
+        <script>
+            "use strict";
+            const data = JSON.parse(document.getElementById("data").textContent);
+            const el = (id) => document.getElementById(id);
+            const unique = (values) => [...new Set(values)];
+            function options(select, items) {
+                select.replaceChildren(...items.map(([key, label]) => new Option(label, key)));
+            }
+            function svg(tag, attrs, parent = el("chart"), text = "") {
+                const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+                for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+                node.textContent = text;
+                parent.append(node);
+                return node;
+            }
+            const fmt = (n) => (Number.isFinite(n) ? Number(n.toPrecision(5)).toString() : "—");
+            const xs = unique(data.grid.map((p) => p[0])).sort((a, b) => a - b);
+            const ys = unique(data.grid.map((p) => p[1])).sort((a, b) => a - b);
+            const L = 80,
+                T = 20,
+                W = 605,
+                H = 380;
+            const scale = (v, axis) =>
+                axis.length === 1 ? 0.5 : (v - axis[0]) / (axis.at(-1) - axis[0]);
+            const px = (v) => L + W * scale(v, xs),
+                py = (v) => T + H * (1 - scale(v, ys));
+            const coord = (x, y) => x + "," + y;
+            let metric,
+                rows = [],
+                grid = new Map(),
+                reference,
+                unit,
+                results = [];
+            let active = new Set(data.projections.map((p) => p.scenario));
+            const shown = (v) =>
+                el("mode").value === "relative" ? (100 * (v - reference)) / Math.abs(reference) : v;
+            const bad = (v) =>
+                el("side").value === "below"
+                    ? v < el("cut").valueAsNumber
+                    : v > el("cut").valueAsNumber;
+            function bracket(axis, v) {
+                const i = axis.findIndex((a) => a >= v);
+                if (i < 0 || v < axis[0]) return null;
+                return axis[i] === v
+                    ? [v, v, 0]
+                    : [axis[i - 1], axis[i], (v - axis[i - 1]) / (axis[i] - axis[i - 1])];
+            }
+            function estimate(x, y) {
+                const bx = bracket(xs, x),
+                    by = bracket(ys, y);
+                if (!bx || !by) return null;
+                const [x0, x1, u] = bx,
+                    [y0, y1, v] = by;
+                let total = 0;
+                for (const [a, b, weight] of [
+                    [x0, y0, (1 - u) * (1 - v)],
+                    [x1, y0, u * (1 - v)],
+                    [x0, y1, (1 - u) * v],
+                    [x1, y1, u * v],
+                ]) {
+                    if (weight === 0) continue;
+                    const z = grid.get(coord(a, b));
+                    if (z == null) return null;
+                    total += z * weight;
+                }
+                return shown(total);
+            }
+            function setMetric() {
+                const group = data.sets[el("set").selectedIndex];
+                metric = group.metrics[el("metric").selectedIndex];
+                rows = (metric?.rows || []).filter((r) => r.location === el("loc").value);
+                grid = new Map(
+                    rows.filter((r) => !r.reference).map((r) => [coord(r.x, r.y), r.value]),
+                );
+                reference = rows.find((r) => r.reference)?.value;
+                el("mode").options[1].disabled = !(
+                    Number.isFinite(reference) &&
+                    reference > 0 &&
+                    metric.relative
+                );
+                if (el("mode").options[1].disabled) el("mode").value = "absolute";
+                el("title").textContent =
+                    (metric?.title || "No published indicators") + " · " + el("loc").value;
+                el("description").textContent = metric?.description || "";
+                configure();
+            }
+            function configure(preferred) {
+                unit = el("mode").value === "relative" ? "%" : metric?.unit || "";
+                const values = rows.filter((r) => r.value !== null).map((r) => shown(r.value));
+                const lo = values.length ? Math.min(...values) : 0,
+                    hi = values.length ? Math.max(...values) : 1;
+                const start =
+                    preferred ?? (Number.isFinite(reference) ? shown(reference) : (lo + hi) / 2);
+                el("slider").min = lo === hi ? lo - 1 : lo;
+                el("slider").max = lo === hi ? hi + 1 : hi;
+                el("cut").value = start;
+                el("slider").value = start;
+                el("unit").textContent = "(" + unit + ")";
+                el("reset").disabled = !Number.isFinite(reference);
+                el("reference").textContent =
+                    "Unperturbed reference: " + fmt(reference) + " " + (metric?.unit || "");
+                const missing = unique(
+                    rows.filter((r) => r.value == null).map((r) => r.reason || r.status),
+                );
+                el("coverage").textContent =
+                    rows.filter((r) => !r.reference && r.value !== null).length +
+                    " of " +
+                    data.grid.length +
+                    " simulated design points available. " +
+                    (missing.join("; ") || metric?.reason || "");
+                plot();
+            }
+            function color(value, extent) {
+                const intensity =
+                    0.3 +
+                    0.65 * Math.min(1, Math.abs(value - el("cut").valueAsNumber) / (extent || 1));
+                const rgb = bad(value) ? [188, 55, 37] : [39, 95, 156];
+                return rgb.map((c) => Math.round(255 + (c - 255) * intensity));
+            }
+            function plot() {
+                if (!Number.isFinite(el("cut").valueAsNumber)) return;
+                el("scale").textContent =
+                    "Threshold " +
+                    fmt(el("cut").valueAsNumber) +
+                    " " +
+                    unit +
+                    " · darker shading indicates greater distance from the threshold.";
+                const chart = el("chart");
+                chart.replaceChildren();
+                el("hover").textContent = "";
+                const extent = Number(el("slider").max) - Number(el("slider").min);
+                if (xs.length > 1 && ys.length > 1) {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = 240;
+                    canvas.height = 160;
+                    const ctx = canvas.getContext("2d"),
+                        img = ctx.createImageData(canvas.width, canvas.height);
+                    const previous = new Array(canvas.width).fill(null),
+                        contour = [];
+                    let aboveLeft = null;
+                    const dx = W / canvas.width,
+                        dy = H / canvas.height;
+                    for (let j = 0; j < canvas.height; j++)
+                        for (let i = 0; i < canvas.width; i++) {
+                            const x = xs[0] + ((i + 0.5) / canvas.width) * (xs.at(-1) - xs[0]);
+                            const y = ys.at(-1) - ((j + 0.5) / canvas.height) * (ys.at(-1) - ys[0]);
+                            const value = estimate(x, y);
+                            if (value !== null)
+                                img.data.set(
+                                    [...color(value, extent), 255],
+                                    4 * (j * canvas.width + i),
+                                );
+                            const above = previous[i],
+                                left = previous[i - 1];
+                            if (
+                                i > 0 &&
+                                j > 0 &&
+                                [aboveLeft, above, value, left].every(Number.isFinite)
+                            ) {
+                                const xx = L + (i - 0.5) * dx,
+                                    yy = T + (j - 0.5) * dy;
+                                const corners = [
+                                    [xx, yy, aboveLeft],
+                                    [xx + dx, yy, above],
+                                    [xx + dx, yy + dy, value],
+                                    [xx, yy + dy, left],
+                                ];
+                                const crossings = [],
+                                    cut = el("cut").valueAsNumber;
+                                for (let k = 0; k < 4; k++) {
+                                    const a = corners[k],
+                                        b = corners[(k + 1) % 4];
+                                    if (a[2] < cut === b[2] < cut) continue;
+                                    const t = (cut - a[2]) / (b[2] - a[2]);
+                                    crossings.push(
+                                        (a[0] + t * (b[0] - a[0])).toFixed(2) +
+                                            "," +
+                                            (a[1] + t * (b[1] - a[1])).toFixed(2),
+                                    );
+                                }
+                                for (let k = 0; k < crossings.length; k += 2)
+                                    contour.push("M" + crossings[k] + "L" + crossings[k + 1]);
+                            }
+                            aboveLeft = above;
+                            previous[i] = value;
+                        }
+                    ctx.putImageData(img, 0, 0);
+                    svg("image", {
+                        x: L,
+                        y: T,
+                        width: W,
+                        height: H,
+                        href: canvas.toDataURL(),
+                        preserveAspectRatio: "none",
+                    });
+                    svg("path", {
+                        d: contour.join(" "),
+                        stroke: "#21394b",
+                        "stroke-width": 1.4,
+                        fill: "none",
+                    });
+                }
+                svg("rect", { x: L, y: T, width: W, height: H, fill: "none", stroke: "#8094a0" });
+                function ticks(axis) {
+                    if (axis.length === 1) return axis;
+                    const step = (axis.at(-1) - axis[0]) / 4;
+                    return Array.from({ length: 5 }, (_, i) => axis[0] + step * i);
+                }
+                for (const x of ticks(xs))
+                    svg(
+                        "text",
+                        { x: px(x), y: T + H + 23, "text-anchor": "middle", class: "axis" },
+                        chart,
+                        fmt(x),
+                    );
+                for (const y of ticks(ys))
+                    svg(
+                        "text",
+                        { x: L - 10, y: py(y) + 5, "text-anchor": "end", class: "axis" },
+                        chart,
+                        fmt(y),
+                    );
+                svg(
+                    "text",
+                    { x: L + W / 2, y: 460, "text-anchor": "middle", class: "label" },
+                    chart,
+                    "Change in annual mean precipitation (%)",
+                );
+                svg(
+                    "text",
+                    {
+                        transform: "translate(21 210) rotate(-90)",
+                        "text-anchor": "middle",
+                        class: "label",
+                    },
+                    chart,
+                    "Change in annual mean temperature (°C)",
+                );
+                function point(node, detail) {
+                    svg("title", {}, node, detail);
+                    node.setAttribute("tabindex", "0");
+                    node.setAttribute("aria-label", detail);
+                    for (const event of ["focus", "pointerenter", "click"])
+                        node.addEventListener(event, () => (el("hover").textContent = detail));
+                }
+                for (const r of rows.filter((r) => !r.reference && r.value !== null)) {
+                    const z = shown(r.value);
+                    point(
+                        svg("circle", {
+                            cx: px(r.x),
+                            cy: py(r.y),
+                            r: 4,
+                            fill: "#172d3f",
+                            stroke: "white",
+                        }),
+                        r.group + " · ΔP " + r.x + "%, ΔT " + r.y + " °C · " + fmt(z) + " " + unit,
+                    );
+                }
+                const all = data.projections.filter((p) => p.horizon === el("horizon").value);
+                results = [];
+                for (const p of all) {
+                    const gap =
+                        p.precip < xs[0] ||
+                        p.precip > xs.at(-1) ||
+                        p.temp < ys[0] ||
+                        p.temp > ys.at(-1);
+                    const z = estimate(p.precip, p.temp);
+                    const status = gap
+                        ? "Outside grid"
+                        : z === null
+                          ? "Missing response"
+                          : bad(z)
+                            ? "Vulnerable"
+                            : "Acceptable";
+                    results.push({ ...p, value: z, status });
+                    if (!active.has(p.scenario) || gap) continue;
+                    const x = px(p.precip),
+                        y = py(p.temp);
+                    const shape = {
+                        ssp126: "M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0",
+                        ssp245: "M-5,-5h10v10h-10Z",
+                        ssp370: "M0,-6l6,11H-6Z",
+                        ssp460: "M0,6l6,-11H-6Z",
+                    };
+                    const node = svg("path", {
+                        d: shape[p.scenario] || "M0,-6l6,6 -6,6 -6,-6Z",
+                        transform: "translate(" + x + " " + y + ")",
+                        fill: data.colors[p.scenario] || "#536673",
+                        stroke: "black",
+                    });
+                    point(
+                        node,
+                        [
+                            p.model,
+                            p.member,
+                            p.scenario,
+                            p.reference_window + " → " + p.horizon_window,
+                            "ΔP " + p.precip + "%, ΔT " + p.temp + " °C",
+                            status + " · " + fmt(z) + " " + unit,
+                        ].join(" · "),
+                    );
+                }
+                const classified = (rs) => rs.filter((r) => r.value !== null).length,
+                    vulnerable = (rs) => rs.filter((r) => r.status === "Vulnerable").length;
+                for (const row of el("ssps").children) {
+                    const subset = results.filter((p) => p.scenario === row.firstChild.value);
+                    row.lastChild.textContent = vulnerable(subset) + " / " + classified(subset);
+                }
+                const selected = results.filter((p) => active.has(p.scenario));
+                el("summary").textContent = selected.length
+                    ? vulnerable(selected) +
+                      " of " +
+                      classified(selected) +
+                      " classified projections vulnerable. " +
+                      selected.filter((p) => p.status === "Outside grid").length +
+                      " outside grid; " +
+                      selected.filter((p) => p.status === "Missing response").length +
+                      " missing response."
+                    : "No projections selected.";
+                el("models").replaceChildren();
+                for (const p of selected) {
+                    const tr = el("models").insertRow();
+                    for (const v of [
+                        p.model + " / " + p.member,
+                        p.scenario,
+                        p.reference_window + " → " + p.horizon_window,
+                        p.precip,
+                        p.temp,
+                        p.status + (p.value == null ? "" : " · " + fmt(p.value) + " " + unit),
+                    ])
+                        tr.insertCell().textContent = v;
+                }
+            }
+            function csv(name, headers, records) {
+                const quote = (v) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
+                const text = [headers, ...records]
+                    .map((row) => row.map(quote).join(","))
+                    .join("\r\n");
+                const url = URL.createObjectURL(
+                        new Blob([text], { type: "text/csv;charset=utf-8" }),
+                    ),
+                    a = document.createElement("a");
+                a.href = url;
+                a.download = name + ".csv";
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+            el("surfaceCsv").onclick = () =>
+                csv(
+                    "surface",
+                    [
+                        "set",
+                        "indicator",
+                        "location",
+                        "group",
+                        "reference",
+                        "delta_p_pct",
+                        "delta_t_degC",
+                        "value",
+                        "unit",
+                        "status",
+                        "reason",
+                    ],
+                    rows.map((r) => [
+                        el("set").value,
+                        metric.id,
+                        r.location,
+                        r.group,
+                        r.reference,
+                        r.x,
+                        r.y,
+                        r.value,
+                        metric.unit,
+                        r.status,
+                        r.reason,
+                    ]),
+                );
+            el("gcmCsv").onclick = () =>
+                csv(
+                    "projections",
+                    [
+                        "set",
+                        "indicator",
+                        "location",
+                        "model",
+                        "member",
+                        "scenario",
+                        "horizon",
+                        "reference_window",
+                        "horizon_window",
+                        "delta_p_pct",
+                        "delta_t_degC",
+                        "response",
+                        "unit",
+                        "threshold",
+                        "vulnerable_side",
+                        "classification",
+                    ],
+                    results
+                        .filter((p) => active.has(p.scenario))
+                        .map((p) => [
+                            el("set").value,
+                            metric?.id,
+                            el("loc").value,
+                            p.model,
+                            p.member,
+                            p.scenario,
+                            p.horizon,
+                            p.reference_window,
+                            p.horizon_window,
+                            p.precip,
+                            p.temp,
+                            p.value,
+                            unit,
+                            el("cut").value,
+                            el("side").value,
+                            p.status,
+                        ]),
+                );
+            el("experiment").textContent =
+                data.experiment + " · " + data.window.start + "–" + data.window.end;
+            options(
+                el("loc"),
+                data.locations.map((v) => [
+                    v,
+                    data.stationNames[v] ? v + " · " + data.stationNames[v] : v,
+                ]),
+            );
+            options(
+                el("set"),
+                data.sets.map((s) => [s.name, s.name]),
+            );
+            function setOptions() {
+                const metrics = data.sets[el("set").selectedIndex].metrics;
+                options(
+                    el("metric"),
+                    metrics.map((m) => [m.id, m.title + " (" + m.id + ")"]),
+                );
+                if (metrics.some((m) => m.id === "q_annual_mean"))
+                    el("metric").value = "q_annual_mean";
+                setMetric();
+            }
+            if (data.sets.some((s) => s.name === "default")) el("set").value = "default";
+            options(
+                el("horizon"),
+                unique(
+                    [...data.projections]
+                        .sort((a, b) => a.horizon_window.localeCompare(b.horizon_window))
+                        .map((p) => p.horizon),
+                ).map((h) => {
+                    const periods = unique(
+                        data.projections
+                            .filter((p) => p.horizon === h)
+                            .map(
+                                (p) =>
+                                    p.horizon_window.slice(0, 4) +
+                                    "–" +
+                                    p.horizon_window.split("/").at(-1).trim().slice(0, 4),
+                            ),
+                    );
+                    return [
+                        h,
+                        h + " · " + (periods.length === 1 ? periods[0] : "member-specific windows"),
+                    ];
+                }),
+            );
+            el("source").textContent =
+                (data.projectionFile
+                    ? "Basin annual means · " + data.projectionFile
+                    : "No annual projection table available.") +
+                (data.omitted
+                    ? " · " + data.omitted + " incomplete model/member pairs omitted."
+                    : "");
+            for (const s of active) {
+                const label = document.createElement("label"),
+                    box = document.createElement("input"),
+                    chip = document.createElement("i"),
+                    count = document.createElement("span");
+                box.type = "checkbox";
+                box.value = s;
+                box.checked = true;
+                chip.className = "chip";
+                chip.style.background = data.colors[s] || "#536673";
+                label.append(box, chip, s, count);
+                el("ssps").append(label);
+                box.onchange = () => {
+                    if (box.checked) active.add(s);
+                    else active.delete(s);
+                    plot();
+                };
+            }
+            el("chart").onpointermove = (event) => {
+                if (event.target.hasAttribute("tabindex")) return;
+                const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+                    el("chart").getScreenCTM().inverse(),
+                );
+                if (p.x < L || p.x > L + W || p.y < T || p.y > T + H) {
+                    el("hover").textContent = "";
+                    return;
+                }
+                const x = xs[0] + ((p.x - L) / W) * (xs.at(-1) - xs[0]),
+                    y = ys.at(-1) - ((p.y - T) / H) * (ys.at(-1) - ys[0]);
+                const z = estimate(x, y);
+                el("hover").textContent =
+                    "ΔP " +
+                    fmt(x) +
+                    "%, ΔT " +
+                    fmt(y) +
+                    " °C · " +
+                    (z == null ? "No supported estimate" : "Estimated " + fmt(z) + " " + unit);
+            };
+            el("set").onchange = setOptions;
+            el("loc").onchange = setMetric;
+            el("metric").onchange = setMetric;
+            el("mode").onchange = () => {
+                const t = el("cut").valueAsNumber;
+                configure(
+                    el("mode").value === "relative"
+                        ? (100 * (t - reference)) / reference
+                        : reference * (1 + t / 100),
+                );
+            };
+            el("horizon").onchange = plot;
+            el("side").onchange = plot;
+            el("cut").oninput = () => {
+                el("slider").value = el("cut").value;
+                plot();
+            };
+            el("slider").oninput = () => {
+                el("cut").value = el("slider").value;
+                plot();
+            };
+            el("reset").onclick = () => configure(shown(reference));
+            setOptions();
+        </script>
+    </body>
+</html>

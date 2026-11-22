@@ -32,3 +32,5 @@ See the [current reference](../../technical-manual/workflow-simulate-system.md#i
 ## Integrity and numerical rechecking {#integrity-and-numerical-rechecking}
 
 See the [current reference](../../technical-manual/workflow-simulate-system.md#interpretation).
+
+See [Browse annual response surfaces](../../technical-manual/workflow-simulate-system.md#browse-annual-response-surfaces) to open saved indicators and annual climate projections in the interactive viewer.

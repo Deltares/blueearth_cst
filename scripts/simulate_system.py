@@ -200,6 +200,11 @@ def main(argv=None):
                 record["indicator_set_outcomes"] = outcomes
                 if not report_publication(experiment_root, outcomes) and result == 0:
                     result = 1
+                elif result == 0 and outcomes:
+                    print(
+                        f'For annual stress-test grids: python scripts/view_results.py --experiment "{experiment_root}"',
+                        file=sys.stderr,
+                    )
         invocation_history.finish(record_path, record, exit_code=result)
         if not preview:
             sys.stdout.flush()
