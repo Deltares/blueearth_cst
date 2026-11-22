@@ -145,19 +145,98 @@
                 max-height: 66vh;
                 margin: auto;
             }
-            .axis {
-                font: 14px system-ui;
+            .gcm-point {
+                cursor: pointer;
+                outline: none;
+            }
+            .marker-halo {
+                fill: none;
+                stroke: white;
+                stroke-width: 5;
+                stroke-linejoin: round;
+            }
+            .marker-mark {
+                stroke: var(--ink);
+                stroke-width: 1.5;
+                stroke-linejoin: round;
+            }
+            .gcm-point:hover .marker-mark,
+            .gcm-point:focus .marker-mark {
+                stroke-width: 3.5;
+            }
+            .gcm-point:focus-visible .marker-halo {
+                stroke: var(--accent);
+                stroke-width: 9;
+            }
+            svg.scenario-glyph {
+                display: inline-block;
+                width: 16px;
+                height: 16px;
+                flex: none;
+                vertical-align: -3px;
+                overflow: visible;
+            }
+            .chart-tooltip {
+                position: absolute;
+                z-index: 2;
+                width: 280px;
+                max-width: calc(100% - 16px);
+                padding: 12px;
+                border: 1px solid #9eafb9;
+                border-radius: 6px;
+                background: white;
+                box-shadow: 0 3px 12px #172d3f26;
+                white-space: pre-line;
+                font-size: 13px;
+                line-height: 1.5;
+                pointer-events: none;
+                font-variant-numeric: tabular-nums;
+            }
+            #surface-tooltip {
+                width: auto;
+                min-width: 200px;
+            }
+            svg text {
+                fill: #263f50;
+                font-family: system-ui, sans-serif;
+                font-size: 26px;
+            }
+            .axis-title {
+                font-size: 28px;
+                font-weight: 500;
+            }
+            .legend-title {
+                font-size: 24px;
+                font-weight: 600;
+            }
+            .legend-tick {
+                font-size: 23px;
+            }
+            .axis-title {
+                fill: #526776;
+            }
+            .axis-strong {
+                font-weight: 700;
+                fill: #172d3f;
+            }
+            .axis-icon {
+                transform-box: fill-box;
+                transform-origin: center;
+            }
+            .threshold-label {
+                font-size: 22px;
+                font-weight: 700;
                 fill: var(--ink);
+                stroke: white;
+                stroke-width: 6px;
+                paint-order: stroke;
+                stroke-linejoin: round;
             }
-            .label {
-                font: bold 16px var(--display);
+            #legend-hit {
+                cursor: ew-resize;
+                touch-action: none;
             }
-            .legend {
-                display: flex;
-                gap: 12px;
-                align-items: center;
-                flex-wrap: wrap;
-            }
+
             .chip {
                 display: inline-block;
                 width: 12px;
@@ -216,12 +295,6 @@
                 .plot {
                     max-height: none;
                 }
-                .plot .axis {
-                    font-size: 24px;
-                }
-                .plot .label {
-                    font-size: 20px;
-                }
                 .layout > aside {
                     display: contents;
                 }
@@ -233,6 +306,41 @@
                 }
                 main {
                     padding: 0 10px;
+                }
+            }
+            @media (max-width: 760px) {
+                svg text {
+                    font-size: 38px;
+                }
+                .axis-title {
+                    font-size: 40px;
+                }
+                .legend-title {
+                    font-size: 38px;
+                }
+                .legend-tick {
+                    font-size: 38px;
+                }
+                .threshold-label {
+                    font-size: 36px;
+                }
+                #legend-ticks {
+                    transform: translateY(11.6px);
+                }
+                #x-ticks {
+                    transform: translateY(9px);
+                }
+                .axis-title-x {
+                    transform: translateY(29px);
+                }
+                .y-thermo {
+                    display: none;
+                }
+                #axis-icons > .axis-icon:not(.y-thermo) {
+                    transform: translateY(30px) scale(1.5);
+                }
+                .gcm-point .marker {
+                    transform: scale(1.7);
                 }
             }
         </style>
@@ -276,6 +384,17 @@
                                 <option value="above">Above threshold</option>
                             </select></label
                         >
+                        <label
+                            >Contours<select id="surface-style">
+                                <option value="binary">Binary</option>
+                                <option value="bands">Bands</option>
+                                <option value="none">None</option>
+                            </select></label
+                        >
+                        <label
+                            ><input type="checkbox" id="shared-scale" /> Same colour scale for all
+                            locations</label
+                        >
                         <p class="muted" id="reference"></p>
                     </details>
                     <details open>
@@ -289,26 +408,188 @@
                 <section class="card stage">
                     <h2 id="title"></h2>
                     <p id="description" class="muted"></p>
-                    <div class="legend">
-                        <span><i class="chip" style="background: #dc6551"></i>Vulnerable</span
-                        ><span><i class="chip" style="background: #5688bf"></i>Acceptable</span
-                        ><span>● Simulated group value</span><span>━ Threshold</span>
-                    </div>
-                    <div id="scale" class="muted"></div>
                     <svg
                         id="chart"
                         class="plot"
-                        viewBox="0 0 720 480"
+                        viewBox="-62 -9 989 1029"
                         role="group"
-                        aria-label="Annual climate response surface"
-                    ></svg>
+                        aria-labelledby="chart-title chart-desc"
+                    >
+                        <title id="chart-title"></title>
+                        <desc id="chart-desc">
+                            Change in mean precipitation on the horizontal axis, change in mean
+                            temperature on the vertical axis. Response surface with a labelled
+                            dashed threshold and interactive GCM points. The colour bar marks the
+                            threshold and the unperturbed reference; drag along it to set the
+                            threshold. Point at the surface to read interpolated values. Projection
+                            markers use a shape per scenario: circle SSP1-2.6, square SSP2-4.5,
+                            triangle SSP3-7.0, inverted triangle SSP4-6.0, diamond SSP5-8.5. Tab to
+                            the markers and use the arrow keys to move between them.
+                        </desc>
+                        <rect
+                            id="plot-area"
+                            x="100"
+                            y="130"
+                            width="780"
+                            height="780"
+                            fill="#f1f5f9"
+                        />
+                        <g id="surface-bands"></g>
+                        <path
+                            id="threshold-halo"
+                            d=""
+                            fill="none"
+                            stroke="white"
+                            stroke-width="7"
+                            stroke-linejoin="round"
+                            stroke-linecap="round"
+                        />
+                        <path
+                            id="threshold-line"
+                            d=""
+                            fill="none"
+                            stroke="#182b40"
+                            stroke-width="2.5"
+                            stroke-dasharray="6 4"
+                        />
+                        <g class="axes">
+                            <rect
+                                x="100"
+                                y="130"
+                                width="780"
+                                height="780"
+                                fill="none"
+                                stroke="#64748b"
+                            />
+                            <g id="tick-marks"></g>
+                            <g id="x-ticks"></g>
+                            <g id="y-ticks"></g>
+                            <text
+                                class="axis-title axis-title-x"
+                                x="490"
+                                y="1001"
+                                text-anchor="middle"
+                            >
+                                Change in mean
+                                <tspan class="axis-strong">precipitation</tspan>
+                            </text>
+                            <text
+                                class="axis-title y-title-r"
+                                transform="translate(-20 520) rotate(-90)"
+                                text-anchor="middle"
+                            >
+                                Change in mean
+                                <tspan class="axis-strong">temperature</tspan>
+                            </text>
+                            <g id="axis-icons" fill="#263f50">
+                                <g class="axis-icon" aria-label="Drier" role="img">
+                                    <title>Drier</title>
+                                    <g transform="translate(100 990)">
+                                        <path
+                                            d="M0,-13 C6,-4 9,0 9,5 A9,9 0 0 1 -9,5 C-9,0 -6,-4 0,-13 Z"
+                                        />
+                                    </g>
+                                </g>
+                                <g class="axis-icon" aria-label="Wetter" role="img">
+                                    <title>Wetter</title>
+                                    <g transform="translate(854 990)">
+                                        <path
+                                            d="M0,-13 C6,-4 9,0 9,5 A9,9 0 0 1 -9,5 C-9,0 -6,-4 0,-13 Z"
+                                        />
+                                    </g>
+                                    <g transform="translate(880 990)">
+                                        <path
+                                            d="M0,-13 C6,-4 9,0 9,5 A9,9 0 0 1 -9,5 C-9,0 -6,-4 0,-13 Z"
+                                        />
+                                    </g>
+                                    <g transform="translate(906 990)">
+                                        <path
+                                            d="M0,-13 C6,-4 9,0 9,5 A9,9 0 0 1 -9,5 C-9,0 -6,-4 0,-13 Z"
+                                        />
+                                    </g>
+                                </g>
+                                <g class="axis-icon y-thermo" role="img" aria-label="More warming">
+                                    <title>More warming</title>
+                                    <rect
+                                        x="-31"
+                                        y="160"
+                                        width="12"
+                                        height="48"
+                                        rx="6"
+                                        fill="white"
+                                        stroke="#263f50"
+                                        stroke-width="2.5"
+                                    />
+                                    <circle cx="-25" cy="214" r="10" fill="#263f50" />
+                                    <rect x="-27.5" y="168" width="5" height="44" fill="#263f50" />
+                                </g>
+                                <g class="axis-icon y-thermo" role="img" aria-label="Less warming">
+                                    <title>Less warming</title>
+                                    <rect
+                                        x="-31"
+                                        y="820"
+                                        width="12"
+                                        height="48"
+                                        rx="6"
+                                        fill="white"
+                                        stroke="#263f50"
+                                        stroke-width="2.5"
+                                    />
+                                    <circle cx="-25" cy="874" r="10" fill="#263f50" />
+                                    <rect x="-27.5" y="860" width="5" height="12" fill="#263f50" />
+                                </g>
+                            </g>
+                        </g>
+                        <text id="threshold-label" class="threshold-label" display="none"></text>
+                        <text id="legend-title" x="100" y="29" class="legend-title"></text>
+                        <g id="colour-legend"></g>
+                        <g id="legend-markers"></g>
+                        <g id="legend-ticks"></g>
+                        <rect
+                            id="legend-hit"
+                            x="100"
+                            y="30"
+                            width="780"
+                            height="60"
+                            fill="transparent"
+                        />
+                        <g id="crosshair" pointer-events="none" display="none">
+                            <line
+                                id="crosshair-x"
+                                x1="0"
+                                y1="130"
+                                x2="0"
+                                y2="910"
+                                stroke="#172d3f"
+                                stroke-opacity=".55"
+                                stroke-width="1.5"
+                            />
+                            <line
+                                id="crosshair-y"
+                                x1="100"
+                                y1="0"
+                                x2="880"
+                                y2="0"
+                                stroke="#172d3f"
+                                stroke-opacity=".55"
+                                stroke-width="1.5"
+                            />
+                        </g>
+                        <g id="isolated-points"></g>
+                        <g
+                            id="gcm-layer"
+                            role="group"
+                            aria-label="GCM projections"
+                            tabindex="-1"
+                        ></g>
+                    </svg>
                     <output id="hover" aria-live="polite"></output>
                     <p class="muted" id="coverage"></p>
                     <p>
                         <small
                             >Axes show imposed annual mean changes. Shading interpolates between
-                            simulated groups. White areas have no supported estimate. Markers show
-                            basin-average climate projections.</small
+                            simulated groups. Unfilled areas have no supported estimate. Markers
+                            show basin-average climate projections.</small
                         >
                     </p>
                     <div class="actions">
@@ -357,14 +638,19 @@
             const fmt = (n) => (Number.isFinite(n) ? Number(n.toPrecision(5)).toString() : "—");
             const xs = unique(data.grid.map((p) => p[0])).sort((a, b) => a - b);
             const ys = unique(data.grid.map((p) => p[1])).sort((a, b) => a - b);
-            const L = 80,
-                T = 20,
-                W = 605,
-                H = 380;
-            const scale = (v, axis) =>
-                axis.length === 1 ? 0.5 : (v - axis[0]) / (axis.at(-1) - axis[0]);
-            const px = (v) => L + W * scale(v, xs),
-                py = (v) => T + H * (1 - scale(v, ys));
+            const PLOT = { left: 100, top: 130, size: 780 };
+            const { left: L, top: T, size: W, size: H } = PLOT;
+            const px = (x) =>
+                xs.length === 1 ? L + W / 2 : L + (W * (x - xs[0])) / (xs.at(-1) - xs[0]);
+            const py = (y) =>
+                ys.length === 1 ? T + H / 2 : T + H - (H * (y - ys[0])) / (ys.at(-1) - ys[0]);
+            // Match the reference export's round-to-even at three decimal SVG units.
+            // A decimal half-thousandth is exactly representable in binary only at odd sixteenths.
+            function markerCoordinate(value) {
+                if (Number.isInteger(value * 16) && !Number.isInteger(value * 8))
+                    return Math.round(value * 500) / 500;
+                return Number(value.toFixed(3));
+            }
             const coord = (x, y) => x + "," + y;
             let metric,
                 rows = [],
@@ -372,7 +658,23 @@
                 reference,
                 unit,
                 results = [];
-            let active = new Set(data.projections.map((p) => p.scenario));
+            const RISK_DIRECTION = {
+                q_annual_mean: "below",
+                q_mean_annual_min: "below",
+                q_mean_annual_7day_min: "below",
+                q_baseflow_index: "below",
+                q_return_level_2yr_7day_min: "below",
+                q_driest_month_mean: "below",
+                gwr_annual_total: "below",
+                q_mean_annual_max: "above",
+                q_mean_annual_p95: "above",
+                q_mean_annual_7day_max: "above",
+                q_return_level_10yr_max: "above",
+                q_wettest_month_mean: "above",
+            };
+
+            const scenarios = unique(data.projections.map((p) => p.scenario));
+            const active = new Set();
             const shown = (v) =>
                 el("mode").value === "relative" ? (100 * (v - reference)) / Math.abs(reference) : v;
             const bad = (v) =>
@@ -392,6 +694,22 @@
                 if (!bx || !by) return null;
                 const [x0, x1, u] = bx,
                     [y0, y1, v] = by;
+
+                // Invert the drawn contours within this cell. Along edges, linear interpolation is exact.
+                if (x0 !== x1 && y0 !== y1) {
+                    const corners = cellCorners(thresholds.grid, xs.indexOf(x0), ys.indexOf(y0));
+                    if (corners.some((p) => !Number.isFinite(p.z))) return null;
+                    let lo = Math.min(...corners.map((p) => p.z)),
+                        hi = Math.max(...corners.map((p) => p.z));
+                    for (let n = 0; n < 44 && hi > lo; n++) {
+                        const mid = (lo + hi) / 2;
+                        if (cellPolygons(corners, mid).some((poly) => contains(poly, x, y)))
+                            lo = mid;
+                        else hi = mid;
+                    }
+                    const cut = el("cut").valueAsNumber;
+                    return cut >= lo && cut <= hi ? cut : (lo + hi) / 2;
+                }
                 let total = 0;
                 for (const [a, b, weight] of [
                     [x0, y0, (1 - u) * (1 - v)],
@@ -408,7 +726,10 @@
             }
             function setMetric() {
                 const group = data.sets[el("set").selectedIndex];
+                const previousMetric = metric;
                 metric = group.metrics[el("metric").selectedIndex];
+                if (metric !== previousMetric)
+                    el("side").value = RISK_DIRECTION[metric?.id] || "below";
                 rows = (metric?.rows || []).filter((r) => r.location === el("loc").value);
                 grid = new Map(
                     rows.filter((r) => !r.reference).map((r) => [coord(r.x, r.y), r.value]),
@@ -427,16 +748,60 @@
             }
             function configure(preferred) {
                 unit = el("mode").value === "relative" ? "%" : metric?.unit || "";
-                const values = rows.filter((r) => r.value !== null).map((r) => shown(r.value));
-                const lo = values.length ? Math.min(...values) : 0,
-                    hi = values.length ? Math.max(...values) : 1;
+
+                const relative = el("mode").value === "relative";
+                const local = scaleForRows(rows, reference, relative);
+                if (el("shared-scale").checked) {
+                    let lo = local.min,
+                        hi = local.max;
+                    for (const loc of data.locations) {
+                        const others = (metric?.rows || []).filter((r) => r.location === loc);
+                        const ref = others.find((r) => r.reference)?.value;
+                        if (
+                            !others.some((r) => !r.reference && r.value !== null) ||
+                            (relative && !(ref > 0))
+                        )
+                            continue;
+                        const sibling = scaleForRows(others, ref, relative);
+                        lo = Math.min(lo, sibling.min);
+                        hi = Math.max(hi, sibling.max);
+                    }
+                    local.min = Number(
+                        (Math.floor(lo / local.step + 1e-9) * local.step).toFixed(local.digits),
+                    );
+                    local.max = Number(
+                        (Math.ceil(hi / local.step - 1e-9) * local.step).toFixed(local.digits),
+                    );
+                    local.binWidth = niceStep((hi - lo) / 9, "nearest");
+                }
+                thresholds = {
+                    ...local,
+                    reference: relative ? 0 : reference,
+                    unit: relative ? "%" : displayUnit(metric?.unit || ""),
+                    grid: {
+                        xs,
+                        ys,
+                        z: ys.map((y) =>
+                            xs.map((x) => {
+                                const z = grid.get(coord(x, y));
+                                return z == null ? NaN : shown(z);
+                            }),
+                        ),
+                    },
+                };
+                thresholds.localWidth = thresholds.binWidth;
                 const start =
-                    preferred ?? (Number.isFinite(reference) ? shown(reference) : (lo + hi) / 2);
-                el("slider").min = lo === hi ? lo - 1 : lo;
-                el("slider").max = lo === hi ? hi + 1 : hi;
-                el("cut").value = start;
-                el("slider").value = start;
-                el("unit").textContent = "(" + unit + ")";
+                    preferred ??
+                    (Number.isFinite(reference)
+                        ? shown(reference)
+                        : (thresholds.min + thresholds.max) / 2);
+                for (const input of [el("cut"), el("slider")]) {
+                    input.min = thresholds.min;
+                    input.max = thresholds.max;
+                    input.step = thresholds.step;
+                    input.value = Math.max(thresholds.min, Math.min(thresholds.max, start));
+                }
+                el("unit").textContent = "(" + thresholds.unit + ")";
                 el("reset").disabled = !Number.isFinite(reference);
                 el("reference").textContent =
                     "Unperturbed reference: " + fmt(reference) + " " + (metric?.unit || "");
@@ -451,132 +816,486 @@
                     (missing.join("; ") || metric?.reason || "");
                 plot();
             }
-            function color(value, extent) {
-                const intensity =
-                    0.3 +
-                    0.65 * Math.min(1, Math.abs(value - el("cut").valueAsNumber) / (extent || 1));
-                const rgb = bad(value) ? [188, 55, 37] : [39, 95, 156];
-                return rgb.map((c) => Math.round(255 + (c - 255) * intensity));
+            const scenarioColours = {
+                ...data.colors,
+                ssp119: "#00a9cf",
+                ssp126: "#173c66",
+                ssp245: "#f79420",
+                ssp370: "#e71d25",
+                ssp434: "#2274ae",
+                ssp460: "#b0724e",
+                ssp585: "#951b1e",
+            };
+            const RED_DARK = [223, 0, 0],
+                RED_LIGHT = [255, 240, 234],
+                BLUE_LIGHT = [234, 241, 255],
+                BLUE_DARK = [0, 51, 255];
+            const BINARY_RED = "#eb5753",
+                BINARY_BLUE = "#85a0ff";
+            function niceStep(x, mode) {
+                const power = 10 ** Math.floor(Math.log10(x)),
+                    candidates = [];
+                for (const scale of [power / 10, power, power * 10])
+                    for (const m of mode === "up" ? [1, 2, 5] : [1, 2, 2.5, 5])
+                        candidates.push(m * scale);
+                return mode === "up"
+                    ? candidates.filter((c) => c >= x * (1 - 1e-9)).sort((a, b) => a - b)[0]
+                    : candidates.sort(
+                          (a, b) => Math.abs(Math.log(a / x)) - Math.abs(Math.log(b / x)),
+                      )[0];
+            }
+            const MARKER_SHAPES = {
+                ssp126: '<circle r="8"/>',
+                ssp245: '<rect x="-7" y="-7" width="14" height="14"/>',
+                ssp370: '<path d="M0,-11 L10,7 L-10,7 Z"/>',
+                ssp585: '<path d="M0,-10 L10,0 L0,10 L-10,0 Z"/>',
+                ssp119: '<path d="M0,-10 L8.7,-5 L8.7,5 L0,10 L-8.7,5 L-8.7,-5 Z"/>',
+                ssp434: '<path d="M-3.5,-10 H3.5 V-3.5 H10 V3.5 H3.5 V10 H-3.5 V3.5 H-10 V-3.5 H-3.5 Z"/>',
+                ssp460: '<path d="M0,11 L10,-7 L-10,-7 Z"/>',
+            };
+            function markerShape(scenario, cls, fill) {
+                const shape = MARKER_SHAPES[scenario] || MARKER_SHAPES.ssp126;
+                return shape.replace("/>", ` class="${cls}"${fill ? ` fill="${fill}"` : ""}/>`);
+            }
+            function markerMarkup(scenario) {
+                return `<g class="marker">${markerShape(scenario, "marker-halo")}${markerShape(scenario, "marker-mark", scenarioColours[scenario] || "#172d3f")}</g>`;
+            }
+            function niceTicks(min, max, maxSteps) {
+                if (min === max) return [min];
+                const span = max - min,
+                    power = 10 ** Math.floor(Math.log10(span / maxSteps));
+                for (const multiple of [1, 2, 2.5, 5, 10, 20]) {
+                    const step = multiple * power;
+                    if (span / step > maxSteps + 1e-9) continue;
+                    const ticks = [];
+                    for (
+                        let value = Math.ceil(min / step - 1e-9) * step;
+                        value <= max + step * 1e-9;
+                        value += step
+                    )
+                        ticks.push(Number(value.toPrecision(12)));
+                    if (ticks.length >= 2) return ticks;
+                }
+                return [min, max];
+            }
+
+            function cellCorners(grid, i, j) {
+                return [
+                    [i, j],
+                    [i + 1, j],
+                    [i + 1, j + 1],
+                    [i, j + 1],
+                ].map(([a, b]) => ({ x: grid.xs[a], y: grid.ys[b], z: grid.z[b][a] }));
+            }
+            function edgeCrossing(p, q, level) {
+                const [a, b] = p.x < q.x || (p.x === q.x && p.y < q.y) ? [p, q] : [q, p];
+                const t = (level - a.z) / (b.z - a.z);
+                return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+            }
+            const saddleConnected = (corners, level) =>
+                corners.reduce((sum, p) => sum + p.z, 0) / 4 >= level;
+            function cellPolygons(corners, level) {
+                const up = corners.map((p) => p.z >= level),
+                    count = up.filter(Boolean).length;
+                if (!count) return [];
+                const walk = [];
+                for (let k = 0; k < 4; k++) {
+                    if (up[k]) walk.push({ point: corners[k], corner: k });
+                    if (up[k] !== up[(k + 1) % 4])
+                        walk.push({
+                            point: edgeCrossing(corners[k], corners[(k + 1) % 4], level),
+                            corner: null,
+                        });
+                }
+                if (count === 2 && up[0] === up[2] && !saddleConnected(corners, level)) {
+                    return [0, 1, 2, 3]
+                        .filter((k) => up[k])
+                        .map((k) => {
+                            const at = walk.findIndex((item) => item.corner === k);
+                            return [
+                                walk[(at - 1 + walk.length) % walk.length].point,
+                                walk[at].point,
+                                walk[(at + 1) % walk.length].point,
+                            ];
+                        });
+                }
+                return [walk.map((item) => item.point)];
+            }
+            function toSvg(grid, p) {
+                const xs = grid.xs,
+                    ys = grid.ys;
+                return [
+                    PLOT.left + (PLOT.size * (p.x - xs[0])) / (xs[xs.length - 1] - xs[0]),
+                    PLOT.top +
+                        PLOT.size -
+                        (PLOT.size * (p.y - ys[0])) / (ys[ys.length - 1] - ys[0]),
+                ];
+            }
+            const pointKey = (point) => point[0].toFixed(3) + "," + point[1].toFixed(3);
+            const pathPoint = (point) => point[0].toFixed(3) + "," + point[1].toFixed(3);
+            // Region where the surface is at or above the level: one subpath per cell polygon. Cells never overlap,
+            // so the union needs no merging, and a single path renders without seams. This stays exact when the
+            // level equals grid values (ties), where merging shared edges is fragile.
+            function computeUpperPath(level, strict = false) {
+                const grid = thresholds.grid,
+                    pieces = [];
+                for (let j = 0; j < grid.ys.length - 1; j++)
+                    for (let i = 0; i < grid.xs.length - 1; i++) {
+                        if (!completeCell(i, j)) continue;
+                        const corners = cellCorners(grid, i, j);
+                        if (strict && corners.every((p) => p.z === level)) continue;
+                        for (const polygon of cellPolygons(corners, level)) {
+                            pieces.push(
+                                "M" +
+                                    polygon.map((p) => pathPoint(toSvg(grid, p))).join(" L") +
+                                    " Z",
+                            );
+                        }
+                    }
+                return pieces.join(" ");
+            }
+            // Contour line at the level: one or two segments per cell, chained into polylines.
+            function computeContour(level) {
+                const grid = thresholds.grid,
+                    segments = [];
+                for (let j = 0; j < grid.ys.length - 1; j++)
+                    for (let i = 0; i < grid.xs.length - 1; i++) {
+                        if (!completeCell(i, j)) continue;
+                        const corners = cellCorners(grid, i, j),
+                            up = corners.map((p) => p.z >= level),
+                            cross = {};
+                        for (let k = 0; k < 4; k++)
+                            if (up[k] !== up[(k + 1) % 4])
+                                cross[k] = toSvg(
+                                    grid,
+                                    edgeCrossing(corners[k], corners[(k + 1) % 4], level),
+                                );
+                        const found = Object.keys(cross).map(Number);
+                        if (found.length === 2) segments.push([cross[found[0]], cross[found[1]]]);
+                        else if (found.length === 4) {
+                            const isolate = saddleConnected(corners, level) ? false : true;
+                            for (let k = 0; k < 4; k++)
+                                if (up[k] === isolate)
+                                    segments.push([cross[(k + 3) % 4], cross[k]]);
+                        }
+                    }
+                const lines = [];
+                while (segments.length) {
+                    const line = segments.pop().slice();
+                    for (let extended = true; extended; ) {
+                        extended = false;
+                        for (let s = 0; s < segments.length; s++) {
+                            const [a, b] = segments[s],
+                                head = pointKey(line[0]),
+                                tail = pointKey(line[line.length - 1]);
+                            if (pointKey(a) === tail) line.push(b);
+                            else if (pointKey(b) === tail) line.push(a);
+                            else if (pointKey(b) === head) line.unshift(a);
+                            else if (pointKey(a) === head) line.unshift(b);
+                            else continue;
+                            segments.splice(s, 1);
+                            extended = true;
+                            break;
+                        }
+                    }
+                    lines.push("M" + line.map(pathPoint).join(" L"));
+                }
+                return lines.join(" ");
+            }
+
+            function renderAxes() {
+                const x0 = Math.min(...xs),
+                    x1 = Math.max(...xs),
+                    y0 = Math.min(...ys),
+                    y1 = Math.max(...ys);
+                const sx = px;
+                const sy = py;
+                const xTicks = niceTicks(x0, x1, 6),
+                    yTicks = niceTicks(y0, y1, 3);
+                document.getElementById("tick-marks").innerHTML =
+                    xTicks
+                        .map((value) => `<path d="M${sx(value)},910 v7" stroke="#64748b"/>`)
+                        .join("") +
+                    yTicks
+                        .map((value) => `<path d="M100,${sy(value)} h-7" stroke="#64748b"/>`)
+                        .join("");
+                document.getElementById("x-ticks").innerHTML = xTicks
+                    .map(
+                        (value) =>
+                            `<text x="${sx(value)}" y="943" text-anchor="middle">${signedTick(value, "%")}</text>`,
+                    )
+                    .join("");
+                document.getElementById("y-ticks").innerHTML = yTicks
+                    .map(
+                        (value) =>
+                            `<text x="83" y="${sy(value)}" text-anchor="end" dominant-baseline="middle">${signedTick(value, "°C")}</text>`,
+                    )
+                    .join("");
+            }
+            function responseBins(value) {
+                if (surfaceStyle === "binary") {
+                    // Two regions: everything at or above the threshold level is painted over the whole surface.
+                    value = Math.max(thresholds.min, Math.min(thresholds.max, value));
+
+                    const [lowFill, highFill] =
+                        direction === "below"
+                            ? [BINARY_RED, BINARY_BLUE]
+                            : [BINARY_BLUE, BINARY_RED];
+                    return [
+                        {
+                            low: thresholds.min,
+                            high: value,
+                            fill: lowFill,
+                            path: computeUpperPath(thresholds.min),
+                        },
+                        {
+                            low: value,
+                            high: thresholds.max,
+                            fill: highFill,
+                            path: computeUpperPath(value, direction === "above"),
+                        },
+                    ];
+                }
+                value = Math.max(thresholds.min, Math.min(thresholds.max, value));
+                // Tolerances scale with the band width: responses can be as small as 1e-9 (dry Egypt locations).
+                const half = thresholds.binWidth / 2,
+                    tol = thresholds.binWidth * 1e-6;
+                const count =
+                    Math.ceil((thresholds.max - thresholds.min) / thresholds.binWidth) + 1;
+                const edges = [thresholds.min];
+                // The threshold is a band edge, so the palest red and palest blue meet at it.
+                for (let k = -count; k <= count; k++) {
+                    const edge = value + k * thresholds.binWidth;
+                    if (edge > thresholds.min + tol && edge < thresholds.max - tol)
+                        edges.push(edge);
+                }
+                edges.push(thresholds.max);
+                // Fold an end sliver narrower than half a band into its neighbour, unless it borders the threshold.
+                const sliver = half - tol,
+                    thresholdEdge = (edge) => Math.abs(edge - value) < tol;
+                if (edges.length > 2 && edges[1] - edges[0] < sliver && !thresholdEdge(edges[1]))
+                    edges.splice(1, 1);
+                const last = edges.length - 1;
+                if (
+                    edges.length > 2 &&
+                    edges[last] - edges[last - 1] < sliver &&
+                    !thresholdEdge(edges[last - 1])
+                )
+                    edges.splice(last - 1, 1);
+                const blend = (a, b, t) =>
+                    "#" +
+                    a
+                        .map((v, i) =>
+                            Math.round(
+                                v + (b[i] - v) * Math.max(0, Math.min(1, Number.isNaN(t) ? 0 : t)),
+                            )
+                                .toString(16)
+                                .padStart(2, "0"),
+                        )
+                        .join("");
+                // Red always marks the vulnerable side; the risk direction decides which side that is.
+                // Colours are taken at band midpoints; the bands touching the threshold reach the light ends exactly.
+                const lowSide =
+                    direction === "below" ? [RED_DARK, RED_LIGHT] : [BLUE_DARK, BLUE_LIGHT];
+                const highSide =
+                    direction === "below" ? [BLUE_LIGHT, BLUE_DARK] : [RED_LIGHT, RED_DARK];
+                return edges.slice(0, -1).map((low, i) => {
+                    const high = edges[i + 1],
+                        mid = (low + high) / 2;
+                    const fill =
+                        mid < value
+                            ? blend(
+                                  lowSide[0],
+                                  lowSide[1],
+                                  (mid - thresholds.min) / (value - half - thresholds.min),
+                              )
+                            : blend(
+                                  highSide[0],
+                                  highSide[1],
+                                  (mid - value - half) / (thresholds.max - value - half),
+                              );
+
+                    return {
+                        low,
+                        high,
+                        fill,
+                        path: computeUpperPath(low, low === value && direction === "above"),
+                    };
+                });
+            }
+            function renderThresholdLabel(contour, value) {
+                const label = document.getElementById("threshold-label");
+                const points = [
+                    ...(contour || "").matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g),
+                ].map((m) => [Number(m[1]), Number(m[2])]);
+                if (!points.length) {
+                    label.setAttribute("display", "none");
+                    return;
+                }
+                const top = points.reduce((best, point) => (point[1] < best[1] ? point : best));
+                const flip = top[0] > PLOT.left + PLOT.size - 190;
+                label.setAttribute("x", top[0] + (flip ? -10 : 10));
+                label.setAttribute("y", Math.max(top[1], PLOT.top) + 32);
+                label.setAttribute("text-anchor", flip ? "end" : "start");
+                label.textContent = value.toFixed(thresholds.digits) + " " + thresholds.unit;
+                label.removeAttribute("display");
+            }
+            function renderLegendMarkers(value) {
+                const x = legendX(value);
+                const reference = Math.max(
+                        thresholds.min,
+                        Math.min(thresholds.max, thresholds.reference),
+                    ),
+                    rx = legendX(reference);
+                document.getElementById("legend-markers").innerHTML =
+                    // Reference: a thick line. Threshold: a thin line with pointers above and below, drawn on top.
+                    `<g><title>Unperturbed reference: ${formatValue(reference)} ${escapeText(displayUnit(metric?.unit || ""))}</title>` +
+                    `<line x1="${rx}" y1="43" x2="${rx}" y2="76.6" stroke="white" stroke-width="9"/>` +
+                    `<line x1="${rx}" y1="43" x2="${rx}" y2="76.6" stroke="#172d3f" stroke-width="5"/></g>` +
+                    `<g><title>Threshold: ${value.toFixed(thresholds.digits)} ${thresholds.unit}</title>` +
+                    `<line x1="${x}" y1="43" x2="${x}" y2="76.6" stroke="white" stroke-width="6"/>` +
+                    `<line x1="${x}" y1="43" x2="${x}" y2="76.6" stroke="#172d3f" stroke-width="2.5"/>` +
+                    `<path d="M${x - 8},35 L${x + 8},35 L${x},44 Z" fill="#172d3f" stroke="white" stroke-width="1.5"/>` +
+                    `<path d="M${x},77 L${x + 8},86 L${x - 8},86 Z" fill="#172d3f" stroke="white" stroke-width="1.5"/></g>`;
+            }
+
+            let thresholds, surfaceStyle, direction;
+            const escapeText = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+            const displayUnit = (u) =>
+                ({ "m3 s-1": "m³/s", 1: "dimensionless", degC: "°C", percent: "%" })[u] || u;
+            const formatValue = (value) =>
+                Number.isFinite(value) ? Number(value.toPrecision(6)).toString() : "—";
+            const signedTick = (value, suffix) =>
+                Math.abs(value) < 1e-9
+                    ? "0" + suffix
+                    : (value > 0 ? "+" : "−") + fmt(Math.abs(value)) + suffix;
+            const legendX = (value) =>
+                L + (W * (value - thresholds.min)) / (thresholds.max - thresholds.min);
+            function makeScale(values) {
+                let lo = values.length ? Math.min(...values) : 0,
+                    hi = values.length ? Math.max(...values) : 1;
+                if (lo === hi) {
+                    const pad = lo ? Math.max(Math.abs(lo) * 0.1, 1e-12) : 1;
+                    lo -= pad;
+                    hi += pad;
+                }
+                const raw = (hi - lo) / 11,
+                    power = 10 ** Math.floor(Math.log10(raw)),
+                    f = raw / power;
+                const binWidth =
+                    power * (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10);
+                const step = 10 ** Math.floor(Math.log10(binWidth / 100));
+                return {
+                    min: +(Math.floor(lo / binWidth) * binWidth).toPrecision(12),
+                    max: +(Math.ceil(hi / binWidth) * binWidth).toPrecision(12),
+                    step,
+                    binWidth,
+                    digits: Math.max(0, -Math.floor(Math.log10(step))),
+                };
+            }
+
+            function scaleForRows(localRows, ref, relative) {
+                const absolute = makeScale(
+                    localRows.filter((r) => !r.reference && r.value !== null).map((r) => r.value),
+                );
+                if (!relative) return absolute;
+                const pct = (z) => (100 * (z - ref)) / ref;
+                const lo = pct(absolute.min),
+                    hi = pct(absolute.max),
+                    step = niceStep((hi - lo) / 1500, "up");
+                const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+                return {
+                    min: Number((Math.floor(lo / step + 1e-9) * step).toFixed(digits)),
+                    max: Number((Math.ceil(hi / step - 1e-9) * step).toFixed(digits)),
+                    step,
+                    digits,
+                    binWidth: niceStep((absolute.binWidth / ref) * 100, "nearest"),
+                };
+            }
+            function completeCell(i, j) {
+                const z = thresholds.grid.z;
+                return [z[j]?.[i], z[j]?.[i + 1], z[j + 1]?.[i], z[j + 1]?.[i + 1]].every(
+                    Number.isFinite,
+                );
+            }
+            function contains(polygon, x, y) {
+                let inside = false;
+                for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+                    const a = polygon[i],
+                        b = polygon[j];
+                    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x)
+                        inside = !inside;
+                }
+                return inside;
             }
             function plot() {
-                if (!Number.isFinite(el("cut").valueAsNumber)) return;
-                el("scale").textContent =
-                    "Threshold " +
-                    fmt(el("cut").valueAsNumber) +
-                    " " +
-                    unit +
-                    " · darker shading indicates greater distance from the threshold.";
-                const chart = el("chart");
-                chart.replaceChildren();
+                const value = el("cut").valueAsNumber;
+                if (!Number.isFinite(value)) return;
+                thresholds.min = Number(el("slider").min);
+                thresholds.max = Number(el("slider").max);
+                thresholds.binWidth = thresholds.localWidth;
+                if (value < thresholds.min || value > thresholds.max) {
+                    const expanded = makeScale([thresholds.min, thresholds.max, value]);
+                    Object.assign(thresholds, expanded);
+                }
+                surfaceStyle = el("surface-style").value;
+                direction = el("side").value;
+                const relative = el("mode").value === "relative";
+                const scaleUnit = relative
+                    ? "% change vs " +
+                      fmt(reference) +
+                      (displayUnit(metric?.unit) === "dimensionless"
+                          ? ""
+                          : " " + displayUnit(metric?.unit || ""))
+                    : thresholds.unit;
+                el("legend-title").textContent = (metric?.title || "") + " (" + scaleUnit + ")";
+                el("chart-title").textContent = el("title").textContent;
+                el("legend-ticks").innerHTML = niceTicks(thresholds.min, thresholds.max, 7)
+                    .map(
+                        (v) =>
+                            '<text x="' +
+                            legendX(v) +
+                            '" y="108" text-anchor="middle" class="legend-tick">' +
+                            (relative ? signedTick(v, "") : fmt(v)) +
+                            "</text>",
+                    )
+                    .join("");
+                renderAxes();
+                const contour = computeContour(value);
+                const bins = responseBins(value);
+                document.getElementById("surface-bands").innerHTML = bins
+                    .map(
+                        (bin) =>
+                            `<path d="${bin.path}" fill="${bin.fill}" fill-rule="evenodd" data-low="${bin.low}" data-high="${bin.high}"/>`,
+                    )
+                    .join("");
+                document.getElementById("colour-legend").innerHTML =
+                    bins
+                        .map((bin) => {
+                            const x = legendX(bin.low),
+                                width = legendX(bin.high) - x;
+                            return `<rect x="${x}" y="43" width="${width}" height="33.6" fill="${bin.fill}"/>`;
+                        })
+                        .join("") +
+                    `<rect x="100" y="43" width="780" height="33.6" fill="none" stroke="#64748b"/>`;
+                // A white halo under the dashed line keeps the threshold legible on any band colour.
+                for (const id of ["threshold-halo", "threshold-line"])
+                    document.getElementById(id).setAttribute("d", contour);
+                renderThresholdLabel(contour, value);
+                renderLegendMarkers(value);
+
+                if (!Number.isFinite(reference)) el("legend-markers").firstElementChild.remove();
+                for (const id of [
+                    "surface-bands",
+                    "legend-title",
+                    "colour-legend",
+                    "legend-markers",
+                    "legend-ticks",
+                    "legend-hit",
+                ])
+                    el(id).style.display = surfaceStyle === "none" ? "none" : "";
                 el("hover").textContent = "";
-                const extent = Number(el("slider").max) - Number(el("slider").min);
-                if (xs.length > 1 && ys.length > 1) {
-                    const canvas = document.createElement("canvas");
-                    canvas.width = 240;
-                    canvas.height = 160;
-                    const ctx = canvas.getContext("2d"),
-                        img = ctx.createImageData(canvas.width, canvas.height);
-                    const previous = new Array(canvas.width).fill(null),
-                        contour = [];
-                    let aboveLeft = null;
-                    const dx = W / canvas.width,
-                        dy = H / canvas.height;
-                    for (let j = 0; j < canvas.height; j++)
-                        for (let i = 0; i < canvas.width; i++) {
-                            const x = xs[0] + ((i + 0.5) / canvas.width) * (xs.at(-1) - xs[0]);
-                            const y = ys.at(-1) - ((j + 0.5) / canvas.height) * (ys.at(-1) - ys[0]);
-                            const value = estimate(x, y);
-                            if (value !== null)
-                                img.data.set(
-                                    [...color(value, extent), 255],
-                                    4 * (j * canvas.width + i),
-                                );
-                            const above = previous[i],
-                                left = previous[i - 1];
-                            if (
-                                i > 0 &&
-                                j > 0 &&
-                                [aboveLeft, above, value, left].every(Number.isFinite)
-                            ) {
-                                const xx = L + (i - 0.5) * dx,
-                                    yy = T + (j - 0.5) * dy;
-                                const corners = [
-                                    [xx, yy, aboveLeft],
-                                    [xx + dx, yy, above],
-                                    [xx + dx, yy + dy, value],
-                                    [xx, yy + dy, left],
-                                ];
-                                const crossings = [],
-                                    cut = el("cut").valueAsNumber;
-                                for (let k = 0; k < 4; k++) {
-                                    const a = corners[k],
-                                        b = corners[(k + 1) % 4];
-                                    if (a[2] < cut === b[2] < cut) continue;
-                                    const t = (cut - a[2]) / (b[2] - a[2]);
-                                    crossings.push(
-                                        (a[0] + t * (b[0] - a[0])).toFixed(2) +
-                                            "," +
-                                            (a[1] + t * (b[1] - a[1])).toFixed(2),
-                                    );
-                                }
-                                for (let k = 0; k < crossings.length; k += 2)
-                                    contour.push("M" + crossings[k] + "L" + crossings[k + 1]);
-                            }
-                            aboveLeft = above;
-                            previous[i] = value;
-                        }
-                    ctx.putImageData(img, 0, 0);
-                    svg("image", {
-                        x: L,
-                        y: T,
-                        width: W,
-                        height: H,
-                        href: canvas.toDataURL(),
-                        preserveAspectRatio: "none",
-                    });
-                    svg("path", {
-                        d: contour.join(" "),
-                        stroke: "#21394b",
-                        "stroke-width": 1.4,
-                        fill: "none",
-                    });
-                }
-                svg("rect", { x: L, y: T, width: W, height: H, fill: "none", stroke: "#8094a0" });
-                function ticks(axis) {
-                    if (axis.length === 1) return axis;
-                    const step = (axis.at(-1) - axis[0]) / 4;
-                    return Array.from({ length: 5 }, (_, i) => axis[0] + step * i);
-                }
-                for (const x of ticks(xs))
-                    svg(
-                        "text",
-                        { x: px(x), y: T + H + 23, "text-anchor": "middle", class: "axis" },
-                        chart,
-                        fmt(x),
-                    );
-                for (const y of ticks(ys))
-                    svg(
-                        "text",
-                        { x: L - 10, y: py(y) + 5, "text-anchor": "end", class: "axis" },
-                        chart,
-                        fmt(y),
-                    );
-                svg(
-                    "text",
-                    { x: L + W / 2, y: 460, "text-anchor": "middle", class: "label" },
-                    chart,
-                    "Change in annual mean precipitation (%)",
-                );
-                svg(
-                    "text",
-                    {
-                        transform: "translate(21 210) rotate(-90)",
-                        "text-anchor": "middle",
-                        class: "label",
-                    },
-                    chart,
-                    "Change in annual mean temperature (°C)",
-                );
+
                 function point(node, detail) {
                     svg("title", {}, node, detail);
                     node.setAttribute("tabindex", "0");
@@ -584,17 +1303,22 @@
                     for (const event of ["focus", "pointerenter", "click"])
                         node.addEventListener(event, () => (el("hover").textContent = detail));
                 }
+
+                el("gcm-layer").replaceChildren();
+                const isolated = el("isolated-points");
+                isolated.replaceChildren();
                 for (const r of rows.filter((r) => !r.reference && r.value !== null)) {
-                    const z = shown(r.value);
+                    const ix = xs.indexOf(r.x),
+                        iy = ys.indexOf(r.y);
+                    if ([ix - 1, ix].some((i) => [iy - 1, iy].some((j) => completeCell(i, j))))
+                        continue;
                     point(
-                        svg("circle", {
-                            cx: px(r.x),
-                            cy: py(r.y),
-                            r: 4,
-                            fill: "#172d3f",
-                            stroke: "white",
-                        }),
-                        r.group + " · ΔP " + r.x + "%, ΔT " + r.y + " °C · " + fmt(z) + " " + unit,
+                        svg(
+                            "circle",
+                            { cx: px(r.x), cy: py(r.y), r: 4, fill: "#172d3f", stroke: "white" },
+                            isolated,
+                        ),
+                        r.group + " · " + fmt(shown(r.value)) + " " + unit,
                     );
                 }
                 const all = data.projections.filter((p) => p.horizon === el("horizon").value);
@@ -615,20 +1339,19 @@
                             : "Acceptable";
                     results.push({ ...p, value: z, status });
                     if (!active.has(p.scenario) || gap) continue;
-                    const x = px(p.precip),
-                        y = py(p.temp);
-                    const shape = {
-                        ssp126: "M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0",
-                        ssp245: "M-5,-5h10v10h-10Z",
-                        ssp370: "M0,-6l6,11H-6Z",
-                        ssp460: "M0,6l6,-11H-6Z",
-                    };
-                    const node = svg("path", {
-                        d: shape[p.scenario] || "M0,-6l6,6 -6,6 -6,-6Z",
-                        transform: "translate(" + x + " " + y + ")",
-                        fill: data.colors[p.scenario] || "#536673",
-                        stroke: "black",
-                    });
+                    const x = markerCoordinate(px(p.precip)),
+                        y = markerCoordinate(py(p.temp));
+
+                    const node = svg(
+                        "g",
+                        {
+                            class: "gcm-point",
+                            transform: "translate(" + x + " " + y + ")",
+                            role: "button",
+                        },
+                        el("gcm-layer"),
+                    );
+                    node.innerHTML = markerMarkup(p.scenario);
                     point(
                         node,
                         [
@@ -645,6 +1368,7 @@
                     vulnerable = (rs) => rs.filter((r) => r.status === "Vulnerable").length;
                 for (const row of el("ssps").children) {
                     const subset = results.filter((p) => p.scenario === row.firstChild.value);
+                    row.style.opacity = active.has(row.firstChild.value) ? "1" : "0.65";
                     row.lastChild.textContent = vulnerable(subset) + " / " + classified(subset);
                 }
                 const selected = results.filter((p) => active.has(p.scenario));
@@ -812,16 +1536,16 @@
                 (data.omitted
                     ? " · " + data.omitted + " incomplete model/member pairs omitted."
                     : "");
-            for (const s of active) {
+            for (const s of scenarios) {
                 const label = document.createElement("label"),
                     box = document.createElement("input"),
                     chip = document.createElement("i"),
                     count = document.createElement("span");
                 box.type = "checkbox";
                 box.value = s;
-                box.checked = true;
+                box.checked = false;
                 chip.className = "chip";
-                chip.style.background = data.colors[s] || "#536673";
+                chip.style.background = scenarioColours[s] || "#536673";
                 label.append(box, chip, s, count);
                 el("ssps").append(label);
                 box.onchange = () => {
@@ -831,7 +1555,8 @@
                 };
             }
             el("chart").onpointermove = (event) => {
-                if (event.target.hasAttribute("tabindex")) return;
+                el("crosshair").setAttribute("display", "none");
+                if (event.target.closest(".gcm-point,[tabindex]")) return;
                 const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
                     el("chart").getScreenCTM().inverse(),
                 );
@@ -842,6 +1567,13 @@
                 const x = xs[0] + ((p.x - L) / W) * (xs.at(-1) - xs[0]),
                     y = ys.at(-1) - ((p.y - T) / H) * (ys.at(-1) - ys[0]);
                 const z = estimate(x, y);
+                if (z !== null) {
+                    for (const k of ["1", "2"]) {
+                        el("crosshair-x").setAttribute("x" + k, p.x);
+                        el("crosshair-y").setAttribute("y" + k, p.y);
+                    }
+                    el("crosshair").removeAttribute("display");
+                }
                 el("hover").textContent =
                     "ΔP " +
                     fmt(x) +
@@ -850,6 +1582,37 @@
                     " °C · " +
                     (z == null ? "No supported estimate" : "Estimated " + fmt(z) + " " + unit);
             };
+
+            const mobile = matchMedia("(max-width:760px)");
+            function fitChart() {
+                el("chart").setAttribute(
+                    "viewBox",
+                    mobile.matches ? "-60 0 1040 1070" : "-62 -9 989 1029",
+                );
+            }
+            mobile.addEventListener("change", fitChart);
+            fitChart();
+            el("chart").addEventListener("pointerleave", () => {
+                el("crosshair").setAttribute("display", "none");
+                el("hover").textContent = "";
+            });
+            el("legend-hit").addEventListener("pointerdown", (event) => {
+                event.target.setPointerCapture(event.pointerId);
+                thresholdAt(event);
+            });
+            el("legend-hit").addEventListener("pointermove", (event) => {
+                if (event.target.hasPointerCapture(event.pointerId)) thresholdAt(event);
+            });
+            function thresholdAt(event) {
+                const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+                    el("chart").getScreenCTM().inverse(),
+                );
+                el("slider").value =
+                    thresholds.min + ((p.x - L) / W) * (thresholds.max - thresholds.min);
+                el("slider").oninput();
+            }
+            el("shared-scale").onchange = () => configure(el("cut").valueAsNumber);
+            el("surface-style").onchange = plot;
             el("set").onchange = setOptions;
             el("loc").onchange = setMetric;
             el("metric").onchange = setMetric;
