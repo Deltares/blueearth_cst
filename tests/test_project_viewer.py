@@ -1,0 +1,429 @@
+"""Saved-result browsing, integrity isolation and HTML publication contracts."""
+
+import csv
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from blueearth_cst.experiment.content_identity import atomic_record
+from blueearth_cst.experiment.delta_scenarios import generate_collection
+from blueearth_cst.plotting import viewer_io
+from blueearth_cst.plotting.annual_viewer import viewer_data
+from blueearth_cst.plotting.figure_titles import write_figure_titles
+from blueearth_cst.projections.change_factor_table import TABLE_COLUMNS_ANNUAL
+from blueearth_cst.shared import product_record
+from blueearth_cst.shared.provenance import file_sha256
+from blueearth_cst.shared.workflow_config_snapshot import file_reference
+from scripts.view_results import main
+from tests._v2_experiment import build_v2_experiment
+from tests.test_delta_wf2 import _write_inputs, wf2_project, wf2_settings
+from tests.test_named_export import _alias, _default, _live, _manifest, _publish
+
+
+def _payload(path: Path, id_: str = "project-viewer-data") -> dict:
+    """Read escaped inline data from a generated HTML page."""
+    source = path.read_text(encoding="utf-8")
+    match = re.search(rf'<script [^>]*id="{id_}"[^>]*>(.*?)</script>', source, re.S)
+    assert match is not None
+    return json.loads(match[1])
+
+
+def _write(path: Path, text: str) -> Path:
+    """Write a small retained product or corrupt fixture."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _snapshot(root: Path) -> dict:
+    """Digest every original file so refreshes can prove source preservation."""
+    return {path: file_sha256(path) for path in root.rglob("*") if path.is_file()}
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        [],
+        ["--project", "x", "--experiment", "y"],
+        ["--project", "x", "--projections", "d.csv"],
+    ],
+)
+def test_cli_usage(args: list[str]) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(args)
+    assert error.value.code == 2
+
+
+def test_missing_and_empty_project(
+    tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    root = tmp_path / "missing"
+    with pytest.raises(SystemExit) as error:
+        main(["--project", str(root)])
+    assert error.value.code == 1
+    assert "missing" in capsys.readouterr().err
+    root.mkdir()
+    assert main(["--project", str(root)]) == 0
+    sections = _payload(root / "interactive_viewer.html")["sections"]
+    assert len(sections) == 5
+    assert all(not groups for groups in sections.values())
+
+
+def test_historical_only_links_are_escaped_and_portable(tmp_path: Path) -> None:
+    root = tmp_path / "outputs"
+    unit = root / "data/climate/historical/era5_19910101_20201231"
+    figure = _write(
+        unit / "plots/map #%.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    )
+    title = "ERA5 </script><script>literal</script>"
+    write_figure_titles(unit / "plots", {figure.name: {"title": title}})
+    _write(root / "data/climate/historical/forcing-only/climate.nc", "shared forcing")
+    before = _snapshot(root)
+    output = tmp_path / "pages/overview.html"
+    assert main(["--project", str(root), "--output", str(output)]) == 0
+    sections = _payload(output)["sections"]
+    (group,) = sections.pop("historical-climate")
+    (item,) = group["products"]
+    assert (
+        item["href"]
+        == "../outputs/data/climate/historical/era5_19910101_20201231/plots/map%20%23%25.svg"
+    )
+    assert item["label"] == title and item["preview"]
+    assert title not in output.read_text(encoding="utf-8")
+    assert all(not groups for groups in sections.values())
+    assert _snapshot(root) == before
+
+
+def test_standard_output_label_identifies_case_and_trial(tmp_path: Path) -> None:
+    root = tmp_path / "gabon-ntoum/showcase/outputs"
+    root.mkdir(parents=True)
+    assert main(["--project", str(root)]) == 0
+    assert (
+        _payload(root / "interactive_viewer.html")["project"]
+        == "gabon-ntoum · showcase"
+    )
+
+
+def _annual(project: Path, name: str, value: int = 11) -> Path:
+    """Write a minimal annual table using the projection producer's format."""
+    unit = project / "data/climate/projections" / name
+    path = unit / "summary" / f"{name}_change_factors_annual.csv"
+    path.parent.mkdir(parents=True)
+    base = {
+        "model": "A",
+        "scenario": "ssp245",
+        "member": "r1",
+        "horizon": "mid",
+        "reference_window": "1995-01-01 / 2014-12-01",
+        "horizon_window": "2040-01-01 / 2059-12-01",
+        "statistic": "mean",
+        "status": "ok",
+    }
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, TABLE_COLUMNS_ANNUAL)
+        writer.writeheader()
+        writer.writerow(
+            dict(base, variable="precip", relative_value=value, relative_units="%")
+        )
+        writer.writerow(
+            dict(base, variable="temp", relative_value=2, relative_units="degC")
+        )
+    return path
+
+
+def test_partial_model_projection_and_scenario(tmp_path: Path) -> None:
+    fixture = build_v2_experiment(tmp_path)
+    project = fixture.project
+    _write(
+        project / "models/hydrology/wflow/historical/era5/tables/performance.csv",
+        "nse\n0.7\n",
+    )
+    _write(
+        project / "models/hydrology/wflow/historical/chirps/output.nc", "forcing only"
+    )
+    _write(project / "scenarios/damaged/_engine/collection.json", "[]")
+    annual = _annual(project, "verified")
+    ensemble = annual.parents[1]
+    _write(ensemble / "report.md", "Retained report")
+    inventory = product_record.inventory(ensemble)
+    (ensemble / "_engine/execution").mkdir(parents=True)
+    atomic_record(
+        ensemble / "_engine/execution/production.json",
+        {
+            "schema_version": product_record.SCHEMA_VERSION,
+            "files": inventory,
+        },
+    )
+    annual.write_bytes(annual.read_bytes().replace(b",11,", b",12,"))
+    output = project / "interactive_viewer.html"
+    assert main(["--project", str(project)]) == 0
+    sections = _payload(output)["sections"]
+    assert [g["label"] for g in sections["model-performance"]] == ["wflow · era5"]
+    (projection,) = sections["climate-projections"]
+    report, factors = projection["products"]
+    assert report["href"].endswith("report.md")
+    assert "href" not in factors and "digest differs" in factors["reason"]
+    scenarios = {g["label"]: g for g in sections["scenario-sets"]}
+    assert "href" not in scenarios.pop("damaged")["products"][0]
+    (valid,) = scenarios.values()
+    assert "1 design point" in valid["summary"]
+    assert [Path(item["href"]).name for item in valid["products"]] == [
+        "scenario_run_lookup.csv",
+        "perturbation_lookup.csv",
+    ]
+
+
+def test_delta_projection_and_simulation_years_are_distinct(
+    tmp_path, monkeypatch
+) -> None:
+    project, *_ = wf2_project(tmp_path, monkeypatch)
+    config, _, binding = _write_inputs(
+        tmp_path,
+        project,
+        wf2_settings(projections={"ensemble": "cmip6", "future_windows": ["near"]}),
+    )
+    manifest = generate_collection(config, project, historical=binding)
+    assert main(["--project", str(project)]) == 0
+    (group,) = _payload(project / "interactive_viewer.html")["sections"][
+        "scenario-sets"
+    ]
+    assert "Projection period 2040–2059" in group["summary"]
+    assert "Simulation years 1985–2004" in group["summary"]
+    assert [item["href"] for item in group["products"]] == [
+        f"scenarios/{manifest.parent.parent.name}/scenario_run_lookup.csv",
+        f"scenarios/{manifest.parent.parent.name}/factor_lookup.csv",
+    ]
+
+
+@pytest.fixture(scope="module")
+def _published(tmp_path_factory):
+    """Create named publications through the actual indicator writer."""
+    fixture = build_v2_experiment(tmp_path_factory.mktemp("viewer-source"))
+    with pytest.MonkeyPatch.context() as patch:
+        _live(patch)
+        publications = {}
+        for resolved in (_default(), _alias()):
+            record = _publish(fixture.root, resolved, _manifest(fixture.root, resolved))
+            publications[record["set_id"]] = record["publication_id"]
+    return fixture, publications
+
+
+@pytest.fixture
+def saved(_published, tmp_path: Path):
+    """Give each damage scenario a separate, small fixture copy."""
+    from tests._v2_experiment import copy_v2_experiment
+
+    source, publications = _published
+    return copy_v2_experiment(source, tmp_path), publications
+
+
+def test_malformed_projection_is_unavailable_in_both_views(saved) -> None:
+    fixture, _ = saved
+    project = fixture.project
+    _annual(project, "valid")
+    bad = _annual(project, "qa-mixed")
+    _write(bad, "malformed,annual,table\n1,2,3\n")
+    unit = bad.parents[1]
+    _write(unit / "report.md", "Readable sibling report")
+    inventory = product_record.inventory(unit)
+    (unit / "_engine/execution").mkdir(parents=True)
+    atomic_record(
+        unit / "_engine/execution/production.json",
+        {
+            "schema_version": product_record.SCHEMA_VERSION,
+            "files": inventory,
+        },
+    )
+
+    assert main(["--project", str(project)]) == 0
+    overview = _payload(project / "interactive_viewer.html")
+    groups = {g["label"]: g for g in overview["sections"]["climate-projections"]}
+    report, table = groups["qa-mixed"]["products"]
+    assert report["href"].endswith("report.md")
+    assert "href" not in table
+    expected = f"{bad.relative_to(project).as_posix()}: Expected an annual change-factor table."
+    assert table["reason"] == expected
+    assert groups["valid"]["products"][0]["href"].endswith("_change_factors_annual.csv")
+    assert "Reference 1995-01-01 / 2014-12-01" in groups["valid"]["summary"]
+    assert "Future 2040-01-01 / 2059-12-01" in groups["valid"]["summary"]
+    detail = _payload(fixture.root / "results/interactive_viewer.html", "data")
+    assert detail["projectionChoices"][0] == {"label": "qa-mixed", "reason": expected}
+    assert detail["projectionChoices"][1]["label"] == "valid"
+    assert detail["projections"][0]["precip"] == 11
+
+
+def _outcome(
+    project: Path, day: int, outcome: dict, *, mode: str = "execute", experiment=None
+):
+    """Write the producer's terminal invocation shape for one named outcome."""
+    record = {
+        "schema_version": "invocation/1",
+        "workflow": "simulate_system",
+        "mode": mode,
+        "status": "failed" if outcome["status"] == "failed" else "succeeded",
+        "ended_at_utc": f"2026-01-{day:02}T00:00:00+00:00",
+        "indicator_set_outcomes": [outcome],
+    }
+    if experiment is not None:
+        record["experiment_name"] = experiment
+    atomic_record(
+        project / "config/_engine/invocations" / f"attempt-{day}.json", record
+    )
+
+
+def test_damaged_sibling_and_failed_update_then_reuse(saved) -> None:
+    fixture, publications = saved
+    project, experiment = fixture.project, fixture.root
+    _write(experiment / "results/indicator_sets/depth_alias/indicators.csv", "damaged")
+    failed = {
+        "set_id": "default",
+        "status": "failed",
+        "prior_publication_id": publications["default"],
+    }
+    _outcome(project, 1, failed)
+    _outcome(project, 2, dict(failed, prior_publication_id="old-publication"))
+    output = project / "interactive_viewer.html"
+    detail = experiment / "results/interactive_viewer.html"
+    before = _snapshot(project)
+    assert main(["--project", str(project)]) == 0
+    (group,) = _payload(output)["sections"]["experiments"]
+    children = {child["label"]: child for child in group["groups"]}
+    assert "latestUpdateFailure" in children["default"]
+    assert "href" in children["default"]["products"][0]
+    assert "href" not in children["depth_alias"]["products"][0]
+    assert "href" in group["products"][0]
+    assert [item["name"] for item in _payload(detail, "data")["sets"]] == ["default"]
+    direct = viewer_data(experiment)
+    assert [item["name"] for item in direct["sets"]] == ["default"]
+    assert "depth_alias" in direct["setWarnings"]
+    assert {path: file_sha256(path) for path in before} == before
+
+    _outcome(
+        project,
+        3,
+        {
+            "set_id": "default",
+            "status": "partial",
+            "publication_id": publications["default"],
+            "reused": True,
+        },
+    )
+    _outcome(project, 4, failed, mode="dry_run")
+    _outcome(project, 5, failed, experiment="different-experiment")
+    assert main(["--project", str(project)]) == 0
+    (group,) = _payload(output)["sections"]["experiments"]
+    assert "latestUpdateFailure" not in next(
+        child for child in group["groups"] if child["label"] == "default"
+    )
+
+
+@pytest.mark.parametrize("valid, damaged", [(0, 0), (1, 0), (2, 0), (1, 1), (0, 1)])
+def test_annual_projection_choices_and_direct_output(
+    saved, tmp_path: Path, valid: int, damaged: int
+) -> None:
+    fixture, _ = saved
+    for index in range(valid + damaged):
+        path = _annual(fixture.project, f"ensemble-{index}", 11 + index)
+        if index >= valid:
+            _write(path, "wrong schema")
+    output = tmp_path / "custom/explorer.html"
+    assert main(["--experiment", str(fixture.root), "--output", str(output)]) == 0
+    payload = _payload(output, "data")
+    available = [
+        choice for choice in payload["projectionChoices"] if "points" in choice
+    ]
+    unavailable = [
+        choice for choice in payload["projectionChoices"] if "reason" in choice
+    ]
+    assert len(available) == valid and len(unavailable) == damaged
+    assert [choice["points"][0]["precip"] for choice in available] == [
+        11 + i for i in range(valid)
+    ]
+    assert len(payload["projections"]) == (1 if valid == 1 else 0)
+    assert payload["grid"] and payload["sets"]
+    if valid > 1:
+        path = (
+            fixture.project
+            / "data/climate/projections/ensemble-1/summary/ensemble-1_change_factors_annual.csv"
+        )
+        points = viewer_data(fixture.root, path)["projections"]
+        assert points[0]["precip"] == 12
+        assert points[0]["reference_window"] == "1995-01-01 / 2014-12-01"
+
+
+def test_table_only_and_stale_detail_are_unlinked(saved) -> None:
+    fixture, _ = saved
+    project, experiment = fixture.project, fixture.root
+    assert main(["--project", str(project)]) == 0
+    detail = experiment / "results/interactive_viewer.html"
+    before = detail.read_bytes()
+    marker = json.loads(fixture.collection_marker.read_text(encoding="utf-8"))
+    marker.pop("perturbation_lookup")
+    atomic_record(fixture.collection_marker, marker, replace=True)
+    intent = experiment / "_engine/simulation_intent.json"
+    body = json.loads(intent.read_text(encoding="utf-8"))
+    body["collection"]["manifest"] = file_reference(
+        fixture.collection_marker, "project_root", project
+    )
+    atomic_record(intent, body, replace=True)
+    sim = experiment / "_engine/simulation.json"
+    body = json.loads(sim.read_text(encoding="utf-8"))
+    body["intent"] = file_reference(intent, "project_root", project)
+    atomic_record(sim, body, replace=True)
+    assert main(["--project", str(project)]) == 0
+    (group,) = _payload(project / "interactive_viewer.html")["sections"]["experiments"]
+    assert "href" not in group["products"][0]
+    assert "no stochastic perturbation grid" in group["products"][0]["reason"]
+    assert all("href" in child["products"][0] for child in group["groups"])
+    assert detail.read_bytes() == before
+
+
+def test_wrong_simulation_refuses_verified_tables(saved) -> None:
+    fixture, _ = saved
+    intent = fixture.root / "_engine/simulation_intent.json"
+    body = json.loads(intent.read_text(encoding="utf-8"))
+    body["simulation_id"] = "f" * 64
+    atomic_record(intent, body, replace=True)
+    simulation = fixture.root / "_engine/simulation.json"
+    body = json.loads(simulation.read_text(encoding="utf-8"))
+    body["simulation_id"] = "f" * 64
+    body["intent"] = file_reference(intent, "project_root", fixture.project)
+    atomic_record(simulation, body, replace=True)
+    assert main(["--project", str(fixture.project)]) == 0
+    (group,) = _payload(fixture.project / "interactive_viewer.html")["sections"][
+        "experiments"
+    ]
+    for child in group["groups"]:
+        (item,) = child["products"]
+        assert "href" not in item
+        assert "different simulation" in item["reason"]
+
+
+def test_output_guards_and_atomic_failure(saved, monkeypatch, capsys) -> None:
+    fixture, _ = saved
+    project = fixture.project
+    science = _write(project / "data/climate/result.html", "retained scientific report")
+    wrong = _write(project / "custom.html", "another report")
+    detail = fixture.root / "results/interactive_viewer.html"
+    for target in (science, wrong, detail):
+        with pytest.raises(SystemExit) as error:
+            main(["--project", str(project), "--output", str(target)])
+        assert error.value.code == 1
+    assert science.read_text() == "retained scientific report"
+    assert wrong.read_text() == "another report"
+    assert not detail.exists()
+    assert main(["--project", str(project)]) == 0
+    before = _snapshot(project)
+
+    def replace(source: Path, target: Path) -> None:
+        assert source.is_file() and target.is_file()
+        raise PermissionError("simulated replacement refusal")
+
+    monkeypatch.setattr(viewer_io.os, "replace", replace)
+    with pytest.raises(SystemExit) as error:
+        main(["--project", str(project)])
+    assert error.value.code == 1
+    assert "simulated replacement refusal" in capsys.readouterr().err
+    assert _snapshot(project) == before
