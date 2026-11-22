@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,7 +35,13 @@ class DeltaGeneration:
             if file_sha256(path) != digest:
                 raise ValueError(f"delta generation input changed: {path}")
 
-    def run(self, root: Path, *, preview: bool) -> Path | None:
+    def run(
+        self,
+        root: Path,
+        *,
+        preview: bool,
+        report_preparation: Callable[[dict], None] | None = None,
+    ) -> Path | None:
         """Validate and publish through the same producer as the standalone CLI.
 
         A preview of a WF2-sourced request returns None when the WF2 products
@@ -74,6 +81,7 @@ class DeltaGeneration:
             expected_input_hashes=expected,
             historical=self.historical,
             documents=tuple((path.name, data) for path, data in self.sources),
+            report_preparation=report_preparation,
         )
         self.recheck()
         return manifest

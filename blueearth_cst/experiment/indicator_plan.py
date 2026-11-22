@@ -128,10 +128,7 @@ def indicators_only_configuration(config_path, *, prepare_baseline=True):
     from blueearth_cst.shared.snake_utils import validate_experiment_name
 
     path = Path(config_path).resolve()
-    from blueearth_cst.shared.config_paths import (
-        resolve_project_paths,
-        resolve_workflow_paths,
-    )
+    from blueearth_cst.shared.config_paths import resolve_project_paths
     from blueearth_cst.shared.project_workflows import normalize_project_workflows
 
     project = normalize_project_workflows(
@@ -145,21 +142,11 @@ def indicators_only_configuration(config_path, *, prepare_baseline=True):
         raise ValueError(
             "indicators-only requires an enabled simulate_system config_path"
         )
-    workflow = load_unique_yaml(
-        (path.parent / descriptor["config_path"]).read_text(encoding="utf-8")
-    )
-    from blueearth_cst.shared.config_composition import (
-        internal_simulation_settings,
-        normalize_indicator_settings,
-    )
+    workflow_path = path.parent / descriptor["config_path"]
+    workflow = load_unique_yaml(workflow_path.read_text(encoding="utf-8"))
+    from blueearth_cst.shared.config_composition import simulation_indicator_settings
 
-    workflow = internal_simulation_settings(normalize_indicator_settings(workflow))
-    workflow = resolve_workflow_paths(
-        workflow,
-        path.parent / descriptor["config_path"],
-        "simulate_system",
-        project.get("schema_version", 2),
-    )
+    workflow = simulation_indicator_settings(project, workflow, workflow_path)
     project_root = Path(project["project"]["project_dir"]).resolve()
     from blueearth_cst.experiment.reservation_context import resolve_experiment_name
 
@@ -210,7 +197,6 @@ def indicators_only_configuration(config_path, *, prepare_baseline=True):
         project = {**project, "climate": {**climate, "forcing_id": frozen}}
     from blueearth_cst.experiment import indicator_sets
 
-    workflow_path = path.parent / descriptor["config_path"]
     selection = indicator_sets.workflow_selection(workflow, workflow_path)
 
     def retained_variables():

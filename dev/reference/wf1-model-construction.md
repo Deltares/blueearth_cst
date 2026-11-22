@@ -75,7 +75,7 @@ covers these checks. [`plot_results.py`](../../blueearth_cst/model/plot_results.
 outlet when the model has multiple discharge columns.
 
 WF1 converts temporary `historical/default/run/output.csv` into per-variable rounded response tables and
-`historical/default/run/_engine/response_tables.json`, then removes the native CSV. Model evaluation reads these
+`historical/default/run/_engine/response_tables.json`, then removes the native CSV. Rule 1.14b consumes the response record and tables for each recipe and writes `historical/<recipe>/tables/indicator_sets/`. The rule owns that directory so a successful rerun replaces the prior selection. Model evaluation reads these
 responses and optional observations; historical climate diagnostics use the shared model-free
 producers. Do not add a second subcatchment climate-plotting path under model evaluation. WF4
 consumes the validated model through its own runner and retained-response contract.

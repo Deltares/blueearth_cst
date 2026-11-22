@@ -19,21 +19,21 @@ Each defaults to `true`; setting both to `false` fails.
 Simulations alone validate request structure without opening set files. Indicators alone require saved
 responses and do not launch Wflow.
 
+Set `indicators` in the project YAML to share it between the historical baseline and hydrological simulation workflows. With no project block, the historical baseline uses `default` and the hydrological simulation can still read its own `indicators` block. Declare the block in one file only. To share an existing selection, move it to the project YAML and adjust any relative `custom_sets` paths for that file's directory.
+
 `indicators.sets` defaults to `[default]` and lists set IDs. IDs start with a
 lowercase letter, then use lowercase letters, digits, `_` or `-`, up to 64 characters. Windows reserved
 names are rejected. Selected IDs must be unique. `default` is the reserved bundled preset at
 `config/indicator_sets/default.yml`; a custom file cannot replace it.
 
 ```yaml
-steps:
-  simulations: false
 indicators:
   sets: [default, example_subset]
   custom_sets:
     example_subset: indicator_sets/example_subset.yml
 ```
 
-A `custom_sets` path is absolute or relative to the declaring hydrological simulation YAML. Selected sources
+A `custom_sets` path is absolute or relative to the YAML that declares it. Selected sources
 are read once per run and recorded. Installed bundled IDs resolve against the toolbox, never the
 current directory. The default preset follows configured output variables for simulation requests and saved
 variables for indicators-only requests. A selection cannot recover a variable the simulation did not save.

@@ -175,6 +175,16 @@ def _file_specifications(
     if isinstance(locations, str):
         values.append(("output_locations", "output_locations", locations))
     if workflow == "build_model":
+        indicators = composed.get("indicators") or {}
+        custom_sets = indicators.get("custom_sets") or {}
+        for set_id in indicators.get("sets", ["default"]):
+            if isinstance(set_id, str) and set_id in custom_sets:
+                from blueearth_cst.experiment.indicator_sets import validate_id
+
+                validate_id(set_id, "indicator set")
+                values.append(
+                    (f"indicator_set_{set_id}", "indicator_set", custom_sets[set_id])
+                )
         engine = settings.get("engine") or {}
         values.extend(
             [
@@ -445,6 +455,12 @@ def prepare_workflow(
         # adds internal forcing aliases. Re-stage the validated public climate
         # declaration so modern source YAML does not generate deprecated keys.
         project_document["climate"] = _execution_climate_config(declared_climate)
+    if workflow == "build_model" and "indicators" in composed:
+        project_document["indicators"] = _replace_paths(
+            composed["indicators"], replacements
+        )
+    else:
+        project_document.pop("indicators", None)
     # Scheduling choices and source locators remain in the exact archive. Only
     # this workflow's executable settings belong in its immutable config view.
     project_document["workflows"] = {

@@ -78,6 +78,7 @@ def _resolve_fields(
 def resolve_project_paths(document: Mapping[str, Any], source: str | Path) -> dict:
     """Return runtime project values; schema 2 keeps invocation-relative paths."""
     result = copy.deepcopy(dict(document))
+    _resolve_indicator_paths(result, source)
     if document.get("schema_version") != 3:
         return result
     _resolve_fields(
@@ -164,12 +165,14 @@ def resolve_workflow_paths(
                 definition["config_path"] = resolve_path(
                     definition["config_path"], source
                 )
-        indicators = result.get("indicators")
-        if isinstance(indicators, dict) and isinstance(
-            indicators.get("custom_sets"), dict
-        ):
-            custom = indicators["custom_sets"]
-            for name, value in custom.items():
-                if isinstance(value, str):
-                    custom[name] = resolve_path(value, source)
+        _resolve_indicator_paths(result, source)
     return result
+
+
+def _resolve_indicator_paths(document: dict, source: str | Path) -> None:
+    indicators = document.get("indicators")
+    if isinstance(indicators, dict) and isinstance(indicators.get("custom_sets"), dict):
+        custom = indicators["custom_sets"]
+        for name, value in custom.items():
+            if isinstance(value, str):
+                custom[name] = resolve_path(value, source)

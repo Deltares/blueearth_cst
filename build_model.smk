@@ -15,6 +15,8 @@ from blueearth_cst.shared.console_style import defer_warning, install_console_st
 from blueearth_cst.shared.console_style import header_config_path
 from blueearth_cst.plotting.figure_titles import figure_engine_dir
 from blueearth_cst.shared.config_composition import compose_config
+from blueearth_cst.shared.config_composition import shared_indicator_settings
+from blueearth_cst.experiment.indicator_sets import parse_selection
 from blueearth_cst.shared.workflow_archive_launch import captured_projection, require_capture
 from blueearth_cst.spatial.config import parse_spatial_config
 # The canonical climate figure set (rules 1.12 and 1.15 both draw it). Imported
@@ -324,6 +326,11 @@ from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
 from blueearth_cst.shared.named_forcings import HistoricalLayout, composed_forcing_ids
 FORCING_IDS = composed_forcing_ids(climate_cfg, my_cfg)
 FORCING_KEYS = (None,) if FORCING_IDS is None else FORCING_IDS
+baseline_indicator_settings = shared_indicator_settings(config, {"operations": ["indicators"]})
+baseline_indicator_selection = parse_selection(baseline_indicator_settings, config_path)
+baseline_indicator_sources = {
+    source.set_id: source.sha256 for source in baseline_indicator_selection.sets
+}
 RECIPES = (
     {None: {"selected": clim_source, "forcing": climate_cfg.get("forcing")}}
     if FORCING_IDS is None
@@ -605,6 +612,7 @@ COMPARE_FORCINGS = FORCING_IDS is not None and len(FORCING_IDS) > 1
 if COMPARE_FORCINGS:
     COMPARE_HISTORICAL_FORCINGS = RULES.logged("1.13b", "compare_historical_forcings", summary="compare the runs of every forcing recipe")
 EXPORT_SIMULATION_TABLES = RULES.logged("1.14", "export_simulation_tables", summary="export simulation time-series tables")
+CALCULATE_HISTORICAL_INDICATORS = RULES.logged("1.14b", "calculate_historical_indicators", summary="calculate baseline response indicators")
 PLOT_MODEL_EVALUATION = RULES.logged("1.15", "plot_model_evaluation", summary="compare simulation outputs with available discharge observations")
 WRITE_RUN_METADATA = RULES.banner_only("1.16", "write_run_metadata", summary="record configuration and input digests for these outputs")
 
@@ -632,6 +640,7 @@ WF1_TERMINALS = [
     # the whole set (WFLOW_TABLE_PATHS) in a single job, so requesting the
     # discharge table schedules every other table with it.
     *[f"{_hp(key, 'run_dir')}/output_q.csv" for key in FORCING_KEYS],
+    *[_hp(key, "indicator_sets_dir") for key in FORCING_KEYS],
     *([f"{spatial_dir}/plots/elevation_basin.png"] if _spatial_plots else []),
     # One representative schedules the full model-forcing figure set.
     *(
@@ -1322,6 +1331,31 @@ for _k in FORCING_KEYS:
             EXPORT_SIMULATION_TABLES.benchmark(_k),
         script:
             "blueearth_cst/shared/tidy_wflow_table.py"
+
+for _k in FORCING_KEYS:
+    rule:
+        name: _rule_name("calculate_historical_indicators", _k)
+        message: CALCULATE_HISTORICAL_INDICATORS.banner(part=_k)
+        input:
+            response_record = f"{_hp(_k, 'run_dir')}/_engine/response_tables.json",
+            response_tables = WFLOW_TABLE_PATHS(_k),
+            model_final = ancient(f"{basin_dir}/_engine/markers/.model_final"),
+        output:
+            sets = directory(_hp(_k, "indicator_sets_dir")),
+        params:
+            config_path = config_path,
+            project = {"project": project_cfg, "model": config.get("model", {})},
+            settings = baseline_indicator_settings,
+            sources = baseline_indicator_sources,
+            forcing_id = _k,
+            water_year_start = WATER_YEAR_START,
+            method_pin = file_sha256(Path(workflow.basedir) / "blueearth_cst/experiment/method_revisions.json"),
+        log:
+            CALCULATE_HISTORICAL_INDICATORS.log(_k),
+        benchmark:
+            CALCULATE_HISTORICAL_INDICATORS.benchmark(_k),
+        script:
+            "blueearth_cst/model/historical_indicators.py"
 
 for _k in FORCING_KEYS:
     rule:

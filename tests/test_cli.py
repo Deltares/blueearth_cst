@@ -150,6 +150,7 @@ def test_analyze_climate_adds_no_job_to_build_model(tmp_path):
 
     counts = _job_counts(stats_a)
     assert "build_wflow_model" in counts and "delineate_region" in counts
+    assert counts["calculate_historical_indicators"] == 1
     assert counts == _job_counts(stats_b)
 
 

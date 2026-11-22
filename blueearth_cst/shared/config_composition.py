@@ -176,6 +176,7 @@ T1_TOP_LEVEL: tuple[str, ...] = (
     "schema_version",
     "project",
     *T1_SHARED_SECTIONS,
+    "indicators",
     "workflows",
 )
 
@@ -1025,6 +1026,53 @@ def internal_simulation_settings(body: Mapping[str, Any]) -> dict[str, Any]:
     return body
 
 
+def shared_indicator_settings(
+    project: Mapping[str, Any], settings: dict[str, Any]
+) -> dict[str, Any]:
+    """Apply project indicator selection to already-normalized workflow settings."""
+    if "indicators" not in project:
+        return settings
+    shared = project["indicators"]
+    if not isinstance(shared, Mapping):
+        raise ValueError("project indicators must be a mapping")
+    selection = internal_simulation_settings({"indicators": shared})
+    if set(settings) & {
+        "indicators",
+        "indicator_sets",
+        "indicator_set_definitions",
+        "indicator_selection",
+        "indicator_evaluation",
+    }:
+        raise ValueError("declare indicators in either the project or simulation file")
+    result = {"indicator_sets": ["default"], **selection, **settings}
+    if "operation" in result:
+        operation = result.pop("operation")
+        if "operations" in result:
+            raise ValueError("declare either simulation steps or operation")
+        if operation not in ("indicators-only", "simulate-and-indicators"):
+            raise ValueError(f"unknown simulation operation: {operation!r}")
+        result["operations"] = (
+            ["indicators"] if operation == "indicators-only" else list(_WF4_STEPS)
+        )
+    return result
+
+
+def simulation_indicator_settings(
+    project: Mapping[str, Any], settings: dict[str, Any], workflow_path: str | Path
+) -> dict[str, Any]:
+    """Read authored simulation settings with the project selection if declared."""
+    settings = normalize_indicator_settings(settings)
+    if "indicators" in project and "indicators" in settings:
+        raise ValueError("declare indicators in either the project or simulation file")
+    settings = resolve_workflow_paths(
+        internal_simulation_settings(settings),
+        workflow_path,
+        "simulate_system",
+        project.get("schema_version", 2),
+    )
+    return shared_indicator_settings(project, settings)
+
+
 def _public_wf4(section: dict[str, Any]) -> dict[str, Any]:
     """Inverse of `internal_simulation_settings` for execution YAML."""
     if "operations" in section:
@@ -1623,6 +1671,9 @@ def _check_t2_names(
     # Local figure selection is separate from shared plotting.annotation.
     if name in {"analyze_climate", "build_model"}:
         rejected -= {"plotting"}
+    # A project without a shared selection keeps the legacy workflow scope.
+    if name in {"simulate_system", "generate_scenarios"} and "indicators" not in t1:
+        rejected -= {"indicators"}
     stray = sorted(key for key in body if key in rejected)
     if not stray:
         return
@@ -2107,6 +2158,8 @@ def compose_config(
                 body = resolve_workflow_paths(
                     body, probe.resolved, name, t1["schema_version"]
                 )
+            if name == "simulate_system":
+                body = shared_indicator_settings(composed, body)
             section.update(body)
             if probe is not None:
                 workflow_config_paths[name] = _declared_form(probe.resolved)

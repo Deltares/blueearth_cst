@@ -1,7 +1,7 @@
 {
   "producers": {
     "delta-collection": {
-      "closure_sha256": "88d3b019be511378b1db8b1e36f04a75553626ac4103159a20ed6f16e6c42a7d",
+      "closure_sha256": "cef539525869e97bb286c074f3c12ecd7070f5599c242ff5b0adc66f979f2565",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -21,11 +21,11 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "c8a1f1e2d4a51e84b8d0803256abba0b5d56aad82a3a31a7a86ea74556dbbe5b"
+          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "5de07f193f5ba2dfa8ee6d13249cab5de674326496e3c2285ddab208b62bd432"
+          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -46,12 +46,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t038: legacy reservation provider check"
+        "reason": "Report WF3 R dependency probe failures directly"
       },
       "revision": 1
     },
     "indicator-set": {
-      "closure_sha256": "31abd381960f64bde26cdc0c165ca63b97924a6180ab3f8a30302849e6321b77",
+      "closure_sha256": "40d42327a08d3ca47f14a2ed8bd0acf3931db4c672881297275b95b28a6acbae",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -75,11 +75,11 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "c8a1f1e2d4a51e84b8d0803256abba0b5d56aad82a3a31a7a86ea74556dbbe5b"
+          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "5de07f193f5ba2dfa8ee6d13249cab5de674326496e3c2285ddab208b62bd432"
+          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -107,7 +107,7 @@
         },
         {
           "path": "blueearth_cst/experiment/indicator_plan.py",
-          "sha256": "9149e3e4bef214ec9dc624ddabc9e1b683323f2d3477dce47ef39b2a33d04ece"
+          "sha256": "82c437f274bd20c1b83031c66e4428b1342be500fc55d7215bbae85fbe6e9ded"
         },
         {
           "path": "blueearth_cst/experiment/indicator_registry.py",
@@ -243,7 +243,7 @@
         },
         {
           "path": "blueearth_cst/shared/config_paths.py",
-          "sha256": "c6aac8327a126d482c9ea80d1634f79e422fe14f15b0418c1a586f1f5e75b500"
+          "sha256": "404531303e023aea7044f4b24e2568740604b1781ca6e93848498d837c2b4641"
         },
         {
           "path": "blueearth_cst/shared/csv_output.py",
@@ -271,7 +271,7 @@
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
-          "sha256": "e0ef74941f83243e5959f2a083d09473b635ba8e95471c61aa8cb5bfd9016714"
+          "sha256": "c165747803ae2b6f6aafb3fab9fd845e6fa1033072b4aebfe2e921c8ca527c74"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -304,12 +304,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t037: simulate_system steps/indicators keys compose to the former internal shapes; remedy messages name them"
+        "reason": "Report WF3 R dependency probe failures directly"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "40351dd9f17dd72ca83778c6faa67ed01a62fe8abda620b03502f2ad3f9719de",
+      "closure_sha256": "09c63c93bf0c3b73fad2e106553624aa9f78efeacd5c91abfd183a9bf0af883a",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -329,7 +329,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "c8a1f1e2d4a51e84b8d0803256abba0b5d56aad82a3a31a7a86ea74556dbbe5b"
+          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
         },
         {
           "path": "blueearth_cst/experiment/forcing_descriptor.py",
@@ -402,12 +402,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Resolve the same bundled generator template from launcher and Snakemake directories"
+        "reason": "Report WF3 R dependency probe failures directly"
       },
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "2b5c8fa1961f973ebad24d7221d895e8da337c59fef2701be4c1109902112b12",
+      "closure_sha256": "a6f0cb372d5471ff3017aabe13b1bc776848db102edd99ace08c17d65b36398e",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -439,11 +439,11 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "c8a1f1e2d4a51e84b8d0803256abba0b5d56aad82a3a31a7a86ea74556dbbe5b"
+          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "5de07f193f5ba2dfa8ee6d13249cab5de674326496e3c2285ddab208b62bd432"
+          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -556,7 +556,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t037: named forcing sets are the only public climate form; one supported-dataset list"
+        "reason": "Report WF3 R dependency probe failures directly"
       },
       "revision": 1
     }

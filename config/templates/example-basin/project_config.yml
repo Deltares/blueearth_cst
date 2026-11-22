@@ -173,6 +173,27 @@ model:
 
 
 # -----------------------------------------------------------------------------
+#  INDICATORS
+# -----------------------------------------------------------------------------
+
+# Use one selection for the historical baseline and hydrological simulations.
+indicators:
+  # Select bundled or custom sets. Input: list of set IDs; default [default].
+  sets: [default]
+  # Register custom set files relative to this project file.
+#  custom_sets:
+#    example_subset: indicator_sets/example_subset.yml
+  # Override parameters or disable a registered indicator.
+#  options:
+#    crop-water:
+#      summer_longest_dry_spell: {dry_day_mm: 2.0}
+  # Keep listed indicators (or use {exclude: [...]}).
+#  subset:
+#    default: [q_annual_mean, q_mean_annual_max]
+  # Choose how unavailable indicators are handled. Options: partial | strict.
+#  evaluation: partial
+
+# -----------------------------------------------------------------------------
 #  PLOTTING
 # -----------------------------------------------------------------------------
 

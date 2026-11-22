@@ -280,6 +280,10 @@ class HistoricalLayout:
         return self.root
 
     @property
+    def indicator_sets_dir(self) -> str:
+        return f"{self.root}/tables/indicator_sets"
+
+    @property
     def forcing_plots_dir(self) -> str:
         return f"{self.root}/forcing/plots"
 

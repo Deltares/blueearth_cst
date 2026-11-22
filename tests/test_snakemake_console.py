@@ -14,8 +14,11 @@ from blueearth_cst.shared import windows_job
 
 
 @pytest.mark.parametrize("level", [logging.INFO, logging.WARNING, logging.ERROR])
-def test_startup_filter_preserves_raised_severity(level):
-    record = logging.LogRecord("snakemake", level, "", 0, "Provided cores: 3", (), None)
+@pytest.mark.parametrize(
+    "message", ["Provided cores: 3", "Provided resources: wflow_batches=1"]
+)
+def test_startup_filter_preserves_raised_severity(level, message):
+    record = logging.LogRecord("snakemake", level, "", 0, message, (), None)
     assert console._StartupFilter().filter(record) == (level != logging.INFO)
 
 
@@ -74,7 +77,15 @@ def test_real_startup_preserves_log_warnings_and_failures(tmp_path, fail, termin
         encoding="utf-8",
     )
     result = subprocess.run(
-        [sys.executable, console.__file__, "all", "--cores", "1"],
+        [
+            sys.executable,
+            console.__file__,
+            "all",
+            "--cores",
+            "1",
+            "--resources",
+            "wflow_batches=1",
+        ],
         cwd=tmp_path,
         text=True,
         capture_output=True,
@@ -91,6 +102,7 @@ def test_real_startup_preserves_log_warnings_and_failures(tmp_path, fail, termin
     assert "Using workflow specific profile" not in output
     assert "Building DAG of jobs..." not in output
     assert "Provided cores: 1" not in output
+    assert "Provided resources: wflow_batches=1" not in output
     assert "Provided cores: 999" in output
     assert "workflow diagnostic visible" in output
     assert "None" not in output.splitlines()
@@ -98,6 +110,7 @@ def test_real_startup_preserves_log_warnings_and_failures(tmp_path, fail, termin
     logs = list((tmp_path / ".snakemake/log").glob("*.log"))
     assert logs
     assert "Building DAG of jobs..." in logs[0].read_text(encoding="utf-8")
+    assert "Provided resources: wflow_batches=1" in logs[0].read_text(encoding="utf-8")
 
 
 def test_empty_workflow_start_filter_is_structural():

@@ -29,16 +29,13 @@ changing PowerShell execution policy. Confirm installation with the [setup check
 
 ## Julia or weathergenr is unavailable {#julia-or-weathergenr-is-unavailable}
 
-**Symptom:** scenario generation stops with `there is no package called 'weathergenr'`, or a model run cannot
-find Julia or Wflow.
+Scenario generation may report `Missing WF3 R packages: weathergenr` or `there is no package called 'weathergenr'`. From the toolbox folder used for that run, run `pixi run install-rdeps` and repeat the failed command.
 
-**Cause:** the weather generator and the Julia packages for Wflow are installed by `pixi run install`, not by
-`pixi install`. Julia itself comes from juliaup and must be on `PATH`, outside Pixi.
+The weather generator and the Julia packages for Wflow are installed by `pixi run install`. `pixi install` sets up the environment, including its R interpreter and library. A separate toolbox checkout can have its own Pixi environment.
 
-**Fix:** check `julia +1.11.7 --version` and, if it fails, run `juliaup add 1.11.7` and reopen PowerShell.
-Then run `pixi run install` and repeat the failed command. The toolbox uses its own R library, not a personal
-one. If the installation itself fails, read its specific error: an Rtools message alone does not mean the
-weather generator needs a separate Rtools installation.
+If a model run cannot find Julia or Wflow, check `julia +1.11.7 --version`. If it fails, run `juliaup add 1.11.7` and reopen PowerShell. Then run `pixi run install` and repeat the failed command.
+
+If the R installation fails, read the error following any Rtools warning. The pinned weather generator is a pure R package and can install successfully despite that warning.
 
 ### Julia installation file locks {#julia-installation-reports-access-is-denied}
 

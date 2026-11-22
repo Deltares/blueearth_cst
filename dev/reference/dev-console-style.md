@@ -102,6 +102,9 @@ appears. Journaling, admission and scientific work retain their existing lifecyc
 Owned runners filter the empty upstream workflow-start marker before parsing. Direct native Snakemake
 may print upstream startup text before project code loads; its subsequent header follows this contract.
 Verbose mode retains native startup diagnostics.
+
+The delta scenario-generation CLI reports window coverage, overrides and the collection path within its WF3 block. Collection lookup and reservation checks use the retained data without repeating these diagnostics. Owned Snakemake launches suppress the routine `wflow_batches` resource line on the normal terminal. It remains in the native file log and verbose output.
+
 Embedded API callers without finalized CLI metadata show the command as unavailable. The native fallback
 recognizes Snakemake executable or module entry points; it never presents the host program's arguments as
 a Snakemake command or invents an API execution mode.

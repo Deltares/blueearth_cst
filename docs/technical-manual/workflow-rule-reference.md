@@ -60,6 +60,7 @@ See [hydrological model building](workflow-build-model.md) for inputs, settings 
 | `evaluate_budyko` | Optional observed upstream water balance against prepared forcing, without simulated Q. |
 | `run_historical_simulation` | Run Wflow on the historical window. |
 | `export_simulation_tables` | Export per-variable response tables. |
+| `calculate_historical_indicators` | Calculate baseline response indicators from the saved tables for each forcing set. |
 | `plot_model_evaluation` | Compute scores and basin figures; optionally render station/subbasin figures. |
 | `write_run_metadata` | Record the run's inputs and staleness metadata. |
 

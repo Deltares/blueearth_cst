@@ -6,7 +6,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -25,13 +25,83 @@ from blueearth_cst.shared.config_composition import compose_config
 from blueearth_cst.shared.console_style import (
     historical_forcing_lines,
     up_to_date_verdict,
+    workflow_band,
 )
 from blueearth_cst.shared.output_capture import captured_output
+from blueearth_cst.shared.run_log_core import log_row, plural
+from blueearth_cst.shared.snake_utils import listed
 from blueearth_cst.shared.windows_job import run_project_child
 from blueearth_cst.shared.workflow_config_snapshot import archive_lock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROJECTION = ("project", "basin", "climate", "workflows.generate_scenarios")
+
+if TYPE_CHECKING:
+    from blueearth_cst.experiment.delta_generation import DeltaGeneration
+
+
+def _report_delta_preparation(settings: dict) -> None:
+    """Show the generation diagnostics once, on the owning CLI."""
+    for entry in settings["windows"]:
+        names = listed(entry["names"]) or entry["window_id"]
+        members = plural(entry["members"], "member")
+        missing = [
+            f"{item['model']}/{item['scenario']}/{item['member']}"
+            for item in entry["unavailable"]
+        ]
+        excluded = (
+            f" | {len(missing)} unavailable and excluded: {listed(missing)}"
+            if missing
+            else ""
+        )
+        log_row(
+            f"Window {entry['window_id']} ({names}): {members}{excluded}",
+            module="delta",
+        )
+    capped = settings["wf2"]["capped"]
+    if capped:
+        entries = [
+            f"{item['model']}/{item['scenario']}/{item['member']} {item['window_id']} "
+            f"months {', '.join(f'{month:02d}' for month in item['months'])}"
+            for item in capped
+        ]
+        limit = settings["dry_reference"]["max_change"]
+        log_row(
+            f"Capped dry reference months at ±{limit:.0%}: {listed(entries)}",
+            module="delta",
+            level="WARNING",
+        )
+    period = settings["historical_period"]
+    if period["override"]:
+        effective = "..".join(period["effective"])
+        reference = "..".join(period["wf2_reference"]["effective"])
+        log_row(
+            f"Historical period {effective} overrides the WF2 reference {reference}",
+            module="delta",
+            level="WARNING",
+        )
+
+
+def run_delta_with_console(
+    operation: "DeltaGeneration", root: Path, *, preview: bool
+) -> Path | None:
+    """Run one owned delta invocation with its workflow header and diagnostics."""
+    print(f"\n{workflow_band('wf3 generate_scenarios')}\n", flush=True)
+    manifest = operation.run(
+        root, preview=preview, report_preparation=_report_delta_preparation
+    )
+    if manifest is None:
+        log_row(
+            "Preview pending upstream projection changes or historical forcing",
+            module="delta",
+        )
+        return None
+    if not preview:
+        operation.index(root, manifest)
+    path = manifest.relative_to(root).as_posix()
+    message = "Collection preview" if preview else "Collection ready"
+    log_row(f"{message} → <project>/{path}", module="delta")
+    return manifest
 
 
 def _run_source_phase_quietly(
@@ -112,15 +182,13 @@ def run_owned(
         if history_pair is not None:
             history_pair[1]["generation"] = operation.provenance()
             invocation_history.update(*history_pair)
-        manifest = operation.run(project_root, preview=preview)
-        if not preview:
-            operation.index(project_root, manifest)
+        manifest = run_delta_with_console(operation, project_root, preview=preview)
         if history_pair is not None:
             history_pair[1]["generation"].update(
-                manifest_path=str(manifest), published=not preview
+                manifest_path=None if manifest is None else str(manifest),
+                published=not preview,
             )
             invocation_history.update(*history_pair)
-        print(f"Delta collection {'preview' if preview else 'published'}: {manifest}")
         return 0
     preview = any(flag in extra for flag in ("--dry-run", "-n", "--unlock"))
     command = _command(config_path, cores, extra)

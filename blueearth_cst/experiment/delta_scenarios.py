@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import importlib.metadata
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -948,39 +949,6 @@ def _prepare_wf2(project_root: Path, settings: dict, historical: dict):
         },
     )
     validate_settings(resolved)
-    # No logging helpers here: their imports would enter the generation code
-    # inventory. Membership per window is retained in the intent's windows block.
-    for entry in selection["windows"]:
-        names = ", ".join(entry["names"]) or entry["window_id"]
-        missing = entry["unavailable"]
-        listed = [f"{m['model']}/{m['scenario']}/{m['member']}" for m in missing]
-        shown = ", ".join(listed[:6]) + (
-            f" (+{len(listed) - 6} more)" if len(listed) > 6 else ""
-        )
-        print(
-            f"delta - window {entry['window_id']} ({names}): {entry['members']} "
-            f"members"
-            + (f"; {len(listed)} unavailable, excluded: {shown}" if listed else ""),
-            flush=True,
-        )
-    if capped:
-        shown = "; ".join(
-            f"{c['model']}/{c['scenario']}/{c['member']} {c['window_id']} "
-            f"months {', '.join(f'{m:02d}' for m in c['months'])}"
-            for c in capped[:6]
-        ) + (f" (+{len(capped) - 6} more)" if len(capped) > 6 else "")
-        print(
-            f"WARNING delta - dry reference months capped at "
-            f"±{dry_reference['max_change']:.0%}: {shown}",
-            flush=True,
-        )
-    if "period" in override:
-        print(
-            f"WARNING delta - historical period {effective[0]}..{effective[1]} "
-            "overrides the WF2 reference "
-            f"{selection['reference']['effective'][0]}..{selection['reference']['effective'][1]}",
-            flush=True,
-        )
     return paths, resolved, factors, pet_factors, factor_policy
 
 
@@ -993,6 +961,7 @@ def generate_collection(
     expected_input_hashes: list[str] | None = None,
     historical: dict | None = None,
     documents: tuple[tuple[str, bytes], ...] = (),
+    report_preparation: Callable[[dict], None] | None = None,
 ) -> Path:
     """Publish an immutable collection, or verify an identical completed request.
 
@@ -1014,6 +983,8 @@ def generate_collection(
         paths, resolved, factors, pet_factors, factor_policy = _prepare_wf2(
             project_root, settings, historical
         )
+        if report_preparation is not None:
+            report_preparation(resolved)
     else:
         paths, resolved, factors, pet_factors, factor_policy = _prepare_files(
             config_path, settings

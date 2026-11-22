@@ -11,7 +11,6 @@ import pandas as pd
 import xarray as xr
 
 from blueearth_cst.indicators.climate.periods import annual_periods
-from blueearth_cst.shared.func_plot_signature import compute_indicators
 from blueearth_cst.shared.provenance import (
     environment_file_hashes,
     file_sha256,
@@ -132,6 +131,8 @@ def prepare_comparison(
     ``same_model=False`` compares runs of different models (t2609281102): their
     model identities may differ, but the period and initialization may not.
     """
+    from blueearth_cst.shared.func_plot_signature import compute_indicators
+
     if len(runs) < 2:
         raise ValueError("select at least two distinct retained runs")
     dates = _daily_index(dates, "evaluation_window")

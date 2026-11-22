@@ -265,6 +265,49 @@ def test_pending_delta_request_is_stable_and_seedless(tmp_path, monkeypatch):
         validate_request(bad, root)
 
 
+def test_pending_delta_reservation_validates_captured_sources(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from blueearth_cst.experiment.reservation import (
+        CapturedSource,
+        validate_request,
+        verify_captured_sources,
+    )
+    from blueearth_cst.experiment.reservation_request import capture_request
+
+    path, root = v3_project(tmp_path, monkeypatch)
+    project = yaml.safe_load(path.read_text(encoding="utf-8"))
+    project["basin"]["output_locations"] = "model-locations.csv"
+    project["workflows"]["simulate_system"] = {
+        "enabled": True,
+        "config_path": "simulation.yml",
+    }
+    path.write_text(yaml.safe_dump(project), encoding="utf-8")
+    (tmp_path / "catalog.yml").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "simulation.yml").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "model-locations.csv").write_text("id\n1\n", encoding="utf-8")
+
+    request, captures = capture_request(path, Path.cwd(), execute_generation=True)
+    assert request["selection"]["mode"] == "delta-generation"
+    assert request["generation"] is None
+    assert {role for role, _, _ in captures} == {
+        "project",
+        "simulate_system",
+        "catalog_0",
+        "generate_scenarios",
+    }
+    validate_request(request, root)
+    sources = [
+        CapturedSource(role, original, data) for role, original, data in captures
+    ]
+    verify_captured_sources(sources, request)
+    with pytest.raises(ValueError, match="source roles must match applicability"):
+        verify_captured_sources(
+            [source for source in sources if source.role != "generate_scenarios"],
+            request,
+        )
+
+
 def ready_v3(tmp_path, monkeypatch, **kwargs):
     """A v3 case whose derived historical extract already exists."""
     from tests.test_delta_wf2 import era5_historical
@@ -325,14 +368,34 @@ def test_delta_flags_refused_and_used_names_never_adopted(tmp_path, monkeypatch)
 
 @pytest.mark.parametrize("preview_flag", ["--dry-run", "--dryrun", "-n"])
 def test_runner_delta_only_preview_execute_and_failure(
-    tmp_path, monkeypatch, preview_flag
+    tmp_path, monkeypatch, capsys, preview_flag
 ):
+    from blueearth_cst.experiment.collection_resolution import resolve_default_delta
+    from blueearth_cst.shared.project_workflows import workflow_config_path
     from scripts import run_workflows
 
     path, root, _ = ready_v3(tmp_path, monkeypatch)
+    source = path.parent / workflow_config_path(
+        yaml.safe_load(path.read_text(encoding="utf-8")), "generate_scenarios"
+    )
+    generation = yaml.safe_load(source.read_text(encoding="utf-8"))
+    generation["delta_change"]["historical_override"] = {
+        "period": {"start": 1990, "end": 1999}
+    }
+    source.write_text(yaml.safe_dump(generation), encoding="utf-8")
     assert run_workflows.run(str(path), 1, [preview_flag]) == 0
+    preview_output = capsys.readouterr().out
+    assert "Collection preview" in preview_output
+    assert preview_output.count("overrides the WF2 reference") == 1
     assert not (root / "scenarios").exists()
     assert run_workflows.run(str(path), 1, []) == 0
+    output = capsys.readouterr().out
+    assert output.index("wf3 generate_scenarios") < output.index(" - delta - Window")
+    assert "Snakemake command" not in output
+    assert output.count("overrides the WF2 reference") == 1
+    assert " - delta - Collection ready → <project>/scenarios/" in output
+    resolve_default_delta(path, root)
+    assert "overrides the WF2 reference" not in capsys.readouterr().out
     manifests = list(root.glob("scenarios/*/_engine/collection.json"))
     assert len(manifests) == 1
     # The real publisher and collection reader, not a mocked calculation, ran.
