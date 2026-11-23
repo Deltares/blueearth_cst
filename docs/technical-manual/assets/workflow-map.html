@@ -175,20 +175,20 @@
           <table class="inventory" aria-label="WF0 rule inventory">
             <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
             <tbody>
-              <tr class="is-shared"><td>0.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Find the boundary of the study area from the basin settings and river network.</td></tr>
-              <tr class="is-shared"><td>0.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Map the basins, subbasins, rivers and reporting locations, and save the terrain and drainage grids used by other rules.</td></tr>
-              <tr class="is-shared"><td>0.02a</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Draw two overview maps showing elevation and subbasins, with rivers and reporting locations for context.</td></tr>
-              <tr class="is-shared"><td>0.02b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Save titles and captions for the available spatial maps in Markdown and JSON.</td></tr>
-              <tr class="is-shared"><td>0.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Save the part of each historical climate dataset that covers the basin and identify the grid cells it intersects.</td></tr>
-              <tr class="is-shared"><td>0.03b</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Set common map boundaries and color scales so the maps are easier to compare across datasets.</td></tr>
-              <tr class="is-shared"><td>0.03c</td><th scope="row"><code>prepare_historical_map_fields</code><span class="sr-only"> (shared)</span></th><td>Calculate long-term averages for the maps using each dataset’s original grid.</td></tr>
-              <tr><td>0.04</td><th scope="row"><code>compute_climate_diagnostics</code></th><td>Summarize daily, monthly and annual climate at basin and subbasin scale, including trends and dry periods.</td></tr>
-              <tr><td>0.04a</td><th scope="row"><code>prepare_annual_spatial_anomalies</code></th><td>When enabled, calculate how annual rainfall and temperature at each grid cell differ from the chosen reference period.</td></tr>
-              <tr><td>0.04b</td><th scope="row"><code>plot_climate_diagnostics</code></th><td>Turn the climate tables and gridded summaries into maps and charts. Include optional figures when requested.</td></tr>
-              <tr><td>0.04c</td><th scope="row"><code>export_climate_index_table</code></th><td>When enabled, use daily weather data to calculate climate indices for the basin, subbasins and reporting locations.</td></tr>
-              <tr><td>0.05</td><th scope="row"><code>plot_climate_comparison</code></th><td>Compare climate datasets over the same period and save basin-wide tables and figures showing where they agree or differ.</td></tr>
-              <tr><td>0.05b</td><th scope="row"><code>prepare_location_comparisons</code></th><td>Read climate values at reporting locations and match rain gauges to those locations for comparison.</td></tr>
-              <tr><td>0.05c</td><th scope="row"><code>plot_location_comparisons</code></th><td>Plot where records overlap, how annual and monthly values compare, and how well datasets agree at reporting locations.</td></tr>
+              <tr class="is-shared"><td>0.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the study area from the basin definition and source hydrography.</td></tr>
+              <tr class="is-shared"><td>0.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Delineate basins, subbasins and upstream catchments, map the river network and reporting locations, and save the hydrography grids.</td></tr>
+              <tr class="is-shared"><td>0.02a</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Map basin elevation and subbasin boundaries alongside rivers and reporting locations.</td></tr>
+              <tr class="is-shared"><td>0.02b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Compile titles and captions for the available spatial maps.</td></tr>
+              <tr class="is-shared"><td>0.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract each historical climate dataset over the study area and identify the grid cells that intersect the basin.</td></tr>
+              <tr class="is-shared"><td>0.03b</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Set the common map extent and color classes for comparing historical climate sources.</td></tr>
+              <tr class="is-shared"><td>0.03c</td><th scope="row"><code>prepare_historical_map_fields</code><span class="sr-only"> (shared)</span></th><td>Calculate climatological fields for precipitation, temperature and potential evapotranspiration (PET), where available, on each source’s native grid.</td></tr>
+              <tr><td>0.04</td><th scope="row"><code>compute_climate_diagnostics</code></th><td>Calculate basin and subbasin climate summaries, including monthly and annual series, climatologies, trends and drought diagnostics.</td></tr>
+              <tr><td>0.04a</td><th scope="row"><code>prepare_annual_spatial_anomalies</code></th><td>Calculate annual precipitation and temperature anomalies relative to the reference period on each source’s native grid.</td></tr>
+              <tr><td>0.04b</td><th scope="row"><code>plot_climate_diagnostics</code></th><td>Plot the climate diagnostics for each source, including the optional subbasin, anomaly or climate-index figures selected for the run.</td></tr>
+              <tr><td>0.04c</td><th scope="row"><code>export_climate_index_table</code></th><td>Calculate the selected climate indices from daily data for the basin, subbasins and reporting locations.</td></tr>
+              <tr><td>0.05</td><th scope="row"><code>plot_climate_comparison</code></th><td>Compare climate sources over a common period and summarize their basin-scale agreement in tables and figures.</td></tr>
+              <tr><td>0.05b</td><th scope="row"><code>prepare_location_comparisons</code></th><td>Sample the climate grids at reporting locations and match them to available rain-gauge observations.</td></tr>
+              <tr><td>0.05c</td><th scope="row"><code>plot_location_comparisons</code></th><td>Plot record coverage, annual series, climatologies and monthly agreement at reporting locations.</td></tr>
             </tbody>
           </table>
         </div>
@@ -199,37 +199,37 @@
           <table class="inventory" aria-label="WF1 rule inventory">
             <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
             <tbody>
-              <tr class="is-shared"><td>1.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Find the boundary of the study area from the basin settings and river network.</td></tr>
-              <tr class="is-shared"><td>1.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Map the basins, subbasins, rivers and reporting locations, and save the terrain and drainage grids used by other rules.</td></tr>
-              <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Save the selected historical weather data for the basin and identify which grid cells intersect it.</td></tr>
-              <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets_&lt;forcing&gt;</code><span class="sr-only"> (shared)</span></th><td>Save a separate basin extract for each additional forcing set that needs different source data.</td></tr>
-              <tr class="is-shared"><td>1.03b</td><th scope="row"><code>extract_map_candidates</code><span class="sr-only"> (shared)</span></th><td>Read any additional historical datasets needed to set a common scale for the forcing maps.</td></tr>
-              <tr class="is-shared"><td>1.03c</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Set common map boundaries and color scales so model forcing can be compared with the original climate datasets.</td></tr>
-              <tr class="is-shared"><td>1.03d</td><th scope="row"><code>prepare_historical_map_fields</code><span class="sr-only"> (shared)</span></th><td>Calculate long-term averages for the maps using each dataset’s original grid.</td></tr>
-              <tr><td>1.05</td><th scope="row"><code>prepare_land_and_soil_maps</code></th><td>Bring land cover, leaf area and soil properties onto the grid used to build the model.</td></tr>
-              <tr><td>1.06</td><th scope="row"><code>build_wflow_model</code></th><td>Build the Wflow-SBM model using the basin’s terrain, drainage, land cover and soil data.</td></tr>
-              <tr><td>1.07</td><th scope="row"><code>add_reservoirs_lakes_glaciers</code></th><td>Add reservoirs, lakes and glaciers to the model according to its configuration.</td></tr>
-              <tr><td>1.08</td><th scope="row"><code>declare_gauges_and_outputs</code></th><td>Tell Wflow where to report results and which variables to save.</td></tr>
-              <tr><td>1.08b</td><th scope="row"><code>finalize_model_root</code></th><td>Mark the model setup complete so it can be used by the named forcing sets.</td></tr>
-              <tr><td>1.08c</td><th scope="row"><code>publish_registered_model</code></th><td>Check the files of an existing registered model and mark it ready for use.</td></tr>
-              <tr><td>1.09</td><th scope="row"><code>add_climate_forcing</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Prepare the historical weather data on the model grid for the selected forcing set.</td></tr>
-              <tr><td>1.09b</td><th scope="row"><code>write_model_record</code></th><td>Record where the built model came from and identify the model input files.</td></tr>
-              <tr><td>1.10</td><th scope="row"><code>write_gauge_index</code></th><td>Link Wflow outlet IDs to the corresponding reporting locations in the project registry.</td></tr>
-              <tr class="is-shared"><td>1.11</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Draw the elevation and subbasin maps with rivers and reporting locations.</td></tr>
-              <tr><td>1.11a</td><th scope="row"><code>plot_thematic_maps</code></th><td>Draw maps of land cover, leaf area and soil properties from the grids prepared for the model.</td></tr>
-              <tr class="is-shared"><td>1.11b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Save titles and captions for the available basin and thematic maps in Markdown and JSON.</td></tr>
-              <tr><td>1.12</td><th scope="row"><code>plot_model_forcing</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>When enabled, draw maps and charts of the weather data used to run the model.</td></tr>
-              <tr><td>1.12b</td><th scope="row"><code>evaluate_budyko</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>When configured, use rainfall, potential evapotranspiration and observed river flow to check the basin’s long-term water balance.</td></tr>
-              <tr><td>1.13</td><th scope="row"><code>run_historical_simulation</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Run Wflow-SBM with historical weather for the configured years and save its results.</td></tr>
-              <tr><td>1.13b</td><th scope="row"><code>compare_historical_forcings</code></th><td>Compare the historical model results across two or more named forcing sets.</td></tr>
-              <tr><td>1.14</td><th scope="row"><code>export_simulation_tables</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Write separate time-series tables for the variables saved by the historical model run.</td></tr>
-              <tr><td>1.14b</td><th scope="row"><code>calculate_historical_indicators</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Use the saved historical model results to calculate baseline indicators for each forcing set.</td></tr>
-              <tr><td>1.15</td><th scope="row"><code>plot_model_evaluation</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Summarize historical model performance in tables and figures, using observations where available.</td></tr>
-              <tr><td>1.16</td><th scope="row"><code>write_run_metadata</code></th><td>Record the settings and input file checksums so readers can tell which inputs produced the historical results.</td></tr>
+              <tr class="is-shared"><td>1.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the study area from the basin definition and source hydrography.</td></tr>
+              <tr class="is-shared"><td>1.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Delineate basins, subbasins and upstream catchments, map the river network and reporting locations, and save the hydrography grids.</td></tr>
+              <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate dataset over the study area and identify the grid cells that intersect the basin.</td></tr>
+              <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets_&lt;forcing&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract historical climate for each additional forcing set that requires a distinct combination of source data.</td></tr>
+              <tr class="is-shared"><td>1.03b</td><th scope="row"><code>extract_map_candidates</code><span class="sr-only"> (shared)</span></th><td>Extract additional historical climate sources needed for the common forcing-map extent and color classes.</td></tr>
+              <tr class="is-shared"><td>1.03c</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Set a common map extent and color classes for comparing model-grid forcing with historical climate sources.</td></tr>
+              <tr class="is-shared"><td>1.03d</td><th scope="row"><code>prepare_historical_map_fields</code><span class="sr-only"> (shared)</span></th><td>Calculate climatological fields for precipitation, temperature and potential evapotranspiration (PET), where available, on each source’s native grid.</td></tr>
+              <tr><td>1.05</td><th scope="row"><code>prepare_land_and_soil_maps</code></th><td>Align land cover, leaf area index and soil properties with the spatial grid used to prepare the model inputs.</td></tr>
+              <tr><td>1.06</td><th scope="row"><code>build_wflow_model</code></th><td>Build the Wflow-SBM model from basin topography, drainage, land cover and soil inputs.</td></tr>
+              <tr><td>1.07</td><th scope="row"><code>add_reservoirs_lakes_glaciers</code></th><td>Configure the reservoirs, lakes and glaciers represented in the hydrological model.</td></tr>
+              <tr><td>1.08</td><th scope="row"><code>declare_gauges_and_outputs</code></th><td>Specify the reporting locations and the hydrological variables to save from Wflow.</td></tr>
+              <tr><td>1.08b</td><th scope="row"><code>finalize_model_root</code></th><td>Complete the shared Wflow-SBM setup for use with the named forcing sets.</td></tr>
+              <tr><td>1.08c</td><th scope="row"><code>publish_registered_model</code></th><td>Check the configuration and input files of a previously built model supplied for the study.</td></tr>
+              <tr><td>1.09</td><th scope="row"><code>add_climate_forcing</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Prepare historical precipitation, temperature and PET on the Wflow-SBM grid for each selected forcing set.</td></tr>
+              <tr><td>1.09b</td><th scope="row"><code>write_model_record</code></th><td>Record the origin of the built model and identify the input files that define its setup.</td></tr>
+              <tr><td>1.10</td><th scope="row"><code>write_gauge_index</code></th><td>Link Wflow outlet IDs to reporting locations in the project register.</td></tr>
+              <tr class="is-shared"><td>1.11</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Map basin elevation and subbasin boundaries alongside rivers and reporting locations.</td></tr>
+              <tr><td>1.11a</td><th scope="row"><code>plot_thematic_maps</code></th><td>Map land cover, leaf area index and soil properties from the grids prepared for model building.</td></tr>
+              <tr class="is-shared"><td>1.11b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Compile titles and captions for the available basin and input-data maps.</td></tr>
+              <tr><td>1.12</td><th scope="row"><code>plot_model_forcing</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Plot the precipitation, temperature and PET fields or time series used to force the model.</td></tr>
+              <tr><td>1.12b</td><th scope="row"><code>evaluate_budyko</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Calculate the long-term aridity index (PET/P) and observed runoff coefficient (Q/P) for the Budyko water-balance assessment.</td></tr>
+              <tr><td>1.13</td><th scope="row"><code>run_historical_simulation</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Run Wflow-SBM with historical climate forcing over the specified simulation period.</td></tr>
+              <tr><td>1.13b</td><th scope="row"><code>compare_historical_forcings</code></th><td>Compare the historical hydrological simulations across named forcing sets.</td></tr>
+              <tr><td>1.14</td><th scope="row"><code>export_simulation_tables</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Write time-series tables for each requested hydrological variable from the historical simulation.</td></tr>
+              <tr><td>1.14b</td><th scope="row"><code>calculate_historical_indicators</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Calculate baseline hydrological indicators from the historical simulation tables for each forcing set.</td></tr>
+              <tr><td>1.15</td><th scope="row"><code>plot_model_evaluation</code><code class="variant">[_&lt;forcing&gt;]</code></th><td>Summarize historical hydrological behavior and assess model performance against observations where available.</td></tr>
+              <tr><td>1.16</td><th scope="row"><code>write_run_metadata</code></th><td>Record the settings and inputs used to produce the historical simulation and evaluation results.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>WF1 adds the suffix in brackets when you configure named forcing sets.</p>
+        <p>The suffix in brackets identifies the historical forcing set when named forcing sets are used.</p>
       </article>
       <article id="wf2">
         <h2>WF2 · Analyze climate projections</h2>
@@ -237,13 +237,13 @@
           <table class="inventory" aria-label="WF2 rule inventory">
             <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
             <tbody>
-              <tr class="is-shared"><td>2.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Find the boundary of the study area from the basin settings and river network.</td></tr>
-              <tr class="is-shared"><td>2.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Map the basins, subbasins, rivers and reporting locations, and save the terrain and drainage grids used by other rules.</td></tr>
-              <tr><td>2.03</td><th scope="row"><code>fetch_cmip6_projections</code></th><td>Retrieve the climate projection data covering the basin for each selected CMIP6 model, emissions scenario and ensemble member.</td></tr>
-              <tr><td>2.04</td><th scope="row"><code>reduce_to_basin_averages</code></th><td>Turn each gridded projection into a monthly series averaged over the basin.</td></tr>
-              <tr><td>2.05</td><th scope="row"><code>derive_change_factors</code></th><td>Calculate how future periods differ from the reference period and save the annual and monthly changes.</td></tr>
-              <tr><td>2.05b</td><th scope="row"><code>prepare_projection_analysis</code></th><td>Summarize the projection results for the selected periods and save changes for each grid cell for use by the GCM delta method.</td></tr>
-              <tr><td>2.06</td><th scope="row"><code>plot_climate_projections</code></th><td>Draw the projection figures supported by the available data and selected analysis settings.</td></tr>
+              <tr class="is-shared"><td>2.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the study area used for the projection analysis.</td></tr>
+              <tr class="is-shared"><td>2.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Delineate basins, subbasins and upstream catchments, map the river network and reporting locations, and save the hydrography grids.</td></tr>
+              <tr><td>2.03</td><th scope="row"><code>fetch_cmip6_projections</code></th><td>Retrieve basin subsets of the selected CMIP6 projections by climate model, emissions scenario and ensemble member.</td></tr>
+              <tr><td>2.04</td><th scope="row"><code>reduce_to_basin_averages</code></th><td>Calculate monthly, area-weighted basin mean climate series for each ensemble member.</td></tr>
+              <tr><td>2.05</td><th scope="row"><code>derive_change_factors</code></th><td>Compare future and reference periods to calculate annual and monthly basin climate change factors.</td></tr>
+              <tr><td>2.05b</td><th scope="row"><code>prepare_projection_analysis</code></th><td>Summarize ensemble coverage, seasonal changes and model agreement, and calculate native-grid changes for the GCM delta-change scenarios.</td></tr>
+              <tr><td>2.06</td><th scope="row"><code>plot_climate_projections</code></th><td>Plot projected changes, variability and model agreement for comparisons supported by the available ensemble data.</td></tr>
             </tbody>
           </table>
         </div>
@@ -254,19 +254,19 @@
           <table class="inventory" aria-label="WF3 rule inventory">
             <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
             <tbody>
-              <tr class="is-shared"><td>3.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Find the basin boundary for the weather data used by the stochastic generator.</td></tr>
-              <tr class="is-shared"><td>3.02</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Save the selected historical weather data for the basin and identify which grid cells intersect it.</td></tr>
-              <tr><td>3.03</td><th scope="row"><code>prepare_perturbation_grid</code></th><td>Write the monthly temperature and precipitation changes for each point in the stress-test design.</td></tr>
-              <tr><td>3.04</td><th scope="row"><code>snapshot_generation_inputs</code></th><td>Before generation, record the weather inputs and requested scenarios so the run can be traced.</td></tr>
-              <tr><td>3.05</td><th scope="row"><code>claim_scenario_collection</code></th><td>Before generation, reserve an ID and storage locations for the scenario collection.</td></tr>
-              <tr><td>3.06</td><th scope="row"><code>prepare_weather_generator_settings</code></th><td>Before generation, write the settings that tell the weather generator what to produce.</td></tr>
-              <tr><td>3.07</td><th scope="row"><code>generate_weather_realizations</code></th><td>Generate different weather sequences and save their dates before applying the requested changes.</td></tr>
-              <tr><td>3.08</td><th scope="row"><code>perturb_climate_realizations</code></th><td>Apply the requested climate changes to each generated weather sequence and keep the corresponding unchanged reference.</td></tr>
-              <tr><td>3.09</td><th scope="row"><code>publish_scenario_collection</code></th><td>Check that the requested scenario files are complete and mark the collection ready for simulation.</td></tr>
+              <tr class="is-shared"><td>3.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the study area for preparing the historical record used in stochastic weather generation.</td></tr>
+              <tr class="is-shared"><td>3.02</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate record over the study area and identify the grid cells that intersect the basin.</td></tr>
+              <tr><td>3.03</td><th scope="row"><code>prepare_perturbation_grid</code></th><td>Tabulate monthly temperature and precipitation perturbations for each point in the climate stress-test design.</td></tr>
+              <tr><td>3.04</td><th scope="row"><code>snapshot_generation_inputs</code></th><td>Record the historical climate inputs and scenario design before generating the daily weather series.</td></tr>
+              <tr><td>3.05</td><th scope="row"><code>claim_scenario_collection</code></th><td>Assign a unique identity and storage location to the planned scenario set.</td></tr>
+              <tr><td>3.06</td><th scope="row"><code>prepare_weather_generator_settings</code></th><td>Prepare the weather-generator settings for the requested scenario period and number of realizations.</td></tr>
+              <tr><td>3.07</td><th scope="row"><code>generate_weather_realizations</code></th><td>Generate daily stochastic weather realizations under unperturbed reference conditions.</td></tr>
+              <tr><td>3.08</td><th scope="row"><code>perturb_climate_realizations</code></th><td>Apply the monthly climate perturbations to the stochastic realizations and retain the corresponding unperturbed reference series.</td></tr>
+              <tr><td>3.09</td><th scope="row"><code>publish_scenario_collection</code></th><td>Check the daily scenario series and associated records before making the completed scenario set available for hydrological simulation.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>The GCM delta-change method (<code>delta-change/3</code>) uses the changes from WF2 and applies them to the historical basin data or another historical dataset specified in the settings.</p>
+        <p>The GCM delta-change method (<code>delta-change/3</code>) applies native-grid changes from the projection analysis to the selected historical climate dataset.</p>
       </article>
       <article id="wf4">
         <h2>WF4 · Simulate and calculate indicators</h2>
@@ -274,17 +274,17 @@
           <table class="inventory" aria-label="WF4 rule inventory">
             <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
             <tbody>
-              <tr><td>—</td><th scope="row"><code>simulations_only</code></th><td>Request the saved model results for the selected scenarios.</td></tr>
-              <tr><td>—</td><th scope="row"><code>simulations_and_indicators</code></th><td>Request the configured indicator sets from simulated results.</td></tr>
-              <tr><td>4.01</td><th scope="row"><code>write_model_fingerprint</code></th><td>Record the model files used for this experiment so later runs can identify the same model.</td></tr>
-              <tr><td>4.02</td><th scope="row"><code>check_model_unchanged</code></th><td>Check whether the model files still match the ones recorded for the experiment.</td></tr>
-              <tr><td>4.03</td><th scope="row"><code>snapshot_simulation_inputs</code></th><td>Save the chosen scenarios, model and simulation settings before any simulations start.</td></tr>
-              <tr><td>4.04</td><th scope="row"><code>downscale_scenario_series</code></th><td>Put each scenario’s weather data on the model grid so Wflow can use it.</td></tr>
-              <tr><td>4.05</td><th scope="row"><code>run_wflow_simulations_batch_&lt;batch&gt;</code></th><td>Run Wflow for a group of selected scenarios and save the model’s output files.</td></tr>
-              <tr><td>4.05b</td><th scope="row"><code>convert_wflow_responses</code></th><td>Turn each scenario’s Wflow output into time-series tables for the requested variables.</td></tr>
-              <tr><td>4.06</td><th scope="row"><code>publish_wflow_outputs</code></th><td>Check that the saved results are complete and write the inventory of available tables and grids.</td></tr>
-              <tr><td>4.07</td><th scope="row"><code>prepare_indicator_plan</code></th><td>Check which saved model results can support each requested indicator and prepare the calculation plan.</td></tr>
-              <tr><td>4.08</td><th scope="row"><code>derive_system_indicators</code></th><td>Calculate the requested indicators from the saved model results and record which results are available.</td></tr>
+              <tr><td>—</td><th scope="row"><code>simulations_only</code></th><td>Complete the hydrological simulations for the selected climate scenarios and save their results.</td></tr>
+              <tr><td>—</td><th scope="row"><code>simulations_and_indicators</code></th><td>Calculate the requested indicator sets from the hydrological simulations.</td></tr>
+              <tr><td>4.01</td><th scope="row"><code>write_model_fingerprint</code></th><td>Record the hydrological model configuration and inputs used in the experiment.</td></tr>
+              <tr><td>4.02</td><th scope="row"><code>check_model_unchanged</code></th><td>Check that the hydrological model and its inputs match those recorded for the experiment.</td></tr>
+              <tr><td>4.03</td><th scope="row"><code>snapshot_simulation_inputs</code></th><td>Record the selected climate scenarios, hydrological model and simulation settings before running the experiment.</td></tr>
+              <tr><td>4.04</td><th scope="row"><code>downscale_scenario_series</code></th><td>Translate each scenario’s climate series into forcing on the Wflow-SBM grid.</td></tr>
+              <tr><td>4.05</td><th scope="row"><code>run_wflow_simulations_batch_&lt;batch&gt;</code></th><td>Run Wflow-SBM for a group of climate scenarios and save the hydrological time series and any requested gridded outputs.</td></tr>
+              <tr><td>4.05b</td><th scope="row"><code>convert_wflow_responses</code></th><td>Tabulate simulated time series for the requested hydrological variables and reporting locations.</td></tr>
+              <tr><td>4.06</td><th scope="row"><code>publish_wflow_outputs</code></th><td>Verify the simulation results and record which time series and gridded variables are available for analysis.</td></tr>
+              <tr><td>4.07</td><th scope="row"><code>prepare_indicator_plan</code></th><td>Check whether the available simulation variables, reporting locations and time coverage support each requested indicator.</td></tr>
+              <tr><td>4.08</td><th scope="row"><code>derive_system_indicators</code></th><td>Calculate the requested hydrological indicators and save the results with their coverage and availability.</td></tr>
             </tbody>
           </table>
         </div>
@@ -301,11 +301,11 @@
               <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_region</code></button></th>
               <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="member">✓*</td><td class="absent">–</td>
             </tr>
-            <tr data-members="wf0 wf1 wf2" data-output="Basin and subbasin boundaries, river lines, reporting locations and drainage grids under data/spatial/.">
+            <tr data-members="wf0 wf1 wf2" data-output="Basin, subbasin and upstream catchment boundaries, the river network, reporting locations and hydrography grids under data/spatial/.">
               <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_subbasins_and_rivers</code></button></th>
               <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="absent">–</td>
             </tr>
-            <tr data-members="wf0 wf1 wf3" data-output="Historical climate data for the basin (extract_historical.nc), a list of cells that intersect it (basin_cells.csv), and an elevation grid (orography.nc) when the forcing set needs one.">
+            <tr data-members="wf0 wf1 wf3" data-output="Historical climate on the source grid (extract_historical.nc), the grid cells that intersect the basin (basin_cells.csv), and an elevation grid (orography.nc) where required for forcing preparation.">
               <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>extract_climate_datasets</code> variants</button></th>
               <td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="member">✓*</td><td class="absent">–</td>
             </tr>
@@ -317,7 +317,7 @@
               <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>write_spatial_figure_index</code></button></th>
               <td class="member">✓</td><td class="member">✓†</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
             </tr>
-            <tr data-members="wf0 wf1" data-output="Long-term climate averages on each dataset’s original grid, saved in tables/annual_climatology.nc.">
+            <tr data-members="wf0 wf1" data-output="Climatological fields for precipitation, temperature and PET where available, on each source’s native grid in tables/annual_climatology.nc.">
               <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>prepare_historical_map_fields</code></button></th>
               <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
             </tr>
