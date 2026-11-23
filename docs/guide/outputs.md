@@ -23,33 +23,130 @@ From the toolbox folder, point the viewer at the case's output directory. For th
 pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs"
 ```
 
-Open the printed HTML file in a browser. To keep the catalogue in the toolbox folder, run the following from that folder, replacing the project path and report name for your case.
+Open the printed HTML file in a browser. To keep the catalogue in the toolbox folder, run the following from
+that folder, replacing the project path and report name for your case.
 
 ```powershell
 pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs" --output reports/my-basin.html
 ```
 
-The catalogue opens on the **Overview**, which introduces the case and explains how the workflows connect. The overview, result counts and workflow status are readable offline with JavaScript disabled. Enable JavaScript to follow topic links and use the figure and table selectors. Each contents entry describes its results, counts the saved figures and tables, and links directly to its topics. A workflow with no saved results stays listed with an availability message that names the workflow to run. The **Overview** link stays at the top of the sidebar (swipe the bar on a phone).
+You can build the catalogue as soon as the output directory exists. For example, after historical climate
+analysis, you can open a precipitation map before building the hydrological model. A chapter without results
+says “No results available yet” and names the workflow to run.
 
-The Overview counts completed workflows from WF0 through WF4. Each workflow has a status symbol in the sidebar and a label on its card. Open the workflow to see the reason. **✓ Complete** means the latest recorded execution finished its configured full target successfully. **◐ Incomplete** means execution failed, has no confirmed finish, covered a narrower target, or reported a partial indicator set. Saved results without execution history also appear as incomplete. **○ Not started** means the catalogue found neither an execution nor saved results for that workflow. Dry runs do not change status. Earlier results stay accessible after a failed rerun. The shared basin section is outside the count.
+The catalogue works offline. Enable JavaScript to open the chapters; without it, only the Overview is
+readable.
 
-The entries follow **Basin and reporting locations** (shared by all workflows), then WF0 historical climate, WF1 hydrological model and historical performance, WF2 climate projections, WF3 climate scenario sets and WF4 stress-test experiments. WF1 and WF3 are independent and combine in WF4. The stochastic grid samples changes in temperature and precipitation independently of GCM projections. WF2 supplies the projections used in plausibility overlays and the factors used in the separate GCM delta-change method.
+### Overview
 
-Choosing a workflow opens its first available topic. Each workflow page has a short introduction, selectors for the climate source, model result, projection ensemble, scenario set or experiment, and a list of topic headings. Select a heading to expand its topic and collapse the previous one. A topic link on the Overview opens the topic together with the source, set or run that holds it, even when other sources do not have it. Repeated contexts, such as each subbasin, share one topic with a selector. Within a topic, choose a **Figure** from the dropdown above the figure. When several tables are available, the **Table** dropdown sits directly above the table preview, below any figure. For example, WF1 **Water balance** pairs the Budyko figure with its supporting tables. Select a figure image to open the full-size original with its embedded annotations. Numeric preview columns show up to three decimal places, with scientific notation for very small values. Hover over a rounded value to see the original precision.
+The **Overview** introduces the project with key facts, a basin figure, a diagram of how the workflows connect
+and a card for each chapter. Select a tab, a card or a name in the diagram to open a chapter.
 
-WF4 has three views for each experiment. **Published indicators** lists the indicator sets, with the indicators grouped by variable. **Response surfaces** links to the annual response explorer for compatible stochastic grids. **Simulation runs** offers a run selector for the individual simulation time series. The page address records the workflow, selected context, topic and subbasin where applicable. You can bookmark a topic, reload it and use the browser’s Back and Forward buttons to revisit topics. Older chapter links such as `#historical-climate` still open the first topic of that workflow.
+The hydrological model and the scenario sets are independent and combine in the experiments. Stochastic
+scenario sets sample changes in temperature and precipitation independently of the climate projections.
+Projections supply the plausibility overlays and the factors used in the separate GCM delta-change method.
 
-To open original tables in the application registered for CSV or TSV files, add `--open` to the project command. The toolbox opens a local catalogue window. Select the table title marked **Open CSV** or **Open TSV** below the dropdown. Close the catalogue window to end the session.
+### Chapters
+
+The chapters are **Basin**, **Historical climate**, **Hydrological model**, **Climate projections**,
+**Scenario sets** and **Experiments**. Each one shows key facts and a selection of its saved results.
+
+1. Choose the climate source, model result, scenario set or other result group above the figure. Each choice
+   shows only its own figures; a figure that was not saved for it is left out.
+2. Select a thumbnail to show that figure large with its caption. Where a figure repeats, choose the
+   **Subbasin** or **Location**.
+3. Select the large figure to enlarge it. Use the buttons or the left and right arrow keys to step through the
+   figures, **Open image file** for the original, and **Close** or Escape to return.
+
+Basin, Hydrological model, Scenario sets and Experiments also preview one key table when it was saved.
+Experiments has no figure selection. It previews the discharge group indicators, from the `default` indicator
+set if available, and offers **Open annual response explorer** for compatible stochastic grids. A notice above
+the table says when the latest update of that set failed.
+
+Climate projections with several future periods show figures for the first period. Find the other periods
+under All outputs. If a chapter says “No highlights to show”, use **All outputs for this chapter** to see what
+was saved.
+
+### All outputs
+
+**All outputs** holds every saved figure, table and report. Its index counts the results of each chapter and
+links to their topics. A topic link opens the topic together with the source, set or run that holds it, even
+when other sources do not have it. You can also choose a chapter, then a source, set or run, and select a
+topic heading. Opening a topic closes the previous one.
+
+Within a topic, choose a **Figure** from the dropdown above the figure. When several tables are available, the
+**Table** dropdown sits directly above the table preview, below any figure. For example, **Water balance** in
+the hydrological model chapter pairs the Budyko figure with its supporting tables. Repeated contexts, such as
+each subbasin, share one topic with a selector. Select a figure image to open the full-size original with its
+embedded annotations.
+
+Experiments have up to three views here. **Published indicators** lists the indicator sets, with the
+indicators grouped by variable. **Response surfaces** links to the annual response explorer.
+**Simulation runs** offers a run selector for the individual simulation time series. A damaged indicator set
+is marked “unavailable” with the reason. Other verified sets remain accessible. If the latest attempt to
+update a set failed and its previous tables are still valid, the page says so and shows those tables.
+
+### Workflow status
+
+The Overview counts the completed workflows. Each workflow has a status symbol on its tab and a label on its
+card and chapter page. An incomplete chapter states the reason; for other chapters, hover over the label.
+
+- **✓ Complete** means the latest recorded execution finished its configured full target successfully.
+- **◐ Incomplete** means execution failed, has no confirmed finish, covered a narrower target, or reported a
+  partial indicator set. Saved results without execution history also appear as incomplete.
+- **○ Not started** means the catalogue found neither an execution nor saved results for that workflow.
+
+Dry runs do not change status. Earlier results stay accessible after a failed rerun. The Basin chapter is
+shared by all workflows and is outside the count.
+
+### Tables
+
+Table previews show up to five rows and ten columns. Numeric columns show up to three decimal places, with
+scientific notation for very small values. Hover over a rounded value to see the original precision. Select
+the table title marked **Download CSV** or **Download TSV** to save the full-precision file, then open that
+copy from the browser's downloads list.
+
+To open the original tables in the application registered for CSV or TSV files, add `--open` to the project
+command. The toolbox opens a local catalogue window, where the table titles are marked **Open CSV** or
+**Open TSV**. Close the catalogue window to end the session.
 
 ```powershell
 pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs" --output reports/my-basin.html --open
 ```
 
-Opening the HTML directly gives you a **Download CSV** or **Download TSV** link. You can open that copy from the browser’s downloads list. Both options use the full-precision saved file.
+### Title and introduction
 
-You can build the overview as soon as the output directory exists. For example, after historical climate analysis, you can open a precipitation map before building the hydrological model. Workflows without results say “No results available”. A damaged indicator set shows a reason beside its name. Other verified sets remain accessible. If the latest attempt to update a set failed and its previous publication is still valid, the viewer identifies that publication.
+By default, the Overview heading is the case and trial name, or the output directory's name if it is not
+called `outputs`, followed by a general introduction. To use your own words, save a YAML file beside the
+project file, for example `C:/cst-cases/my-basin/default/viewer_text.yml`. Give a title, a summary or both, as
+plain text; the file accepts no other entries. Line breaks become spaces.
 
-Run the same command again after a workflow writes results. It refreshes the overview and eligible experiment pages from saved files. The HTML links to the saved figures, full tables and experiment pages using relative paths. If you relocate the toolbox or the case independently, regenerate the catalogue. For a single experiment, see [Browse annual response surfaces](../technical-manual/workflow-simulate-system.md#browse-annual-response-surfaces).
+```{.yaml filename="viewer_text.yml"}
+title: My basin, seasonal flows
+summary: >
+  Tests how seasonal flows in the basin respond to
+  changes in temperature and rainfall.
+```
+
+Pass the file with `--text`. A relative path starts from the folder where you run the command.
+
+```powershell
+pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs" --text "C:/cst-cases/my-basin/default/viewer_text.yml"
+```
+
+The text changes only the Overview heading and introduction. The page header keeps the project name. The text
+is not saved with the results, so pass `--text` each time you refresh the catalogue.
+
+### Links and refreshing
+
+The page address records the chapter and what you selected in it. You can bookmark a figure or topic, reload
+it and use the browser's Back and Forward buttons. A name that no longer exists opens the first choice.
+
+Run the same command again, with the same options, after a workflow writes results. It refreshes the catalogue
+and eligible experiment pages from saved files. The HTML links to the saved figures, full tables and
+experiment pages using relative paths. If you relocate the toolbox or the case independently, regenerate the
+catalogue. For a single experiment, see
+[Browse annual response surfaces](../technical-manual/workflow-simulate-system.md#browse-annual-response-surfaces).
 
 ## The layout
 
