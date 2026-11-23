@@ -18,12 +18,13 @@
       --mint: #00e399;
       --yellow: #ffd434;
       --focus: #1b32e8;
+      --tint: #f6f7fc;
       --nav-height: 3.1rem;
     }
     * { box-sizing: border-box; }
     body { margin: 0; line-height: 1.5; }
     a { color: var(--blue); text-underline-offset: .2em; }
-    a:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    a:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .skip { position: absolute; left: 1rem; top: -5rem; z-index: 5; }
     .skip:focus { top: .5rem; padding: .5rem; background: white; }
     .sr-only {
@@ -41,7 +42,7 @@
     .project { color: #fff; margin: 0; font-size: .92rem; min-width: 0; overflow-wrap: anywhere; }
     .layout {
       display: grid;
-      grid-template-columns: 14.5rem minmax(0, 1fr);
+      grid-template-columns: 15.5rem minmax(0, 1fr);
       align-items: start;
       gap: clamp(1rem, 3vw, 2rem);
       padding-block: 1rem 3rem;
@@ -58,14 +59,25 @@
       overflow-wrap: anywhere;
     }
     nav a:hover { background: #d5f3fc; }
-    nav a[aria-current="location"] {
+    nav a[aria-current="page"] {
       background: var(--blue); color: #fff; font-weight: 700;
       box-shadow: inset .3rem 0 var(--cyan);
     }
+    nav .nav-note { display: block; font-size: .78rem; font-weight: 500; color: var(--muted); }
+    nav a[aria-current="page"] .nav-note { color: #d5f3fc; }
+    nav li.rule { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
     main { min-width: 0; overflow-wrap: anywhere; }
-    main:focus { outline: none; }
-    section[id] { scroll-margin-top: calc(var(--nav-height) + .5rem); }
+    main:focus, h2:focus { outline: none; }
     h2 { color: var(--blue); margin: 0 0 .6rem; font-size: clamp(1.3rem, 3vw, 1.75rem); line-height: 1.2; }
+    h3 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+    .wf-tag {
+      display: inline-block; margin-inline-end: .45rem; padding: 0 .35rem; border-radius: .25rem;
+      box-shadow: inset 0 0 0 1px currentColor; font-size: .72em; font-weight: 700; vertical-align: .12em;
+      letter-spacing: .02em;
+    }
+    .lead { max-width: 62ch; margin: 0 0 .7rem; }
+    .how { max-width: 62ch; margin: 0 0 1.2rem; padding-inline-start: 1.1rem; }
+    .how li { margin-top: .35rem; }
     .picker {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -76,12 +88,20 @@
       border-top: 3px solid var(--blue);
       border-radius: .4rem;
     }
-    .slot { display: contents; }
     .field { display: grid; gap: .2rem; min-width: 0; align-content: start; font-size: .82rem; font-weight: 650; color: var(--muted); }
     .field.fixed strong {
       min-height: 2.6rem; display: flex; align-items: center; padding-inline: .1rem;
       color: var(--ink); font-size: .96rem; font-weight: 650;
     }
+    .field.wide { grid-column: 1 / -1; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .tabs a {
+      display: inline-block; min-height: 2.6rem; padding: .5rem .9rem; border: 1px solid #737b91;
+      border-radius: .3rem; color: var(--ink); background: white; font-size: .96rem; font-weight: 600;
+      text-decoration: none;
+    }
+    .tabs a:hover { border-color: var(--blue); background: #d5f3fc; }
+    .tabs a[aria-current="true"] { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: inset 0 -.25rem var(--cyan); }
     select {
       width: 100%; min-width: 0; min-height: 2.6rem; padding: .45rem .55rem;
       border: 1px solid #737b91; border-radius: .3rem; background: white;
@@ -90,9 +110,9 @@
     }
     select:hover { border-color: var(--blue); }
     .stage { margin-top: .8rem; }
-    .stage > .meta:first-child { margin-top: 0; }
     .meta, .reason { color: var(--muted); font-size: .92rem; }
     .meta, .reason { margin: .25rem 0 0; }
+    .stage > .meta:first-child { margin-top: 0; }
     .notice {
       margin: .6rem 0 0;
       border-inline-start: 3px solid #a55b24;
@@ -104,6 +124,7 @@
       background: white; border: 1px solid var(--line); border-radius: .4rem;
       padding: 1rem; margin: 0;
     }
+    .empty { border-inline-start: 3px solid var(--cyan); max-width: 62ch; }
     .error { border-inline-start: 3px solid #a55b24; }
     .card {
       background: white; border: 1px solid var(--line); border-radius: .4rem;
@@ -121,7 +142,7 @@
     th, td { padding: .35rem .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
     th { background: #edf6fa; }
     .numeric { text-align: right; font-variant-numeric: tabular-nums; }
-    .counts { color: var(--muted); margin: -.25rem 0 .75rem; font-size: .9rem; }
+    .counts { color: var(--muted); margin: 0 0 .75rem; font-size: .9rem; }
     .products { list-style: none; padding: 0; margin: 0; }
     .products li { padding: .15rem 0; }
     .product-label { font-weight: 650; }
@@ -137,6 +158,51 @@
     }
     .explorer:hover { background: var(--mint); }
     .explorer:focus-visible { outline-offset: 3px; }
+
+    .topics { display: grid; gap: .45rem; margin-top: .8rem; }
+    .topic-head { scroll-margin-top: 8.5rem; }
+    .topic-head button {
+      display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 2.9rem;
+      padding: .55rem .9rem; border: 1px solid var(--line); border-radius: .4rem;
+      background: white; color: var(--blue); font: inherit; font-size: 1.02rem; font-weight: 650;
+      text-align: left; cursor: pointer;
+    }
+    .topic-head button:hover { border-color: var(--blue); background: #f0fafe; }
+    .topic-head button::before {
+      content: ""; flex: none; width: .55rem; height: .55rem; margin-inline: .1rem .15rem;
+      border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
+    }
+    .topic-head button[aria-expanded="true"] {
+      border-top: 3px solid var(--blue); border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+    }
+    .topic-head button[aria-expanded="true"]::before { transform: rotate(45deg); }
+    .topic-name { flex: 1 1 auto; min-width: 0; }
+    .topic-counts { flex: none; color: var(--muted); font-size: .85rem; font-weight: 500; }
+    .topic-panel {
+      padding: .8rem; background: var(--tint); border: 1px solid var(--line); border-top: 0;
+      border-radius: 0 0 .4rem .4rem; margin-top: -.45rem;
+    }
+    .topic-panel > .field { max-width: 22rem; margin-bottom: .8rem; }
+
+    .contents { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .7rem; }
+    .wf-card {
+      background: white; border: 1px solid var(--line); border-inline-start: 4px solid var(--blue);
+      border-radius: .4rem; padding: .8rem 1rem .9rem;
+    }
+    .wf-card.is-empty { border-inline-start-color: #9aa3b8; background: var(--tint); }
+    .wf-card h3 a { text-decoration: none; }
+    .wf-card h3 a:hover { text-decoration: underline; }
+    .wf-card p { margin: .25rem 0 0; }
+    .wf-card .counts { margin: .25rem 0 0; }
+    .availability { color: var(--muted); font-size: .92rem; }
+    .entry-group { margin-top: .55rem; }
+    .entry-group > span { display: block; color: var(--muted); font-size: .82rem; font-weight: 650; margin-bottom: .2rem; }
+    .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+    .chips a {
+      display: inline-block; padding: .2rem .65rem; border: 1px solid var(--line); border-radius: 1rem;
+      background: var(--tint); font-size: .88rem; text-decoration: none; color: var(--blue);
+    }
+    .chips a:hover { background: #d5f3fc; border-color: var(--blue); }
     [hidden] { display: none !important; }
     @media (min-width: 46.01rem) {
       .picker { position: sticky; top: .5rem; z-index: 2; box-shadow: 0 .4rem .5rem -.4rem rgb(20 30 149 / .16); }
@@ -150,19 +216,24 @@
       }
       nav::-webkit-scrollbar { display: none; }
       nav ul { display: flex; gap: 0; padding-inline: .5rem; width: max-content; min-width: 100%; }
+      nav li.rule { margin: 0; padding: 0; border: 0; }
       nav a {
         color: #d5f3fc; white-space: nowrap; border-radius: 0; padding: .8rem .8rem .65rem;
         min-height: var(--nav-height); border-bottom: 3px solid transparent;
       }
+      nav .nav-note { display: none; }
       nav a:hover { background: transparent; color: #fff; }
       nav a:focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
-      nav a[aria-current="location"] { background: transparent; box-shadow: none; border-bottom-color: var(--cyan); color: #fff; }
+      nav a[aria-current="page"] { background: transparent; box-shadow: none; border-bottom-color: var(--cyan); color: #fff; }
       main { padding: .8rem 1rem 0; }
       h2 { font-size: 1.2rem; margin-bottom: .5rem; }
       .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .6rem; gap: .5rem; }
-      .picker > .field.fixed, .picker .slot > .field.fixed { grid-column: 1 / -1; }
+      .picker > .field.fixed, .picker > .field.wide { grid-column: 1 / -1; }
       .field { font-size: .78rem; }
       select { min-height: 2.5rem; padding-inline: .4rem; font-size: .9rem; }
+      .topic-head { scroll-margin-top: 4rem; }
+      .topic-counts { display: none; }
+      .topic-panel { padding: .55rem; }
     }
     @media (max-width: 24rem) {
       .picker { grid-template-columns: minmax(0, 1fr); }
@@ -183,22 +254,61 @@
     <main id="results" tabindex="-1">
       <noscript><p class="error">Enable JavaScript to browse saved results.</p></noscript>
       <p id="status" class="sr-only" role="status"></p>
+      <div id="page"></div>
     </main>
   </div>
   <script id="project-viewer-data" type="application/json">__PROJECT_VIEWER_DATA__</script>
   <script>
     "use strict";
 
+    // One entry per catalogue section. Ids double as the legacy chapter hashes (#historical-climate, ...).
     const workflows = [
-      ["basin-and-locations", "Basin and locations", "Basin"],
-      ["historical-climate", "WF0 · Historical climate", "Climate source"],
-      ["model-performance", "WF1 · Model and historical performance", "Model results"],
-      ["climate-projections", "WF2 · Climate projections", "Projection ensemble"],
-      ["scenario-sets", "WF3 · Scenario sets", "Scenario set"],
-      ["experiments", "WF4 · Stress-test experiments", "Experiment"],
+      {
+        id: "basin-and-locations", tag: "", title: "Basin and reporting locations", sourceLabel: "Basin",
+        provides: "Terrain, land cover, soils, subbasins and the reporting locations shared by every workflow.",
+        intro: "Locate the catchment, river network, subbasins and reporting points. The terrain, land cover and soil maps describe the setting for the climate and hydrological results.",
+        missing: "Basin maps appear once WF0 or WF1 has prepared the basin.",
+      },
+      {
+        id: "historical-climate", tag: "WF0", title: "Historical climate", sourceLabel: "Climate source",
+        provides: "Observed and reanalysis climate over the basin, by source, with a comparison between sources.",
+        intro: "Explore historical rainfall, temperature, extremes and drought across the basin. Compare the available climate datasets to inform the choice of forcing for the hydrological model.",
+        missing: "Historical climate diagnostics appear when the optional historical climate analysis has saved results.",
+      },
+      {
+        id: "model-performance", tag: "WF1", title: "Hydrological model and historical performance", sourceLabel: "Model results",
+        provides: "Historical water balance and discharge from Wflow-SBM, with comparisons across forcing datasets.",
+        intro: "Examine the basin’s historical water balance, evapotranspiration, recharge and discharge for each forcing dataset. Where observations are available, compare them with simulated flows to assess the model used in the stress test.",
+        missing: "Run WF1 (build_model.smk) to build the model and its historical run.",
+      },
+      {
+        id: "climate-projections", tag: "WF2", title: "Climate projections", sourceLabel: "Projection ensemble",
+        provides: "CMIP6 ensemble coverage, projected changes by season and month, and climate variability.",
+        intro: "Compare projected basin rainfall and temperature with the historical reference period. Start with ensemble coverage, then inspect the timing, magnitude and spread of changes across models and scenarios.",
+        missing: "Run WF2 (analyze_projections.smk) to add them. They are needed only for plausibility overlays and the GCM delta-change method.",
+      },
+      {
+        id: "scenario-sets", tag: "WF3", title: "Climate scenario sets", sourceLabel: "Scenario set",
+        provides: "Scenario design, weather-generator diagnostics and GCM delta-change factors.",
+        intro: "Explore the climate sequences prepared for testing. The collection register identifies the available sets. Within each set, inspect the run definitions, perturbations or change factors and any saved diagnostics for the generated weather.",
+        missing: "Run WF3 (generate_scenarios.smk) to generate scenario sets.",
+      },
+      {
+        id: "experiments", tag: "WF4", title: "Stress-test experiments", sourceLabel: "Experiment",
+        provides: "Indicators by variable, annual response surfaces and individual simulation runs.",
+        intro: "Explore how the simulated system responds to the climate scenarios. Browse published indicators by variable, inspect time series from individual runs, and open annual response surfaces where the experiment includes a compatible stress-test grid.",
+        missing: "Run WF4 (scripts/simulate_system.py) once WF1 has built a model and WF3 has generated a scenario set.",
+      },
     ];
     const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
+    // Topics that document or index results sit after the topics that hold them.
+    const supportTopics = new Set(["Indicators and metadata", "Reports and supporting files"]);
+    // Topics such as "Subbasin 101" repeat one context; they collapse into a single topic with a selector.
+    const repeatedContext = /^(subbasin|sub-basin|location|station|gauge)\s+(\S.*)$/i;
+    const viewNames = { indicators: "Published indicators", surfaces: "Response surfaces", runs: "Simulation runs", results: "Results" };
+
     const main = document.querySelector("main");
+    const page = document.getElementById("page");
     const navigation = document.querySelector("nav ul");
     const status = document.getElementById("status");
 
@@ -209,9 +319,13 @@
       return node;
     }
 
+    const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+    // ---- Products: links, figures, tables --------------------------------------------------------
+
     function productHref(href) {
       // The producer provides an encoded relative path. Parent segments support output overrides.
-      if (typeof href !== "string" || !href || /[\\:#?\u0000-\u0020]/.test(href) || href.startsWith("/")) {
+      if (typeof href !== "string" || !href || /[\\:#?\u0000- ]/.test(href) || href.startsWith("/")) {
         return null;
       }
       return href;
@@ -265,45 +379,10 @@
       return row;
     }
 
-    // Append a labelled native select to `controls`, or a fixed value when there is one choice.
-    function choose(controls, label, entries, nameOf, display, showSingle) {
-      if (entries.length > 1) {
-        const field = element("label", "", "field");
-        field.append(element("span", label));
-        const select = element("select");
-        select.setAttribute("aria-label", label);
-        entries.forEach((entry, index) => {
-          const option = element("option", nameOf(entry));
-          option.value = String(index);
-          select.append(option);
-        });
-        select.addEventListener("change", () => {
-          display(entries[select.selectedIndex]);
-          status.textContent = `${label}: ${nameOf(entries[select.selectedIndex])}`;
-        });
-        field.append(select);
-        controls.append(field);
-      } else if (showSingle) {
-        const field = element("div", "", "field fixed");
-        field.append(element("span", label), element("strong", nameOf(entries[0])));
-        controls.append(field);
-      }
-      display(entries[0]);
-    }
-
-    // A level owns a slot for the controls it adds and a holder for its content; a new choice clears both.
-    function level(controls, stage, build) {
-      const slot = element("div", "", "slot");
-      const holder = element("div");
-      stage.append(holder);
-      return {
-        slot,
-        show(value) {
-          slot.replaceChildren();
-          holder.replaceChildren();
-          build(slot, holder, value);
-        },
-      };
+    function productList(...items) {
+      const list = element("ul", "", "products");
+      list.append(...items.map(productRow));
+      return list;
     }
 
     function productChoiceName(item, items) {
@@ -312,12 +391,6 @@
         label += " · " + item.href.split("/").slice(-2).join("/");
       }
       return item.href ? label : label + " · unavailable";
-    }
-
-    function productList(item) {
-      const list = element("ul", "", "products");
-      list.append(productRow(item));
-      return list;
     }
 
     const decimalFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 3, useGrouping: false });
@@ -372,15 +445,37 @@
       return content;
     }
 
-    function showProducts(products, controls, stage) {
+    // Append a labelled dropdown to `host` when there are several entries, then show the first one.
+    function pickOne(host, label, entries, nameOf, display) {
+      if (entries.length > 1) {
+        const field = element("label", "", "field");
+        field.append(element("span", label));
+        const select = element("select");
+        select.setAttribute("aria-label", label);
+        entries.forEach((entry, index) => {
+          const option = element("option", nameOf(entry));
+          option.value = String(index);
+          select.append(option);
+        });
+        select.addEventListener("change", () => {
+          display(entries[select.selectedIndex]);
+          status.textContent = `${label}: ${nameOf(entries[select.selectedIndex])}`;
+        });
+        field.append(select);
+        host.append(field);
+      }
+      display(entries[0]);
+    }
+
+    // One card per kind of product; a dropdown above the preview chooses among several.
+    function showProducts(products, host) {
       for (const [kind, label] of Object.entries(kinds)) {
         const items = products.filter(item => item.kind === kind);
         if (!items.length) continue;
         const card = element("div", "", "card");
         const target = element("div");
-        stage.append(card);
-        const selectorParent = kind === "table" ? card : controls;
-        choose(selectorParent, label, items, item => productChoiceName(item, items), item => {
+        host.append(card);
+        pickOne(card, label, items, item => productChoiceName(item, items), item => {
           const href = productHref(item.href);
           if (kind === "table" && href) target.replaceChildren(tableView(item));
           else if (kind === "figure" && item.preview && href) target.replaceChildren(figurePreview(item, href));
@@ -390,20 +485,34 @@
       }
     }
 
-    function topicBrowser(products, controls, stage) {
-      const topics = new Map();
+    // ---- Catalogue model: workflow -> context nodes (selectors) -> leaf -> topics ------------------
+
+    function topicsOf(products) {
+      const byName = new Map();
       for (const item of products) {
         const name = item.subsection || "Results";
-        if (!topics.has(name)) topics.set(name, []);
-        topics.get(name).push(item);
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push(item);
       }
-      const names = [...topics.keys()];
-      // An ensemble report can be the first file in the inventory.
-      const ordered = names.filter(name => name !== "Reports and supporting files");
-      if (topics.has("Reports and supporting files")) ordered.push("Reports and supporting files");
-      const topic = level(controls, stage, (slot, holder, name) => showProducts(topics.get(name), slot, holder));
-      choose(controls, "Subsection", ordered, name => name, topic.show, true);
-      controls.append(topic.slot);
+      const topics = [];
+      const grouped = new Map();
+      for (const [name, items] of byName) {
+        const match = repeatedContext.exec(name);
+        if (!match) {
+          topics.push({ key: name, name, items });
+          continue;
+        }
+        const word = match[1][0].toUpperCase() + match[1].slice(1).toLowerCase();
+        if (!grouped.has(word)) {
+          const topic = { key: word + "s", name: word + "s", childLabel: word, children: [], items: [] };
+          grouped.set(word, topic);
+          topics.push(topic);
+        }
+        const topic = grouped.get(word);
+        topic.children.push({ key: match[2], name: match[2], items });
+        topic.items.push(...items);
+      }
+      return [...topics.filter(topic => !supportTopics.has(topic.name)), ...topics.filter(topic => supportTopics.has(topic.name))];
     }
 
     function groupName(group) {
@@ -414,118 +523,479 @@
       return group.label;
     }
 
-    function renderGroup(group, controls, stage) {
-      if (group.summary) stage.append(element("p", group.summary, "meta"));
-      if (group.latestUpdateFailure) {
+    function leafNode(group, tag) {
+      const products = group.products || [];
+      return {
+        key: group.label,
+        name: groupName(group),
+        leaf: {
+          tag,
+          summary: group.summary,
+          failure: group.latestUpdateFailure,
+          explorers: products.filter(item => item.kind === "explorer"),
+          topics: topicsOf(products.filter(item => item.kind !== "explorer")),
+        },
+      };
+    }
+
+    // An experiment offers its indicator sets, annual response surfaces and simulation runs as views.
+    function experimentNode(group) {
+      const surfaces = (group.products || []).filter(item => item.kind === "explorer");
+      const sets = (group.groups || []).map(set => {
+        for (const item of (set.products || []).filter(item => item.kind === "explorer")) {
+          surfaces.push({ ...item, label: `${set.label} · ${item.label}` });
+        }
+        return { ...set, products: (set.products || []).filter(item => item.kind !== "explorer") };
+      });
+      const own = (group.products || []).filter(item => item.kind !== "explorer");
+      const views = [];
+      if (own.length) views.push({ ...leafNode({ ...group, products: own }), key: "results", name: viewNames.results });
+      if (sets.length) {
+        views.push({ key: "indicators", name: viewNames.indicators, childLabel: "Indicator set", children: sets.map(set => leafNode(set, "set")) });
+      }
+      if (surfaces.length) {
+        const summary = "Annual response surfaces for the published indicator sets, shown in the interactive response explorer.";
+        views.push({ key: "surfaces", name: viewNames.surfaces, leaf: { tag: "surface", summary, explorers: surfaces, topics: [] } });
+      }
+      if (group.runs?.length) {
+        views.push({ key: "runs", name: viewNames.runs, childLabel: "Run", children: group.runs.map(run => leafNode(run, "run")) });
+      }
+      return { key: group.label, name: groupName(group), childLabel: "View", tabs: true, hideSingle: true, children: views };
+    }
+
+    function buildTree(workflow, groups) {
+      const children = groups.map(group => (group.groups?.length || group.runs?.length ? experimentNode(group) : leafNode(group)));
+      return { childLabel: workflow.sourceLabel, children: uniqueKeys(children) };
+    }
+
+    function uniqueKeys(nodes) {
+      const seen = new Set();
+      for (const node of nodes) {
+        let key = node.key;
+        for (let n = 2; seen.has(key); n += 1) key = `${node.key} (${n})`;
+        seen.add(key);
+        node.key = key;
+        if (node.children) uniqueKeys(node.children);
+      }
+      return nodes;
+    }
+
+    function leavesOf(node, keys = []) {
+      if (!node.children) return [{ keys, leaf: node.leaf }];
+      return node.children.flatMap(child => leavesOf(child, [...keys, child.key]));
+    }
+
+    // Follow the requested keys, falling back to the first child at each level.
+    function resolve(root, keys) {
+      const chain = [];
+      const chosen = [];
+      let node = root;
+      while (node.children) {
+        const child = node.children.find(entry => entry.key === keys[chosen.length]) || node.children[0];
+        chain.push({ parent: node, child });
+        chosen.push(child.key);
+        node = child;
+      }
+      return { chain, keys: chosen, leaf: node.leaf };
+    }
+
+    function inventory(leaves) {
+      const found = { figures: new Set(), tables: new Set(), topics: new Set() };
+      for (const { leaf } of leaves) {
+        for (const topic of leaf.topics) {
+          found.topics.add(topic.name);
+          for (const item of topic.items) {
+            if (item.href && item.kind === "figure") found.figures.add(item.href);
+            if (item.href && item.kind === "table") found.tables.add(item.href);
+          }
+        }
+      }
+      return found;
+    }
+
+    function factsLine(workflow, root, leaves) {
+      const found = inventory(leaves);
+      const parts = [];
+      if (workflow.id === "climate-projections") parts.push(plural(root.children.length, "projection ensemble", "projection ensembles"));
+      if (workflow.id === "experiments") {
+        parts.push(plural(root.children.length, "experiment", "experiments"));
+        parts.push(plural(leaves.filter(({ leaf }) => leaf.tag === "set").length, "indicator set", "indicator sets"));
+        parts.push(plural(leaves.filter(({ leaf }) => leaf.tag === "run").length, "run", "runs"));
+      }
+      parts.push(plural(found.figures.size, "figure", "figures"), plural(found.tables.size, "table", "tables"));
+      return parts.join(" · ");
+    }
+
+    // ---- Routing: #<workflow>[/<context>...][?topic=<topic>&location=<item>] --------------------------
+
+    function parseHash() {
+      const [path, query = ""] = location.hash.slice(1).split("?");
+      const segments = path.split("/").filter(Boolean).map(segment => {
+        try { return decodeURIComponent(segment); } catch { return segment; }
+      });
+      const params = new URLSearchParams(query);
+      return { id: segments[0] || "overview", keys: segments.slice(1), topic: params.get("topic"), location: params.get("location") };
+    }
+
+    function formatHash({ id, keys = [], topic = null, location: place = null }) {
+      const params = new URLSearchParams();
+      if (topic !== null) params.set("topic", topic);
+      if (place) params.set("location", place);
+      const query = params.toString();
+      return "#" + [id, ...keys.map(encodeURIComponent)].join("/") + (query ? "?" + query : "");
+    }
+
+    // ---- Page rendering -----------------------------------------------------------------------------
+
+    let trees = new Map();
+    let projectName = "";
+    let view = null;          // the open workflow page: { id, keys, topic, location }
+    let lastId = null;
+    let pendingFocus = null;
+
+    function navigate(route, focusId) {
+      pendingFocus = focusId || null;
+      const next = formatHash(route);
+      if (location.hash === next) show(parseHash());
+      else location.hash = next;
+    }
+
+    function syncUrl(userSelection = false) {
+      const next = formatHash(view);
+      if (location.hash === next) return;
+      if (userSelection) history.pushState(null, "", next);
+      else history.replaceState(null, "", next);
+    }
+
+    function contextControls(workflow, resolved, picker) {
+      resolved.chain.forEach(({ parent, child }, level) => {
+        const count = parent.children.length;
+        if (count < 2 && parent.hideSingle) return;
+        const label = parent.childLabel;
+        const controlId = `control-${level}`;
+        if (count < 2) {
+          const field = element("div", "", "field fixed");
+          field.append(element("span", label), element("strong", child.name));
+          picker.append(field);
+        } else if (parent.tabs) {
+          const field = element("div", "", "field wide");
+          const tabs = element("div", "", "tabs");
+          field.append(element("span", label), tabs);
+          tabs.setAttribute("role", "group");
+          tabs.setAttribute("aria-label", label);
+          parent.children.forEach((entry, index) => {
+            const link = element("a", entry.name);
+            link.id = `${controlId}-${index}`;
+            link.href = formatHash({ id: workflow.id, keys: [...resolved.keys.slice(0, level), entry.key] });
+            if (entry === child) link.setAttribute("aria-current", "true");
+            link.addEventListener("click", () => { pendingFocus = link.id; });
+            tabs.append(link);
+          });
+          picker.append(field);
+        } else {
+          const field = element("label", "", "field");
+          field.append(element("span", label));
+          const select = element("select");
+          select.id = controlId;
+          select.setAttribute("aria-label", label);
+          for (const entry of parent.children) {
+            const option = element("option", entry.name);
+            option.value = entry.key;
+            option.selected = entry === child;
+            select.append(option);
+          }
+          select.addEventListener("change", () => navigate(
+            { id: workflow.id, keys: [...resolved.keys.slice(0, level), select.value], topic: view.topic },
+            controlId,
+          ));
+          field.append(select);
+          picker.append(field);
+        }
+      });
+    }
+
+    function fillTopic(topic, panel) {
+      panel.replaceChildren();
+      if (!topic.children) return showProducts(topic.items, panel);
+      const holder = element("div");
+      const showChild = child => {
+        holder.replaceChildren();
+        showProducts(child.items, holder);
+      };
+      const chosen = topic.children.find(child => child.key === view.location) || topic.children[0];
+      if (topic.children.length > 1) {
+        const field = element("label", "", "field");
+        field.append(element("span", topic.childLabel));
+        const select = element("select");
+        select.setAttribute("aria-label", topic.childLabel);
+        for (const child of topic.children) {
+          const option = element("option", child.name);
+          option.value = child.key;
+          option.selected = child === chosen;
+          select.append(option);
+        }
+        select.addEventListener("change", () => {
+          view.location = select.value;
+          showChild(topic.children.find(child => child.key === select.value));
+          syncUrl(true);
+          status.textContent = `${topic.childLabel}: ${select.value}`;
+        });
+        field.append(select);
+        panel.append(field);
+      }
+      showChild(chosen);
+      panel.append(holder);
+    }
+
+    function topicList(leaf, route) {
+      const list = element("div", "", "topics");
+      const sections = leaf.topics.map((topic, index) => {
+        const head = element("h3", "", "topic-head");
+        const button = element("button");
+        button.type = "button";
+        const found = inventory([{ leaf: { topics: [topic] } }]);
+        button.append(element("span", topic.name, "topic-name"));
+        const counts = [];
+        if (found.figures.size) counts.push(plural(found.figures.size, "figure", "figures"));
+        if (found.tables.size) counts.push(plural(found.tables.size, "table", "tables"));
+        if (counts.length) button.append(element("span", counts.join(" · "), "topic-counts"));
+        const panel = element("div", "", "topic-panel");
+        panel.id = `topic-${index}`;
+        panel.setAttribute("role", "region");
+        panel.setAttribute("aria-labelledby", `topic-button-${index}`);
+        panel.hidden = true;
+        button.id = `topic-button-${index}`;
+        button.setAttribute("aria-controls", panel.id);
+        button.setAttribute("aria-expanded", "false");
+        head.append(button);
+        list.append(head, panel);
+        return { topic, head, button, panel };
+      });
+      function setOpen(entry, open) {
+        entry.button.setAttribute("aria-expanded", String(open));
+        entry.panel.hidden = !open;
+        if (open) fillTopic(entry.topic, entry.panel);
+        else entry.panel.replaceChildren();   // closed topics hold no images or tables
+      }
+      for (const entry of sections) {
+        entry.button.addEventListener("click", () => {
+          const opening = entry.button.getAttribute("aria-expanded") !== "true";
+          view.topic = opening ? entry.topic.name : "";
+          view.location = null;
+          sections.forEach(other => setOpen(other, opening && other === entry));
+          syncUrl(true);
+        });
+      }
+      // topic=null opens the first topic; topic="" keeps every topic closed.
+      const wanted = route.topic === null ? leaf.topics[0]?.name : route.topic;
+      const initial = sections.find(entry => entry.topic.name === wanted) || (route.topic === "" ? null : sections[0]);
+      view.topic = initial ? initial.topic.name : leaf.topics.length ? "" : null;
+      if (initial) setOpen(initial, true);
+      return { list, initial };
+    }
+
+    function availability(workflow) {
+      const box = element("p", "", "empty");
+      box.append(element("strong", "No results available"), ` yet. ${workflow.missing}`);
+      return box;
+    }
+
+    function workflowPage(workflow, route) {
+      const article = element("article");
+      article.setAttribute("aria-labelledby", "page-title");
+      const heading = element("h2");
+      heading.id = "page-title";
+      heading.tabIndex = -1;
+      if (workflow.tag) heading.append(element("span", workflow.tag, "wf-tag"), " ");
+      heading.append(workflow.title);
+      article.append(heading, element("p", workflow.intro, "lead"));
+      const root = trees.get(workflow.id);
+      const leaves = leavesOf(root);
+      if (!root.children.length) {
+        article.append(availability(workflow));
+        view = null;
+        return { article, heading };
+      }
+      article.append(element("p", factsLine(workflow, root, leaves), "counts"));
+      const resolved = resolve(root, route.keys);
+      view = { id: workflow.id, keys: resolved.keys, topic: null, location: route.location };
+      const picker = element("div", "", "picker");
+      picker.setAttribute("role", "group");
+      picker.setAttribute("aria-label", `${workflow.title} selection`);
+      contextControls(workflow, resolved, picker);
+      const stage = element("div", "", "stage");
+      const { leaf } = resolved;
+      if (leaf.summary) stage.append(element("p", leaf.summary, "meta"));
+      if (leaf.failure) {
         const notice = element("p", "", "notice");
-        notice.append(element("strong", "Latest update failed"), " · ", group.latestUpdateFailure);
+        notice.append(element("strong", "Latest update failed"), " · ", leaf.failure);
         stage.append(notice);
       }
-      const products = group.products || [];
-      for (const item of products.filter(item => item.kind === "explorer")) {
-        const holder = element("div", "", "card");
-        holder.append(productList(item));
-        stage.append(holder);
+      if (leaf.explorers.length) {
+        const card = element("div", "", "card");
+        card.append(productList(...leaf.explorers));
+        stage.append(card);
       }
-      const results = products.filter(item => item.kind !== "explorer");
-      if (results.length) topicBrowser(results, controls, stage);
-      const families = [];
-      if (group.groups?.length) families.push(["Published indicators", "Indicator set", group.groups]);
-      if (group.runs?.length) families.push(["Simulation time series", "Run", group.runs]);
-      if (families.length) {
-        const family = level(controls, stage, (slot, holder, [, label, groups]) => groupBrowser(label, groups, slot, holder));
-        choose(controls, "Results", families, entry => entry[0], family.show, false);
-        controls.append(family.slot);
-      }
+      let opened = null;
+      if (leaf.topics.length) {
+        const topics = topicList(leaf, route);
+        stage.append(topics.list);
+        opened = topics.initial;
+      } else if (!leaf.explorers.length) stage.append(availability(workflow));
+      article.append(picker, stage);
+      return { article, heading, opened };
     }
 
-    function groupBrowser(label, groups, controls, stage) {
-      const next = level(controls, stage, (slot, holder, group) => renderGroup(group, slot, holder));
-      choose(controls, label, groups, groupName, next.show, true);
-      controls.append(next.slot);
+    // Topic links for the landing page, grouped by what they open; each opens the first context that owns the topic.
+    function entryGroups(workflow, leaves) {
+      const groups = new Map();
+      const headings = { set: "Indicators by variable", run: "Simulation runs", surface: "Response surfaces" };
+      for (const { keys, leaf } of leaves) {
+        const heading = headings[leaf.tag] || "";
+        if (!groups.has(heading)) groups.set(heading, new Map());
+        const links = groups.get(heading);
+        const entries = leaf.topics.length
+          ? leaf.topics.map(topic => [topic.name, { id: workflow.id, keys, topic: topic.name }])
+          : leaf.explorers.length ? [["Annual response explorer", { id: workflow.id, keys }]] : [];
+        for (const [name, route] of entries) if (!links.has(name)) links.set(name, route);
+      }
+      return groups;
     }
 
-    function inventoryCounts(groups) {
-      const figures = new Set();
-      const tables = new Set();
-      function count(group) {
-        for (const item of group.products || []) {
-          if (item.href && item.kind === "figure") figures.add(item.href);
-          if (item.href && item.kind === "table") tables.add(item.href);
+    function overviewPage() {
+      const article = element("article");
+      article.setAttribute("aria-labelledby", "page-title");
+      const heading = element("h2", projectName);
+      heading.id = "page-title";
+      heading.tabIndex = -1;
+      article.append(
+        heading,
+        element("p", "Start with the basin and its historical climate to see where the assessment applies and which conditions the hydrological model represents. Then explore projected changes in rainfall and temperature, the scenarios prepared for testing and the basin’s simulated responses.", "lead"),
+      );
+      const how = element("ul", "", "how");
+      how.setAttribute("aria-label", "How the workflows connect");
+      for (const text of [
+        "Historical climate and model performance establish the baseline. The basin maps identify the locations used throughout the assessment.",
+        "The stochastic scenario grid samples changes in temperature and precipitation independently of global climate projections. The projections give a reference for interpreting the grid and provide factors for a separate set of delta-change scenarios.",
+        "Each stress-test experiment combines a hydrological model with a scenario set. Its indicators and response surfaces summarise how simulated conditions vary across the tested climate changes.",
+      ]) how.append(element("li", text));
+      article.append(how, element("h3", "Contents"));
+      const list = element("ul", "", "contents");
+      for (const workflow of workflows) {
+        const root = trees.get(workflow.id);
+        const leaves = leavesOf(root);
+        const card = element("li", "", "wf-card");
+        const title = element("h3");
+        const link = element("a");
+        link.href = formatHash({ id: workflow.id });
+        if (workflow.tag) link.append(element("span", workflow.tag, "wf-tag"), " ");
+        link.append(workflow.title);
+        title.append(link);
+        card.append(title, element("p", workflow.provides));
+        if (!root.children.length) {
+          card.classList.add("is-empty");
+          const note = element("p", "", "availability");
+          note.append(element("strong", "No results available"), ` yet. ${workflow.missing}`);
+          card.append(note);
+        } else {
+          card.append(element("p", factsLine(workflow, root, leaves), "counts"));
+          for (const [name, links] of entryGroups(workflow, leaves)) {
+            const group = element("div", "", "entry-group");
+            if (name) group.append(element("span", name));
+            const chips = element("ul", "", "chips");
+            for (const [label, route] of links) {
+              const item = element("li");
+              const anchor = element("a", label);
+              anchor.href = formatHash(route);
+              item.append(anchor);
+              chips.append(item);
+            }
+            group.append(chips);
+            card.append(group);
+          }
         }
-        (group.groups || []).forEach(count);
-        (group.runs || []).forEach(count);
+        list.append(card);
       }
-      groups.forEach(count);
-      return [figures.size, tables.size];
+      article.append(list);
+      return { article, heading };
+    }
+
+    function show(route, initial = false) {
+      const workflow = workflows.find(entry => entry.id === route.id);
+      const id = workflow ? workflow.id : "overview";
+      const changed = initial || id !== lastId;
+      lastId = id;
+      view = null;
+      const { article, heading, opened } = workflow ? workflowPage(workflow, route) : overviewPage();
+      page.replaceChildren(article);
+      for (const link of navigation.querySelectorAll("a")) {
+        if (link.dataset.id === id) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      const title = workflow ? workflow.title : "Overview";
+      document.title = `${title} | ${projectName} | Project results catalogue | BlueEarth CST`;
+      status.textContent = title;
+      if (view) syncUrl();
+      // Keep the current section visible in the horizontal phone navigation.
+      const bar = navigation.parentElement;
+      const active = navigation.querySelector('[aria-current="page"]');
+      if (active && bar.scrollWidth > bar.clientWidth) {
+        bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
+      }
+      const focusTarget = pendingFocus && document.getElementById(pendingFocus);
+      pendingFocus = null;
+      if (focusTarget) focusTarget.focus({ preventScroll: true });
+      else if (changed) {
+        if (route.topic && opened) opened.head.scrollIntoView();
+        else window.scrollTo(0, 0);
+        if (!initial) heading.focus({ preventScroll: true });
+      }
     }
 
     function renderViewer(data) {
       if (data.version !== 1 || typeof data.project !== "string" || !data.sections) {
         throw new Error("Unsupported project viewer data");
       }
-      document.title = `${data.project} | Project results catalogue | BlueEarth CST`;
+      projectName = data.project;
       const project = document.getElementById("project");
       project.textContent = data.project;
       project.hidden = false;
 
-      const panels = workflows.map(([id, label, groupLabel]) => {
-        const section = element("section");
-        section.id = id;
-        const heading = element("h2", label);
-        heading.id = `${id}-heading`;
-        section.setAttribute("aria-labelledby", heading.id);
-        section.append(heading);
-        const groups = data.sections[id] || [];
+      for (const workflow of workflows) {
+        const groups = data.sections[workflow.id] || [];
         if (!Array.isArray(groups)) throw new Error("Expected a list of result groups");
-        if (groups.length) {
-          const [figures, tables] = inventoryCounts(groups);
-          section.append(element("p", `${figures} ${figures === 1 ? "figure" : "figures"} · ${tables} ${tables === 1 ? "table" : "tables"}`, "counts"));
-          const picker = element("div", "", "picker");
-          picker.setAttribute("role", "group");
-          picker.setAttribute("aria-label", `${label} selection`);
-          const stage = element("div", "", "stage");
-          section.append(picker, stage);
-          groupBrowser(groupLabel, groups, picker, stage);
-        } else section.append(element("p", "No results available", "empty"));
-
-        const link = element("a", label);
-        link.href = `#${id}`;
-        const row = element("li");
-        row.append(link);
-        return { id, section, row, link };
-      });
-      navigation.append(...panels.map(panel => panel.row));
-      main.append(...panels.map(panel => panel.section));
-
-      function selectSection() {
-        const active = panels.find(panel => location.hash === `#${panel.id}`) ||
-          panels.find(panel => data.sections[panel.id]?.length) || panels[0];
-        for (const panel of panels) {
-          panel.section.hidden = panel !== active;
-          if (panel === active) panel.link.setAttribute("aria-current", "location");
-          else panel.link.removeAttribute("aria-current");
-        }
-        // Keep the current workflow visible in the horizontal phone navigation.
-        const bar = navigation.parentElement;
-        if (bar.scrollWidth > bar.clientWidth) {
-          bar.scrollLeft = active.link.offsetLeft - (bar.clientWidth - active.link.offsetWidth) / 2;
-        }
-        return active;
+        trees.set(workflow.id, buildTree(workflow, groups));
       }
-      window.addEventListener("hashchange", () => {
-        if (location.hash === "#results") return;
-        const active = selectSection();
-        // Return to the top of the chosen workflow, below the sticky phone navigation.
-        if (window.scrollY > active.section.offsetTop) active.section.scrollIntoView();
+      const entries = [{ id: "overview", title: "Overview" }, ...workflows];
+      entries.forEach((entry, index) => {
+        const link = element("a");
+        link.href = `#${entry.id}`;
+        link.dataset.id = entry.id;
+        if (entry.tag) link.append(element("span", entry.tag, "wf-tag"), " ");
+        link.append(entry.title);
+        if (index && !trees.get(entry.id).children.length) {
+          link.append(element("span", " (no saved results)", "sr-only"), element("span", "No results yet", "nav-note"));
+        }
+        const row = element("li");
+        if (index === 1) row.className = "rule";
+        row.append(link);
+        navigation.append(row);
       });
-      selectSection();
+      // The skip link moves focus without adding a history entry or changing the route.
+      document.querySelector(".skip").addEventListener("click", event => {
+        event.preventDefault();
+        main.focus();
+      });
+      window.addEventListener("hashchange", () => {
+        if (location.hash !== "#results") show(parseHash());
+      });
+      show(parseHash(), true);
     }
 
     try {
       renderViewer(JSON.parse(document.getElementById("project-viewer-data").textContent));
     } catch (error) {
-      main.append(element("p", "Project results could not be loaded.", "error"));
+      page.append(element("p", "Project results could not be loaded.", "error"));
       console.error(error);
     }
   </script>
