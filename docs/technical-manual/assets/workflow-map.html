@@ -28,8 +28,7 @@
   header .shell { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .95rem; }
   header p { color: #c8e3e0; font-size: .83rem; }
   h1 { margin: 0; font: 500 clamp(1.5rem, 3vw, 2rem)/1.1 Georgia, serif; }
-  h2 { font: 500 1.45rem/1.15 Georgia, serif; margin: 0 0 .5rem; }
-  h3, p { margin: 0; }
+  h2, p { margin: 0; }
   p { line-height: 1.55; }
   section { scroll-margin-top: 1rem; }
   main { padding-block: .8rem 1.5rem; }
@@ -80,7 +79,7 @@
   .picker a { text-decoration: none; border: 1px solid #78969b; border-radius: .26rem; padding: .37rem .58rem; min-width: 2.85rem; text-align: center; }
   .picker a[aria-current], .picker a:hover { background: var(--deep); color: var(--white); border-color: var(--deep); }
   article { background: var(--white); border-top: 3px solid #6fa9a4; margin-bottom: .85rem; }
-  article h3 { padding: .6rem .65rem; font-size: 1rem; }
+  article h2 { padding: .6rem .65rem; font-size: 1rem; }
   article p { padding: .45rem .65rem; font-size: .85rem; }
   .inventory { border-collapse: collapse; width: 100%; font-size: .82rem; }
   .inventory th, .inventory td { text-align: left; vertical-align: top; padding: .33rem .42rem; }
@@ -167,10 +166,9 @@
     </figure>
   </div>
   <div class="rule-column">
-    <section class="workflow-detail" aria-labelledby="flow-heading">
-      <h2 id="flow-heading">Workflow rules</h2>
+    <section class="workflow-detail" aria-label="Workflow rules">
       <article id="wf0">
-        <h3>WF0 · Analyze historical climate</h3>
+        <h2>WF0 · Analyze historical climate</h2>
         <table class="inventory" aria-label="WF0 rule inventory">
           <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
           <tbody>
@@ -192,7 +190,7 @@
         </table>
       </article>
       <article id="wf1">
-        <h3>WF1 · Build and evaluate the model</h3>
+        <h2>WF1 · Build and evaluate the model</h2>
         <table class="inventory" aria-label="WF1 rule inventory">
           <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
           <tbody>
@@ -228,7 +226,7 @@
         <p>WF1 expands the forcing-specific rules by forcing-set ID when named sets are configured.</p>
       </article>
       <article id="wf2">
-        <h3>WF2 · Analyze climate projections</h3>
+        <h2>WF2 · Analyze climate projections</h2>
         <table class="inventory" aria-label="WF2 rule inventory">
           <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
           <tbody>
@@ -243,7 +241,7 @@
         </table>
       </article>
       <article id="wf3">
-        <h3>WF3 · Generate climate scenarios</h3>
+        <h2>WF3 · Generate climate scenarios</h2>
         <table class="inventory" aria-label="WF3 rule inventory">
           <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
           <tbody>
@@ -261,7 +259,7 @@
         <p>GCM delta change runs through the separate delta-change/3 launcher path. It combines WF2 gridded changes with a historical extract or configured override.</p>
       </article>
       <article id="wf4">
-        <h3>WF4 · Simulate and calculate indicators</h3>
+        <h2>WF4 · Simulate and calculate indicators</h2>
         <table class="inventory" aria-label="WF4 rule inventory">
           <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
           <tbody>
