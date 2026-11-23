@@ -115,6 +115,13 @@
     figcaption { margin-top: .7rem; padding-top: .6rem; border-top: 1px solid var(--line); max-width: 78ch; }
     figcaption a { display: inline-block; font-weight: 650; }
     figcaption p { margin: .3rem 0 0; }
+    .table-scroll { overflow: auto; max-height: 22rem; margin-top: .65rem; }
+    .table-scroll:focus-visible { outline: 3px solid var(--focus); }
+    table { border-collapse: collapse; font-size: .87rem; min-width: 100%; }
+    caption { text-align: left; color: var(--muted); margin-bottom: .3rem; }
+    th, td { padding: .35rem .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #edf6fa; }
+    .counts { color: var(--muted); margin: -.25rem 0 .75rem; font-size: .9rem; }
     .products { list-style: none; padding: 0; margin: 0; }
     .products li { padding: .15rem 0; }
     .product-label { font-weight: 650; }
@@ -167,12 +174,12 @@
   <header>
     <div class="masthead">
       <p class="brand">BlueEarth CST</p>
-      <h1>Project results</h1>
+      <h1>Project results catalogue</h1>
       <p id="project" class="project" hidden></p>
     </div>
   </header>
   <div class="layout">
-    <nav aria-label="Workflow sections"><ul></ul></nav>
+    <nav aria-label="Result sections"><ul></ul></nav>
     <main id="results" tabindex="-1">
       <noscript><p class="error">Enable JavaScript to browse saved results.</p></noscript>
       <p id="status" class="sr-only" role="status"></p>
@@ -183,11 +190,12 @@
     "use strict";
 
     const workflows = [
-      ["historical-climate", "Historical climate", "Climate source"],
-      ["model-performance", "Model and historical performance", "Model results"],
-      ["climate-projections", "Climate projections", "Projection ensemble"],
-      ["scenario-sets", "Scenario sets", "Scenario set"],
-      ["experiments", "Experiments", "Experiment"],
+      ["basin-and-locations", "Basin and locations", "Basin"],
+      ["historical-climate", "WF0 · Historical climate", "Climate source"],
+      ["model-performance", "WF1 · Model and historical performance", "Model results"],
+      ["climate-projections", "WF2 · Climate projections", "Projection ensemble"],
+      ["scenario-sets", "WF3 · Scenario sets", "Scenario set"],
+      ["experiments", "WF4 · Stress-test experiments", "Experiment"],
     ];
     const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
     const main = document.querySelector("main");
@@ -247,6 +255,7 @@
         const field = element("label", "", "field");
         field.append(element("span", label));
         const select = element("select");
+        select.setAttribute("aria-label", label);
         entries.forEach((entry, index) => {
           const option = element("option", nameOf(entry));
           option.value = String(index);
@@ -295,6 +304,33 @@
       return list;
     }
 
+    function tableView(item) {
+      const content = element("div");
+      content.append(productList(item));
+      if (!item.tablePreview?.length) return content;
+      const scroll = element("div", "", "table-scroll");
+      scroll.tabIndex = 0;
+      scroll.setAttribute("role", "region");
+      scroll.setAttribute("aria-label", item.label + " preview");
+      const table = element("table");
+      table.append(element("caption", "Preview · up to 5 rows and 10 columns. Open the table above for all values."));
+      const [headers, ...rows] = item.tablePreview;
+      const heading = table.createTHead().insertRow();
+      for (const header of headers) {
+        const cell = element("th", header);
+        cell.scope = "col";
+        heading.append(cell);
+      }
+      const body = table.createTBody();
+      for (const values of rows) {
+        const row = body.insertRow();
+        for (const value of values) row.insertCell().textContent = value;
+      }
+      scroll.append(table);
+      content.append(scroll);
+      return content;
+    }
+
     function showProducts(products, controls, stage) {
       for (const [kind, label] of Object.entries(kinds)) {
         const items = products.filter(item => item.kind === kind);
@@ -303,8 +339,9 @@
         stage.append(target);
         choose(controls, label, items, item => productChoiceName(item, items), item => {
           const href = productHref(item.href);
-          target.replaceChildren(kind === "figure" && item.preview && href
-            ? figurePreview(item, href) : productList(item));
+          if (kind === "table" && href) target.replaceChildren(tableView(item));
+          else if (kind === "figure" && item.preview && href) target.replaceChildren(figurePreview(item, href));
+          else target.replaceChildren(productList(item));
         });
       }
     }
@@ -348,7 +385,14 @@
       }
       const results = products.filter(item => item.kind !== "explorer");
       if (results.length) topicBrowser(results, controls, stage);
-      if (group.groups?.length) groupBrowser("Indicator set", group.groups, controls, stage);
+      const families = [];
+      if (group.groups?.length) families.push(["Published indicators", "Indicator set", group.groups]);
+      if (group.runs?.length) families.push(["Simulation time series", "Run", group.runs]);
+      if (families.length) {
+        const family = level(controls, stage, (slot, holder, [, label, groups]) => groupBrowser(label, groups, slot, holder));
+        choose(controls, "Results", families, entry => entry[0], family.show, false);
+        controls.append(family.slot);
+      }
     }
 
     function groupBrowser(label, groups, controls, stage) {
@@ -357,11 +401,26 @@
       controls.append(next.slot);
     }
 
+    function inventoryCounts(groups) {
+      const figures = new Set();
+      const tables = new Set();
+      function count(group) {
+        for (const item of group.products || []) {
+          if (item.href && item.kind === "figure") figures.add(item.href);
+          if (item.href && item.kind === "table") tables.add(item.href);
+        }
+        (group.groups || []).forEach(count);
+        (group.runs || []).forEach(count);
+      }
+      groups.forEach(count);
+      return [figures.size, tables.size];
+    }
+
     function renderViewer(data) {
       if (data.version !== 1 || typeof data.project !== "string" || !data.sections) {
         throw new Error("Unsupported project viewer data");
       }
-      document.title = `${data.project} | Project results | BlueEarth CST`;
+      document.title = `${data.project} | Project results catalogue | BlueEarth CST`;
       const project = document.getElementById("project");
       project.textContent = data.project;
       project.hidden = false;
@@ -376,6 +435,8 @@
         const groups = data.sections[id] || [];
         if (!Array.isArray(groups)) throw new Error("Expected a list of result groups");
         if (groups.length) {
+          const [figures, tables] = inventoryCounts(groups);
+          section.append(element("p", `${figures} ${figures === 1 ? "figure" : "figures"} · ${tables} ${tables === 1 ? "table" : "tables"}`, "counts"));
           const picker = element("div", "", "picker");
           picker.setAttribute("role", "group");
           picker.setAttribute("aria-label", `${label} selection`);
@@ -394,7 +455,8 @@
       main.append(...panels.map(panel => panel.section));
 
       function selectSection() {
-        const active = panels.find(panel => location.hash === `#${panel.id}`) || panels[0];
+        const active = panels.find(panel => location.hash === `#${panel.id}`) ||
+          panels.find(panel => data.sections[panel.id]?.length) || panels[0];
         for (const panel of panels) {
           panel.section.hidden = panel !== active;
           if (panel === active) panel.link.setAttribute("aria-current", "location");

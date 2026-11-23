@@ -25,6 +25,7 @@ from blueearth_cst.plotting.viewer_io import (
 from blueearth_cst.projections.change_factor_table import TABLE_COLUMNS_ANNUAL
 from blueearth_cst.shared import product_record
 from blueearth_cst.shared.provenance import file_sha256
+from blueearth_cst.shared.response_tables import read_table_record, table_root
 from blueearth_cst.shared.workflow_config_snapshot import resolve_file_reference
 
 FIGURES = {".png", ".svg", ".jpg", ".jpeg", ".webp", ".pdf"}
@@ -91,16 +92,21 @@ def _comparison_topic(path: Path) -> str:
 def _projection_topic(path: Path) -> str:
     """Group projection figures and factor tables by temporal scale."""
     name = path.stem
-    if "coverage" in name or name == "composition":
+    if name in {"availability", "composition", "members"} or "coverage" in name:
         return "Ensemble coverage"
-    if "monthly" in name:
+    if "variability" in name or name.endswith(("_cv_basin", "_sd_basin")):
+        return "Climate variability"
+    if (
+        name in {"sign_agreement", "changes", "change_summary", "model_changes"}
+        or "precip_temp" in name
+    ):
+        return "Cross-variable changes"
+    if "monthly" in name or name.startswith("climatology"):
         return "Monthly climate and changes"
-    if "annual" in name:
+    if "annual" in name or name in {"member_anomalies", "trajectory_range"}:
         return "Annual climate and changes"
     if "seasonal" in name:
         return "Seasonal climate and changes"
-    if "precip_temp" in name:
-        return "Cross-variable changes"
     return "Reports and supporting files"
 
 
@@ -323,6 +329,20 @@ def historical(project: Path, output: Path) -> list[dict]:
         units, key=lambda path: (not path.name.startswith("era5_"), path.name)
     ):
         items = _diagnostics(unit, output, _climate_topic)
+        for filename, title, topic in (
+            (
+                "basin_cells.csv",
+                "Climate grid cells intersecting the basin",
+                "Basin climate",
+            ),
+            ("dataset_comparison.csv", "Climate source comparison", "Source coverage"),
+            ("locations.csv", "Comparison locations", "Reporting locations"),
+        ):
+            path = unit / filename
+            if path.is_file():
+                items.append(
+                    product(path, unit, output, "table", title) | {"subsection": topic}
+                )
         if items:
             label = (
                 "Historical source comparison"
@@ -331,6 +351,60 @@ def historical(project: Path, output: Path) -> list[dict]:
             )
             groups.append({"label": label, "products": items})
     return groups
+
+
+def _basin_topic(path: Path) -> str:
+    if path.name.startswith("soil_"):
+        return "Soils"
+    if path.name.startswith(("lai_", "land_cover")):
+        return "Land cover and vegetation"
+    if path.name in {"subbasins.png", "location_registry.csv"}:
+        return "Subbasins and reporting locations"
+    return "Terrain and drainage"
+
+
+def basin_overview(project: Path, output: Path) -> list[dict]:
+    """Browse shared maps and spatial tables even before a model is built."""
+    spatial = project / "data/spatial"
+    if spatial not in folders(project / "data", project):
+        return []
+    plots = [
+        path for path in _paths(spatial / "plots", spatial) if _kind(path) == "figure"
+    ]
+    plots.sort(key=lambda path: path.name != "elevation_basin.png")
+    paths = plots + _paths(spatial / "tables", spatial)
+    registry = spatial / "location_registry.csv"
+    if registry.is_file():
+        paths.append(registry)
+    products = _products(paths, spatial, output, _basin_topic)
+    return [{"label": "Basin overview", "products": products}] if products else []
+
+
+def response_tables(record_path: Path, run: Path, output: Path) -> list[dict]:
+    """Expose the variables in one retained response record, confined to its run."""
+    try:
+        if table_root(record_path, document(record_path)) != run.resolve():
+            raise ValueError("Response tables point outside the selected run.")
+        record = read_table_record(record_path)
+        return [
+            product(
+                run / entry["path"], run, output, "table", _RESPONSE_VARIABLES[variable]
+            )
+            | {
+                "subsection": "Simulated time series",
+                "caption": f"Units: {entry['units']}",
+            }
+            for variable, entry in record["variables"].items()
+        ]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [
+            {
+                "kind": "table",
+                "label": "Simulated time series",
+                "subsection": "Simulated time series",
+                "reason": local_reason(error, run),
+            }
+        ]
 
 
 def models(project: Path, output: Path) -> list[dict]:
@@ -345,6 +419,10 @@ def models(project: Path, output: Path) -> list[dict]:
                 else _model_topic
             )
             items = _diagnostics(forcing, output, topic_for)
+            run = forcing / "run"
+            record = run / "_engine/response_tables.json"
+            if record.is_file() and record.resolve().is_relative_to(forcing.resolve()):
+                items.extend(response_tables(record, run, output))
             if items:
                 label = (
                     "Forcing comparison"
@@ -354,27 +432,7 @@ def models(project: Path, output: Path) -> list[dict]:
                 model_groups.append(
                     {"label": f"{model.name} · {label}", "products": items}
                 )
-        if model_groups:
-            spatial = project / "data/spatial"
-            context = []
-            for relative, kind, label in (
-                ("plots/subbasins.png", "figure", "Subbasins and reporting locations"),
-                ("location_registry.csv", "table", "Reporting location registry"),
-            ):
-                path = spatial / relative
-                if path.is_file():
-                    context.append(
-                        product(path, project, output, kind, label)
-                        | {"subsection": "Basin and locations"}
-                    )
-            if context:
-                groups.append(
-                    {
-                        "label": f"{model.name} · Basin and reporting locations",
-                        "products": context,
-                    }
-                )
-            groups.extend(model_groups)
+        groups.extend(model_groups)
     return groups
 
 
@@ -412,7 +470,8 @@ def projection_units(project: Path) -> list[Path]:
 
 def _projection_paths(unit: Path, record: dict | None) -> list[Path]:
     """Include both present products and expected inventory entries."""
-    paths = set(_paths(unit / "plots", unit) + _paths(unit / "summary", unit))
+    roots = ("plots", "summary", "analysis")
+    paths = {path for directory in roots for path in _paths(unit / directory, unit)}
     report = unit / "report.md"
     if report.exists():
         paths.add(report)
@@ -423,7 +482,7 @@ def _projection_paths(unit: Path, record: dict | None) -> list[Path]:
                 not relative.is_absolute()
                 and ".." not in relative.parts
                 and _kind(relative)
-                and (name == "report.md" or relative.parts[0] in {"plots", "summary"})
+                and (name == "report.md" or relative.parts[0] in roots)
             ):
                 paths.add(unit / relative)
     return sorted(paths)
@@ -627,6 +686,14 @@ def scenarios(project: Path, output: Path) -> list[dict]:
                 }
             )
             continue
+        for entry in marker.get("provider_products", []):
+            path = Path(entry["file"]["path"])
+            if _kind(path) == "table":
+                path = resolve_file_reference(entry["file"], anchors)
+                items.append(
+                    product(path, project, output, "table", _label(path))
+                    | {"subsection": "Generator dates"}
+                )
         for ref in marker.get("diagnostics", []):
             try:
                 path = resolve_file_reference(ref, anchors)
@@ -647,5 +714,16 @@ def scenarios(project: Path, output: Path) -> list[dict]:
                 )
         groups.append(
             {"label": label, "summary": " · ".join(summary), "products": items}
+        )
+    register = project / "scenarios/collections.csv"
+    if register.is_file():
+        groups.append(
+            {
+                "label": "Collection register",
+                "products": [
+                    product(register, project, output, "table", "Scenario collections")
+                    | {"subsection": "Collection register"}
+                ],
+            }
         )
     return groups

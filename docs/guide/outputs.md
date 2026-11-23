@@ -23,11 +23,17 @@ From the toolbox folder, point the viewer at the case's output directory. For th
 pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs"
 ```
 
-Open the printed path, `interactive_viewer.html` in the output directory by default. Choose a workflow from the left sidebar. On a phone, swipe the workflow bar sideways to reach all five workflows. Then choose a source, model result, ensemble, scenario set or experiment. The **Subsection** menu groups related outputs by topic. For example, under **Model and historical performance**, choose a forcing and **Water balance** to see the Budyko figure and its tables together. Use the **Figure** and **Table** dropdowns to switch between available outputs. When there is only one choice, the viewer shows it directly. Under **Experiments**, open a named indicator set's tables or explore an annual response surface for a compatible stochastic grid.
+Open the printed HTML file in a browser. To keep the catalogue in the toolbox folder, run the following from that folder, replacing the project path and report name for your case.
+
+```powershell
+pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs" --output reports/my-basin.html
+```
+
+Start with **Basin and locations** for terrain, reporting locations, vegetation and soil maps. The remaining sections follow WF0 historical climate, WF1 model performance, WF2 climate projections, WF3 scenario sets and WF4 stress-test experiments. Choose a workflow in the sidebar (swipe the bar on a phone), then choose a source, model result, ensemble, scenario set or experiment and a **Subsection**. Within each topic the **Figure** and **Table** controls give access to each available product. For example, WF1 **Water balance** pairs the Budyko figure with its supporting tables. Tables show an offline excerpt and link to the complete saved file. WF4 also offers a run selector for individual simulation time series and an annual response explorer for compatible stochastic grids.
 
 You can build the overview as soon as the output directory exists. For example, after historical climate analysis, you can open a precipitation map before building the hydrological model. Empty sections say “No results available”. A damaged indicator set shows a reason beside its name. Other verified sets remain accessible. If the latest attempt to update a set failed and its previous publication is still valid, the viewer identifies that publication.
 
-Run the same command again after a workflow writes results. It refreshes the overview and eligible experiment pages from saved files. Keep the overview with the output tree when moving it so its figure and table links continue to work. For a single experiment, see [Browse annual response surfaces](../technical-manual/workflow-simulate-system.md#browse-annual-response-surfaces).
+Run the same command again after a workflow writes results. It refreshes the overview and eligible experiment pages from saved files. The HTML links to the saved figures, full tables and experiment pages using relative paths. If you relocate the toolbox or the case independently, regenerate the catalogue. For a single experiment, see [Browse annual response surfaces](../technical-manual/workflow-simulate-system.md#browse-annual-response-surfaces).
 
 ## The layout
 

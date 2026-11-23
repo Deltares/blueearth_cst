@@ -1,9 +1,12 @@
 """Build an offline index of the available results in one CST output directory."""
 
 import csv
+import io
 from collections import Counter
 from datetime import datetime
+from itertools import islice
 from pathlib import Path
+from urllib.parse import unquote
 
 from blueearth_cst.plotting import annual_viewer, viewer_products
 from blueearth_cst.plotting.viewer_io import (
@@ -15,6 +18,7 @@ from blueearth_cst.plotting.viewer_io import (
     relative_href,
     write_html,
 )
+from blueearth_cst.shared.workflow_config_snapshot import resolve_file_reference
 
 OVERVIEW = "project-viewer.html"
 DETAIL = "annual-viewer.html"
@@ -107,6 +111,66 @@ def _set_group(
     return group
 
 
+def _run_groups(experiment: Path, sim: dict, output: Path) -> list[dict]:
+    """Follow the ready simulation's inventory to its per-run response tables."""
+    try:
+        inventory_path = resolve_file_reference(
+            sim["response_inventory"], {"project_root": experiment.parent.parent}
+        )
+        if inventory_path != experiment / "_engine/response_inventory.json":
+            raise ValueError("Response inventory belongs to another experiment.")
+        inventory = document(inventory_path)
+        if inventory["simulation_id"] != sim["simulation_id"]:
+            raise ValueError("Response inventory belongs to another simulation.")
+        artifacts = inventory["artifacts"]
+        if not isinstance(artifacts, list):
+            raise ValueError("Invalid simulation run inventory.")
+    except RESULT_ERRORS as error:
+        return [
+            {
+                "label": "Simulation runs",
+                "products": [
+                    {
+                        "kind": "table",
+                        "label": "Run time series",
+                        "reason": local_reason(error, experiment.parent.parent),
+                    }
+                ],
+            }
+        ]
+    groups = []
+    for artifact in artifacts:
+        run_id = "Unknown run"
+        try:
+            run_id = artifact["run_id"]
+            if (
+                not isinstance(run_id, str)
+                or Path(run_id).name != run_id
+                or run_id in {".", "..", ""}
+            ):
+                raise ValueError("Invalid simulation run name.")
+            run = confined(experiment / "simulations" / run_id, experiment)
+            record = resolve_file_reference(
+                artifact["file"], {"experiment_root": experiment}
+            )
+            if (
+                record
+                != experiment / "_engine/simulations" / run_id / "response_tables.json"
+            ):
+                raise ValueError("Response record belongs to another run.")
+            items = viewer_products.response_tables(record, run, output)
+        except RESULT_ERRORS as error:
+            items = [
+                {
+                    "kind": "table",
+                    "label": "Run time series",
+                    "reason": local_reason(error, experiment.parent.parent),
+                }
+            ]
+        groups.append({"label": run_id, "products": items})
+    return groups
+
+
 def _experiment_groups(
     project: Path, output: Path, experiments: list[Path]
 ) -> list[dict]:
@@ -118,7 +182,7 @@ def _experiment_groups(
             names = annual_viewer.publication_names(experiment)
         except (OSError, ValueError):
             names = []
-        if not names:
+        if not names and not (experiment / "_engine/simulation.json").is_file():
             continue
         publications = {}
         errors = {}
@@ -201,8 +265,43 @@ def _experiment_groups(
                             }
                         )
             group["products"] = [link]
-        groups.append(group)
+        if sim is not None:
+            group["runs"] = _run_groups(experiment, sim, output)
+        if children or group.get("runs"):
+            groups.append(group)
     return groups
+
+
+def _table_previews(groups: list[dict], project: Path, output: Path) -> None:
+    """Embed a bounded excerpt of each linked table so it opens offline."""
+    for group in groups:
+        for item in group.get("products", []):
+            if item["kind"] != "table" or "href" not in item:
+                continue
+            path = confined(output.parent / unquote(item["href"]), project)
+            try:
+                with path.open("rb") as stream:
+                    chunk = stream.read(32769)
+                if len(chunk) > 32768:
+                    chunk = chunk[:32768].rpartition(b"\n")[0]
+                rows = csv.reader(
+                    io.StringIO(chunk.decode("utf-8-sig"), newline=""),
+                    delimiter="\t" if path.suffix.lower() == ".tsv" else ",",
+                    strict=True,
+                )
+                preview = [
+                    [
+                        value if len(value) <= 240 else value[:239] + "…"
+                        for value in row[:10]
+                    ]
+                    for row in islice(rows, 6)
+                ]
+                if preview and preview[0]:
+                    item["tablePreview"] = preview
+            except (OSError, ValueError, csv.Error):
+                continue
+        for key in ("groups", "runs"):
+            _table_previews(group.get(key, []), project, output)
 
 
 def write_project_viewer(project: Path, output: Path) -> None:
@@ -221,12 +320,15 @@ def write_project_viewer(project: Path, output: Path) -> None:
     ):
         raise ValueError("Choose a project output different from the experiment viewer")
     sections = {
+        "basin-and-locations": viewer_products.basin_overview(project, output),
         "historical-climate": viewer_products.historical(project, output),
         "model-performance": viewer_products.models(project, output),
         "climate-projections": viewer_products.projection_groups(project, output),
         "scenario-sets": viewer_products.scenarios(project, output),
         "experiments": _experiment_groups(project, output, experiments),
     }
+    for groups in sections.values():
+        _table_previews(groups, project, output)
     write_html(
         output,
         OVERVIEW,
