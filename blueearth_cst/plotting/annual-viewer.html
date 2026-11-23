@@ -10,10 +10,15 @@
             }
             :root {
                 --ink: #172d3f;
-                --muted: #526776;
-                --line: #bbcbd4;
-                --bg: #eef2f5;
-                --accent: #256276;
+                color-scheme: light;
+                --muted: #475569;
+                --line: #c6cada;
+                --bg: #ededf7;
+                --blue: #141e95;
+                --cyan: #00c2eb;
+                --mint: #00e399;
+                --yellow: #ffd434;
+                --focus: #1b32e8;
                 --display: Bahnschrift, "Segoe UI", system-ui, sans-serif;
             }
             body {
@@ -33,6 +38,7 @@
             h2,
             h3,
             summary {
+                color: var(--blue);
                 font-family: var(--display);
                 line-height: 1.2;
             }
@@ -64,7 +70,7 @@
                 font-size: 12px;
                 letter-spacing: 0.12em;
                 font-weight: 700;
-                color: #396879;
+                color: var(--blue);
             }
             .selection label {
                 max-width: 24rem;
@@ -82,7 +88,7 @@
                 min-height: 37px;
                 margin-top: 4px;
                 padding: 6px 10px;
-                border: 1px solid var(--line);
+                border: 1px solid #737b91;
                 border-radius: 5px;
                 background: white;
                 color: var(--ink);
@@ -99,13 +105,13 @@
                 opacity: 0.55;
             }
             input {
-                accent-color: var(--accent);
+                accent-color: var(--blue);
             }
             input[type="range"] {
                 width: 100%;
             }
             :focus-visible {
-                outline: 3px solid var(--accent);
+                outline: 3px solid var(--focus);
                 outline-offset: 2px;
             }
             .layout {
@@ -117,7 +123,7 @@
             .card,
             details {
                 background: white;
-                border: 1px solid #d8e2e8;
+                border: 1px solid var(--line);
                 border-radius: 8px;
                 padding: 18px;
                 margin-bottom: 12px;
@@ -141,6 +147,7 @@
             }
             .stage {
                 min-width: 0;
+                box-shadow: inset 0 3px var(--cyan);
             }
             .plot {
                 display: block;
@@ -168,7 +175,7 @@
                 stroke-width: 3.5;
             }
             .gcm-point:focus-visible .marker-halo {
-                stroke: var(--accent);
+                stroke: var(--focus);
                 stroke-width: 9;
             }
             svg.scenario-glyph {
@@ -185,10 +192,10 @@
                 width: 280px;
                 max-width: calc(100% - 16px);
                 padding: 12px;
-                border: 1px solid #9eafb9;
+                border: 1px solid #737b91;
                 border-radius: 6px;
                 background: white;
-                box-shadow: 0 3px 12px #172d3f26;
+                box-shadow: 0 3px 12px rgb(20 30 149 / .16);
                 white-space: pre-line;
                 font-size: 13px;
                 line-height: 1.5;
@@ -271,7 +278,7 @@
             th {
                 text-align: left;
                 padding: 5px 9px;
-                border-bottom: 1px solid #dae3e9;
+                border-bottom: 1px solid var(--line);
             }
             #hover {
                 display: block;
@@ -286,8 +293,15 @@
                 margin-left: auto;
                 font-weight: 400;
             }
-            button:hover {
-                background: #edf4f6;
+            button {
+                color: var(--blue);
+                border-color: var(--blue);
+            }
+            .actions button {
+                background: var(--yellow);
+            }
+            button:not(:disabled):hover {
+                background: var(--mint);
             }
             @media (max-width: 800px) {
                 .layout {

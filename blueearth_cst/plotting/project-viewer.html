@@ -8,21 +8,21 @@
     :root {
       color-scheme: light;
       font-family: system-ui, sans-serif;
-      color: #172f37;
-      background: #f3f6f6;
-      --ink: #172f37;
-      --muted: #486067;
-      --line: #cbd9d9;
-      --accent: #086565;
-      --deep: #103a42;
-      --soft: #6fa9a4;
-      --selected: #e0eeee;
-      --focus: #9f4c20;
+      color: var(--ink);
+      background: #ededf7;
+      --ink: #172d3f;
+      --muted: #475569;
+      --line: #c6cada;
+      --blue: #141e95;
+      --cyan: #00c2eb;
+      --mint: #00e399;
+      --yellow: #ffd434;
+      --focus: #1b32e8;
       --nav-height: 3.1rem;
     }
     * { box-sizing: border-box; }
     body { margin: 0; line-height: 1.5; }
-    a { color: var(--accent); text-underline-offset: .2em; }
+    a { color: var(--blue); text-underline-offset: .2em; }
     a:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .skip { position: absolute; left: 1rem; top: -5rem; z-index: 5; }
     .skip:focus { top: .5rem; padding: .5rem; background: white; }
@@ -30,15 +30,15 @@
       position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
       overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
     }
-    header { background: var(--deep); color: #fff; border-bottom: 4px solid var(--soft); }
+    header { background: var(--blue); color: #fff; border-bottom: 4px solid var(--cyan); }
     .masthead, .layout { width: min(100% - 2rem, 80rem); margin-inline: auto; }
     .masthead {
       display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .9rem; row-gap: 0;
       padding-block: .7rem .6rem;
     }
-    .brand { margin: 0; color: #c8e3e0; font-size: .85rem; font-weight: 650; }
+    .brand { margin: 0; color: #d5f3fc; font-size: .85rem; font-weight: 650; }
     h1 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.5rem); line-height: 1.25; }
-    .project { color: #e1f1ef; margin: 0; font-size: .92rem; min-width: 0; overflow-wrap: anywhere; }
+    .project { color: #fff; margin: 0; font-size: .92rem; min-width: 0; overflow-wrap: anywhere; }
     .layout {
       display: grid;
       grid-template-columns: 14.5rem minmax(0, 1fr);
@@ -57,15 +57,15 @@
       font-weight: 600;
       overflow-wrap: anywhere;
     }
-    nav a:hover { background: #e3ecec; }
+    nav a:hover { background: #d5f3fc; }
     nav a[aria-current="location"] {
-      background: var(--deep); color: #fff; font-weight: 700;
-      box-shadow: inset .3rem 0 var(--soft);
+      background: var(--blue); color: #fff; font-weight: 700;
+      box-shadow: inset .3rem 0 var(--cyan);
     }
     main { min-width: 0; overflow-wrap: anywhere; }
     main:focus { outline: none; }
     section[id] { scroll-margin-top: calc(var(--nav-height) + .5rem); }
-    h2 { margin: 0 0 .6rem; font-size: clamp(1.3rem, 3vw, 1.75rem); line-height: 1.2; }
+    h2 { color: var(--blue); margin: 0 0 .6rem; font-size: clamp(1.3rem, 3vw, 1.75rem); line-height: 1.2; }
     .picker {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -73,7 +73,7 @@
       padding: .7rem .85rem .8rem;
       background: white;
       border: 1px solid var(--line);
-      border-top: 3px solid var(--accent);
+      border-top: 3px solid var(--blue);
       border-radius: .4rem;
     }
     .slot { display: contents; }
@@ -84,11 +84,11 @@
     }
     select {
       width: 100%; min-width: 0; min-height: 2.6rem; padding: .45rem .55rem;
-      border: 1px solid #7e9d9c; border-radius: .3rem; background: white;
+      border: 1px solid #737b91; border-radius: .3rem; background: white;
       color: var(--ink); font: inherit; font-size: .96rem; font-weight: 500;
       text-overflow: ellipsis;
     }
-    select:hover { border-color: var(--accent); }
+    select:hover { border-color: var(--blue); }
     .stage { margin-top: .8rem; }
     .stage > .meta:first-child { margin-top: 0; }
     .meta, .reason, figcaption { color: var(--muted); font-size: .92rem; }
@@ -121,34 +121,35 @@
     .kind { color: var(--muted); font-size: .85rem; margin-inline-start: .55rem; }
     .explorer {
       display: inline-block;
-      background: var(--accent);
-      color: white;
+      background: var(--yellow);
+      color: var(--blue);
+      box-shadow: inset 0 0 0 1px var(--blue);
       border-radius: .3rem;
       padding: .55rem .9rem;
       text-decoration: none;
     }
-    .explorer:hover { background: #074c4d; }
+    .explorer:hover { background: var(--mint); }
     .explorer:focus-visible { outline-offset: 3px; }
     [hidden] { display: none !important; }
     @media (min-width: 46.01rem) {
-      .picker { position: sticky; top: .5rem; z-index: 2; box-shadow: 0 .4rem .5rem -.4rem rgb(23 47 55 / .25); }
+      .picker { position: sticky; top: .5rem; z-index: 2; box-shadow: 0 .4rem .5rem -.4rem rgb(20 30 149 / .16); }
     }
     @media (max-width: 46rem) {
       .masthead { padding-block: .5rem .45rem; }
       .layout { grid-template-columns: 1fr; gap: 0; padding-block: 0 2rem; width: 100%; }
       nav {
-        top: 0; z-index: 3; background: var(--deep); border-bottom: 1px solid #0b2a30;
+        top: 0; z-index: 3; background: var(--blue); border-bottom: 1px solid var(--cyan);
         overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
       }
       nav::-webkit-scrollbar { display: none; }
       nav ul { display: flex; gap: 0; padding-inline: .5rem; width: max-content; min-width: 100%; }
       nav a {
-        color: #d4e9e6; white-space: nowrap; border-radius: 0; padding: .8rem .8rem .65rem;
+        color: #d5f3fc; white-space: nowrap; border-radius: 0; padding: .8rem .8rem .65rem;
         min-height: var(--nav-height); border-bottom: 3px solid transparent;
       }
       nav a:hover { background: transparent; color: #fff; }
-      nav a:focus-visible { outline-color: #fff; outline-offset: -3px; }
-      nav a[aria-current="location"] { background: transparent; box-shadow: none; border-bottom-color: #fff; color: #fff; }
+      nav a:focus-visible { outline-color: var(--yellow); outline-offset: -3px; }
+      nav a[aria-current="location"] { background: transparent; box-shadow: none; border-bottom-color: var(--cyan); color: #fff; }
       main { padding: .8rem 1rem 0; }
       h2 { font-size: 1.2rem; margin-bottom: .5rem; }
       .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .6rem; gap: .5rem; }
