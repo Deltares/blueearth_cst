@@ -73,7 +73,7 @@
   <p class="explorers">{% for explorer in view.explorers %}<a class="explorer" href="{{ explorer.href }}">{{ explorer.label }}</a>{% endfor %}</p>
   {% endif %}
   {% if view.table is defined %}
-  <section class="key-table"><h2>{{ view.table.title }}</h2></section>
+  <section class="key-table"><h2>{{ view.table.title }}</h2>{% if view.table.notice is defined %}<p class="notice"><strong>Latest update failed</strong> · {{ view.table.notice }}</p>{% endif %}</section>
   {% endif %}
 </template>
 {% endfor %}

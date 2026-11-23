@@ -159,6 +159,8 @@ def _key_table(definition: dict, group: dict) -> dict | None:
                 if owner is not group:
                     # Several sets publish the same file name; keep the set visible.
                     table["label"] = f"{owner['label']} · {item['label']}"
+                if failure := owner.get("latestUpdateFailure"):
+                    table["notice"] = failure
                 return table
     return None
 

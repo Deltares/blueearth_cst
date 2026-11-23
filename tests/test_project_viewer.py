@@ -577,6 +577,23 @@ def test_experiment_table_prefers_default_and_explorer_keeps_its_view(
     assert view.get("table", {}).get("href") == href
 
 
+def test_experiment_table_says_when_its_set_failed_to_update() -> None:
+    sets = [
+        {
+            "label": name,
+            "products": [_item(f"e/{name}/q_group_indicators.csv", "table")],
+        }
+        for name in ("crop", "default")
+    ]
+    group = {"label": "stress", "products": [], "groups": sets}
+    sets[0]["latestUpdateFailure"] = "Another set's failure."
+    (view,) = _chapter("experiments", [group])["views"]
+    assert "notice" not in view["table"]
+    sets[1]["latestUpdateFailure"] = "Still <available>."
+    (view,) = _chapter("experiments", [group])["views"]
+    assert view["table"]["notice"] == "Still <available>."
+
+
 def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
     sections = dict.fromkeys(_SECTIONS, [])
     assert overview_facts(sections) == []
