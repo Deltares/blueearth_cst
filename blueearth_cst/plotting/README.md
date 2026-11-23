@@ -9,6 +9,14 @@ figure code; it is not a separately distributed plotting package.
 
 Use `collect_project_results(project, output)` in [project_viewer.py](project_viewer.py) for the catalogue or a report. It collects workflow status, result links relative to the intended output, and table previews. It also refreshes linked annual experiment pages. [catalogue_render.py](catalogue_render.py) combines that inventory with the [workflow descriptions](catalogue/workflows.json) and renders the [page](project-viewer.html) with Jinja2. Edit the [overview](catalogue/overview.html) for the landing page and the [shared components](catalogue/components.html) for workflow titles, counts and status badges. The renderer embeds the [CSS](catalogue/catalogue.css) and [JavaScript](catalogue/catalogue.js) so each generated catalogue opens offline. JavaScript adds links to individual topics and handles chapter navigation and result selection.
 
+### Highlights and facts
+
+Each chapter in [workflows.json](catalogue/workflows.json) curates its result figures in `highlights`, an ordered list of `{title, match, variantLabel?}`, and may name one key `table` as `{title, match}`. `match` is a regular expression searched in the percent-decoded file name of a linked figure or table, so a source prefix such as `era5_` needs no handling. Anchor it where one product name is contained in another. A named group `variant` marks a figure repeated by subbasin or location, and `variantLabel` names that dimension. `validate_definitions` refuses unknown or missing keys, unusable expressions and other named groups when the file is loaded.
+
+`catalogue_chapters` adds `views` and `facts` to every chapter. `chapter_views` resolves the highlights separately in each top-level result group, in inventory order: the first match, or every match when the expression has a `variant` group. A highlight without a match is left out of that group and never filled from another one. A group with no figure, table or explorer has no view. A view holds `key` (group label), `name` (label without its `_YYYYMMDD_YYYYMMDD` suffix), `figures` (`title`, `variantLabel?`, `variants` of `name?`, `label`, `href`, `caption?`), `table?` (`title`, `label`, `href`, `caption?`, `tablePreview?`) and `explorers?` (`label`, `href`). The table search continues into named indicator sets, taking a set labelled `default` before the others and otherwise the first match; its `label` then starts with the set name. Matching uses file names only, so figures that differ only by folder, such as several projection periods, resolve to the first.
+
+Facts are `{label, value}` pairs read from inventory labels and paths. A fact the inventory does not support is omitted. `overview_facts` supplies the landing page's list to the template.
+
 ## Find the right component
 
 | Need | Source |

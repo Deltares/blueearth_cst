@@ -1,11 +1,287 @@
 """Render the offline catalogue from the saved project results inventory."""
 
 import json
+import re
+from collections.abc import Iterable
 from pathlib import Path
+from urllib.parse import unquote
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 _TEMPLATE_ROOT = Path(__file__).parent
+_CHAPTER_KEYS = {
+    "id",
+    "title",
+    "sourceLabel",
+    "provides",
+    "intro",
+    "missing",
+    "highlights",
+}
+_CHAPTER_FACTS = {
+    "basin-and-locations": ("Subbasins",),
+    "historical-climate": ("Climate sources", "Historical period", "Subbasins"),
+    "model-performance": ("Hydrological models", "Climate forcings", "Locations"),
+    "climate-projections": ("Projection ensembles", "Projection periods"),
+    "scenario-sets": ("Scenario sets",),
+    "experiments": ("Experiments", "Indicator sets", "Simulation runs"),
+}
+_OVERVIEW_FACTS = (
+    "Climate sources",
+    "Historical period",
+    "Projection periods",
+    "Scenario sets",
+    "Simulation runs",
+)
+_SOURCE_PERIOD = re.compile(r"_(\d{4})(\d{4})_(\d{4})(\d{4})$")
+
+
+def _check_keys(
+    item: object, required: set[str], optional: set[str], where: str
+) -> None:
+    """Refuse a definition that is not an object with exactly the known keys."""
+    if not isinstance(item, dict):
+        raise ValueError(f"{where}: expected an object")
+    if unknown := set(item) - required - optional:
+        raise ValueError(f"{where}: unknown keys {sorted(unknown)}")
+    if missing := required - set(item):
+        raise ValueError(f"{where}: missing keys {sorted(missing)}")
+
+
+def _check_pattern(item: dict, allowed: set[str], where: str) -> None:
+    """Refuse an unusable pattern, or a named group with no defined meaning."""
+    try:
+        groups = set(re.compile(item["match"]).groupindex)
+    except (re.error, TypeError) as error:
+        raise ValueError(
+            f"{where}: invalid pattern {item['match']!r}: {error}"
+        ) from error
+    if unknown := groups - allowed:
+        raise ValueError(f"{where}: unknown named groups {sorted(unknown)}")
+    if "variantLabel" in item and "variant" not in groups:
+        raise ValueError(f"{where}: variantLabel needs a 'variant' group in match")
+
+
+def validate_definitions(definitions: list[dict]) -> list[dict]:
+    """Check the curated chapter definitions and return them unchanged.
+
+    Raises:
+        ValueError: A key is unknown or missing, or a match pattern is unusable.
+    """
+    for number, chapter in enumerate(definitions, 1):
+        where = f"workflows.json chapter {number}"
+        _check_keys(chapter, _CHAPTER_KEYS, {"tag", "table"}, where)
+        where = f"workflows.json {chapter['id']}"
+        for index, highlight in enumerate(chapter["highlights"], 1):
+            at = f"{where} highlight {index}"
+            _check_keys(highlight, {"title", "match"}, {"variantLabel"}, at)
+            _check_pattern(highlight, {"variant"}, at)
+        if "table" in chapter:
+            _check_keys(chapter["table"], {"title", "match"}, set(), f"{where} table")
+            _check_pattern(chapter["table"], set(), f"{where} table")
+    return definitions
+
+
+def _filename(href: str) -> str:
+    """Decode the file name of a relative product link."""
+    return unquote(href.rsplit("/", 1)[-1])
+
+
+def _linked(groups: Iterable[dict], kind: str | None = None) -> list[dict]:
+    """List the linked products of these groups, optionally of one kind."""
+    return [
+        item
+        for group in groups
+        for item in group.get("products", [])
+        if item.get("href") and kind in (None, item["kind"])
+    ]
+
+
+def _display_name(label: str) -> str:
+    """Shorten a source label by dropping its period suffix."""
+    return _SOURCE_PERIOD.sub("", label)
+
+
+def _variant_name(captured: str, item: dict) -> str:
+    """Prefer the inventory's own name for a captured subbasin or location."""
+    word = rf"(?<!\w){re.escape(captured)}(?!\w)"
+    subsection = item.get("subsection", "")
+    if re.search(rf"{word}$", subsection):
+        return subsection
+    prefix, colon, _ = item["label"].partition(":")
+    if colon and re.search(word, prefix):
+        return prefix
+    return captured[:1].upper() + captured[1:]
+
+
+def _figure(highlight: dict, figures: list[dict]) -> dict | None:
+    """Resolve one highlight to its first figure or to all of its variants."""
+    pattern = re.compile(highlight["match"])
+    variants = []
+    for item in figures:
+        match = pattern.search(_filename(item["href"]))
+        if match is None:
+            continue
+        variant = {
+            key: item[key] for key in ("label", "href", "caption") if key in item
+        }
+        if captured := match.groupdict().get("variant"):
+            variant["name"] = _variant_name(captured, item)
+        variants.append(variant)
+        if "variant" not in pattern.groupindex:
+            break
+    if not variants:
+        return None
+    figure = {"title": highlight["title"], "variants": variants}
+    if "variantLabel" in highlight:
+        figure["variantLabel"] = highlight["variantLabel"]
+    return figure
+
+
+def _key_table(definition: dict, group: dict) -> dict | None:
+    """Find the key table in a group, then in its indicator sets, default first."""
+    sets = sorted(group.get("groups", []), key=lambda item: item["label"] != "default")
+    for owner in [group, *sets]:
+        for item in _linked([owner], "table"):
+            if re.search(definition["match"], _filename(item["href"])):
+                table = {"title": definition["title"]} | {
+                    key: item[key]
+                    for key in ("label", "href", "caption", "tablePreview")
+                    if key in item
+                }
+                if owner is not group:
+                    # Several sets publish the same file name; keep the set visible.
+                    table["label"] = f"{owner['label']} · {item['label']}"
+                return table
+    return None
+
+
+def chapter_views(definition: dict, groups: list[dict]) -> list[dict]:
+    """Resolve a chapter's curated figures and key table for each result group.
+
+    Args:
+        definition: A validated chapter from `workflows.json`.
+        groups: The chapter's top-level inventory groups.
+
+    Returns:
+        One view per group with a resolved figure, table or explorer, in
+        inventory order.
+    """
+    views = []
+    for group in groups:
+        figures = _linked([group], "figure")
+        resolved = [_figure(item, figures) for item in definition["highlights"]]
+        view = {
+            "key": group["label"],
+            "name": _display_name(group["label"]),
+            "figures": [figure for figure in resolved if figure],
+        }
+        if "table" in definition and (table := _key_table(definition["table"], group)):
+            view["table"] = table
+        if explorers := _linked([group], "explorer"):
+            view["explorers"] = [
+                {"label": item["label"], "href": item["href"]} for item in explorers
+            ]
+        if view["figures"] or "table" in view or explorers:
+            views.append(view)
+    return views
+
+
+def _named(names: Iterable[str]) -> str:
+    """List distinct names, preceded by their number when there are several."""
+    unique = list(dict.fromkeys(names))
+    listing = ", ".join(unique)
+    return f"{len(unique)} ({listing})" if len(unique) > 1 else listing
+
+
+def _historical_period(groups: list[dict]) -> str:
+    """Describe the shared period, or one per source where they differ."""
+    periods = {}
+    for group in groups:
+        if match := _SOURCE_PERIOD.search(group["label"]):
+            start, start_day, end, end_day = match.groups()
+            periods[group["label"]] = (
+                f"{start}–{end}"
+                if (start_day, end_day) == ("0101", "1231")
+                else f"{start}-{start_day[:2]}-{start_day[2:]} to "
+                f"{end}-{end_day[:2]}-{end_day[2:]}"
+            )
+    if len(set(periods.values())) == 1:
+        return next(iter(periods.values()))
+    return "; ".join(
+        f"{_display_name(label)} {period}" for label, period in periods.items()
+    )
+
+
+def _facts(sections: dict, labels: Iterable[str]) -> list[dict[str, str]]:
+    """Derive the requested facts, leaving out those the inventory cannot support."""
+    historical = sections["historical-climate"]
+    models = sections["model-performance"]
+    projections = sections["climate-projections"]
+    experiments = sections["experiments"]
+    sets = [child for group in experiments for child in group.get("groups", [])]
+    runs = [child for group in experiments for child in group.get("runs", [])]
+    # Model labels read "<model> · <forcing>"; the comparison is not a forcing.
+    pairs = [
+        (model, forcing)
+        for model, separator, forcing in (
+            group["label"].partition(" · ") for group in models
+        )
+        if separator
+    ]
+    subbasins = {
+        item["subsection"]
+        for item in _linked(historical)
+        if re.fullmatch(r"Subbasin \d+", item.get("subsection", ""))
+    }
+    station = re.compile(r"comparison_discharge_\w+_station([^._]+)\.")
+    locations = {
+        match[1]
+        for item in _linked(models, "figure")
+        if (match := station.match(_filename(item["href"])))
+    }
+    periods = {
+        f"{match[1]}–{match[2]}"
+        for item in _linked(projections)
+        if (match := re.search(r"/period_(\d{4})_(\d{4})/", item["href"]))
+    }
+    scenario_sets = [
+        group
+        for group in sections["scenario-sets"]
+        if any(item["label"] == "Scenario run lookup" for item in _linked([group]))
+    ]
+    values = {
+        "Subbasins": len(subbasins),
+        "Climate sources": _named(
+            _display_name(group["label"])
+            for group in historical
+            if _SOURCE_PERIOD.search(group["label"])
+        ),
+        "Historical period": _historical_period(historical),
+        "Hydrological models": _named(model for model, _ in pairs),
+        "Climate forcings": _named(
+            forcing for _, forcing in pairs if forcing != "Forcing comparison"
+        ),
+        "Locations": len(locations),
+        "Projection ensembles": _named(
+            group["label"] for group in projections if _linked([group])
+        ),
+        "Projection periods": ", ".join(sorted(periods)),
+        "Scenario sets": len(scenario_sets),
+        "Experiments": len(experiments),
+        "Indicator sets": sum(bool(_linked([child])) for child in sets),
+        "Simulation runs": sum(bool(_linked([child])) for child in runs),
+    }
+    return [
+        {"label": label, "value": str(values[label])}
+        for label in labels
+        if values[label]
+    ]
+
+
+def overview_facts(sections: dict) -> list[dict[str, str]]:
+    """Summarise the whole project for the landing page."""
+    return _facts(sections, _OVERVIEW_FACTS)
 
 
 def _counts(section: str, groups: list[dict]) -> dict[str, int]:
@@ -29,8 +305,10 @@ def _counts(section: str, groups: list[dict]) -> dict[str, int]:
 
 def catalogue_chapters(sections: dict, statuses: dict) -> list[dict]:
     """Join shared workflow descriptions and chapter facts in reading order."""
-    definitions = json.loads(
-        (_TEMPLATE_ROOT / "catalogue/workflows.json").read_text(encoding="utf-8")
+    definitions = validate_definitions(
+        json.loads(
+            (_TEMPLATE_ROOT / "catalogue/workflows.json").read_text(encoding="utf-8")
+        )
     )
     chapters = []
     for definition in definitions:
@@ -42,6 +320,8 @@ def catalogue_chapters(sections: dict, statuses: dict) -> list[dict]:
                 "has_results": bool(groups),
                 "counts": _counts(section, groups),
                 "status": statuses.get(section),
+                "views": chapter_views(definition, groups),
+                "facts": _facts(sections, _CHAPTER_FACTS[section]),
             }
         )
     return chapters
@@ -66,5 +346,6 @@ def render_catalogue(data: dict) -> str:
     return env.get_template("project-viewer.html").render(
         data=data,
         chapters=catalogue_chapters(data["sections"], statuses),
+        overview_facts=overview_facts(data["sections"]),
         completed=sum(item["state"] == "complete" for item in statuses.values()),
     )
