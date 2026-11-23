@@ -41,6 +41,9 @@
   svg { display: block; width: 100%; min-width: 820px; height: auto; font-family: inherit; }
   .stage-bg { fill: #f4f8f8; }
   .node { fill: var(--white); stroke: #78969b; stroke-width: 1.25; }
+  .prep-node { fill: var(--shared); stroke: var(--teal); stroke-width: 1.25; }
+  .prep-link:hover .prep-node, .prep-link:focus-visible .prep-node { stroke-width: 3; }
+  .module-node { fill: #f4f8f8; stroke: #78969b; stroke-width: 1.25; stroke-dasharray: 4 3; }
   .wf:hover .node, .wf:focus-visible .node, .wf[aria-current] .node { stroke: var(--teal); stroke-width: 3; fill: var(--shared); }
   .wf.matches .node { stroke: var(--teal); stroke-width: 3; fill: var(--shared); }
   .wf.unmatched:not(:hover):not(:focus-visible) .node { stroke: var(--line); fill: var(--white); }
@@ -111,53 +114,70 @@
     </nav>
     <figure>
     <div class="canvas" tabindex="0" aria-label="Scrollable workflow diagram">
-      <svg viewBox="0 0 820 204" role="img" aria-labelledby="workflow-map-title workflow-map-desc">
+      <svg viewBox="0 0 820 356" role="img" aria-labelledby="workflow-map-title workflow-map-desc">
         <title id="workflow-map-title">BlueEarth CST workflow dependencies</title>
-        <desc id="workflow-map-desc">The hydrological model and scenario collection feed system simulation, and gridded projection changes feed only the GCM delta-change scenario method.</desc>
+        <desc id="workflow-map-desc">Shared preparation rules are available to WF0 through WF3. The hydrological model and scenario set feed system simulation, and projected changes feed the GCM delta-change method. The plotting module supports figures and results viewing, and the indicators module calculates historical and scenario indicators.</desc>
         <defs>
           <marker id="handoff" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#45616a"/></marker>
           <marker id="conditional" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#965228"/></marker>
         </defs>
-        <rect class="stage-bg" x="12" y="12" width="220" height="180" rx="6"/>
-        <rect class="stage-bg" x="316" y="12" width="220" height="180" rx="6"/>
-        <rect class="stage-bg" x="616" y="12" width="192" height="180" rx="6"/>
-        <text class="stage-label" x="24" y="30">Climate evidence</text>
-        <text class="stage-label" x="328" y="30">Simulation inputs</text>
-        <text class="stage-label" x="628" y="30">System response</text>
-        <path class="edge" d="M524 68 H568 Q576 68 576 76 V90 Q576 98 584 98 H628" marker-end="url(#handoff)"/>
-        <path class="edge" d="M524 156 H580 Q588 156 588 148 V134 Q588 126 596 126 H628" marker-end="url(#handoff)"/>
-        <path class="edge delta" d="M220 156 H328" marker-end="url(#conditional)"/>
-        <text class="edge-label delta-label" x="274" y="145" text-anchor="middle">GCM delta only</text>
-        <a class="wf" href="#wf0" data-workflow="wf0" aria-label="WF0 Historical climate">
-          <rect class="node" x="24" y="40" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="36" y="62">WF0</text>
-          <text class="wf-title" x="71" y="62">Historical climate</text>
-          <text class="wf-product" x="36" y="82">Diagnostics and source comparison</text>
+        <a class="prep-link" href="#shared-rules" aria-label="Step 0 Shared rules" aria-controls="shared-rules">
+          <rect class="prep-node" x="24" y="12" width="500" height="60" rx="4"/>
+          <text class="wf-id" x="36" y="35">Step 0</text>
+          <text class="wf-title" x="86" y="35">Shared rules</text>
+          <text class="stage-label" x="512" y="35" text-anchor="end">Used by WF0–WF3</text>
+          <text class="wf-product" x="36" y="55">Basin geometry, historical climate extracts and map preparation</text>
         </a>
-        <a class="wf" href="#wf1" data-workflow="wf1" aria-label="WF1 Hydrological model">
-          <rect class="node" x="328" y="40" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="340" y="62">WF1</text>
-          <text class="wf-title" x="375" y="62">Hydrological model</text>
-          <text class="wf-product" x="340" y="82">Wflow model and evaluation</text>
-        </a>
-        <a class="wf" href="#wf2" data-workflow="wf2" aria-label="WF2 Climate projections">
-          <rect class="node" x="24" y="128" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="36" y="150">WF2</text>
-          <text class="wf-title" x="71" y="150">Climate projections</text>
-          <text class="wf-product" x="36" y="170">CMIP6 change factors and grids</text>
-        </a>
-        <a class="wf" href="#wf3" data-workflow="wf3" aria-label="WF3 Climate scenarios">
-          <rect class="node" x="328" y="128" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="340" y="150">WF3</text>
-          <text class="wf-title" x="375" y="150">Climate scenarios</text>
-          <text class="wf-product" x="340" y="170">Published scenario collection</text>
-        </a>
-        <a class="wf" href="#wf4" data-workflow="wf4" aria-label="WF4 System simulation">
-          <rect class="node" x="628" y="84" width="168" height="56" rx="4"/>
-          <text class="wf-id" x="640" y="106">WF4</text>
-          <text class="wf-title" x="675" y="106">System simulation</text>
-          <text class="wf-product" x="640" y="126">Responses and indicators</text>
-        </a>
+        <g transform="translate(0 76)">
+          <rect class="stage-bg" x="12" y="12" width="220" height="180" rx="6"/>
+          <rect class="stage-bg" x="316" y="12" width="220" height="180" rx="6"/>
+          <rect class="stage-bg" x="616" y="12" width="192" height="180" rx="6"/>
+          <text class="stage-label" x="24" y="30">Climate evidence</text>
+          <text class="stage-label" x="328" y="30">Simulation inputs</text>
+          <text class="stage-label" x="628" y="30">System response</text>
+          <path class="edge" d="M524 68 H568 Q576 68 576 76 V90 Q576 98 584 98 H628" marker-end="url(#handoff)"/>
+          <path class="edge" d="M524 156 H580 Q588 156 588 148 V134 Q588 126 596 126 H628" marker-end="url(#handoff)"/>
+          <path class="edge delta" d="M220 156 H328" marker-end="url(#conditional)"/>
+          <text class="edge-label delta-label" x="274" y="145" text-anchor="middle">GCM delta only</text>
+          <a class="wf" href="#wf0" data-workflow="wf0" aria-label="WF0 Historical climate">
+            <rect class="node" x="24" y="40" width="196" height="56" rx="4"/>
+            <text class="wf-id" x="36" y="62">WF0</text>
+            <text class="wf-title" x="71" y="62">Historical climate</text>
+            <text class="wf-product" x="36" y="82">Diagnostics and source comparison</text>
+          </a>
+          <a class="wf" href="#wf1" data-workflow="wf1" aria-label="WF1 Hydrological model">
+            <rect class="node" x="328" y="40" width="196" height="56" rx="4"/>
+            <text class="wf-id" x="340" y="62">WF1</text>
+            <text class="wf-title" x="375" y="62">Hydrological model</text>
+            <text class="wf-product" x="340" y="82">Wflow model and evaluation</text>
+          </a>
+          <a class="wf" href="#wf2" data-workflow="wf2" aria-label="WF2 Climate projections">
+            <rect class="node" x="24" y="128" width="196" height="56" rx="4"/>
+            <text class="wf-id" x="36" y="150">WF2</text>
+            <text class="wf-title" x="71" y="150">Climate projections</text>
+            <text class="wf-product" x="36" y="170">CMIP6 change factors and grids</text>
+          </a>
+          <a class="wf" href="#wf3" data-workflow="wf3" aria-label="WF3 Climate scenarios">
+            <rect class="node" x="328" y="128" width="196" height="56" rx="4"/>
+            <text class="wf-id" x="340" y="150">WF3</text>
+            <text class="wf-title" x="375" y="150">Climate scenarios</text>
+            <text class="wf-product" x="340" y="170">Completed scenario set</text>
+          </a>
+          <a class="wf" href="#wf4" data-workflow="wf4" aria-label="WF4 System simulation">
+            <rect class="node" x="628" y="84" width="168" height="56" rx="4"/>
+            <text class="wf-id" x="640" y="106">WF4</text>
+            <text class="wf-title" x="675" y="106">System simulation</text>
+            <text class="wf-product" x="640" y="126">Responses and indicators</text>
+          </a>
+        </g>
+        <g aria-label="Modules used by the workflows">
+          <rect class="module-node" x="24" y="288" width="380" height="56" rx="4"/>
+          <text class="wf-title" x="36" y="310">Plotting module</text>
+          <text class="wf-product" x="36" y="330">Figures for WF0–WF2 and the project results viewer</text>
+          <rect class="module-node" x="416" y="288" width="380" height="56" rx="4"/>
+          <text class="wf-title" x="428" y="310">Indicators module</text>
+          <text class="wf-product" x="428" y="330">Historical indicators in WF1 and scenario indicators in WF4</text>
+        </g>
       </svg>
     </div>
     <figcaption class="legend">
@@ -291,7 +311,7 @@
         <p>Indicators-only mode calculates indicators from existing simulation results.</p>
       </article>
     </section>
-    <details class="catalogue">
+    <details class="catalogue" id="shared-rules">
       <summary>Shared rules</summary>
       <div class="table-scroll" tabindex="0" aria-label="Scrollable shared rule matrix">
         <table class="rule-table">
@@ -339,6 +359,14 @@
   const workflowLinks = [...document.querySelectorAll("[data-workflow]")];
   const sharedRows = [...document.querySelectorAll("[data-members]")];
   const ruleOutput = document.getElementById("rule-output");
+  const sharedRules = document.getElementById("shared-rules");
+
+  document.querySelector(".prep-link").addEventListener("click", event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    sharedRules.open = true;
+    sharedRules.querySelector("summary").focus();
+  });
 
   function selectWorkflow() {
     const id = location.hash.slice(1);
