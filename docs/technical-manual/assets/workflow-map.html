@@ -34,31 +34,31 @@
   section { scroll-margin-top: 1rem; }
   main { padding-block: .8rem 1.5rem; }
   a { color: var(--teal); text-underline-offset: .19em; }
-  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--delta); outline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--delta); outline-offset: 3px; }
   svg a:focus-visible { outline: none; }
-  figure { margin: 0; max-width: 54rem; border: 1px solid var(--line); background: var(--white); border-radius: .35rem; overflow: hidden; }
+  figure { margin: 0; min-width: 0; align-self: start; position: sticky; top: .8rem; border: 1px solid var(--line); background: var(--white); border-radius: .35rem; overflow: hidden; }
   .canvas, .table-scroll { overflow-x: auto; }
-  svg { display: block; width: 100%; min-width: 820px; height: auto; font-family: inherit; }
-  .stage-bg { fill: #f4f8f8; }
+  svg { display: block; width: 100%; min-width: 488px; height: auto; font-family: inherit; }
   .node { fill: var(--white); stroke: #78969b; stroke-width: 1.25; }
   .wf:hover .node, .wf:focus-visible .node, .wf[aria-current] .node { stroke: var(--teal); stroke-width: 3; fill: var(--shared); }
   .wf.matches .node { stroke: var(--teal); stroke-width: 3; fill: var(--shared); }
   .wf.unmatched:not(:hover):not(:focus-visible) .node { stroke: var(--line); fill: var(--white); }
   .wf-title { fill: var(--ink); font-size: 14px; font-weight: 700; }
   .wf-id { fill: var(--teal); font-size: 11px; font-weight: 750; }
-  .wf-product, .stage-label, .edge-label { fill: var(--muted); font-size: 11px; }
-  .stage-label, .edge-label { font-weight: 650; }
+  .wf-product { fill: var(--muted); font-size: 11px; }
   .edge { fill: none; stroke: var(--muted); stroke-width: 2; }
   .edge.delta { stroke: var(--delta); stroke-dasharray: 6 4; }
-  .delta-label { fill: var(--delta); }
   figcaption { border-top: 1px solid var(--line); padding: .38rem .65rem; color: var(--muted); font-size: .8rem; }
   .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; }
   .legend span { display: inline-flex; align-items: center; gap: .4rem; }
   .legend i { display: inline-block; width: 1.4rem; border-top: 2px solid var(--muted); }
   .legend .conditional { border-color: var(--delta); border-top-style: dashed; }
   .legend .marker { width: .75rem; height: .75rem; border: 1px solid var(--teal); background: var(--shared); border-radius: 50%; }
-  .explore { margin-block: 1rem; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); gap: 1rem; }
-  .catalogue, .workflow-detail { min-width: 0; }
+  .explore { margin-bottom: 1rem; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; }
+  .rule-column, .catalogue, .workflow-detail { min-width: 0; }
+  .catalogue { border: 1px solid var(--line); border-radius: .35rem; background: var(--white); }
+  .catalogue summary { cursor: pointer; padding: .62rem .75rem; font-weight: 700; }
+  .catalogue[open] summary { border-bottom: 1px solid var(--line); }
   .rule-table { border-collapse: collapse; width: 100%; min-width: 405px; background: var(--white); font-size: .83rem; }
   th, td { border-bottom: 1px solid var(--line); padding: .38rem .4rem; text-align: center; }
   th:first-child { text-align: left; padding-left: .75rem; }
@@ -70,6 +70,7 @@
   .member { color: var(--teal); font-weight: 800; }
   .absent { color: var(--muted); }
   .rule-output, .qualifier { margin-top: .65rem; color: var(--muted); font-size: .9rem; }
+  .qualifier { padding: 0 .65rem .65rem; }
   .rule-output { background: var(--white); border-left: 3px solid var(--teal); padding: .5rem .65rem; }
   code { font: .9em/1.4 Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
   .picker { display: flex; flex-wrap: wrap; gap: .38rem; margin: 0 0 .9rem; }
@@ -85,8 +86,8 @@
   .inventory .variant { display: block; color: var(--muted); }
   .inventory .is-shared th[scope="row"] { background: var(--shared); color: var(--teal); }
   .sources { border-top: 1px solid var(--line); padding-top: .85rem; font-size: .9rem; color: var(--muted); }
-  @media (max-width: 920px) { .explore { grid-template-columns: 1fr; } }
-  @media print { [hidden] { display: block !important; } svg { min-width: 0; } .explore { display: block; } figure, article { break-inside: avoid; } }
+  @media (max-width: 1060px) { .explore { grid-template-columns: 1fr; } figure { position: static; } }
+  @media print { [hidden] { display: block !important; } svg { min-width: 0; } .explore { display: block; } figure, article { break-inside: avoid; } figure { position: static; } }
 </style>
 </head>
 <body>
@@ -97,226 +98,221 @@
   </div>
 </header>
 <main class="shell">
-  <figure>
-    <div class="canvas" tabindex="0" aria-label="Scrollable workflow diagram">
-      <svg viewBox="0 0 820 204" role="img" aria-labelledby="workflow-map-title workflow-map-desc">
-        <title id="workflow-map-title">BlueEarth CST workflow dependencies</title>
-        <desc id="workflow-map-desc">The hydrological model and scenario collection feed system simulation, and gridded projection changes feed only the GCM delta-change scenario method.</desc>
-        <defs>
-          <marker id="handoff" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#45616a"/></marker>
-          <marker id="conditional" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#965228"/></marker>
-        </defs>
-        <rect class="stage-bg" x="12" y="12" width="220" height="180" rx="6"/>
-        <rect class="stage-bg" x="316" y="12" width="220" height="180" rx="6"/>
-        <rect class="stage-bg" x="616" y="12" width="192" height="180" rx="6"/>
-        <text class="stage-label" x="24" y="30">Climate evidence</text>
-        <text class="stage-label" x="328" y="30">Simulation inputs</text>
-        <text class="stage-label" x="628" y="30">System response</text>
-        <path class="edge" d="M524 68 H568 Q576 68 576 76 V90 Q576 98 584 98 H628" marker-end="url(#handoff)"/>
-        <path class="edge" d="M524 156 H580 Q588 156 588 148 V134 Q588 126 596 126 H628" marker-end="url(#handoff)"/>
-        <path class="edge delta" d="M220 156 H328" marker-end="url(#conditional)"/>
-        <text class="edge-label delta-label" x="274" y="145" text-anchor="middle">GCM delta only</text>
-        <a class="wf" href="#wf0" data-workflow="wf0" aria-label="WF0 Historical climate">
-          <rect class="node" x="24" y="40" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="36" y="62">WF0</text>
-          <text class="wf-title" x="71" y="62">Historical climate</text>
-          <text class="wf-product" x="36" y="82">Diagnostics and source comparison</text>
-        </a>
-        <a class="wf" href="#wf1" data-workflow="wf1" aria-label="WF1 Hydrological model">
-          <rect class="node" x="328" y="40" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="340" y="62">WF1</text>
-          <text class="wf-title" x="375" y="62">Hydrological model</text>
-          <text class="wf-product" x="340" y="82">Wflow model and evaluation</text>
-        </a>
-        <a class="wf" href="#wf2" data-workflow="wf2" aria-label="WF2 Climate projections">
-          <rect class="node" x="24" y="128" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="36" y="150">WF2</text>
-          <text class="wf-title" x="71" y="150">Climate projections</text>
-          <text class="wf-product" x="36" y="170">CMIP6 change factors and grids</text>
-        </a>
-        <a class="wf" href="#wf3" data-workflow="wf3" aria-label="WF3 Climate scenarios">
-          <rect class="node" x="328" y="128" width="196" height="56" rx="4"/>
-          <text class="wf-id" x="340" y="150">WF3</text>
-          <text class="wf-title" x="375" y="150">Climate scenarios</text>
-          <text class="wf-product" x="340" y="170">Published scenario collection</text>
-        </a>
-        <a class="wf" href="#wf4" data-workflow="wf4" aria-label="WF4 System simulation">
-          <rect class="node" x="628" y="84" width="168" height="56" rx="4"/>
-          <text class="wf-id" x="640" y="106">WF4</text>
-          <text class="wf-title" x="675" y="106">System simulation</text>
-          <text class="wf-product" x="640" y="126">Responses and indicators</text>
-        </a>
-      </svg>
-    </div>
-    <figcaption class="legend">
-      <span><i aria-hidden="true"></i> Required for new simulations</span>
-      <span><i class="conditional" aria-hidden="true"></i> Method-specific handoff</span>
-      <span><i class="marker" aria-hidden="true"></i> Shared rule</span>
-    </figcaption>
-  </figure>
   <div class="explore">
-    <section class="catalogue" aria-labelledby="rules-heading">
-      <h2 id="rules-heading">Shared rules</h2>
-      <div class="table-scroll" tabindex="0" aria-label="Scrollable shared rule matrix">
-        <table class="rule-table">
-          <thead><tr><th scope="col">Rule family</th><th scope="col">WF0</th><th scope="col">WF1</th><th scope="col">WF2</th><th scope="col">WF3</th><th scope="col">WF4</th></tr></thead>
-          <tbody>
-            <tr data-members="wf0 wf1 wf2 wf3" data-output="data/spatial/geoms/region.geojson">
-              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_region</code></button></th>
-              <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="member">✓*</td><td class="absent">–</td>
-            </tr>
-            <tr data-members="wf0 wf1 wf2" data-output="Basin, subbasin and other vectors, location_registry.csv and hydrography.nc under data/spatial/.">
-              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_subbasins_and_rivers</code></button></th>
-              <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="absent">–</td>
-            </tr>
-            <tr data-members="wf0 wf1 wf3" data-output="extract_historical.nc, basin_cells.csv and recipe-dependent orography.nc under the historical store key.">
-              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>extract_climate_datasets</code> variants</button></th>
-              <td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="member">✓*</td><td class="absent">–</td>
-            </tr>
-            <tr data-members="wf0 wf1" data-output="data/spatial/plots/elevation_basin.png and subbasins.png, plus the overview caption record.">
-              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>plot_basin_map</code></button></th>
-              <td class="member">✓</td><td class="member">✓†</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
-            </tr>
-            <tr data-members="wf0 wf1" data-output="Spatial figure titles and captions in Markdown and JSON. The publisher includes available thematic entries.">
-              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>write_spatial_figure_index</code></button></th>
-              <td class="member">✓</td><td class="member">✓†</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
-            </tr>
-            <tr data-members="wf0 wf1" data-output="tables/annual_climatology.nc under each historical source store.">
-              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>prepare_historical_map_fields_&lt;source&gt;</code></button></th>
-              <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
-            </tr>
-            <tr data-members="wf0 wf1" data-output="data/climate/historical/_engine/map_reference.json with display frames and color scales.">
-              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>produce_historical_map_reference</code></button></th>
-              <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
-            </tr>
-          </tbody>
-        </table>
+    <div class="rule-column">
+      <section class="workflow-detail" aria-labelledby="flow-heading">
+        <h2 id="flow-heading">Workflow rules</h2>
+        <nav class="picker" aria-label="Choose workflow">
+          <a href="#wf0" data-workflow="wf0">WF0</a><a href="#wf1" data-workflow="wf1">WF1</a><a href="#wf2" data-workflow="wf2">WF2</a><a href="#wf3" data-workflow="wf3">WF3</a><a href="#wf4" data-workflow="wf4">WF4</a>
+        </nav>
+        <article id="wf0">
+          <h3>WF0 · Analyze historical climate</h3>
+          <table class="inventory" aria-label="WF0 rule inventory">
+            <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
+            <tbody>
+              <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the configured historical climate outputs.</td></tr>
+              <tr class="is-shared"><td>0.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the project region.</td></tr>
+              <tr class="is-shared"><td>0.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Derive hydrography, subbasins, rivers and reporting locations.</td></tr>
+              <tr class="is-shared"><td>0.02a</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Render the elevation and subbasin overview maps.</td></tr>
+              <tr class="is-shared"><td>0.02b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Publish spatial figure titles and captions.</td></tr>
+              <tr class="is-shared"><td>0.03</td><th scope="row"><code>extract_climate_datasets_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract the historical climate grid and basin cells for each source.</td></tr>
+              <tr class="is-shared"><td>0.03b</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Publish common display frames and color classes.</td></tr>
+              <tr class="is-shared"><td>0.03c</td><th scope="row"><code>prepare_historical_map_fields_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Prepare annual climatology maps on each source’s native grid.</td></tr>
+              <tr><td>0.04</td><th scope="row"><code>compute_climate_diagnostics_&lt;source&gt;</code></th><td>Calculate and save historical climate diagnostics.</td></tr>
+              <tr><td>0.04a</td><th scope="row"><code>prepare_annual_spatial_anomalies_&lt;source&gt;</code></th><td>Prepare optional annual precipitation and temperature anomalies.</td></tr>
+              <tr><td>0.04b</td><th scope="row"><code>plot_climate_diagnostics_&lt;source&gt;</code></th><td>Render the configured climate diagnostics.</td></tr>
+              <tr><td>0.04c</td><th scope="row"><code>export_climate_index_table_&lt;source&gt;</code></th><td>Export optional daily climate indices for basins, subbasins and locations.</td></tr>
+              <tr><td>0.05</td><th scope="row"><code>plot_climate_comparison</code></th><td>Calculate and plot the common-period comparison across sources.</td></tr>
+              <tr><td>0.05b</td><th scope="row"><code>prepare_location_comparisons</code></th><td>Sample native climate cells and match available rain gauges.</td></tr>
+              <tr><td>0.05c</td><th scope="row"><code>plot_location_comparisons</code></th><td>Render coverage, overlays, climatologies and agreement at locations.</td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article id="wf1">
+          <h3>WF1 · Build and evaluate the model</h3>
+          <table class="inventory" aria-label="WF1 rule inventory">
+            <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
+            <tbody>
+              <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the configured model, historical simulation and evaluation outputs.</td></tr>
+              <tr class="is-shared"><td>1.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the project region.</td></tr>
+              <tr class="is-shared"><td>1.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Derive hydrography, subbasins, rivers and reporting locations.</td></tr>
+              <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate grid and basin cells.</td></tr>
+              <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets_&lt;forcing&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract distinct stores for additional named forcing sets.</td></tr>
+              <tr class="is-shared"><td>1.03b</td><th scope="row"><code>extract_map_candidates_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract additional historical sources for the forcing-map reference.</td></tr>
+              <tr class="is-shared"><td>1.03c</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Publish common display frames and color classes for forcing maps.</td></tr>
+              <tr class="is-shared"><td>1.03d</td><th scope="row"><code>prepare_historical_map_fields_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Prepare annual climatology maps on each source’s native grid.</td></tr>
+              <tr><td>1.05</td><th scope="row"><code>prepare_land_and_soil_maps</code></th><td>Prepare land-cover, leaf-area and soil rasters for model building.</td></tr>
+              <tr><td>1.06</td><th scope="row"><code>build_wflow_model</code></th><td>Build Wflow-SBM from the spatial foundation and configured data.</td></tr>
+              <tr><td>1.07</td><th scope="row"><code>add_reservoirs_lakes_glaciers</code></th><td>Apply the configured waterbody and glacier setup.</td></tr>
+              <tr><td>1.08</td><th scope="row"><code>declare_gauges_and_outputs</code></th><td>Configure Wflow reporting locations and output variables.</td></tr>
+              <tr><td>1.08b</td><th scope="row"><code>finalize_model_root</code></th><td>Mark the built model ready for named forcing sets.</td></tr>
+              <tr><td>1.08c</td><th scope="row"><code>publish_registered_model</code></th><td>Validate and mark an existing registered model ready.</td></tr>
+              <tr><td>1.09</td><th scope="row"><code>add_climate_forcing</code><code class="variant">add_climate_forcing_&lt;forcing&gt;</code></th><td>Prepare historical forcing on the model grid.</td></tr>
+              <tr><td>1.09b</td><th scope="row"><code>write_model_record</code></th><td>Record the built model’s origin and static input identity.</td></tr>
+              <tr><td>1.10</td><th scope="row"><code>write_gauge_index</code></th><td>Map model outlet IDs to reporting locations.</td></tr>
+              <tr class="is-shared"><td>1.11</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Render the elevation and subbasin overview maps.</td></tr>
+              <tr><td>1.11a</td><th scope="row"><code>plot_thematic_maps</code></th><td>Render land-cover, leaf-area and soil maps.</td></tr>
+              <tr class="is-shared"><td>1.11b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Publish spatial figure titles and captions.</td></tr>
+              <tr><td>1.12</td><th scope="row"><code>plot_model_forcing</code><code class="variant">plot_model_forcing_&lt;forcing&gt;</code></th><td>Optionally plot forcing maps and time series on the model grid.</td></tr>
+              <tr><td>1.12b</td><th scope="row"><code>evaluate_budyko</code><code class="variant">evaluate_budyko_&lt;forcing&gt;</code></th><td>Screen observed catchment water balance against prepared forcing.</td></tr>
+              <tr><td>1.13</td><th scope="row"><code>run_historical_simulation</code><code class="variant">run_historical_simulation_&lt;forcing&gt;</code></th><td>Run Wflow-SBM over the configured historical period.</td></tr>
+              <tr><td>1.13b</td><th scope="row"><code>compare_historical_forcings</code></th><td>Compare simulations for multiple named forcing sets.</td></tr>
+              <tr><td>1.14</td><th scope="row"><code>export_simulation_tables</code><code class="variant">export_simulation_tables_&lt;forcing&gt;</code></th><td>Export the historical response time series by variable.</td></tr>
+              <tr><td>1.14b</td><th scope="row"><code>calculate_historical_indicators</code><code class="variant">calculate_historical_indicators_&lt;forcing&gt;</code></th><td>Calculate baseline response indicators from saved tables.</td></tr>
+              <tr><td>1.15</td><th scope="row"><code>plot_model_evaluation</code><code class="variant">plot_model_evaluation_&lt;forcing&gt;</code></th><td>Summarize historical performance and compare with available observations.</td></tr>
+              <tr><td>1.16</td><th scope="row"><code>write_run_metadata</code></th><td>Record configuration and input digests for the historical outputs.</td></tr>
+            </tbody>
+          </table>
+          <p>WF1 expands the forcing-specific rules by forcing-set ID when named sets are configured.</p>
+        </article>
+        <article id="wf2">
+          <h3>WF2 · Analyze climate projections</h3>
+          <table class="inventory" aria-label="WF2 rule inventory">
+            <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
+            <tbody>
+              <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the configured projection analysis outputs.</td></tr>
+              <tr class="is-shared"><td>2.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the project region.</td></tr>
+              <tr class="is-shared"><td>2.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Derive basin and subbasin spatial products.</td></tr>
+              <tr><td>2.03</td><th scope="row"><code>fetch_cmip6_projections</code></th><td>Fetch a CMIP6 basin slice by model, scenario and member.</td></tr>
+              <tr><td>2.04</td><th scope="row"><code>reduce_to_basin_averages</code></th><td>Reduce each local slice to monthly basin-average series.</td></tr>
+              <tr><td>2.05</td><th scope="row"><code>derive_change_factors</code></th><td>Compare future and reference windows and write change factors.</td></tr>
+              <tr><td>2.05b</td><th scope="row"><code>prepare_projection_analysis</code></th><td>Prepare projection diagnostics and gridded changes for the GCM delta method.</td></tr>
+              <tr><td>2.06</td><th scope="row"><code>plot_climate_projections</code></th><td>Render eligible projection figures.</td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article id="wf3">
+          <h3>WF3 · Generate climate scenarios</h3>
+          <table class="inventory" aria-label="WF3 rule inventory">
+            <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
+            <tbody>
+              <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the source-phase or collection-phase outputs.</td></tr>
+              <tr class="is-shared"><td>3.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the region for stochastic source extraction.</td></tr>
+              <tr class="is-shared"><td>3.02</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate grid and basin cells.</td></tr>
+              <tr><td>3.03</td><th scope="row"><code>prepare_perturbation_grid</code></th><td>Tabulate the monthly temperature and precipitation perturbations.</td></tr>
+              <tr><td>3.04</td><th scope="row"><code>snapshot_generation_inputs</code></th><td>Launcher step that records the source inputs and generation request.</td></tr>
+              <tr><td>3.05</td><th scope="row"><code>claim_scenario_collection</code></th><td>Launcher step that reserves the collection identity and output paths.</td></tr>
+              <tr><td>3.06</td><th scope="row"><code>prepare_weather_generator_settings</code></th><td>Launcher step that writes the weather-generator input settings.</td></tr>
+              <tr><td>3.07</td><th scope="row"><code>generate_weather_realizations</code></th><td>Generate unperturbed stochastic weather series and dates.</td></tr>
+              <tr><td>3.08</td><th scope="row"><code>perturb_climate_realizations</code></th><td>Produce scenario series for each perturbation and realization.</td></tr>
+              <tr><td>3.09</td><th scope="row"><code>publish_scenario_collection</code></th><td>Validate the artifacts and publish the immutable collection marker.</td></tr>
+            </tbody>
+          </table>
+          <p>GCM delta change runs through the separate delta-change/3 launcher path. It combines WF2 gridded changes with a historical extract or configured override.</p>
+        </article>
+        <article id="wf4">
+          <h3>WF4 · Simulate and calculate indicators</h3>
+          <table class="inventory" aria-label="WF4 rule inventory">
+            <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
+            <tbody>
+              <tr><td>—</td><th scope="row"><code>all</code></th><td>Request outputs for the selected simulation or indicators-only operation.</td></tr>
+              <tr><td>—</td><th scope="row"><code>simulations_only</code></th><td>Request the published simulation responses.</td></tr>
+              <tr><td>—</td><th scope="row"><code>simulations_and_indicators</code></th><td>Request publication of the configured indicator sets.</td></tr>
+              <tr><td>4.01</td><th scope="row"><code>write_model_fingerprint</code></th><td>Record the model inputs used for the experiment.</td></tr>
+              <tr><td>4.02</td><th scope="row"><code>check_model_unchanged</code></th><td>Check the live model against the experiment reference.</td></tr>
+              <tr><td>4.03</td><th scope="row"><code>snapshot_simulation_inputs</code></th><td>Checkpoint that freezes the selected scenarios, model and simulation settings.</td></tr>
+              <tr><td>4.04</td><th scope="row"><code>downscale_scenario_series</code></th><td>Prepare model-grid forcing for each selected scenario.</td></tr>
+              <tr><td>4.05</td><th scope="row"><code>run_wflow_simulations_batch_&lt;batch&gt;</code></th><td>Execute Wflow for a batch of named scenario runs.</td></tr>
+              <tr><td>4.05b</td><th scope="row"><code>convert_wflow_responses</code></th><td>Convert native model output to retained response tables.</td></tr>
+              <tr><td>4.06</td><th scope="row"><code>publish_wflow_outputs</code></th><td>Validate and publish the simulation responses.</td></tr>
+              <tr><td>4.07</td><th scope="row"><code>prepare_indicator_plan</code></th><td>Checkpoint that checks saved responses against indicator requests.</td></tr>
+              <tr><td>4.08</td><th scope="row"><code>derive_system_indicators</code></th><td>Calculate and publish each immutable indicator set.</td></tr>
+            </tbody>
+          </table>
+          <p>Indicators-only mode reads retained simulation responses.</p>
+        </article>
+      </section>
+      <details class="catalogue">
+        <summary>Shared rules</summary>
+        <div class="table-scroll" tabindex="0" aria-label="Scrollable shared rule matrix">
+          <table class="rule-table">
+            <thead><tr><th scope="col">Rule family</th><th scope="col">WF0</th><th scope="col">WF1</th><th scope="col">WF2</th><th scope="col">WF3</th><th scope="col">WF4</th></tr></thead>
+            <tbody>
+              <tr data-members="wf0 wf1 wf2 wf3" data-output="data/spatial/geoms/region.geojson">
+                <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_region</code></button></th>
+                <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="member">✓*</td><td class="absent">–</td>
+              </tr>
+              <tr data-members="wf0 wf1 wf2" data-output="Basin, subbasin and other vectors, location_registry.csv and hydrography.nc under data/spatial/.">
+                <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_subbasins_and_rivers</code></button></th>
+                <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="absent">–</td>
+              </tr>
+              <tr data-members="wf0 wf1 wf3" data-output="extract_historical.nc, basin_cells.csv and recipe-dependent orography.nc under the historical store key.">
+                <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>extract_climate_datasets</code> variants</button></th>
+                <td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="member">✓*</td><td class="absent">–</td>
+              </tr>
+              <tr data-members="wf0 wf1" data-output="data/spatial/plots/elevation_basin.png and subbasins.png, plus the overview caption record.">
+                <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>plot_basin_map</code></button></th>
+                <td class="member">✓</td><td class="member">✓†</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+              </tr>
+              <tr data-members="wf0 wf1" data-output="Spatial figure titles and captions in Markdown and JSON. The publisher includes available thematic entries.">
+                <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>write_spatial_figure_index</code></button></th>
+                <td class="member">✓</td><td class="member">✓†</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+              </tr>
+              <tr data-members="wf0 wf1" data-output="tables/annual_climatology.nc under each historical source store.">
+                <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>prepare_historical_map_fields_&lt;source&gt;</code></button></th>
+                <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+              </tr>
+              <tr data-members="wf0 wf1" data-output="data/climate/historical/_engine/map_reference.json with display frames and color scales.">
+                <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>produce_historical_map_reference</code></button></th>
+                <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="qualifier">✓ Declares the producer or an equivalent variant. * Stochastic WF3. † WF1 spatial plotting. ‡ WF1 forcing-map branch.</p>
+        <p class="rule-output" id="rule-output" aria-live="polite" hidden></p>
+      </details>
+    </div>
+    <figure>
+      <div class="canvas" tabindex="0" aria-label="Scrollable workflow diagram">
+        <svg viewBox="0 0 488 256" role="img" aria-labelledby="workflow-map-title workflow-map-desc">
+          <title id="workflow-map-title">BlueEarth CST workflow dependencies</title>
+          <desc id="workflow-map-desc">The hydrological model and scenario collection feed system simulation, and gridded projection changes feed only the GCM delta-change scenario method.</desc>
+          <defs>
+            <marker id="handoff" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#45616a"/></marker>
+            <marker id="conditional" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#965228"/></marker>
+          </defs>
+          <path class="edge" d="M452 44 H464 Q472 44 472 52 V204 Q472 212 464 212 H452" marker-end="url(#handoff)"/>
+          <path class="edge" d="M352 156 V184" marker-end="url(#handoff)"/>
+          <path class="edge delta" d="M216 128 H252" marker-end="url(#conditional)"/>
+          <a class="wf" href="#wf0" data-workflow="wf0" aria-label="WF0 Historical climate">
+            <rect class="node" x="16" y="16" width="200" height="56" rx="4"/>
+            <text class="wf-id" x="28" y="38">WF0</text>
+            <text class="wf-title" x="63" y="38">Historical climate</text>
+            <text class="wf-product" x="28" y="58">Diagnostics and source comparison</text>
+          </a>
+          <a class="wf" href="#wf1" data-workflow="wf1" aria-label="WF1 Hydrological model">
+            <rect class="node" x="252" y="16" width="200" height="56" rx="4"/>
+            <text class="wf-id" x="264" y="38">WF1</text>
+            <text class="wf-title" x="299" y="38">Hydrological model</text>
+            <text class="wf-product" x="264" y="58">Wflow model and evaluation</text>
+          </a>
+          <a class="wf" href="#wf2" data-workflow="wf2" aria-label="WF2 Climate projections">
+            <rect class="node" x="16" y="100" width="200" height="56" rx="4"/>
+            <text class="wf-id" x="28" y="122">WF2</text>
+            <text class="wf-title" x="63" y="122">Climate projections</text>
+            <text class="wf-product" x="28" y="142">CMIP6 change factors and grids</text>
+          </a>
+          <a class="wf" href="#wf3" data-workflow="wf3" aria-label="WF3 Climate scenarios">
+            <rect class="node" x="252" y="100" width="200" height="56" rx="4"/>
+            <text class="wf-id" x="264" y="122">WF3</text>
+            <text class="wf-title" x="299" y="122">Climate scenarios</text>
+            <text class="wf-product" x="264" y="142">Published scenario collection</text>
+          </a>
+          <a class="wf" href="#wf4" data-workflow="wf4" aria-label="WF4 System simulation">
+            <rect class="node" x="252" y="184" width="200" height="56" rx="4"/>
+            <text class="wf-id" x="264" y="206">WF4</text>
+            <text class="wf-title" x="299" y="206">System simulation</text>
+            <text class="wf-product" x="264" y="226">Responses and indicators</text>
+          </a>
+        </svg>
       </div>
-      <p class="qualifier">✓ Declares the producer or an equivalent variant. * Stochastic WF3. † WF1 spatial plotting. ‡ WF1 forcing-map branch.</p>
-      <p class="rule-output" id="rule-output" aria-live="polite" hidden></p>
-    </section>
-    <section class="workflow-detail" aria-labelledby="flow-heading">
-      <h2 id="flow-heading">Workflow rules</h2>
-      <nav class="picker" aria-label="Choose workflow">
-        <a href="#wf0" data-workflow="wf0">WF0</a><a href="#wf1" data-workflow="wf1">WF1</a><a href="#wf2" data-workflow="wf2">WF2</a><a href="#wf3" data-workflow="wf3">WF3</a><a href="#wf4" data-workflow="wf4">WF4</a>
-      </nav>
-      <article id="wf0">
-        <h3>WF0 · Analyze historical climate</h3>
-        <table class="inventory" aria-label="WF0 rule inventory">
-          <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
-          <tbody>
-            <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the configured historical climate outputs.</td></tr>
-            <tr class="is-shared"><td>0.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the project region.</td></tr>
-            <tr class="is-shared"><td>0.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Derive hydrography, subbasins, rivers and reporting locations.</td></tr>
-            <tr class="is-shared"><td>0.02a</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Render the elevation and subbasin overview maps.</td></tr>
-            <tr class="is-shared"><td>0.02b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Publish spatial figure titles and captions.</td></tr>
-            <tr class="is-shared"><td>0.03</td><th scope="row"><code>extract_climate_datasets_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract the historical climate grid and basin cells for each source.</td></tr>
-            <tr class="is-shared"><td>0.03b</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Publish common display frames and color classes.</td></tr>
-            <tr class="is-shared"><td>0.03c</td><th scope="row"><code>prepare_historical_map_fields_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Prepare annual climatology maps on each source’s native grid.</td></tr>
-            <tr><td>0.04</td><th scope="row"><code>compute_climate_diagnostics_&lt;source&gt;</code></th><td>Calculate and save historical climate diagnostics.</td></tr>
-            <tr><td>0.04a</td><th scope="row"><code>prepare_annual_spatial_anomalies_&lt;source&gt;</code></th><td>Prepare optional annual precipitation and temperature anomalies.</td></tr>
-            <tr><td>0.04b</td><th scope="row"><code>plot_climate_diagnostics_&lt;source&gt;</code></th><td>Render the configured climate diagnostics.</td></tr>
-            <tr><td>0.04c</td><th scope="row"><code>export_climate_index_table_&lt;source&gt;</code></th><td>Export optional daily climate indices for basins, subbasins and locations.</td></tr>
-            <tr><td>0.05</td><th scope="row"><code>plot_climate_comparison</code></th><td>Calculate and plot the common-period comparison across sources.</td></tr>
-            <tr><td>0.05b</td><th scope="row"><code>prepare_location_comparisons</code></th><td>Sample native climate cells and match available rain gauges.</td></tr>
-            <tr><td>0.05c</td><th scope="row"><code>plot_location_comparisons</code></th><td>Render coverage, overlays, climatologies and agreement at locations.</td></tr>
-          </tbody>
-        </table>
-      </article>
-      <article id="wf1">
-        <h3>WF1 · Build and evaluate the model</h3>
-        <table class="inventory" aria-label="WF1 rule inventory">
-          <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
-          <tbody>
-            <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the configured model, historical simulation and evaluation outputs.</td></tr>
-            <tr class="is-shared"><td>1.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the project region.</td></tr>
-            <tr class="is-shared"><td>1.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Derive hydrography, subbasins, rivers and reporting locations.</td></tr>
-            <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate grid and basin cells.</td></tr>
-            <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets_&lt;forcing&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract distinct stores for additional named forcing sets.</td></tr>
-            <tr class="is-shared"><td>1.03b</td><th scope="row"><code>extract_map_candidates_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract additional historical sources for the forcing-map reference.</td></tr>
-            <tr class="is-shared"><td>1.03c</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Publish common display frames and color classes for forcing maps.</td></tr>
-            <tr class="is-shared"><td>1.03d</td><th scope="row"><code>prepare_historical_map_fields_&lt;source&gt;</code><span class="sr-only"> (shared)</span></th><td>Prepare annual climatology maps on each source’s native grid.</td></tr>
-            <tr><td>1.05</td><th scope="row"><code>prepare_land_and_soil_maps</code></th><td>Prepare land-cover, leaf-area and soil rasters for model building.</td></tr>
-            <tr><td>1.06</td><th scope="row"><code>build_wflow_model</code></th><td>Build Wflow-SBM from the spatial foundation and configured data.</td></tr>
-            <tr><td>1.07</td><th scope="row"><code>add_reservoirs_lakes_glaciers</code></th><td>Apply the configured waterbody and glacier setup.</td></tr>
-            <tr><td>1.08</td><th scope="row"><code>declare_gauges_and_outputs</code></th><td>Configure Wflow reporting locations and output variables.</td></tr>
-            <tr><td>1.08b</td><th scope="row"><code>finalize_model_root</code></th><td>Mark the built model ready for named forcing sets.</td></tr>
-            <tr><td>1.08c</td><th scope="row"><code>publish_registered_model</code></th><td>Validate and mark an existing registered model ready.</td></tr>
-            <tr><td>1.09</td><th scope="row"><code>add_climate_forcing</code><code class="variant">add_climate_forcing_&lt;forcing&gt;</code></th><td>Prepare historical forcing on the model grid.</td></tr>
-            <tr><td>1.09b</td><th scope="row"><code>write_model_record</code></th><td>Record the built model’s origin and static input identity.</td></tr>
-            <tr><td>1.10</td><th scope="row"><code>write_gauge_index</code></th><td>Map model outlet IDs to reporting locations.</td></tr>
-            <tr class="is-shared"><td>1.11</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Render the elevation and subbasin overview maps.</td></tr>
-            <tr><td>1.11a</td><th scope="row"><code>plot_thematic_maps</code></th><td>Render land-cover, leaf-area and soil maps.</td></tr>
-            <tr class="is-shared"><td>1.11b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Publish spatial figure titles and captions.</td></tr>
-            <tr><td>1.12</td><th scope="row"><code>plot_model_forcing</code><code class="variant">plot_model_forcing_&lt;forcing&gt;</code></th><td>Optionally plot forcing maps and time series on the model grid.</td></tr>
-            <tr><td>1.12b</td><th scope="row"><code>evaluate_budyko</code><code class="variant">evaluate_budyko_&lt;forcing&gt;</code></th><td>Screen observed catchment water balance against prepared forcing.</td></tr>
-            <tr><td>1.13</td><th scope="row"><code>run_historical_simulation</code><code class="variant">run_historical_simulation_&lt;forcing&gt;</code></th><td>Run Wflow-SBM over the configured historical period.</td></tr>
-            <tr><td>1.13b</td><th scope="row"><code>compare_historical_forcings</code></th><td>Compare simulations for multiple named forcing sets.</td></tr>
-            <tr><td>1.14</td><th scope="row"><code>export_simulation_tables</code><code class="variant">export_simulation_tables_&lt;forcing&gt;</code></th><td>Export the historical response time series by variable.</td></tr>
-            <tr><td>1.14b</td><th scope="row"><code>calculate_historical_indicators</code><code class="variant">calculate_historical_indicators_&lt;forcing&gt;</code></th><td>Calculate baseline response indicators from saved tables.</td></tr>
-            <tr><td>1.15</td><th scope="row"><code>plot_model_evaluation</code><code class="variant">plot_model_evaluation_&lt;forcing&gt;</code></th><td>Summarize historical performance and compare with available observations.</td></tr>
-            <tr><td>1.16</td><th scope="row"><code>write_run_metadata</code></th><td>Record configuration and input digests for the historical outputs.</td></tr>
-          </tbody>
-        </table>
-        <p>WF1 expands the forcing-specific rules by forcing-set ID when named sets are configured.</p>
-      </article>
-      <article id="wf2">
-        <h3>WF2 · Analyze climate projections</h3>
-        <table class="inventory" aria-label="WF2 rule inventory">
-          <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
-          <tbody>
-            <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the configured projection analysis outputs.</td></tr>
-            <tr class="is-shared"><td>2.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the project region.</td></tr>
-            <tr class="is-shared"><td>2.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Derive basin and subbasin spatial products.</td></tr>
-            <tr><td>2.03</td><th scope="row"><code>fetch_cmip6_projections</code></th><td>Fetch a CMIP6 basin slice by model, scenario and member.</td></tr>
-            <tr><td>2.04</td><th scope="row"><code>reduce_to_basin_averages</code></th><td>Reduce each local slice to monthly basin-average series.</td></tr>
-            <tr><td>2.05</td><th scope="row"><code>derive_change_factors</code></th><td>Compare future and reference windows and write change factors.</td></tr>
-            <tr><td>2.05b</td><th scope="row"><code>prepare_projection_analysis</code></th><td>Prepare projection diagnostics and gridded changes for the GCM delta method.</td></tr>
-            <tr><td>2.06</td><th scope="row"><code>plot_climate_projections</code></th><td>Render eligible projection figures.</td></tr>
-          </tbody>
-        </table>
-      </article>
-      <article id="wf3">
-        <h3>WF3 · Generate climate scenarios</h3>
-        <table class="inventory" aria-label="WF3 rule inventory">
-          <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
-          <tbody>
-            <tr><td>—</td><th scope="row"><code>all</code></th><td>Request the source-phase or collection-phase outputs.</td></tr>
-            <tr class="is-shared"><td>3.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the region for stochastic source extraction.</td></tr>
-            <tr class="is-shared"><td>3.02</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate grid and basin cells.</td></tr>
-            <tr><td>3.03</td><th scope="row"><code>prepare_perturbation_grid</code></th><td>Tabulate the monthly temperature and precipitation perturbations.</td></tr>
-            <tr><td>3.04</td><th scope="row"><code>snapshot_generation_inputs</code></th><td>Launcher step that records the source inputs and generation request.</td></tr>
-            <tr><td>3.05</td><th scope="row"><code>claim_scenario_collection</code></th><td>Launcher step that reserves the collection identity and output paths.</td></tr>
-            <tr><td>3.06</td><th scope="row"><code>prepare_weather_generator_settings</code></th><td>Launcher step that writes the weather-generator input settings.</td></tr>
-            <tr><td>3.07</td><th scope="row"><code>generate_weather_realizations</code></th><td>Generate unperturbed stochastic weather series and dates.</td></tr>
-            <tr><td>3.08</td><th scope="row"><code>perturb_climate_realizations</code></th><td>Produce scenario series for each perturbation and realization.</td></tr>
-            <tr><td>3.09</td><th scope="row"><code>publish_scenario_collection</code></th><td>Validate the artifacts and publish the immutable collection marker.</td></tr>
-          </tbody>
-        </table>
-        <p>GCM delta change runs through the separate delta-change/3 launcher path. It combines WF2 gridded changes with a historical extract or configured override.</p>
-      </article>
-      <article id="wf4">
-        <h3>WF4 · Simulate and calculate indicators</h3>
-        <table class="inventory" aria-label="WF4 rule inventory">
-          <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
-          <tbody>
-            <tr><td>—</td><th scope="row"><code>all</code></th><td>Request outputs for the selected simulation or indicators-only operation.</td></tr>
-            <tr><td>—</td><th scope="row"><code>simulations_only</code></th><td>Request the published simulation responses.</td></tr>
-            <tr><td>—</td><th scope="row"><code>simulations_and_indicators</code></th><td>Request publication of the configured indicator sets.</td></tr>
-            <tr><td>4.01</td><th scope="row"><code>write_model_fingerprint</code></th><td>Record the model inputs used for the experiment.</td></tr>
-            <tr><td>4.02</td><th scope="row"><code>check_model_unchanged</code></th><td>Check the live model against the experiment reference.</td></tr>
-            <tr><td>4.03</td><th scope="row"><code>snapshot_simulation_inputs</code></th><td>Checkpoint that freezes the selected scenarios, model and simulation settings.</td></tr>
-            <tr><td>4.04</td><th scope="row"><code>downscale_scenario_series</code></th><td>Prepare model-grid forcing for each selected scenario.</td></tr>
-            <tr><td>4.05</td><th scope="row"><code>run_wflow_simulations_batch_&lt;batch&gt;</code></th><td>Execute Wflow for a batch of named scenario runs.</td></tr>
-            <tr><td>4.05b</td><th scope="row"><code>convert_wflow_responses</code></th><td>Convert native model output to retained response tables.</td></tr>
-            <tr><td>4.06</td><th scope="row"><code>publish_wflow_outputs</code></th><td>Validate and publish the simulation responses.</td></tr>
-            <tr><td>4.07</td><th scope="row"><code>prepare_indicator_plan</code></th><td>Checkpoint that checks saved responses against indicator requests.</td></tr>
-            <tr><td>4.08</td><th scope="row"><code>derive_system_indicators</code></th><td>Calculate and publish each immutable indicator set.</td></tr>
-          </tbody>
-        </table>
-        <p>Indicators-only mode reads retained simulation responses.</p>
-      </article>
-    </section>
+      <figcaption class="legend">
+        <span><i aria-hidden="true"></i> Required for new simulations</span>
+        <span><i class="conditional" aria-hidden="true"></i> GCM delta change only</span>
+        <span><i class="marker" aria-hidden="true"></i> Shared rule</span>
+      </figcaption>
+    </figure>
   </div>
   <p class="sources"><a href="../workflow-rule-reference.md">Workflow rule reference</a> · <a href="../../../dev/reference/toolbox-workflow-map.md">Implementation map</a></p>
 </main>
