@@ -35,19 +35,21 @@ The catalogue works offline. Enable JavaScript to open the chapters; without it,
 
 ### Overview
 
-The **Overview** introduces the project with key facts, a basin figure, a diagram of how the workflows connect and a card for each chapter. Select a tab, a card or a name in the diagram to open a chapter.
+The **Overview** introduces the project with key facts, the elevation and subbasin maps, a table of reporting locations, a diagram of how the workflows connect and a card for each chapter. Select a map to enlarge it. Select a tab, a card or a name in the diagram to open a chapter.
+
+The table gives each location's name, model gauge ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry.
 
 The hydrological model and the scenario sets are independent and combine in the experiments. Stochastic scenario sets sample changes in temperature and precipitation independently of the climate projections. Projections supply the plausibility overlays and the factors used in the separate GCM delta-change method.
 
 ### Chapters
 
-The chapters are **Basin**, **Historical climate**, **Hydrological model**, **Climate projections**, **Scenario sets** and **Experiments**. Each one shows key facts and a selection of its saved results.
+The chapters are **Historical climate**, **Hydrological model**, **Climate projections**, **Scenario sets** and **Experiments**. Each one shows key facts and a selection of its saved results.
 
-1. Choose the climate source, model result, scenario set or other result group above the figure. Each choice shows only its own figures; a figure that was not saved for it is left out.
+1. Choose the climate source, model result, scenario set or other result group above the figure. In Hydrological model, **Land cover and soils** shows the land cover, leaf area index and soil maps. Each choice shows only its own figures; a figure that was not saved for it is left out.
 2. Select a thumbnail to show that figure large with its caption. Where a figure repeats, choose the **Subbasin** or **Location**.
 3. Select the large figure to enlarge it. Use the buttons or the left and right arrow keys to step through the figures, **Open image file** for the original, and **Close** or Escape to return.
 
-Basin, Hydrological model, Scenario sets and Experiments also preview one key table when it was saved. Experiments has no figure selection. It previews the discharge group indicators, from the `default` indicator set if available, and offers **Open annual response explorer** for compatible stochastic grids. A notice above the table says when the latest update of that set failed.
+Hydrological model, Scenario sets and Experiments also preview one key table when it was saved. Experiments has no figure selection. It previews the discharge group indicators, from the `default` indicator set if available, and offers **Open annual response explorer** for compatible stochastic grids. A notice above the table says when the latest update of that set failed.
 
 Climate projections with several future periods show figures for the first period. Find the other periods under All outputs. If a chapter says “No highlights to show”, use **All outputs for this chapter** to see what was saved.
 
@@ -67,7 +69,7 @@ The Overview counts the completed workflows. Each workflow has a status symbol o
 - **◐ Incomplete** means execution failed, has no confirmed finish, covered a narrower target, or reported a partial indicator set. Saved results without execution history also appear as incomplete.
 - **○ Not started** means the catalogue found neither an execution nor saved results for that workflow.
 
-Dry runs do not change status. Earlier results stay accessible after a failed rerun. The Basin chapter is shared by all workflows and is outside the count.
+Dry runs do not change status. Earlier results stay accessible after a failed rerun. The basin maps and locations on the Overview have no status of their own.
 
 ### Tables
 
