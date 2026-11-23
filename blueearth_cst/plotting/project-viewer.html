@@ -110,6 +110,7 @@
       padding: clamp(.7rem, 2vw, 1.1rem); margin-top: .8rem;
     }
     .card:first-child { margin-top: 0; }
+    .card > .field { max-width: 32rem; margin-bottom: .75rem; }
     figure { margin: 0; }
     figure img { display: block; max-width: 100%; width: auto; height: auto; max-height: min(62vh, 42rem); margin-inline: auto; }
     figure a { display: block; width: fit-content; max-width: 100%; margin-inline: auto; cursor: zoom-in; }
@@ -333,14 +334,17 @@
       for (const [kind, label] of Object.entries(kinds)) {
         const items = products.filter(item => item.kind === kind);
         if (!items.length) continue;
-        const target = element("div", "", "card");
-        stage.append(target);
-        choose(controls, label, items, item => productChoiceName(item, items), item => {
+        const card = element("div", "", "card");
+        const target = element("div");
+        stage.append(card);
+        const selectorParent = kind === "table" ? card : controls;
+        choose(selectorParent, label, items, item => productChoiceName(item, items), item => {
           const href = productHref(item.href);
           if (kind === "table" && href) target.replaceChildren(tableView(item));
           else if (kind === "figure" && item.preview && href) target.replaceChildren(figurePreview(item, href));
           else target.replaceChildren(productList(item));
         });
+        card.append(target);
       }
     }
 
