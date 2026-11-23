@@ -75,7 +75,7 @@
     "title": "Climate scenario sets",
     "sourceLabel": "Scenario set",
     "provides": "Scenario design, weather-generator diagnostics and GCM delta-change factors.",
-    "intro": "Explore the climate sequences prepared for testing. The collection register identifies the available sets. Within each set, inspect the run definitions, perturbations or change factors and any saved diagnostics for the generated weather.",
+    "intro": "Explore the climate sequences prepared for testing. Within each set, inspect the run definitions, perturbations or change factors and any saved diagnostics for the generated weather.",
     "missing": "Run the scenario generation workflow (generate_scenarios.smk) to create scenario sets.",
     "highlights": [
       {"title": "Monthly cycle", "match": "^monthly_cycle\\."},
