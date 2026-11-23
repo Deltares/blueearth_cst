@@ -866,6 +866,12 @@ function renderViewer(data, views) {
   for (const button of overview.querySelectorAll(".enlarge")) {
     button.addEventListener("click", () => enlarge(maps, Number(button.dataset.figure), null, button));
   }
+  // A local page cannot look into another one, so the embedded explorer reports its height itself.
+  window.addEventListener("message", event => {
+    const frame = page.querySelector(".embedded-explorer iframe");
+    const height = event.data?.explorerHeight;
+    if (frame && event.source === frame.contentWindow && height > 0) frame.style.height = `${Math.ceil(height) + 2}px`;
+  });
   // The skip link moves focus without adding a history entry or changing the route.
   document.querySelector(".skip").addEventListener("click", event => {
     event.preventDefault();

@@ -70,7 +70,13 @@
   </div>
   {% endif %}
   {% if view.explorers is defined %}
-  <p class="explorers">{% for explorer in view.explorers %}<a class="explorer" href="{{ explorer.href }}">{{ explorer.label }}</a>{% endfor %}</p>
+  <section class="embedded-explorer">
+    <div class="embedded-head"><h2>Climate Surface Explorer</h2><a href="{{ view.explorers[0].href }}" target="_blank" rel="noopener">Open in its own window</a></div>
+    <iframe src="{{ view.explorers[0].href }}?embedded" title="Climate Surface Explorer, {{ view.name }}"></iframe>
+  </section>
+  {% if view.explorers | length > 1 %}
+  <p class="explorers">{% for explorer in view.explorers[1:] %}<a class="explorer" href="{{ explorer.href }}">{{ explorer.label }}</a>{% endfor %}</p>
+  {% endif %}
   {% endif %}
   {% if view.table is defined %}
   <section class="key-table"><h2>{{ view.table.title }}</h2>{% if view.table.notice is defined %}<p class="notice"><strong>Latest update failed</strong> · {{ view.table.notice }}</p>{% endif %}</section>

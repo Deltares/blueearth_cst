@@ -198,6 +198,11 @@ fieldset .choice-label { margin-right: 12px; }
 .film:has(li:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .film:has(li:nth-child(5)) a { grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
 .film:has(li:nth-child(5)) .thumb { width: 84px; height: 56px; }
+.embedded-explorer { margin-top: 18px; }
+.embedded-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.embedded-head h2 { font-size: 1.1875rem; }
+/* The explorer reports its height; until then, and if it cannot, the frame scrolls. */
+.embedded-explorer iframe { display: block; width: 100%; height: 900px; margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--tint); }
 .explorers { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 .key-table { margin-top: 26px; }
 .key-table h2 { font-size: 1.1875rem; margin-bottom: 4px; }
