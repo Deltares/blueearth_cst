@@ -353,8 +353,8 @@ def render_catalogue(data: dict) -> str:
     chapters = catalogue_chapters(data["sections"], statuses)
     return env.get_template("project-viewer.html").render(
         data=data,
-        project_title=data["project"],
-        project_summary=_PROJECT_SUMMARY,
+        project_title=data.get("title", data["project"]),
+        project_summary=data.get("summary", _PROJECT_SUMMARY),
         chapters=chapters,
         views={chapter["id"]: chapter["views"] for chapter in chapters},
         overview_facts=overview_facts(data["sections"]),

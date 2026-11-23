@@ -8,6 +8,9 @@ from itertools import islice
 from pathlib import Path
 from urllib.parse import unquote
 
+import yaml
+
+from blueearth_cst.experiment.indicator_sets import load_unique_yaml
 from blueearth_cst.plotting import annual_viewer, viewer_products
 from blueearth_cst.plotting.catalogue_render import render_catalogue
 from blueearth_cst.plotting.viewer_io import (
@@ -419,11 +422,40 @@ def _table_previews(groups: list[dict], project: Path, output: Path) -> None:
             _table_previews(group.get(key, []), project, output)
 
 
-def collect_project_results(project: Path, output: Path) -> dict:
+def read_project_text(path: Path) -> dict[str, str]:
+    """Read the optional Overview title and summary from a YAML text file.
+
+    Values are plain text; line breaks and repeated spaces become one space.
+
+    Raises:
+        ValueError: The file is not a mapping of only `title` and `summary` to
+            nonempty strings.
+    """
+    try:
+        text = load_unique_yaml(path.read_bytes())
+    except (yaml.YAMLError, ValueError, TypeError) as error:
+        raise ValueError(f"{path}: not valid YAML: {error}") from error
+    if not isinstance(text, dict):
+        raise ValueError(f"{path}: expected a mapping with title and summary")
+    if unknown := set(text) - {"title", "summary"}:
+        raise ValueError(
+            f"{path}: unknown keys {sorted(map(str, unknown))}; "
+            "use only title and summary"
+        )
+    for key, value in text.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{path}: {key} must be nonempty text, got {value!r}")
+    return {key: " ".join(value.split()) for key, value in text.items()}
+
+
+def collect_project_results(
+    project: Path, output: Path, text: dict[str, str] | None = None
+) -> dict:
     """Collect catalogue facts with links relative to the intended HTML output.
 
     Eligible annual experiment pages are refreshed so their links are usable.
-    The document at `output` is written by the caller.
+    The document at `output` is written by the caller. `text` holds the case's
+    own Overview `title` and `summary`, as returned by `read_project_text`.
     """
     project = project.resolve(strict=True)
     if not project.is_dir():
@@ -457,14 +489,17 @@ def collect_project_results(project: Path, output: Path) -> dict:
             if project.name.casefold() == "outputs" and project.parent.parent.name
             else project.name
         ),
+        **(text or {}),
         "sections": sections,
         "workflowStatuses": _workflow_statuses(records, sections),
     }
 
 
-def write_project_viewer(project: Path, output: Path) -> dict[str, list[dict]]:
+def write_project_viewer(
+    project: Path, output: Path, text: dict[str, str] | None = None
+) -> dict[str, list[dict]]:
     """Publish the overview and return its inventory for optional desktop browsing."""
     check_output(output, project.resolve(strict=True), OVERVIEW)
-    data = collect_project_results(project, output)
+    data = collect_project_results(project, output, text)
     publish_html(output, render_catalogue(data))
     return data["sections"]

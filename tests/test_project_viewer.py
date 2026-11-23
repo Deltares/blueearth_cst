@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from blueearth_cst.experiment.content_identity import atomic_record
 from blueearth_cst.experiment.delta_scenarios import generate_collection
@@ -56,6 +57,7 @@ def _snapshot(root: Path) -> dict:
         ["--project", "x", "--experiment", "y"],
         ["--project", "x", "--projections", "d.csv"],
         ["--experiment", "x", "--open"],
+        ["--experiment", "x", "--text", "t.yml"],
     ],
 )
 def test_cli_usage(args: list[str]) -> None:
@@ -218,6 +220,76 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     assert not report.exists()
     (group,) = report_data["sections"]["historical-climate"]
     assert group["products"][0]["href"].startswith("../River%20%26%20Coast/")
+
+
+def test_case_text_replaces_only_the_overview_words(tmp_path: Path) -> None:
+    root = tmp_path / "case"
+    root.mkdir()
+    text = tmp_path / "viewer_text.yml"
+
+    def render(name: str, content: str | None) -> Path:
+        output = tmp_path / f"{name}.html"
+        args = ["--project", str(root), "--output", str(output)]
+        if content is not None:
+            args += ["--text", str(_write(text, content))]
+        assert main(args) == 0
+        return output
+
+    plain = render("plain", None).read_text(encoding="utf-8")
+    title = " ".join(["Ntoum <b>basin</b> & coast"] * 12)
+    summary = "First line, *second* </script>."
+    source = {
+        "title": f" {title}\n",
+        "summary": summary.replace(", ", ",\n\n"),
+    }
+    output = render("both", yaml.safe_dump(source))
+    html = output.read_text(encoding="utf-8")
+    heading = html.split('<h1 id="page-title" tabindex="-1">', 1)[1]
+    assert heading.startswith("Ntoum &lt;b&gt;basin&lt;/b&gt; &amp; coast Ntoum")
+    assert '<p class="lead">First line, *second* &lt;/script&gt;.</p>' in html
+    assert '<span class="project">case</span>' in html
+    assert "<title>Project results | BlueEarth CST</title>" in html
+    data = _payload(output)
+    assert (data["project"], data["title"], data["summary"]) == (
+        "case",
+        title,
+        summary,
+    )
+    # A single key keeps the other default; no keys keep the whole page.
+    html = render("one", "title: Only a title\n").read_text(encoding="utf-8")
+    lead = re.search(r'<p class="lead">.*?</p>', plain)
+    assert lead is not None
+    assert ">Only a title</h1>" in html and lead[0] in html
+    assert render("none", "{}").read_text(encoding="utf-8") == plain
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("", "expected a mapping"),
+        ("- title", "expected a mapping"),
+        ("subtitle: x", "unknown keys ['subtitle']"),
+        ("1: x", "unknown keys ['1']"),
+        ("title: 5", "title must be nonempty text"),
+        ("summary:", "summary must be nonempty text"),
+        ('title: "  "', "title must be nonempty text"),
+        ("title: a\ntitle: b", "duplicate YAML key"),
+        ("? [title]\n: a", "not valid YAML"),
+        ("title: [", "not valid YAML"),
+    ],
+)
+def test_invalid_case_text_is_refused_before_writing(
+    tmp_path: Path, capsys: pytest.CaptureFixture, content: str, message: str
+) -> None:
+    root = tmp_path / "case"
+    root.mkdir()
+    text = _write(tmp_path / "viewer_text.yml", content)
+    with pytest.raises(SystemExit) as error:
+        main(["--project", str(root), "--text", str(text)])
+    assert error.value.code == 1
+    reported = capsys.readouterr().err
+    assert message in reported and "viewer_text.yml" in reported
+    assert not list(root.iterdir())
 
 
 def test_historical_only_links_are_escaped_and_portable(tmp_path: Path) -> None:

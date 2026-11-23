@@ -7,7 +7,7 @@ figure code; it is not a separately distributed plotting package.
 
 ## Offline project catalogue
 
-Use `collect_project_results(project, output)` in [project_viewer.py](project_viewer.py) for the catalogue or a report. It collects workflow status, result links relative to the intended output, and table previews. It also refreshes linked annual experiment pages. [catalogue_render.py](catalogue_render.py) combines that inventory with the [workflow descriptions](catalogue/workflows.json) and renders the [page](project-viewer.html) with Jinja2. The renderer embeds the [CSS](catalogue/catalogue.css) and [JavaScript](catalogue/catalogue.js) so each generated catalogue opens offline from disk.
+Use `collect_project_results(project, output, text)` in [project_viewer.py](project_viewer.py) for the catalogue or a report. It collects workflow status, result links relative to the intended output, and table previews. It also refreshes linked annual experiment pages. [catalogue_render.py](catalogue_render.py) combines that inventory with the [workflow descriptions](catalogue/workflows.json) and renders the [page](project-viewer.html) with Jinja2. The renderer embeds the [CSS](catalogue/catalogue.css) and [JavaScript](catalogue/catalogue.js) so each generated catalogue opens offline from disk.
 
 | To change | Edit |
 |---|---|
@@ -17,7 +17,9 @@ Use `collect_project_results(project, output)` in [project_viewer.py](project_vi
 | All outputs: chapter chooser and index | [outputs.html](catalogue/outputs.html) |
 | Tabs, status marks, fact strips and selectors | [components.html](catalogue/components.html) |
 
-Every page is a tab. Jinja renders each chapter into inert `<template>` elements, so a browser loads only the figures of the open view. JavaScript shows the selected view, figure and variant, opens figures in the enlarged view, redraws thumbnails from the full images, and builds the All outputs browser from the embedded inventory. A selector shows up to five choices side by side and becomes a drop-down list beyond that; a single choice appears as text. `render_catalogue` supplies `project_title` and `project_summary` to the landing page, defaulting to the project name and a generic introduction. Keep workflow ids out of the page texts; where a reader must run something, `missing` gives the workflow's name and its entry-point file.
+Every page is a tab. Jinja renders each chapter into inert `<template>` elements, so a browser loads only the figures of the open view. JavaScript shows the selected view, figure and variant, opens figures in the enlarged view, redraws thumbnails from the full images, and builds the All outputs browser from the embedded inventory. A selector shows up to five choices side by side and becomes a drop-down list beyond that; a single choice appears as text. `render_catalogue` supplies `project_title` and `project_summary` to the landing page from the inventory's optional `title` and `summary`, defaulting to the project name and a generic introduction. Keep workflow ids out of the page texts; where a reader must run something, `missing` gives the workflow's name and its entry-point file.
+
+A case supplies its own words with `view_results.py --project <outputs> --text <file>`. `read_project_text` accepts a YAML mapping with only `title` and `summary`, each optional nonempty plain text, and refuses anything else, including an empty file. Line breaks become spaces and markup is shown literally. The title replaces only the Overview heading; the masthead and the document title keep the project name. The file is not stored with the project, so pass it again to keep the words when refreshing the catalogue.
 
 The address holds the state, so links and the Back and Forward buttons work:
 
