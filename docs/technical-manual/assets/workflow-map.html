@@ -83,6 +83,9 @@
   article { background: var(--white); border-top: 3px solid #6fa9a4; margin-bottom: .85rem; }
   article h2 { padding: .6rem .65rem; font-size: 1rem; }
   article p { padding: .45rem .65rem; font-size: .85rem; }
+  .method-picker { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 .65rem .45rem; }
+  .method-picker a { padding: .25rem .5rem; border: 1px solid var(--line); border-radius: .25rem; font-size: .82rem; }
+  .method-picker a[aria-current] { background: var(--shared); border-color: var(--teal); font-weight: 700; text-decoration: none; }
   .inventory { border-collapse: collapse; width: 100%; min-width: 38rem; font-size: .82rem; }
   .inventory th, .inventory td { text-align: left; vertical-align: top; padding: .33rem .42rem; }
   .inventory th:first-child, .inventory td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: .65rem; }
@@ -110,7 +113,7 @@
           <div class="graph">
             <svg viewBox="0 0 820 320" role="img" aria-labelledby="workflow-map-title workflow-map-desc">
               <title id="workflow-map-title">BlueEarth CST workflow dependencies</title>
-              <desc id="workflow-map-desc">Shared rules feed WF0, WF1, WF2 and WF3. The plotting module is used by WF0, WF1 and WF2, and the indicators module by WF1 and WF4. WF1 and WF3 feed WF4, while WF2 feeds WF3 for GCM delta change.</desc>
+              <desc id="workflow-map-desc">Shared rules feed WF0, WF1, WF2 and stochastic WF3. The plotting module is used by WF0, WF1 and WF2, and the indicators module by WF1 and WF4. WF2 supplies gridded changes to the GCM delta-change path of WF3. Either WF3 method supplies a scenario collection to WF4, which also uses the model from WF1.</desc>
               <defs>
                 <marker id="support" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="10" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#17635d"/></marker>
                 <marker id="handoff" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#45616a"/></marker>
@@ -146,8 +149,9 @@
               </g>
               <g>
                 <rect class="node" x="340" y="120" width="140" height="56" rx="4"/>
-                <text class="wf-id" x="350" y="141">WF3</text>
-                <text class="wf-title" x="350" y="161">Scenario generation</text>
+                <text class="wf-id" x="350" y="135">WF3</text>
+                <text class="wf-title" x="350" y="152">Scenario generation</text>
+                <text class="wf-product" x="350" y="167">Stochastic / GCM delta</text>
               </g>
               <g>
                 <rect class="node" x="498" y="120" width="140" height="56" rx="4"/>
@@ -172,7 +176,7 @@
             <a class="wf" href="#wf0" data-workflow="wf0" aria-label="WF0 Historical climate" style="--x: 24"></a>
             <a class="wf" href="#wf1" data-workflow="wf1" aria-label="WF1 Model building" style="--x: 656"></a>
             <a class="wf" href="#wf2" data-workflow="wf2" aria-label="WF2 Climate projections" style="--x: 182"></a>
-            <a class="wf" href="#wf3" data-workflow="wf3" aria-label="WF3 Scenario generation" style="--x: 340"></a>
+            <a class="wf" href="#wf3" data-workflow="wf3" aria-label="WF3 Scenario generation, stochastic or GCM delta change" style="--x: 340"></a>
             <a class="wf" href="#wf4" data-workflow="wf4" aria-label="WF4 System simulation" style="--x: 498"></a>
           </div>
         </div>
@@ -270,23 +274,43 @@
           </article>
           <article id="wf3">
             <h2>WF3 · Generate climate scenarios</h2>
-            <div class="table-scroll" tabindex="0" aria-label="WF3 rules">
-              <table class="inventory" aria-label="WF3 rule inventory">
-                <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
-                <tbody>
-                  <tr class="is-shared"><td>3.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the study area for preparing the historical record used in stochastic weather generation.</td></tr>
-                  <tr class="is-shared"><td>3.02</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate record over the study area and identify the grid cells that intersect the basin.</td></tr>
-                  <tr><td>3.03</td><th scope="row"><code>prepare_perturbation_grid</code></th><td>Tabulate monthly temperature and precipitation perturbations for each point in the climate stress-test design.</td></tr>
-                  <tr><td>3.04</td><th scope="row"><code>snapshot_generation_inputs</code></th><td>Record the historical climate inputs and scenario design before generating the daily weather series.</td></tr>
-                  <tr><td>3.05</td><th scope="row"><code>claim_scenario_collection</code></th><td>Assign a unique identity and storage location to the planned scenario set.</td></tr>
-                  <tr><td>3.06</td><th scope="row"><code>prepare_weather_generator_settings</code></th><td>Prepare the weather-generator settings for the requested scenario period and number of realizations.</td></tr>
-                  <tr><td>3.07</td><th scope="row"><code>generate_weather_realizations</code></th><td>Generate daily stochastic weather realizations under unperturbed reference conditions.</td></tr>
-                  <tr><td>3.08</td><th scope="row"><code>perturb_climate_realizations</code></th><td>Apply the monthly climate perturbations to the stochastic realizations and retain the corresponding unperturbed reference series.</td></tr>
-                  <tr><td>3.09</td><th scope="row"><code>publish_scenario_collection</code></th><td>Check the daily scenario series and associated records before making the completed scenario set available for hydrological simulation.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p>The GCM delta-change method (<code>delta-change/3</code>) applies native-grid changes from the projection analysis to the selected historical climate dataset.</p>
+            <nav class="method-picker" aria-label="WF3 scenario generation method">
+              <a href="#wf3-stochastic" data-method="wf3-stochastic">Stochastic weather</a>
+              <a href="#wf3-delta" data-method="wf3-delta">GCM delta change</a>
+            </nav>
+            <section id="wf3-stochastic" data-method-panel aria-label="Stochastic weather generation">
+              <p>The stochastic path runs the WF3 Snakemake rules and launcher steps below. Shared rules prepare the historical climate extract.</p>
+              <div class="table-scroll" tabindex="0" aria-label="WF3 stochastic rules">
+                <table class="inventory" aria-label="WF3 stochastic rule inventory">
+                  <thead><tr><th scope="col">ID</th><th scope="col">Rule or target</th><th scope="col">Description</th></tr></thead>
+                  <tbody>
+                    <tr class="is-shared"><td>3.01</td><th scope="row"><code>delineate_region</code><span class="sr-only"> (shared)</span></th><td>Delineate the study area for preparing the historical record used in stochastic weather generation.</td></tr>
+                    <tr class="is-shared"><td>3.02</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate record over the study area and identify the grid cells that intersect the basin.</td></tr>
+                    <tr><td>3.03</td><th scope="row"><code>prepare_perturbation_grid</code></th><td>Tabulate monthly temperature and precipitation perturbations for each point in the climate stress-test design.</td></tr>
+                    <tr><td>3.04</td><th scope="row"><code>snapshot_generation_inputs</code></th><td>Record the historical climate inputs and scenario design before generating the daily weather series.</td></tr>
+                    <tr><td>3.05</td><th scope="row"><code>claim_scenario_collection</code></th><td>Assign a unique identity and storage location to the planned scenario set.</td></tr>
+                    <tr><td>3.06</td><th scope="row"><code>prepare_weather_generator_settings</code></th><td>Prepare the weather-generator settings for the requested scenario period and number of realizations.</td></tr>
+                    <tr><td>3.07</td><th scope="row"><code>generate_weather_realizations</code></th><td>Generate daily stochastic weather realizations under unperturbed reference conditions.</td></tr>
+                    <tr><td>3.08</td><th scope="row"><code>perturb_climate_realizations</code></th><td>Apply the monthly climate perturbations to the stochastic realizations and retain the corresponding unperturbed reference series.</td></tr>
+                    <tr><td>3.09</td><th scope="row"><code>publish_scenario_collection</code></th><td>Check the daily scenario series and associated records before making the completed scenario set available for hydrological simulation.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section id="wf3-delta" data-method-panel aria-label="GCM delta-change scenario generation">
+              <p>With <code>method: delta_change</code>, the WF3 launcher runs these steps directly. It reads monthly gridded changes from WF2 and an existing historical climate extract, which WF0 or WF1 can prepare. <a href="../delta-change-scenarios.md">GCM delta-change guide</a></p>
+              <div class="table-scroll" tabindex="0" aria-label="WF3 GCM delta-change steps">
+                <table class="inventory" aria-label="WF3 GCM delta-change processing steps">
+                  <thead><tr><th scope="col">Step</th><th scope="col">Description</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Resolve inputs</th><td>Select the requested WF2 ensemble members and future windows, and match them to the historical climate record.</td></tr>
+                    <tr><th scope="row">Prepare change factors</th><td>Regrid the monthly GCM changes to the historical climate grid.</td></tr>
+                    <tr><th scope="row">Apply changes</th><td>Apply the monthly changes to the historical daily series for each selected member and window. Retain historical and neutral controls.</td></tr>
+                    <tr><th scope="row">Publish the collection</th><td>Validate and publish the delta-change scenario collection for WF4.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </article>
           <article id="wf4">
             <h2>WF4 · Simulate and calculate indicators</h2>
@@ -359,6 +383,8 @@
 <script>
   const articles = [...document.querySelectorAll(".workflow-detail article")];
   const workflowLinks = [...document.querySelectorAll("[data-workflow]")];
+  const methodLinks = [...document.querySelectorAll("[data-method]")];
+  const methodPanels = [...document.querySelectorAll("[data-method-panel]")];
   const sharedRows = [...document.querySelectorAll("[data-members]")];
   const ruleOutput = document.getElementById("rule-output");
   const sharedRules = document.getElementById("shared-rules");
@@ -372,10 +398,17 @@
 
   function selectWorkflow() {
     const id = location.hash.slice(1);
-    const current = articles.find(article => article.id === id) ?? articles[0];
+    const method = methodPanels.find(panel => panel.id === id);
+    const current = articles.find(article => article.id === (method ? "wf3" : id)) ?? articles[0];
+    const currentMethod = method ?? methodPanels[0];
     articles.forEach(article => { article.hidden = article !== current; });
+    methodPanels.forEach(panel => { panel.hidden = panel !== currentMethod; });
     workflowLinks.forEach(link => {
       if (link.dataset.workflow === current.id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+    methodLinks.forEach(link => {
+      if (link.dataset.method === currentMethod.id) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
     });
   }
@@ -402,11 +435,11 @@
     });
   });
 
-  workflowLinks.forEach(link => {
+  [...workflowLinks, ...methodLinks].forEach(link => {
     link.addEventListener("click", event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      const hash = "#" + link.dataset.workflow;
+      const hash = "#" + (link.dataset.workflow ?? link.dataset.method);
       if (location.hash !== hash) history.pushState(null, "", hash);
       selectWorkflow();
     });
