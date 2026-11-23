@@ -591,6 +591,27 @@ def test_experiment_view_links_explorer_and_nested_indicator_table() -> None:
     }
 
 
+def test_only_a_linked_explorer_is_embedded() -> None:
+    table = _item("e/default/q_group_indicators.csv", "table")
+    explorers = [
+        {"kind": "explorer", "label": "Broken", "reason": "Refused."},
+        _item("e/a%20b/interactive_viewer.html", "explorer", label="First"),
+        _item("e/second.html", "explorer", label="Second"),
+    ]
+    group = {"label": "stress", "groups": [{"label": "default", "products": [table]}]}
+    page = _rendered("experiments", [group | {"products": explorers}])
+    assert re.findall(r'<iframe src="([^"]+)" title="([^"]+)"', page) == [
+        (
+            "e/a%20b/interactive_viewer.html?embedded",
+            "Climate Surface Explorer, stress",
+        )
+    ]
+    assert 'href="e/a%20b/interactive_viewer.html" target="_blank"' in page
+    assert '<a class="explorer" href="e/second.html">Second</a>' in page
+    page = _rendered("experiments", [group | {"products": explorers[:1]}])
+    assert "<iframe" not in page and '<section class="key-table">' in page
+
+
 @pytest.mark.parametrize(
     ("matching", "expected"),
     [
@@ -687,12 +708,12 @@ def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
     assert overview_facts(sections) == [sources, period, future]
 
 
-def _page(section: str, groups: list[dict]) -> tuple[str, dict]:
-    """Render one chapter's page and return it with the embedded views."""
+def _rendered(section: str, groups: list[dict]) -> str:
+    """Render a catalogue in which only one chapter has results."""
     statuses = {
         name: {"state": "complete", "reason": "Done."} for name in _SECTIONS[1:]
     }
-    html = render_catalogue(
+    return render_catalogue(
         {
             "version": 1,
             "project": "case",
@@ -700,6 +721,11 @@ def _page(section: str, groups: list[dict]) -> tuple[str, dict]:
             "workflowStatuses": statuses,
         }
     )
+
+
+def _page(section: str, groups: list[dict]) -> tuple[str, dict]:
+    """Render one chapter's page and return it with the embedded views."""
+    html = _rendered(section, groups)
     chapter = html.split(f'<template data-chapter="{section}"', 1)[1]
     views = re.search(r'id="project-viewer-views" [^>]*>(.*?)</script>', html, re.S)
     assert views is not None

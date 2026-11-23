@@ -303,6 +303,24 @@
             button:not(:disabled):hover {
                 background: var(--mint);
             }
+            /* Inside the project catalogue, which shows the heading and sizes the frame. */
+            .embedded,
+            .embedded body {
+                background: transparent;
+                overflow-y: hidden;
+            }
+            .embedded main {
+                max-width: none;
+                margin: 0;
+                padding: 14px 16px 4px;
+            }
+            .embedded h1 {
+                display: none;
+            }
+            /* A share of the frame's own height would grow the frame without end. */
+            .embedded .plot {
+                max-height: 520px;
+            }
             @media (max-width: 800px) {
                 .layout {
                     grid-template-columns: 1fr;
@@ -1685,6 +1703,15 @@
             };
             el("reset").onclick = () => configure(shown(reference));
             setOptions();
+            if (window.parent !== window && location.search === "?embedded") {
+                document.documentElement.classList.add("embedded");
+                new ResizeObserver(() =>
+                    window.parent.postMessage(
+                        { explorerHeight: document.body.scrollHeight },
+                        "*",
+                    ),
+                ).observe(document.querySelector("main"));
+            }
         </script>
     </body>
 </html>
