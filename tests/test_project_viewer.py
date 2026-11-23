@@ -200,7 +200,7 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     overview = html.split('<article class="overview"', 1)[1].split("</article>", 1)[0]
     assert '<h1 id="page-title" tabindex="-1">River &amp; Coast</h1>' in overview
     assert overview.count('<li class="card') == 5
-    assert "Basin maps appear once" in overview
+    assert "Reporting locations appear once" in overview
     assert "<strong>0 of 5 workflows complete</strong>" in overview
     climate = overview.split('data-id="historical-climate"', 1)[1].split("</li>", 1)[0]
     assert 'class="badge incomplete"' in climate

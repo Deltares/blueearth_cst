@@ -6,7 +6,7 @@
     "sourceLabel": "Basin",
     "provides": "Terrain, subbasins and the reporting locations shared by every workflow.",
     "intro": "Climate and flow results are reported for these subbasins and locations.",
-    "missing": "Basin maps appear once the historical climate workflow (analyze_climate.smk) or the hydrological model workflow (build_model.smk) has prepared the basin.",
+    "missing": "Reporting locations appear once the historical climate workflow (analyze_climate.smk) or the hydrological model workflow (build_model.smk) has prepared the basin. The hydrological model workflow also draws the maps.",
     "highlights": [
       {"title": "Elevation and drainage", "match": "^elevation_basin\\."},
       {"title": "Subbasins", "match": "^subbasins\\."}
