@@ -42,9 +42,9 @@
   .node { fill: var(--white); stroke: #78969b; stroke-width: 1.25; }
   .prep-node { fill: var(--shared); stroke: var(--teal); stroke-width: 1.25; }
   .module-node { fill: #f4f8f8; stroke: #78969b; stroke-width: 1.25; }
-  .graph a { display: block; position: absolute; border-radius: 4px; }
-  .wf { inset: 37.5% auto auto calc(100% * var(--x) / 820); width: calc(100% * 140 / 820); height: 17.5%; }
-  .prep-link { inset: 5% calc(100% * 24 / 820) auto; height: 16.875%; }
+  .graph a { display: block; position: absolute; left: calc(100% * var(--x) / 820); width: calc(100% * 140 / 820); height: 17.5%; border-radius: 4px; }
+  .wf { top: 37.5%; }
+  .prep-link { top: 5%; }
   .graph a:hover, .wf[aria-current], .wf.matches { box-shadow: inset 0 0 0 2px var(--teal); background: rgb(23 99 93 / .10); }
   .wf.unmatched:not(:hover):not(:focus-visible) { box-shadow: none; background: transparent; }
   .wf-title { fill: var(--ink); font-size: 14px; font-weight: 700; }
@@ -112,28 +112,28 @@
               <title id="workflow-map-title">BlueEarth CST workflow dependencies</title>
               <desc id="workflow-map-desc">Shared rules feed WF0, WF1, WF2 and WF3. The plotting module is used by WF0, WF1 and WF2, and the indicators module by WF1 and WF4. WF1 and WF3 feed WF4, while WF2 feeds WF3 for GCM delta change.</desc>
               <defs>
+                <marker id="support" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="10" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#17635d"/></marker>
                 <marker id="handoff" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#45616a"/></marker>
                 <marker id="conditional" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#965228"/></marker>
               </defs>
               <g aria-hidden="true">
-                <path class="edge preparation" data-link="shared-wf0" d="M94 70 V120"/>
-                <path class="edge preparation" data-link="shared-wf2" d="M252 70 V120"/>
-                <path class="edge preparation" data-link="shared-wf3" d="M410 70 V120"/>
-                <path class="edge preparation" data-link="shared-wf1" d="M726 70 V120"/>
+                <path class="edge preparation" data-link="shared-wf0" d="M360 72 V80 Q360 88 352 88 H102 Q94 88 94 96 V119" marker-end="url(#support)"/>
+                <path class="edge preparation" data-link="shared-wf2" d="M392 72 V92 Q392 100 384 100 H260 Q252 100 252 108 V119" marker-end="url(#support)"/>
+                <path class="edge preparation" data-link="shared-wf3" d="M424 72 V119" marker-end="url(#support)"/>
+                <path class="edge preparation" data-link="shared-wf1" d="M456 72 V92 Q456 100 464 100 H718 Q726 100 726 108 V119" marker-end="url(#support)"/>
                 <path class="edge delta" data-link="wf2-wf3" d="M322 148 H340" marker-end="url(#conditional)"/>
                 <path class="edge" data-link="wf3-wf4" d="M480 148 H498" marker-end="url(#handoff)"/>
                 <path class="edge" data-link="wf1-wf4" d="M656 148 H638" marker-end="url(#handoff)"/>
-                <path class="edge module" data-link="plotting-wf0" d="M94 176 V248"/>
-                <path class="edge module" data-link="plotting-wf2" d="M252 176 V248"/>
-                <path class="edge module" data-link="indicators-wf4" d="M568 176 V248"/>
+                <path class="edge module" data-link="plotting-wf0" d="M202 248 V224 Q202 216 194 216 H102 Q94 216 94 208 V177" marker-end="url(#support)"/>
+                <path class="edge module" data-link="plotting-wf2" d="M252 248 V177" marker-end="url(#support)"/>
+                <path class="edge module" data-link="indicators-wf4" d="M568 176 V222 Q568 230 576 230 H672 Q680 230 680 238 V248"/>
                 <path class="edge module" data-link="indicators-wf1" d="M750 176 V248"/>
-                <path class="bridge" d="M574 212 Q568 196 562 212"/>
-                <path class="edge module" data-link="plotting-wf1" d="M702 176 V204 Q702 212 694 212 H574 Q568 196 562 212 H420 Q412 212 412 220 V248"/>
+                <path class="bridge" d="M562 208 Q568 192 574 208"/>
+                <path class="edge module" data-link="plotting-wf1" d="M302 248 V216 Q302 208 310 208 H562 Q568 192 574 208 H694 Q702 208 702 200 V177" marker-end="url(#support)"/>
               </g>
-              <rect class="prep-node" x="24" y="16" width="772" height="54" rx="4"/>
-              <text class="wf-id" x="36" y="39">Step 0</text>
-              <text class="wf-title" x="86" y="39">Shared rules</text>
-              <text class="wf-product" x="36" y="57">Basin data, climate extracts and map inputs</text>
+              <rect class="prep-node" x="340" y="16" width="140" height="56" rx="4"/>
+              <text class="wf-id" x="350" y="37">Step 0</text>
+              <text class="wf-title" x="350" y="57">Shared rules</text>
               <g>
                 <rect class="node" x="24" y="120" width="140" height="56" rx="4"/>
                 <text class="wf-id" x="34" y="141">WF0</text>
@@ -160,15 +160,15 @@
                 <text class="wf-title" x="666" y="161">Model building</text>
               </g>
               <g>
-                <rect class="module-node" x="24" y="248" width="428" height="56" rx="4"/>
-                <text class="wf-title" x="36" y="272">Plotting module</text>
-                <text class="wf-product" x="36" y="290">Figures and results viewer</text>
-                <rect class="module-node" x="498" y="248" width="298" height="56" rx="4"/>
-                <text class="wf-title" x="510" y="272">Indicators module</text>
-                <text class="wf-product" x="510" y="290">Historical and scenario indicators</text>
+                <rect class="module-node" x="182" y="248" width="140" height="56" rx="4"/>
+                <text class="wf-title" x="192" y="272">Plotting module</text>
+                <text class="wf-product" x="192" y="290">Figures and viewer</text>
+                <rect class="module-node" x="656" y="248" width="140" height="56" rx="4"/>
+                <text class="wf-title" x="666" y="272">Indicators module</text>
+                <text class="wf-product" x="666" y="290">Historical and scenario</text>
               </g>
             </svg>
-            <a class="prep-link" href="#shared-rules" aria-label="Step 0 Shared rules" aria-controls="shared-rules"></a>
+            <a class="prep-link" href="#shared-rules" aria-label="Step 0 Shared rules" aria-controls="shared-rules" style="--x: 340"></a>
             <a class="wf" href="#wf0" data-workflow="wf0" aria-label="WF0 Historical climate" style="--x: 24"></a>
             <a class="wf" href="#wf1" data-workflow="wf1" aria-label="WF1 Model building" style="--x: 656"></a>
             <a class="wf" href="#wf2" data-workflow="wf2" aria-label="WF2 Climate projections" style="--x: 182"></a>
