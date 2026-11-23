@@ -304,8 +304,8 @@ def _table_previews(groups: list[dict], project: Path, output: Path) -> None:
             _table_previews(group.get(key, []), project, output)
 
 
-def write_project_viewer(project: Path, output: Path) -> None:
-    """Publish a project overview and refresh the available annual explorers."""
+def write_project_viewer(project: Path, output: Path) -> dict[str, list[dict]]:
+    """Publish the overview and return its inventory for optional desktop browsing."""
     project = project.resolve(strict=True)
     if not project.is_dir():
         raise ValueError(f"Project output directory is not a directory: {project}")
@@ -343,3 +343,4 @@ def write_project_viewer(project: Path, output: Path) -> None:
             "sections": sections,
         },
     )
+    return sections

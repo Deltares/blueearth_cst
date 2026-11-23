@@ -120,6 +120,7 @@
     caption { text-align: left; color: var(--muted); margin-bottom: .3rem; }
     th, td { padding: .35rem .6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
     th { background: #edf6fa; }
+    .numeric { text-align: right; font-variant-numeric: tabular-nums; }
     .counts { color: var(--muted); margin: -.25rem 0 .75rem; font-size: .9rem; }
     .products { list-style: none; padding: 0; margin: 0; }
     .products li { padding: .15rem 0; }
@@ -220,6 +221,22 @@
       const link = element("a", item.label, className);
       link.setAttribute("href", href);
       if (item.kind === "figure" && item.caption) link.setAttribute("aria-description", item.caption);
+      if (item.kind === "table") {
+        const type = href.toLowerCase().endsWith(".tsv") ? "TSV" : "CSV";
+        const desktop = typeof window.openCatalogueTable === "function";
+        link.textContent = item.label + (desktop ? " · Open " : " · Download ") + type;
+        link.download = "";
+        if (desktop) link.addEventListener("click", async event => {
+          event.preventDefault();
+          try {
+            await window.openCatalogueTable(href);
+          } catch {
+            const message = element("span", "Could not open the file. Check its location and default application.", "reason");
+            message.setAttribute("role", "alert");
+            if (link.isConnected && !link.parentElement.querySelector('[role="alert"]')) link.after(message);
+          }
+        });
+      }
       return link;
     }
 
@@ -240,7 +257,7 @@
       const href = productHref(item.href);
       const className = item.kind === "explorer" ? "product-label explorer" : "product-label";
       row.append(href ? productLink(item, href, className) : element("span", item.label, "product-label"));
-      if (item.kind !== "explorer" && Object.hasOwn(kinds, item.kind)) {
+      if (item.kind !== "explorer" && item.kind !== "table" && Object.hasOwn(kinds, item.kind)) {
         row.append(element("span", kinds[item.kind], "kind"));
       }
       if (!href) row.append(element("p", item.reason || "Result unavailable", "reason"));
@@ -303,6 +320,24 @@
       return list;
     }
 
+    const decimalFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 3, useGrouping: false });
+    const smallNumberFormat = new Intl.NumberFormat("en", { notation: "scientific", maximumSignificantDigits: 3 });
+
+    function numericColumn(header, entries) {
+      if (/(^|[_\s])(id|code|name|version|location|member|scenario)([_\s]|$)/i.test(header)) return false;
+      const values = entries.filter(value => value && !/^(?:nan|na|null|n\/a)$/i.test(value));
+      // Keep zero-padded identifiers and mixed text columns exactly as saved.
+      return values.length > 0 && values.every(value => /^[+-]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value));
+    }
+
+    function displayNumber(value) {
+      if (!/[.e]/i.test(value)) return value;
+      const number = Number(value);
+      if (!Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER) return value;
+      if (number === 0) return /[1-9]/.test(value.split(/e/i)[0]) ? value : "0";
+      return Math.abs(number) < 0.001 ? smallNumberFormat.format(number) : decimalFormat.format(number);
+    }
+
     function tableView(item) {
       const content = element("div");
       content.append(productList(item));
@@ -312,18 +347,25 @@
       scroll.setAttribute("role", "region");
       scroll.setAttribute("aria-label", item.label + " preview");
       const table = element("table");
-      table.append(element("caption", "Preview · up to 5 rows and 10 columns. Open the table above for all values."));
+      table.append(element("caption", "Preview · up to 5 rows and 10 columns. The full file retains the original precision."));
       const [headers, ...rows] = item.tablePreview;
+      const numeric = headers.map((header, index) => numericColumn(header, rows.map(row => row[index])));
       const heading = table.createTHead().insertRow();
-      for (const header of headers) {
-        const cell = element("th", header);
+      for (const [index, header] of headers.entries()) {
+        const cell = element("th", header, numeric[index] ? "numeric" : "");
         cell.scope = "col";
         heading.append(cell);
       }
       const body = table.createTBody();
       for (const values of rows) {
         const row = body.insertRow();
-        for (const value of values) row.insertCell().textContent = value;
+        for (const [index, value] of values.entries()) {
+          const cell = row.insertCell();
+          const display = numeric[index] ? displayNumber(value) : value;
+          if (numeric[index]) cell.className = "numeric";
+          if (display !== value) cell.title = value;
+          cell.textContent = display;
+        }
       }
       scroll.append(table);
       content.append(scroll);

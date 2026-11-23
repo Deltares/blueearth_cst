@@ -29,7 +29,15 @@ Open the printed HTML file in a browser. To keep the catalogue in the toolbox fo
 pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs" --output reports/my-basin.html
 ```
 
-Start with **Basin and locations** for terrain, reporting locations, vegetation and soil maps. The remaining sections follow WF0 historical climate, WF1 model performance, WF2 climate projections, WF3 scenario sets and WF4 stress-test experiments. Choose a workflow in the sidebar (swipe the bar on a phone), then choose a source, model result, ensemble, scenario set or experiment and a **Subsection**. Within each topic, choose a **Figure** in the top controls. When several tables are available, the **Table** dropdown sits directly above the table preview, below any figure. For example, WF1 **Water balance** pairs the Budyko figure with its supporting tables. Select a figure image to open the full-size original with its embedded annotations. Tables show an offline excerpt and link to the complete saved file. WF4 also offers a run selector for individual simulation time series and an annual response explorer for compatible stochastic grids.
+Start with **Basin and locations** for terrain, reporting locations, vegetation and soil maps. The remaining sections follow WF0 historical climate, WF1 model performance, WF2 climate projections, WF3 scenario sets and WF4 stress-test experiments. Choose a workflow in the sidebar (swipe the bar on a phone), then choose a source, model result, ensemble, scenario set or experiment and a **Subsection**. Within each topic, choose a **Figure** in the top controls. When several tables are available, the **Table** dropdown sits directly above the table preview, below any figure. For example, WF1 **Water balance** pairs the Budyko figure with its supporting tables. Select a figure image to open the full-size original with its embedded annotations. Numeric preview columns show up to three decimal places, with scientific notation for very small values. Hover over a rounded value to see the original precision. WF4 also offers a run selector for individual simulation time series and an annual response explorer for compatible stochastic grids.
+
+To open original tables in the application registered for CSV or TSV files, add `--open` to the project command. The toolbox opens a local catalogue window. Select the table title marked **Open CSV** or **Open TSV** below the dropdown. Close the catalogue window to end the session.
+
+```powershell
+pixi run python scripts/view_results.py --project "C:/cst-cases/my-basin/default/outputs" --output reports/my-basin.html --open
+```
+
+Opening the HTML directly gives you a **Download CSV** or **Download TSV** link. You can open that copy from the browser’s downloads list. Both options use the full-precision saved file.
 
 You can build the overview as soon as the output directory exists. For example, after historical climate analysis, you can open a precipitation map before building the hydrological model. Empty sections say “No results available”. A damaged indicator set shows a reason beside its name. Other verified sets remain accessible. If the latest attempt to update a set failed and its previous publication is still valid, the viewer identifies that publication.
 

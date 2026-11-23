@@ -51,6 +51,7 @@ pip-delete-this-directory.txt
 
 # Locally generated project results catalogues
 /reports/*.html
+/reports/*.lnk
 
 # Unit test / coverage reports
 htmlcov/

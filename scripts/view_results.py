@@ -38,13 +38,26 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="annual change-factor CSV for --experiment (default: discover project ensembles)",
     )
+    parser.add_argument(
+        "--open",
+        action="store_true",
+        help="open the project catalogue with desktop CSV handling",
+    )
     args = parser.parse_args(argv)
+    if args.open and args.project is None:
+        parser.error("--open requires --project")
     if args.project is not None and args.projections is not None:
         parser.error("--projections requires --experiment")
     try:
         if args.project is not None:
             output = args.output or args.project / DEFAULT_OUTPUT
-            write_project_viewer(args.project, output)
+            sections = write_project_viewer(args.project, output)
+            if args.open:
+                from blueearth_cst.plotting.desktop_viewer import open_catalogue
+
+                print(f"Opening {output.resolve()}", flush=True)
+                open_catalogue(output, args.project, sections)
+                return 0
         else:
             output = args.output or args.experiment / "results" / DEFAULT_OUTPUT
             write_viewer(args.experiment, output, args.projections)
