@@ -8,7 +8,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from blueearth_cst.plotting.annual_viewer import write_viewer
-from blueearth_cst.plotting.project_viewer import write_project_viewer
+from blueearth_cst.plotting.project_viewer import (
+    read_project_text,
+    write_project_viewer,
+)
 from blueearth_cst.plotting.viewer_io import DEFAULT_OUTPUT
 
 
@@ -39,6 +42,11 @@ def main(argv: list[str] | None = None) -> int:
         help="annual change-factor CSV for --experiment (default: discover project ensembles)",
     )
     parser.add_argument(
+        "--text",
+        type=Path,
+        help="YAML file with the Overview title and/or summary for --project",
+    )
+    parser.add_argument(
         "--open",
         action="store_true",
         help="open the project catalogue with desktop CSV handling",
@@ -46,12 +54,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.open and args.project is None:
         parser.error("--open requires --project")
+    if args.text is not None and args.project is None:
+        parser.error("--text requires --project")
     if args.project is not None and args.projections is not None:
         parser.error("--projections requires --experiment")
     try:
         if args.project is not None:
             output = args.output or args.project / DEFAULT_OUTPUT
-            sections = write_project_viewer(args.project, output)
+            text = None if args.text is None else read_project_text(args.text)
+            sections = write_project_viewer(args.project, output, text)
             if args.open:
                 from blueearth_cst.plotting.desktop_viewer import open_catalogue
 
