@@ -490,6 +490,7 @@ def collect_project_results(
             else project.name
         ),
         **(text or {}),
+        "locations": viewer_products.reporting_locations(project),
         "sections": sections,
         "workflowStatuses": _workflow_statuses(records, sections),
     }

@@ -14,7 +14,7 @@
   <header class="masthead"><span class="brand">BlueEarth CST</span><span class="project">{{ data.project }}</span></header>
   <nav class="tabrow" aria-label="Chapters"><ul>
     <li>{{ tab("#overview", "overview", "Overview") }}</li>
-    {% for chapter in chapters %}
+    {% for chapter in tabs %}
     <li>{{ tab("#" ~ chapter.id, chapter.id, chapter.nav, chapter) }}</li>
     {% endfor %}
     <li class="last">{{ tab("#all-outputs", "all-outputs", "All outputs") }}</li>
@@ -24,10 +24,10 @@
     <p id="status" class="sr-only" role="status"></p>
     <div id="page">{% include "catalogue/overview.html" %}</div>
   </main>
-  {% for chapter in chapters %}
+  {% for chapter in tabs %}
   {% set previous = loop.previtem | default(none) %}
   {% set next = loop.nextitem | default(none) %}
-  <template data-chapter="{{ chapter.id }}" data-title="{{ chapter.title }}" data-source-label="{{ chapter.sourceLabel }}">
+  <template data-chapter="{{ chapter.id }}">
     {% include "catalogue/chapter.html" %}
   </template>
   {% endfor %}

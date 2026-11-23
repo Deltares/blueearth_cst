@@ -123,6 +123,12 @@ select:hover { border-color: var(--blue); }
 .hero h1 { font-size: 2.25rem; text-wrap: pretty; line-height: 1.12; letter-spacing: -.02em; color: var(--blue); }
 .hero .lead { font-size: 1.0625rem; }
 .hero .enlarge img { width: 100%; max-height: min(520px, 100vh - 150px); object-fit: contain; object-position: left top; }
+.basin-note { max-width: 80ch; }
+.basin-note a { margin-inline-start: .5em; }
+.basin-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; align-items: start; }
+.basin-body .enlarge img { width: 100%; max-height: 400px; object-fit: contain; object-position: left top; }
+.basin-body .table-scroll { max-height: 400px; margin-top: 0; }
+.basin-body > :only-child { grid-column: 1 / -1; max-width: 760px; }
 .connections { display: grid; gap: 10px; max-width: 1000px; }
 .connections svg { display: block; width: 100%; height: auto; }
 .connections rect { fill: #fff; stroke: #7f89b8; stroke-width: 1.25; }
@@ -281,7 +287,7 @@ fieldset .choice-label { margin-right: 12px; }
 
 @media (max-width: 60rem) {
   :root { --gutter: 16px; }
-  .hero, .chapter-top, .figure-stage { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .hero, .basin-body, .chapter-top, .figure-stage { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
   .picker { position: static; }
 }

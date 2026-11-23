@@ -199,7 +199,8 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     html = output.read_text(encoding="utf-8")
     overview = html.split('<article class="overview"', 1)[1].split("</article>", 1)[0]
     assert '<h1 id="page-title" tabindex="-1">River &amp; Coast</h1>' in overview
-    assert overview.count('<li class="card') == 6
+    assert overview.count('<li class="card') == 5
+    assert "Basin maps appear once" in overview
     assert "<strong>0 of 5 workflows complete</strong>" in overview
     climate = overview.split('data-id="historical-climate"', 1)[1].split("</li>", 1)[0]
     assert 'class="badge incomplete"' in climate
@@ -210,9 +211,11 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     tabs = html.split('<nav class="tabrow"', 1)[1].split("</nav>", 1)[0]
     assert re.findall(r'href="#([^"]+)"', tabs) == [
         "overview",
-        *_SECTIONS,
+        *_SECTIONS[1:],
         "all-outputs",
     ]
+    assert 'data-outputs="basin-and-locations"' in html
+    assert 'data-chapter="basin-and-locations"' not in html
     assert not re.search(r"\bWF[0-9]", html)
     assert _payload(output)["project"] == root.name
     report = tmp_path / "report" / "assessment.html"
@@ -372,15 +375,59 @@ def test_basin_catalogue_and_projection_table_previews(tmp_path: Path) -> None:
     sections = _payload(page)["sections"]
     (basin,) = sections["basin-and-locations"]
     assert {item["subsection"] for item in basin["products"]} == {
-        "Soils",
-        "Subbasins and reporting locations",
+        "Subbasins and reporting locations"
     }
+    (maps,) = sections["model-performance"]
+    assert maps["label"] == "Land cover and soils"
+    assert {item["subsection"] for item in maps["products"]} == {"Soils"}
+    assert _payload(page)["locations"] == []  # an unusable registry stays a file
     (group,) = sections["climate-projections"]
     invalid, valid = group["products"]
     assert "href" not in invalid and "tablePreview" not in invalid
     assert valid["href"].endswith(table.name)
     assert valid["subsection"] == "Climate variability"
     assert valid["tablePreview"] == [["x", "site"], *([["01", "A,B"]] * 5)]
+
+
+def test_overview_shows_basin_maps_and_simplified_locations(tmp_path: Path) -> None:
+    root = tmp_path / "outputs"
+    for name in ("elevation_basin", "subbasins", "land_cover_basin", "soil_ph_basin"):
+        _write(root / f"data/spatial/plots/{name}.png", "figure")
+    rows = "".join(
+        f"{101 + n},S<{n}>,{1010 + n},automatic_outlet,9.66249999,-0.44583333,x\n"
+        for n in range(7)
+    )
+    _write(
+        root / "data/spatial/location_registry.csv",
+        "subbasin_id,station_name,wflow_id,location_role,snapped_x,snapped_y,extra\n"
+        + rows,
+    )
+    page = tmp_path / "page.html"
+    assert main(["--project", str(root), "--output", str(page)]) == 0
+    html = page.read_text(encoding="utf-8")
+    overview = html.split('<article class="overview"', 1)[1].split("</article>", 1)[0]
+    assert overview.count("<tr>") == 8  # every location, beyond the preview limit
+    first = overview.split("<tbody>", 1)[1].split("</tr>", 1)[0]
+    assert re.findall(r"<td[^>]*>([^<]*)</td>", first) == [
+        "S&lt;0&gt;",
+        "1010",
+        "101",
+        "Automatic outlet",
+        "9.6625",
+        "-0.4458",
+    ]
+    assert re.findall(r'data-figure="(\d)"[^>]*aria-label="([^"]+)"', overview) == [
+        ("0", "Enlarge figure: Elevation and drainage"),
+        ("1", "Enlarge figure: Subbasins"),
+    ]
+    views = re.search(r'id="project-viewer-views" [^>]*>(.*?)</script>', html, re.S)
+    assert views is not None
+    (model,) = json.loads(views[1])["model-performance"]
+    assert [figure["title"] for figure in model["figures"]] == ["Land cover", "Soil pH"]
+    # Both maps come from the model-building workflow, which has no recorded run here.
+    assert _payload(page)["workflowStatuses"]["model-performance"]["state"] == (
+        "incomplete"
+    )
 
 
 def _item(href: str, kind: str = "figure", **fields: object) -> dict:
@@ -631,7 +678,7 @@ def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
     }
     subbasins = {"label": "Subbasins", "value": "1"}
     future = {"label": "Projection periods", "value": "2040–2059, 2070–2099"}
-    assert chapters["basin-and-locations"] == [subbasins]
+    assert chapters["basin-and-locations"] == []
     assert chapters["historical-climate"] == [sources, period, subbasins]
     assert chapters["climate-projections"] == [
         {"label": "Projection ensembles", "value": "cmip6"},

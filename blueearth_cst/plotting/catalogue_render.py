@@ -19,8 +19,10 @@ _CHAPTER_KEYS = {
     "missing",
     "highlights",
 }
+# The Overview presents this section; it has no tab of its own.
+_OVERVIEW_SECTION = "basin-and-locations"
 _CHAPTER_FACTS = {
-    "basin-and-locations": ("Subbasins",),
+    _OVERVIEW_SECTION: (),
     "historical-climate": ("Climate sources", "Historical period", "Subbasins"),
     "model-performance": ("Hydrological models", "Climate forcings", "Locations"),
     "climate-projections": ("Projection ensembles", "Projection periods"),
@@ -353,11 +355,15 @@ def render_catalogue(data: dict) -> str:
     }
     statuses = data["workflowStatuses"]
     chapters = catalogue_chapters(data["sections"], statuses)
+    (basin,) = (item for item in chapters if item["id"] == _OVERVIEW_SECTION)
     return env.get_template("project-viewer.html").render(
         data=data,
         project_title=data.get("title", data["project"]),
         project_summary=data.get("summary", _PROJECT_SUMMARY),
         chapters=chapters,
+        tabs=[item for item in chapters if item is not basin],
+        basin=basin,
+        locations=data.get("locations", []),
         views={chapter["id"]: chapter["views"] for chapter in chapters},
         overview_facts=overview_facts(data["sections"]),
         completed=sum(item["state"] == "complete" for item in statuses.values()),

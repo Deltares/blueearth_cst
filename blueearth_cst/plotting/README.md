@@ -17,7 +17,7 @@ Use `collect_project_results(project, output, text)` in [project_viewer.py](proj
 | All outputs: chapter chooser and index | [outputs.html](catalogue/outputs.html) |
 | Tabs, status marks, fact strips and selectors | [components.html](catalogue/components.html) |
 
-Every page is a tab. Jinja renders each chapter into inert `<template>` elements, so a browser loads only the figures of the open view. JavaScript shows the selected view, figure and variant, opens figures in the enlarged view, redraws thumbnails from the full images, and builds the All outputs browser from the embedded inventory. A selector shows up to five choices side by side and becomes a drop-down list beyond that; a single choice appears as text. `render_catalogue` supplies `project_title` and `project_summary` to the landing page from the inventory's optional `title` and `summary`, defaulting to the project name and a generic introduction. Keep workflow ids out of the page texts; where a reader must run something, `missing` gives the workflow's name and its entry-point file.
+Every page is a tab. The `basin-and-locations` section has no tab: the landing page shows its maps and the rows of `reporting_locations`, and its files stay under All outputs. `models` lists the land cover, vegetation and soil maps as the first group of the hydrological model, because the model-building workflow draws them. Jinja renders each chapter into inert `<template>` elements, so a browser loads only the figures of the open view. JavaScript shows the selected view, figure and variant, opens figures in the enlarged view, redraws thumbnails from the full images, and builds the All outputs browser from the embedded inventory. A selector shows up to five choices side by side and becomes a drop-down list beyond that; a single choice appears as text. `render_catalogue` supplies `project_title` and `project_summary` to the landing page from the inventory's optional `title` and `summary`, defaulting to the project name and a generic introduction. Keep workflow ids out of the page texts; where a reader must run something, `missing` gives the workflow's name and its entry-point file.
 
 A case supplies its own words with `view_results.py --project <outputs> --text <file>`. `read_project_text` accepts a YAML mapping with only `title` and `summary`, each optional nonempty plain text, and refuses anything else, including an empty file. Line breaks become spaces and markup is shown literally. The title replaces only the Overview heading; the masthead and the document title keep the project name. The file is not stored with the project, so pass it again to keep the words when refreshing the catalogue.
 
@@ -25,7 +25,7 @@ The address holds the state, so links and the Back and Forward buttons work:
 
 | Address | Page |
 |---|---|
-| `#overview` | Landing page |
+| `#overview` | Landing page, which also presents the basin section |
 | `#<chapter id>?view=<group>&figure=<title>&variant=<name>` | Chapter; a parameter appears only where there is a choice |
 | `#all-outputs[/<chapter id>[/<context>…]][?topic=…&location=…]` | All outputs |
 
