@@ -1,6 +1,6 @@
 # CST documentation guidelines
 
-Last updated: 2026-11-18
+Last updated: 2026-11-23
 
 Use this guide for CST user guides, scientific explanations, toolbox reference and technical notes.
 It owns CST content and presentation conventions; the [validation ladder](dev-validation.md) owns
@@ -126,8 +126,7 @@ Preserve these scientific distinctions:
   | Defaults that affect runs | `config/defaults/` |
   | Maintainer procedures, rationale and retained evidence | `dev/` |
 
-- Link configuration owners instead of maintaining another specification. Keep prose within 110
-  characters per line; URLs and code blocks are exempt.
+- Link configuration owners instead of maintaining another specification.
 - Use `pixi run docs-build` and `pixi run docs-preview` for publication checks when appropriate.
   Inspect execution settings first: `freeze: auto` does not guarantee that rendering cannot run
   computations or fetch data. Rebuild affected pages for review; rebuild the site for shared
