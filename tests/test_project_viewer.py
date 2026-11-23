@@ -48,12 +48,51 @@ def _snapshot(root: Path) -> dict:
         [],
         ["--project", "x", "--experiment", "y"],
         ["--project", "x", "--projections", "d.csv"],
+        ["--experiment", "x", "--open"],
     ],
 )
 def test_cli_usage(args: list[str]) -> None:
     with pytest.raises(SystemExit) as error:
         main(args)
     assert error.value.code == 2
+
+
+def test_desktop_open_targets_selected_table(tmp_path: Path, monkeypatch) -> None:
+    from unittest.mock import Mock
+
+    from blueearth_cst.plotting import desktop_viewer
+
+    root = tmp_path / "case"
+    table = _write(
+        root / "data/spatial/location_registry.csv", "id,value\n001,0.123456\n"
+    )
+    pagefile = tmp_path / "reports/catalogue.html"
+    page = Mock(url=pagefile.as_uri() + "#basin-and-locations")
+    opened = Mock()
+    monkeypatch.setattr(desktop_viewer, "_open_file", opened)
+    monkeypatch.setattr(
+        desktop_viewer,
+        "open_catalogue",
+        lambda output, project, sections: desktop_viewer._bind_tables(
+            page, output, project, sections
+        ),
+    )
+    assert main(["--project", str(root), "--output", str(pagefile), "--open"]) == 0
+    name, callback = page.expose_binding.call_args.args
+    assert name == "openCatalogueTable"
+    href = "../case/data/spatial/location_registry.csv"
+    callback({"frame": page.main_frame}, href)
+    opened.assert_called_once_with(table.resolve())
+    for source, target in [
+        ({"frame": object()}, href),
+        ({"frame": page.main_frame}, "../another.csv"),
+    ]:
+        with pytest.raises(ValueError):
+            callback(source, target)
+    page.url = table.as_uri()
+    with pytest.raises(ValueError):
+        callback({"frame": page.main_frame}, href)
+    opened.assert_called_once()
 
 
 def test_missing_and_empty_project(
