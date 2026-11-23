@@ -1,13 +1,11 @@
 "use strict";
 
-const chapters = Array.from(document.querySelectorAll("template[data-chapter]"), template => ({
-  id: template.dataset.chapter,
-  title: template.dataset.title,
-  sourceLabel: template.dataset.sourceLabel,
-  template,
-  templates: template.content.querySelectorAll("template[data-view]"),
-  outputsTemplate: document.querySelector(`template[data-outputs="${template.dataset.chapter}"]`),
-}));
+// Every chapter has outputs; the basin has no page of its own, because the Overview presents it.
+const chapters = Array.from(document.querySelectorAll("template[data-outputs]"), outputsTemplate => {
+  const { outputs: id, title, sourceLabel } = outputsTemplate.dataset;
+  const template = document.querySelector(`template[data-chapter="${id}"]`);
+  return { id, title, sourceLabel, template, templates: template?.content.querySelectorAll("template[data-view]"), outputsTemplate };
+});
 const overview = document.querySelector("#page article");
 
 const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
@@ -45,8 +43,17 @@ function redrawThumbnail(image) {
   image.replaceWith(canvas);
 }
 
+// Decoding full figures is slow. Thumbnails wait for the large figure and take turns, so that it appears first.
+let redrawn = Promise.resolve();
+function queueThumbnail(image) {
+  redrawn = redrawn
+    .then(() => page.querySelector(".figure-main img")?.decode().catch(() => {}))
+    .then(() => new Promise(resolve => { setTimeout(resolve); }))
+    .then(() => redrawThumbnail(image));
+}
+
 document.addEventListener("load", event => {
-  if (event.target.matches?.("img.thumb")) redrawThumbnail(event.target);
+  if (event.target.matches?.("img.thumb")) queueThumbnail(event.target);
 }, true);
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -808,7 +815,7 @@ let lastPage = null;
 function show(route, initial = false) {
   dismissEnlarged();
   browse = null;
-  const chapter = chapters.find(entry => entry.id === route.id);
+  const chapter = chapters.find(entry => entry.template && entry.id === route.id);
   const id = chapter || route.id === OUTPUTS ? route.id : "overview";
   if (open && open.chapter !== chapter) open = null;
   const shown = chapter ? showChapter(chapter, route)
@@ -819,7 +826,7 @@ function show(route, initial = false) {
   lastPage = current;
   if (page.firstElementChild !== article) page.replaceChildren(article);
   // Images that loaded before this page was shown fire no further event.
-  for (const image of article.querySelectorAll("img.thumb")) if (image.complete) redrawThumbnail(image);
+  for (const image of article.querySelectorAll("img.thumb")) if (image.complete) queueThumbnail(image);
   for (const link of navigation.querySelectorAll("a")) {
     if (link.dataset.id === id) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -855,11 +862,10 @@ function renderViewer(data, views) {
     chapter.tree = buildTree(chapter, groups);
     chapter.views = nameViews(views[chapter.id]);
   }
-  const hero = overview.querySelector(".enlarge");
-  hero?.addEventListener("click", () => {
-    const { views } = chapters.find(chapter => chapter.id === hero.dataset.chapter);
-    enlarge(views.find(view => view.figures.length).figures, 0, null, hero);
-  });
+  const maps = chapters.find(chapter => !chapter.template).views.flatMap(view => view.figures);
+  for (const button of overview.querySelectorAll(".enlarge")) {
+    button.addEventListener("click", () => enlarge(maps, Number(button.dataset.figure), null, button));
+  }
   // The skip link moves focus without adding a history entry or changing the route.
   document.querySelector(".skip").addEventListener("click", event => {
     event.preventDefault();

@@ -26,12 +26,16 @@
   </article>
 </template>
 {% for chapter in chapters %}
-<template data-outputs="{{ chapter.id }}">
+<template data-outputs="{{ chapter.id }}" data-title="{{ chapter.title }}" data-source-label="{{ chapter.sourceLabel }}">
   <section aria-labelledby="outputs-title">
     <div class="outputs-head">
       <h2 id="outputs-title" tabindex="-1">{{ chapter.title }}</h2>
       {% if chapter.has_results %}{{ result_counts(chapter) }}{% endif %}
+      {% if chapter is sameas basin %}
+      <a href="#overview">Overview</a>
+      {% else %}
       <a href="#{{ chapter.id }}">Chapter highlights</a>
+      {% endif %}
     </div>
     <p class="empty"{% if chapter.has_results %} hidden{% endif %}><strong>No results available yet.</strong> {{ chapter.missing }}</p>
   </section>

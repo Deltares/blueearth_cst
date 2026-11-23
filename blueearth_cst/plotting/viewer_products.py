@@ -353,6 +353,10 @@ def historical(project: Path, output: Path) -> list[dict]:
     return groups
 
 
+# The model-building workflow draws these maps from the inputs of its model.
+_MODEL_MAP_TOPICS = {"Land cover and vegetation", "Soils"}
+
+
 def _basin_topic(path: Path) -> str:
     if path.name.startswith("soil_"):
         return "Soils"
@@ -363,8 +367,8 @@ def _basin_topic(path: Path) -> str:
     return "Terrain and drainage"
 
 
-def basin_overview(project: Path, output: Path) -> list[dict]:
-    """Browse shared maps and spatial tables even before a model is built."""
+def _spatial_products(project: Path, output: Path) -> list[dict]:
+    """List the basin's maps, spatial tables and location registry."""
     spatial = project / "data/spatial"
     if spatial not in folders(project / "data", project):
         return []
@@ -376,8 +380,40 @@ def basin_overview(project: Path, output: Path) -> list[dict]:
     registry = spatial / "location_registry.csv"
     if registry.is_file():
         paths.append(registry)
-    products = _products(paths, spatial, output, _basin_topic)
+    return _products(paths, spatial, output, _basin_topic)
+
+
+def basin_overview(project: Path, output: Path) -> list[dict]:
+    """Browse the terrain, subbasins and locations even before a model is built."""
+    products = [
+        item
+        for item in _spatial_products(project, output)
+        if item["subsection"] not in _MODEL_MAP_TOPICS
+    ]
     return [{"label": "Basin overview", "products": products}] if products else []
+
+
+def reporting_locations(project: Path) -> list[dict[str, str]]:
+    """Read the registry columns that tell a reader where results are reported.
+
+    A registry that cannot be read gives no rows; its file stays in the inventory.
+    """
+    path = project / "data/spatial/location_registry.csv"
+    try:
+        with confined(path, project).open(encoding="utf-8-sig", newline="") as stream:
+            return [
+                {
+                    "name": row["station_name"],
+                    "id": row["wflow_id"],
+                    "subbasin": row["subbasin_id"],
+                    "role": row["location_role"].replace("_", " ").capitalize(),
+                    "longitude": f"{float(row['snapped_x']):.4f}",
+                    "latitude": f"{float(row['snapped_y']):.4f}",
+                }
+                for row in csv.DictReader(stream, strict=True)
+            ]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, csv.Error):
+        return []
 
 
 def response_tables(record_path: Path, run: Path, output: Path) -> list[dict]:
@@ -408,8 +444,13 @@ def response_tables(record_path: Path, run: Path, output: Path) -> list[dict]:
 
 
 def models(project: Path, output: Path) -> list[dict]:
-    """Browse saved historical performance products by model and forcing."""
-    groups = []
+    """Browse the model's input maps, then its results by model and forcing."""
+    maps = [
+        item
+        for item in _spatial_products(project, output)
+        if item["subsection"] in _MODEL_MAP_TOPICS
+    ]
+    groups = [{"label": "Land cover and soils", "products": maps}] if maps else []
     for model in folders(project / "models/hydrology", project):
         model_groups = []
         for forcing in folders(model / "historical", model):

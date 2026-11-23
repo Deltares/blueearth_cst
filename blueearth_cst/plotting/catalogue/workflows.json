@@ -4,16 +4,13 @@
     "nav": "Basin",
     "title": "Basin and reporting locations",
     "sourceLabel": "Basin",
-    "provides": "Terrain, land cover, soils, subbasins and the reporting locations shared by every workflow.",
-    "intro": "Locate the catchment, river network, subbasins and reporting points. The terrain, land cover and soil maps describe the setting for the climate and hydrological results.",
+    "provides": "Terrain, subbasins and the reporting locations shared by every workflow.",
+    "intro": "Climate and flow results are reported for these subbasins and locations.",
     "missing": "Basin maps appear once the historical climate workflow (analyze_climate.smk) or the hydrological model workflow (build_model.smk) has prepared the basin.",
     "highlights": [
       {"title": "Elevation and drainage", "match": "^elevation_basin\\."},
-      {"title": "Subbasins", "match": "^subbasins\\."},
-      {"title": "Land cover", "match": "^land_cover_basin\\."},
-      {"title": "Leaf area index", "match": "^lai_clim_basin\\."}
-    ],
-    "table": {"title": "Location registry", "match": "^location_registry\\.csv$"}
+      {"title": "Subbasins", "match": "^subbasins\\."}
+    ]
   },
   {
     "id": "historical-climate",
@@ -38,11 +35,20 @@
     "id": "model-performance",
     "nav": "Hydrological model",
     "title": "Hydrological model and historical performance",
-    "sourceLabel": "Model results",
-    "provides": "Historical water balance and discharge from Wflow-SBM, with comparisons across forcing datasets.",
-    "intro": "Examine the basin’s historical water balance, evapotranspiration, recharge and discharge for each forcing dataset. Where observations are available, compare them with simulated flows to assess the model used in the stress test.",
+    "sourceLabel": "Results",
+    "provides": "Land cover and soils of the Wflow-SBM model, with its historical water balance and discharge by forcing dataset.",
+    "intro": "Inspect the land cover, vegetation and soils the model is built from. Then examine the basin’s historical water balance, evapotranspiration, recharge and discharge for each forcing dataset. Where observations are available, compare them with simulated flows to assess the model used in the stress test.",
     "missing": "Run the hydrological model workflow (build_model.smk) to build the model and its historical run.",
     "highlights": [
+      {"title": "Land cover", "match": "^land_cover_basin\\."},
+      {"title": "Leaf area index", "match": "^lai_clim_basin\\."},
+      {"title": "Soil sand content", "match": "^soil_sand_basin\\."},
+      {"title": "Soil silt content", "match": "^soil_silt_basin\\."},
+      {"title": "Soil clay content", "match": "^soil_clay_basin\\."},
+      {"title": "Soil organic carbon", "match": "^soil_organic_carbon_basin\\."},
+      {"title": "Soil bulk density", "match": "^soil_bulk_density_basin\\."},
+      {"title": "Soil pH", "match": "^soil_ph_basin\\."},
+      {"title": "Depth to bedrock", "match": "^soil_depth_to_bedrock_basin\\."},
       {"title": "Monthly discharge", "match": "comparison_discharge_monthly_cycle_station(?P<variant>[^.]+)\\.", "variantLabel": "Location"},
       {"title": "Daily discharge", "match": "comparison_discharge_daily_station(?P<variant>[^.]+)\\.", "variantLabel": "Location"},
       {"title": "Flow duration", "match": "comparison_discharge_flow_duration_station(?P<variant>[^.]+)\\.", "variantLabel": "Location"},
