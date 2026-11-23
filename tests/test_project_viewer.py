@@ -105,9 +105,79 @@ def test_missing_and_empty_project(
     assert "missing" in capsys.readouterr().err
     root.mkdir()
     assert main(["--project", str(root)]) == 0
-    sections = _payload(root / "interactive_viewer.html")["sections"]
+    data = _payload(root / "interactive_viewer.html")
+    sections = data["sections"]
+    assert set(data["workflowStatuses"]) == set(sections) - {"basin-and-locations"}
+    assert {item["state"] for item in data["workflowStatuses"].values()} == {
+        "not-started"
+    }
     assert len(sections) == 6
     assert all(not groups for groups in sections.values())
+
+
+def test_workflow_progress_tracks_actual_attempts(tmp_path: Path) -> None:
+    project = tmp_path / "outputs"
+    history = project / "config/_engine/invocations"
+    page = project / "interactive_viewer.html"
+    figure = _write(project / "data/climate/historical/era/plots/map.svg", "<svg/>")
+
+    def execution(day: int, workflow: str | None, **fields: object) -> None:
+        stamp = f"2026-01-{day:02}T12:00:00+00:00"
+        record = {
+            "schema_version": "invocation/1",
+            "workflow": workflow,
+            "mode": "execute",
+            "status": "succeeded",
+            "targets": ["all"],
+            "exit_code": 0,
+            "started_at_utc": stamp,
+            "ended_at_utc": stamp,
+        }
+        _write(history / f"run-{day}.json", json.dumps(record | fields))
+
+    def progress() -> dict:
+        assert main(["--project", str(project)]) == 0
+        return _payload(page)["workflowStatuses"]
+
+    assert progress()["historical-climate"]["state"] == "incomplete"
+    execution(1, "analyze_climate")
+    execution(2, "build_model", status="running", exit_code=None, ended_at_utc=None)
+    execution(3, "simulate_system", indicator_set_outcomes=[{"status": "partial"}])
+    execution(4, "analyze_climate", mode="dry_run", status="failed", exit_code=1)
+    execution(
+        5,
+        None,
+        requested_workflows=["analyze_projections", "generate_scenarios"],
+        launch_failures=[{"workflow": "analyze_projections"}],
+        status="failed",
+        exit_code=1,
+    )
+    _write(history / "damaged.json", "{")
+    statuses = progress()
+    assert {key: value["state"] for key, value in statuses.items()} == {
+        "historical-climate": "complete",
+        "model-performance": "incomplete",
+        "climate-projections": "incomplete",
+        "scenario-sets": "not-started",
+        "experiments": "incomplete",
+    }
+    assert "launch" in statuses["climate-projections"]["reason"]
+    execution(6, "analyze_climate", status="failed", exit_code=1)
+    execution(7, "simulate_system", targets=["simulations_only"])
+    statuses = progress()
+    assert "failed" in statuses["historical-climate"]["reason"]
+    assert "target" in statuses["experiments"]["reason"]
+    assert _payload(page)["sections"]["historical-climate"][0]["products"][0][
+        "href"
+    ].endswith(figure.name)
+    execution(8, "analyze_climate", work_performed="no")
+    execution(9, "simulate_system", indicator_set_outcomes=[{"status": "current"}])
+    statuses = progress()
+    assert (
+        statuses["historical-climate"]["state"]
+        == statuses["experiments"]["state"]
+        == "complete"
+    )
 
 
 def test_historical_only_links_are_escaped_and_portable(tmp_path: Path) -> None:

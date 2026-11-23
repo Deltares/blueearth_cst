@@ -75,6 +75,17 @@
       box-shadow: inset 0 0 0 1px currentColor; font-size: .72em; font-weight: 700; vertical-align: .12em;
       letter-spacing: .02em;
     }
+    .workflow-status {
+      display: inline-flex; align-items: center; gap: .32em; padding: .12rem .55rem;
+      border-radius: 1rem; color: var(--ink); white-space: nowrap; font-size: .82rem;
+      font-weight: 650; background: #edf0f5;
+    }
+    .workflow-status.complete { background: #ccf9ea; }
+    .workflow-status.incomplete { background: #fff2be; }
+    .workflow-status .symbol { font-size: 1.05em; }
+    .card-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .8rem; }
+    .status-detail { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .6em; color: var(--muted); }
+    .nav-symbol { margin-inline-start: .4em; font-weight: bold; }
     .lead { max-width: 62ch; margin: 0 0 .7rem; }
     .how { max-width: 62ch; margin: 0 0 1.2rem; padding-inline-start: 1.1rem; }
     .how li { margin-top: .35rem; }
@@ -300,6 +311,23 @@
         missing: "Run WF4 (scripts/simulate_system.py) once WF1 has built a model and WF3 has generated a scenario set.",
       },
     ];
+    const progressStates = {
+      complete: ["✓", "Complete"],
+      incomplete: ["◐", "Incomplete"],
+      "not-started": ["○", "Not started"],
+    };
+    const workflowStatuses = new Map();
+
+    function statusBadge(progress, compact = false) {
+      const [symbol, label] = progressStates[progress.state];
+      const badge = element("span", "", compact ? "nav-symbol" : `workflow-status ${progress.state}`);
+      const icon = element("span", symbol, "symbol");
+      icon.setAttribute("aria-hidden", "true");
+      badge.append(icon, element("span", compact ? `, ${label}` : label, compact ? "sr-only" : ""));
+      badge.title = `${label}. ${progress.reason}`;
+      return badge;
+    }
+
     const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
     // Topics that document or index results sit after the topics that hold them.
     const supportTopics = new Set(["Indicators and metadata", "Reports and supporting files"]);
@@ -809,6 +837,12 @@
       if (workflow.tag) heading.append(element("span", workflow.tag, "wf-tag"), " ");
       heading.append(workflow.title);
       article.append(heading, element("p", workflow.intro, "lead"));
+      const progress = workflowStatuses.get(workflow.id);
+      if (progress) {
+        const detail = element("p", "", "status-detail");
+        detail.append(statusBadge(progress), element("span", progress.reason));
+        article.append(detail);
+      }
       const root = trees.get(workflow.id);
       const leaves = leavesOf(root);
       if (!root.children.length) {
@@ -880,17 +914,26 @@
         "Each stress-test experiment combines a hydrological model with a scenario set. Its indicators and response surfaces summarise how simulated conditions vary across the tested climate changes.",
       ]) how.append(element("li", text));
       article.append(how, element("h3", "Contents"));
+      if (workflowStatuses.size) {
+        const completed = [...workflowStatuses.values()].filter(item => item.state === "complete").length;
+        const summary = element("p", "", "progress-summary");
+        summary.append(element("strong", `${completed} of ${workflowStatuses.size} workflows complete`),
+          ". Status reflects each workflow’s latest recorded execution when this catalogue was generated.");
+        article.append(summary);
+      }
       const list = element("ul", "", "contents");
       for (const workflow of workflows) {
         const root = trees.get(workflow.id);
         const leaves = leavesOf(root);
         const card = element("li", "", "wf-card");
-        const title = element("h3");
+        const title = element("h3", "", "card-heading");
         const link = element("a");
         link.href = formatHash({ id: workflow.id });
         if (workflow.tag) link.append(element("span", workflow.tag, "wf-tag"), " ");
         link.append(workflow.title);
         title.append(link);
+        const progress = workflowStatuses.get(workflow.id);
+        if (progress) title.append(statusBadge(progress));
         card.append(title, element("p", workflow.provides));
         if (!root.children.length) {
           card.classList.add("is-empty");
@@ -965,6 +1008,10 @@
         const groups = data.sections[workflow.id] || [];
         if (!Array.isArray(groups)) throw new Error("Expected a list of result groups");
         trees.set(workflow.id, buildTree(workflow, groups));
+        const progress = data.workflowStatuses?.[workflow.id];
+        if (workflow.tag && progress && Object.hasOwn(progressStates, progress.state)) {
+          workflowStatuses.set(workflow.id, progress);
+        }
       }
       const entries = [{ id: "overview", title: "Overview" }, ...workflows];
       entries.forEach((entry, index) => {
@@ -973,6 +1020,8 @@
         link.dataset.id = entry.id;
         if (entry.tag) link.append(element("span", entry.tag, "wf-tag"), " ");
         link.append(entry.title);
+        const progress = workflowStatuses.get(entry.id);
+        if (progress) link.append(statusBadge(progress, true));
         if (index && !trees.get(entry.id).children.length) {
           link.append(element("span", " (no saved results)", "sr-only"), element("span", "No results yet", "nav-note"));
         }

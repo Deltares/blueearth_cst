@@ -25,21 +25,135 @@ DETAIL = "annual-viewer.html"
 RESULT_ERRORS = annual_viewer.RESULT_ERRORS
 
 
-def _invocation_outcomes(project: Path) -> dict:
-    """Index terminal WF4 outcomes by set and the exact retained publication."""
-    outcomes = {}
+_WORKFLOW_SECTIONS = {
+    "analyze_climate": "historical-climate",
+    "build_model": "model-performance",
+    "analyze_projections": "climate-projections",
+    "generate_scenarios": "scenario-sets",
+    "simulate_system": "experiments",
+}
+
+
+def _execution_records(project: Path) -> list[dict]:
+    """Read real project executions, including parent records with launch failures."""
+    records = []
     directory = project / "config/_engine/invocations"
     try:
         confined(directory, project)
     except ValueError:
-        return outcomes
+        return records
     for path in sorted(directory.glob("*.json")):
         try:
             record = document(confined(path, directory))
+        except (OSError, ValueError):
+            continue
+        if (
+            record.get("schema_version") == "invocation/1"
+            and record.get("mode") == "execute"
+        ):
+            records.append(record)
+    return records
+
+
+def _timestamp(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        stamp = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return stamp if stamp.tzinfo is not None else None
+
+
+def _execution_status(record: dict, end: datetime | None) -> tuple[str, str]:
+    if record.get("status") == "failed":
+        return "incomplete", "The latest execution failed."
+    if (
+        record.get("status") != "succeeded"
+        or end is None
+        or record.get("exit_code") != 0
+    ):
+        return "incomplete", "The latest execution has no confirmed successful finish."
+    if record.get("targets") != ["all"]:
+        return (
+            "incomplete",
+            "The execution record does not confirm the full workflow target.",
+        )
+    outcomes = record.get("indicator_set_outcomes", [])
+    if record.get("workflow") == "simulate_system" and (
+        not isinstance(outcomes, list)
+        or any(
+            not isinstance(item, dict) or item.get("status") != "current"
+            for item in outcomes
+        )
+    ):
+        return (
+            "incomplete",
+            "The latest execution did not finish every selected indicator set.",
+        )
+    return (
+        "complete",
+        "The latest execution finished its configured workflow successfully.",
+    )
+
+
+def _workflow_statuses(records: list[dict], sections: dict) -> dict:
+    """Summarise the latest actual attempt for each workflow, including failed launches."""
+    latest = {}
+    for record in records:
+        end = _timestamp(record.get("ended_at_utc"))
+        start = _timestamp(record.get("started_at_utc")) or end
+        if start is None:
+            continue
+        name = record.get("workflow")
+        if name is None:
+            failures = record.get("launch_failures")
+            if not isinstance(failures, list):
+                continue
+            attempts = [
+                (
+                    failure.get("workflow"),
+                    ("incomplete", "The latest execution failed to launch."),
+                )
+                for failure in failures
+                if isinstance(failure, dict)
+            ]
+        else:
+            attempts = [(name, _execution_status(record, end))]
+        for workflow, (state, reason) in attempts:
+            if not isinstance(workflow, str) or workflow not in _WORKFLOW_SECTIONS:
+                continue
+            # The newest start owns the status, even if an older run finished later.
+            # If timestamps are indistinguishable, avoid an unconfirmed check mark.
+            entry = (start, end or start, state == "incomplete", state, reason)
+            if workflow not in latest or entry > latest[workflow]:
+                latest[workflow] = entry
+
+    statuses = {}
+    for workflow, section in _WORKFLOW_SECTIONS.items():
+        if workflow in latest:
+            state, reason = latest[workflow][-2:]
+        elif sections[section]:
+            state, reason = (
+                "incomplete",
+                "Saved results exist, but there is no recorded completion.",
+            )
+        else:
+            state, reason = (
+                "not-started",
+                "No execution or saved workflow results were found.",
+            )
+        statuses[section] = {"state": state, "reason": reason}
+    return statuses
+
+
+def _invocation_outcomes(records: list[dict]) -> dict:
+    """Index terminal WF4 outcomes by set and the exact retained publication."""
+    outcomes = {}
+    for record in records:
+        try:
             if (
-                record.get("schema_version") != "invocation/1"
-                or record.get("workflow") != "simulate_system"
-                or record.get("mode") != "execute"
+                record.get("workflow") != "simulate_system"
                 or record.get("status") not in {"failed", "succeeded"}
                 or record.get("work_performed") == "no"
                 or not isinstance(record.get("indicator_set_outcomes"), list)
@@ -172,7 +286,7 @@ def _run_groups(experiment: Path, sim: dict, output: Path) -> list[dict]:
 
 
 def _experiment_groups(
-    project: Path, output: Path, experiments: list[Path]
+    project: Path, output: Path, experiments: list[Path], outcomes: dict
 ) -> list[dict]:
     """Verify publications individually and refresh the eligible detail pages."""
     candidates = []
@@ -202,7 +316,6 @@ def _experiment_groups(
                 identities[name, record["publication_id"]] += 1
         candidates.append((experiment, names, sim, publications, errors))
 
-    outcomes = _invocation_outcomes(project)
     choices = (
         annual_viewer.projection_choices(project)
         if any(item[3] for item in candidates)
@@ -319,13 +432,16 @@ def write_project_viewer(project: Path, output: Path) -> dict[str, list[dict]]:
         for experiment in experiments
     ):
         raise ValueError("Choose a project output different from the experiment viewer")
+    records = _execution_records(project)
     sections = {
         "basin-and-locations": viewer_products.basin_overview(project, output),
         "historical-climate": viewer_products.historical(project, output),
         "model-performance": viewer_products.models(project, output),
         "climate-projections": viewer_products.projection_groups(project, output),
         "scenario-sets": viewer_products.scenarios(project, output),
-        "experiments": _experiment_groups(project, output, experiments),
+        "experiments": _experiment_groups(
+            project, output, experiments, _invocation_outcomes(records)
+        ),
     }
     for groups in sections.values():
         _table_previews(groups, project, output)
@@ -341,6 +457,7 @@ def write_project_viewer(project: Path, output: Path) -> dict[str, list[dict]]:
                 else project.name
             ),
             "sections": sections,
+            "workflowStatuses": _workflow_statuses(records, sections),
         },
     )
     return sections
