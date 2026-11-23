@@ -5,6 +5,10 @@ data in its owning workflow, then supply it to a drawing helper. The workflow ow
 meaning, captions and output paths. This module tree contains both reusable helpers and CST-specific
 figure code; it is not a separately distributed plotting package.
 
+## Offline project catalogue
+
+Use `collect_project_results(project, output)` in [project_viewer.py](project_viewer.py) for the catalogue or a report. It collects workflow status, result links relative to the intended output, and table previews. It also refreshes linked annual experiment pages. [catalogue_render.py](catalogue_render.py) combines that inventory with the [workflow descriptions](catalogue/workflows.json) and renders the [page](project-viewer.html) with Jinja2. Edit the [overview](catalogue/overview.html) for the landing page and the [shared components](catalogue/components.html) for workflow titles, counts and status badges. The renderer embeds the [CSS](catalogue/catalogue.css) and [JavaScript](catalogue/catalogue.js) so each generated catalogue opens offline. JavaScript adds links to individual topics and handles chapter navigation and result selection.
+
 ## Find the right component
 
 | Need | Source |

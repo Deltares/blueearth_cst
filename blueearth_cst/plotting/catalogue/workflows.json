@@ -1,0 +1,56 @@
+[
+  {
+    "id": "basin-and-locations",
+    "tag": "",
+    "title": "Basin and reporting locations",
+    "sourceLabel": "Basin",
+    "provides": "Terrain, land cover, soils, subbasins and the reporting locations shared by every workflow.",
+    "intro": "Locate the catchment, river network, subbasins and reporting points. The terrain, land cover and soil maps describe the setting for the climate and hydrological results.",
+    "missing": "Basin maps appear once WF0 or WF1 has prepared the basin."
+  },
+  {
+    "id": "historical-climate",
+    "tag": "WF0",
+    "title": "Historical climate",
+    "sourceLabel": "Climate source",
+    "provides": "Observed and reanalysis climate over the basin, by source, with a comparison between sources.",
+    "intro": "Explore historical rainfall, temperature, extremes and drought across the basin. Compare the available climate datasets to inform the choice of forcing for the hydrological model.",
+    "missing": "Historical climate diagnostics appear when the optional historical climate analysis has saved results."
+  },
+  {
+    "id": "model-performance",
+    "tag": "WF1",
+    "title": "Hydrological model and historical performance",
+    "sourceLabel": "Model results",
+    "provides": "Historical water balance and discharge from Wflow-SBM, with comparisons across forcing datasets.",
+    "intro": "Examine the basin’s historical water balance, evapotranspiration, recharge and discharge for each forcing dataset. Where observations are available, compare them with simulated flows to assess the model used in the stress test.",
+    "missing": "Run WF1 (build_model.smk) to build the model and its historical run."
+  },
+  {
+    "id": "climate-projections",
+    "tag": "WF2",
+    "title": "Climate projections",
+    "sourceLabel": "Projection ensemble",
+    "provides": "CMIP6 ensemble coverage, projected changes by season and month, and climate variability.",
+    "intro": "Compare projected basin rainfall and temperature with the historical reference period. Start with ensemble coverage, then inspect the timing, magnitude and spread of changes across models and scenarios.",
+    "missing": "Run WF2 (analyze_projections.smk) to add them. They are needed only for plausibility overlays and the GCM delta-change method."
+  },
+  {
+    "id": "scenario-sets",
+    "tag": "WF3",
+    "title": "Climate scenario sets",
+    "sourceLabel": "Scenario set",
+    "provides": "Scenario design, weather-generator diagnostics and GCM delta-change factors.",
+    "intro": "Explore the climate sequences prepared for testing. The collection register identifies the available sets. Within each set, inspect the run definitions, perturbations or change factors and any saved diagnostics for the generated weather.",
+    "missing": "Run WF3 (generate_scenarios.smk) to generate scenario sets."
+  },
+  {
+    "id": "experiments",
+    "tag": "WF4",
+    "title": "Stress-test experiments",
+    "sourceLabel": "Experiment",
+    "provides": "Indicators by variable, annual response surfaces and individual simulation runs.",
+    "intro": "Explore how the simulated system responds to the climate scenarios. Browse published indicators by variable, inspect time series from individual runs, and open annual response surfaces where the experiment includes a compatible stress-test grid.",
+    "missing": "Run WF4 (scripts/simulate_system.py) once WF1 has built a model and WF3 has generated a scenario set."
+  }
+]

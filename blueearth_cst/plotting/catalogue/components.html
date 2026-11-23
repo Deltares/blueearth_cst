@@ -1,0 +1,20 @@
+{% macro workflow_title(chapter) -%}
+  {% if chapter.tag %}<span class="wf-tag">{{ chapter.tag }}</span> {% endif %}{{ chapter.title }}
+{%- endmacro %}
+
+{% macro status_badge(status, compact=false) -%}
+  {% set states = {"complete": ("✓", "Complete"), "incomplete": ("◐", "Incomplete"), "not-started": ("○", "Not started")} -%}
+  {% set symbol, label = states[status.state] -%}
+  <span class="{{ 'nav-symbol' if compact else 'workflow-status ' ~ status.state }}" title="{{ label }}. {{ status.reason }}"><span class="symbol" aria-hidden="true">{{ symbol }}</span>{% if compact %}<span class="sr-only">, {{ label }}</span>{% else %}<span>{{ label }}</span>{% endif %}</span>
+{%- endmacro %}
+
+{% macro result_counts(chapter) -%}
+  <p class="counts">{% for unit, count in chapter.counts.items() %}{{ count }} {{ unit }}{{ 's' if count != 1 }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+{%- endmacro %}
+
+{% macro workflow_header(chapter, heading_id) -%}
+  <h2 id="{{ heading_id }}" tabindex="-1">{{ workflow_title(chapter) }}</h2>
+  <p class="lead">{{ chapter.intro }}</p>
+  {% if chapter.status %}<p class="status-detail">{{ status_badge(chapter.status) }} <span>{{ chapter.status.reason }}</span></p>{% endif %}
+  {% if chapter.has_results %}{{ result_counts(chapter) }}{% endif %}
+{%- endmacro %}

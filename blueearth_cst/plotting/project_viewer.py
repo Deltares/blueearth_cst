@@ -9,12 +9,14 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from blueearth_cst.plotting import annual_viewer, viewer_products
+from blueearth_cst.plotting.catalogue_render import render_catalogue
 from blueearth_cst.plotting.viewer_io import (
     DEFAULT_OUTPUT,
     check_output,
     confined,
     document,
     local_reason,
+    publish_html,
     relative_href,
     write_html,
 )
@@ -417,14 +419,17 @@ def _table_previews(groups: list[dict], project: Path, output: Path) -> None:
             _table_previews(group.get(key, []), project, output)
 
 
-def write_project_viewer(project: Path, output: Path) -> dict[str, list[dict]]:
-    """Publish the overview and return its inventory for optional desktop browsing."""
+def collect_project_results(project: Path, output: Path) -> dict:
+    """Collect catalogue facts with links relative to the intended HTML output.
+
+    Eligible annual experiment pages are refreshed so their links are usable.
+    The document at `output` is written by the caller.
+    """
     project = project.resolve(strict=True)
     if not project.is_dir():
         raise ValueError(f"Project output directory is not a directory: {project}")
     # Path.is_dir() alone does not establish that the root can be listed.
     next(project.iterdir(), None)
-    check_output(output, project, OVERVIEW)
     relative_href(project, output)
     experiments = viewer_products.folders(project / "experiments", project)
     if any(
@@ -445,19 +450,21 @@ def write_project_viewer(project: Path, output: Path) -> dict[str, list[dict]]:
     }
     for groups in sections.values():
         _table_previews(groups, project, output)
-    write_html(
-        output,
-        OVERVIEW,
-        "__PROJECT_VIEWER_DATA__",
-        {
-            "version": 1,
-            "project": (
-                f"{project.parent.parent.name} · {project.parent.name}"
-                if project.name.casefold() == "outputs" and project.parent.parent.name
-                else project.name
-            ),
-            "sections": sections,
-            "workflowStatuses": _workflow_statuses(records, sections),
-        },
-    )
-    return sections
+    return {
+        "version": 1,
+        "project": (
+            f"{project.parent.parent.name} · {project.parent.name}"
+            if project.name.casefold() == "outputs" and project.parent.parent.name
+            else project.name
+        ),
+        "sections": sections,
+        "workflowStatuses": _workflow_statuses(records, sections),
+    }
+
+
+def write_project_viewer(project: Path, output: Path) -> dict[str, list[dict]]:
+    """Publish the overview and return its inventory for optional desktop browsing."""
+    check_output(output, project.resolve(strict=True), OVERVIEW)
+    data = collect_project_results(project, output)
+    publish_html(output, render_catalogue(data))
+    return data["sections"]

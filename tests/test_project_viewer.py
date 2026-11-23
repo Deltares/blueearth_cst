@@ -12,6 +12,7 @@ from blueearth_cst.experiment.delta_scenarios import generate_collection
 from blueearth_cst.plotting import viewer_io
 from blueearth_cst.plotting.annual_viewer import viewer_data
 from blueearth_cst.plotting.figure_titles import write_figure_titles
+from blueearth_cst.plotting.project_viewer import collect_project_results
 from blueearth_cst.projections.change_factor_table import TABLE_COLUMNS_ANNUAL
 from blueearth_cst.shared import product_record
 from blueearth_cst.shared.provenance import file_sha256
@@ -178,6 +179,31 @@ def test_workflow_progress_tracks_actual_attempts(tmp_path: Path) -> None:
         == statuses["experiments"]["state"]
         == "complete"
     )
+
+
+def test_rendered_catalogue_overview_precedes_browser_interaction(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "River & Coast"
+    _write(root / "data/climate/historical/era5/plots/map.svg", "<svg/>")
+    assert main(["--project", str(root)]) == 0
+    output = root / "interactive_viewer.html"
+    html = output.read_text(encoding="utf-8")
+    overview = html.split('<article id="overview"', 1)[1].split("</article>", 1)[0]
+    assert "River &amp; Coast" in overview
+    assert overview.count('class="card-heading"') == 6
+    assert "<strong>0 of 5 workflows complete</strong>" in overview
+    climate = overview.split('<li id="historical-climate"', 1)[1].split("</li>", 1)[0]
+    assert 'class="workflow-status incomplete"' in climate
+    assert '<p class="counts">1 figure · 0 tables</p>' in climate
+    assert overview.count('class="workflow-status not-started"') == 4
+    assert '<template data-workflow="historical-climate"' in html
+    assert _payload(output)["project"] == root.name
+    report = tmp_path / "report" / "assessment.html"
+    report_data = collect_project_results(root, report)
+    assert not report.exists()
+    (group,) = report_data["sections"]["historical-climate"]
+    assert group["products"][0]["href"].startswith("../River%20%26%20Coast/")
 
 
 def test_historical_only_links_are_escaped_and_portable(tmp_path: Path) -> None:
