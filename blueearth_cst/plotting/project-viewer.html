@@ -91,7 +91,7 @@
     select:hover { border-color: var(--blue); }
     .stage { margin-top: .8rem; }
     .stage > .meta:first-child { margin-top: 0; }
-    .meta, .reason, figcaption { color: var(--muted); font-size: .92rem; }
+    .meta, .reason { color: var(--muted); font-size: .92rem; }
     .meta, .reason { margin: .25rem 0 0; }
     .notice {
       margin: .6rem 0 0;
@@ -112,9 +112,7 @@
     .card:first-child { margin-top: 0; }
     figure { margin: 0; }
     figure img { display: block; max-width: 100%; width: auto; height: auto; max-height: min(62vh, 42rem); margin-inline: auto; }
-    figcaption { margin-top: .7rem; padding-top: .6rem; border-top: 1px solid var(--line); max-width: 78ch; }
-    figcaption a { display: inline-block; font-weight: 650; }
-    figcaption p { margin: .3rem 0 0; }
+    figure a { display: block; width: fit-content; max-width: 100%; margin-inline: auto; cursor: zoom-in; }
     .table-scroll { overflow: auto; max-height: 22rem; margin-top: .65rem; }
     .table-scroll:focus-visible { outline: 3px solid var(--focus); }
     table { border-collapse: collapse; font-size: .87rem; min-width: 100%; }
@@ -220,6 +218,7 @@
     function productLink(item, href, className) {
       const link = element("a", item.label, className);
       link.setAttribute("href", href);
+      if (item.kind === "figure" && item.caption) link.setAttribute("aria-description", item.caption);
       return link;
     }
 
@@ -229,10 +228,9 @@
       image.alt = item.alt || item.label;
       image.loading = "lazy";
       image.src = href;
-      const caption = element("figcaption");
-      caption.append(productLink(item, href));
-      if (item.caption) caption.append(element("p", item.caption));
-      figure.append(image, caption);
+      const link = productLink(item, href);
+      link.replaceChildren(image);
+      figure.append(link);
       return figure;
     }
 
@@ -244,8 +242,8 @@
       if (item.kind !== "explorer" && Object.hasOwn(kinds, item.kind)) {
         row.append(element("span", kinds[item.kind], "kind"));
       }
-      const note = href ? item.caption : item.reason || "Result unavailable";
-      if (note) row.append(element("p", note, "reason"));
+      if (!href) row.append(element("p", item.reason || "Result unavailable", "reason"));
+      else if (item.kind !== "figure" && item.caption) row.append(element("p", item.caption, "reason"));
       return row;
     }
 
