@@ -49,6 +49,9 @@ MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
 
+# Locally generated project results catalogues
+/reports/*.html
+
 # Unit test / coverage reports
 htmlcov/
 .tox/

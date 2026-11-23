@@ -67,7 +67,7 @@ def test_missing_and_empty_project(
     root.mkdir()
     assert main(["--project", str(root)]) == 0
     sections = _payload(root / "interactive_viewer.html")["sections"]
-    assert len(sections) == 5
+    assert len(sections) == 6
     assert all(not groups for groups in sections.values())
 
 
@@ -128,6 +128,38 @@ def test_historical_subsections_pair_figures_with_their_own_subbasin(
             ]
             == expected
         )
+
+
+def test_basin_catalogue_and_projection_table_previews(tmp_path: Path) -> None:
+    root = tmp_path / "outputs"
+    _write(root / "data/spatial/plots/soil_clay_basin.png", "figure")
+    _write(root / "data/spatial/location_registry.csv", "id,name\n01,East\n")
+    ensemble = root / "data/climate/projections/ensemble"
+    table = _write(
+        ensemble / "analysis/variability_summary.csv", "x,site\n" + '01,"A,B"\n' * 8
+    )
+    broken = _write(ensemble / "analysis/coverage.csv", "coverage\nvalid\n")
+    inventory = product_record.inventory(ensemble)
+    (ensemble / "_engine/execution").mkdir(parents=True)
+    atomic_record(
+        ensemble / "_engine/execution/production.json",
+        {"schema_version": product_record.SCHEMA_VERSION, "files": inventory},
+    )
+    broken.write_text("other data", encoding="utf-8")
+    page = tmp_path / "reports/case.html"
+    assert main(["--project", str(root), "--output", str(page)]) == 0
+    sections = _payload(page)["sections"]
+    (basin,) = sections["basin-and-locations"]
+    assert {item["subsection"] for item in basin["products"]} == {
+        "Soils",
+        "Subbasins and reporting locations",
+    }
+    (group,) = sections["climate-projections"]
+    invalid, valid = group["products"]
+    assert "href" not in invalid and "tablePreview" not in invalid
+    assert valid["href"].endswith(table.name)
+    assert valid["subsection"] == "Climate variability"
+    assert valid["tablePreview"] == [["x", "site"], *([["01", "A,B"]] * 5)]
 
 
 def test_standard_output_label_identifies_case_and_trial(tmp_path: Path) -> None:
@@ -206,7 +238,14 @@ def test_partial_model_projection_and_scenario(tmp_path: Path) -> None:
     assert [Path(item["href"]).name for item in valid["products"]] == [
         "scenario_run_lookup.csv",
         "perturbation_lookup.csv",
+        "sim_dates.csv",
+        "resampled_dates.csv",
     ]
+    (experiment,) = sections["experiments"]
+    assert not experiment["groups"]
+    run = experiment["runs"][0]
+    assert run["products"][0]["tablePreview"]
+    assert all(item["href"].startswith("experiments/") for item in run["products"])
 
 
 def test_delta_projection_and_simulation_years_are_distinct(
