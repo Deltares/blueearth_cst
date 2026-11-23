@@ -1,25 +1,49 @@
-{% from "catalogue/components.html" import workflow_title, status_badge, result_counts %}
-<article id="overview" aria-labelledby="page-title">
-  <h2 id="page-title" tabindex="-1">{{ data.project }}</h2>
-  <p class="lead">Start with the basin and its historical climate to see where the assessment applies and which conditions the hydrological model represents. Then explore projected changes in rainfall and temperature, the scenarios prepared for testing and the basin’s simulated responses.</p>
-  <ul class="how" aria-label="How the workflows connect">
-    <li>Historical climate and model performance establish the baseline. The basin maps identify the locations used throughout the assessment.</li>
-    <li>The stochastic scenario grid samples changes in temperature and precipitation independently of global climate projections. The projections give a reference for interpreting the grid and provide factors for a separate set of delta-change scenarios.</li>
-    <li>Each stress-test experiment combines a hydrological model with a scenario set. Its indicators and response surfaces summarise how simulated conditions vary across the tested climate changes.</li>
-  </ul>
-  <h3>Contents</h3>
-  <p class="progress-summary"><strong>{{ completed }} of {{ data.workflowStatuses | length }} workflows complete</strong>. Status reflects each workflow’s latest recorded execution when this catalogue was generated.</p>
-  <ul class="contents">
-    {% for chapter in chapters %}
-    <li id="{{ chapter.id }}" class="wf-card{% if not chapter.has_results %} is-empty{% endif %}">
-      <h3 class="card-heading"><a href="#{{ chapter.id }}">{{ workflow_title(chapter) }}</a>{% if chapter.status %}{{ status_badge(chapter.status) }}{% endif %}</h3>
-      <p>{{ chapter.provides }}</p>
-      {% if chapter.has_results %}
-      {{ result_counts(chapter) }}
-      {% else %}
-      <p class="availability"><strong>No results available</strong> yet. {{ chapter.missing }}</p>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
+{% from "catalogue/components.html" import status_badge, fact_strip %}
+{% set basin = chapters | selectattr("id", "equalto", "basin-and-locations") | first %}
+{% set hero = basin.views | map(attribute="figures") | sum(start=[]) | first %}
+<article class="overview" aria-labelledby="page-title">
+  <div class="hero">
+    <div class="hero-text">
+      <h1 id="page-title" tabindex="-1">{{ project_title }}</h1>
+      <p class="lead">{{ project_summary }}</p>
+      {{ fact_strip(overview_facts) }}
+    </div>
+    {% if hero is defined %}
+    <button type="button" class="enlarge" data-chapter="{{ basin.id }}" aria-haspopup="dialog" aria-label="Enlarge figure: {{ hero.title }}"><img src="{{ hero.variants[0].href }}" alt="" decoding="async"></button>
+    {% endif %}
+  </div>
+  <section>
+    <h2>How the workflows connect</h2>
+    {% include "catalogue/connections.html" %}
+  </section>
+  <section>
+    <h2>Chapters</h2>
+    <p class="progress-summary"><strong>{{ completed }} of {{ data.workflowStatuses | length }} workflows complete</strong>. Status reflects each workflow’s latest recorded execution when this catalogue was generated.</p>
+    <ul class="cards">
+      {% for chapter in chapters %}
+      {% set figure = chapter.views | map(attribute="figures") | sum(start=[]) | first %}
+      <li class="card" data-id="{{ chapter.id }}">
+        <div class="card-text">
+          <h3><a href="#{{ chapter.id }}">{{ chapter.title }}</a></h3>
+          {% if chapter.status %}{{ status_badge(chapter.status) }}{% endif %}
+          <p>{{ chapter.provides }}</p>
+          {% if not chapter.has_results %}
+          <p><strong>No results available yet.</strong> {{ chapter.missing }}</p>
+          {% endif %}
+        </div>
+        <div class="card-figure">
+          {% if figure is defined %}
+          <img class="thumb" src="{{ figure.variants[0].href }}" alt="" loading="lazy" decoding="async">
+          {% elif chapter.views | selectattr("explorers", "defined") | list %}
+          <span>Interactive explorer and tables</span>
+          {% elif chapter.has_results %}
+          <span>Tables and files</span>
+          {% else %}
+          <span>No results yet</span>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
 </article>

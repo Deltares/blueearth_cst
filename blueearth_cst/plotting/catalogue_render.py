@@ -11,6 +11,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 _TEMPLATE_ROOT = Path(__file__).parent
 _CHAPTER_KEYS = {
     "id",
+    "nav",
     "title",
     "sourceLabel",
     "provides",
@@ -32,6 +33,12 @@ _OVERVIEW_FACTS = (
     "Projection periods",
     "Scenario sets",
     "Simulation runs",
+)
+_PROJECT_SUMMARY = (
+    "This project examines how a water system responds to changes in rainfall and "
+    "temperature. Start with the basin and its historical climate, then explore the "
+    "hydrological model, the climate projections and the simulated responses to the "
+    "tested climate scenarios."
 )
 _SOURCE_PERIOD = re.compile(r"_(\d{4})(\d{4})_(\d{4})(\d{4})$")
 
@@ -70,7 +77,7 @@ def validate_definitions(definitions: list[dict]) -> list[dict]:
     """
     for number, chapter in enumerate(definitions, 1):
         where = f"workflows.json chapter {number}"
-        _check_keys(chapter, _CHAPTER_KEYS, {"tag", "table"}, where)
+        _check_keys(chapter, _CHAPTER_KEYS, {"table"}, where)
         where = f"workflows.json {chapter['id']}"
         for index, highlight in enumerate(chapter["highlights"], 1):
             at = f"{where} highlight {index}"
@@ -328,7 +335,7 @@ def catalogue_chapters(sections: dict, statuses: dict) -> list[dict]:
 
 
 def render_catalogue(data: dict) -> str:
-    """Generate the landing page and chapter headers and embed the result browser."""
+    """Render the landing page and the chapter pages and embed the result browser."""
     env = Environment(
         loader=FileSystemLoader(_TEMPLATE_ROOT),
         autoescape=True,
@@ -343,9 +350,13 @@ def render_catalogue(data: dict) -> str:
         "separators": (",", ":"),
     }
     statuses = data["workflowStatuses"]
+    chapters = catalogue_chapters(data["sections"], statuses)
     return env.get_template("project-viewer.html").render(
         data=data,
-        chapters=catalogue_chapters(data["sections"], statuses),
+        project_title=data["project"],
+        project_summary=_PROJECT_SUMMARY,
+        chapters=chapters,
+        views={chapter["id"]: chapter["views"] for chapter in chapters},
         overview_facts=overview_facts(data["sections"]),
         completed=sum(item["state"] == "complete" for item in statuses.values()),
     )

@@ -1,0 +1,39 @@
+{% from "catalogue/components.html" import result_counts %}
+<template id="outputs-page">
+  <article class="outputs" aria-labelledby="page-title">
+    <h1 id="page-title" tabindex="-1">All outputs</h1>
+    <p>Browse every saved figure, table and report in this catalogue. Choose a chapter, or open a topic from the index.</p>
+    <nav class="chooser" aria-label="Chapters in all outputs"><ul>
+      <li><a id="outputs-index" href="#all-outputs">Index</a></li>
+      {% for chapter in chapters %}
+      <li><a id="outputs-{{ chapter.id }}" href="#all-outputs/{{ chapter.id }}">{{ chapter.nav }}</a></li>
+      {% endfor %}
+    </ul></nav>
+    <div class="outputs-body">
+      <ul class="contents">
+        {% for chapter in chapters %}
+        <li data-id="{{ chapter.id }}">
+          <h2><a href="#all-outputs/{{ chapter.id }}">{{ chapter.title }}</a></h2>
+          {% if chapter.has_results %}
+          {{ result_counts(chapter) }}
+          {% else %}
+          <p class="counts">No results available yet.</p>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </article>
+</template>
+{% for chapter in chapters %}
+<template data-outputs="{{ chapter.id }}">
+  <section aria-labelledby="outputs-title">
+    <div class="outputs-head">
+      <h2 id="outputs-title" tabindex="-1">{{ chapter.title }}</h2>
+      {% if chapter.has_results %}{{ result_counts(chapter) }}{% endif %}
+      <a href="#{{ chapter.id }}">Chapter highlights</a>
+    </div>
+    <p class="empty"{% if chapter.has_results %} hidden{% endif %}><strong>No results available yet.</strong> {{ chapter.missing }}</p>
+  </section>
+</template>
+{% endfor %}

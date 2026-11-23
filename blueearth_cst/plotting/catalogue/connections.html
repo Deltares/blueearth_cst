@@ -1,0 +1,27 @@
+{% macro node(id, x, y) -%}
+  <a href="#{{ id }}"><rect x="{{ x }}" y="{{ y }}" width="200" height="46" rx="5"/><text class="name" x="{{ x + 100 }}" y="{{ y + 28 }}" text-anchor="middle">{{ (chapters | selectattr("id", "equalto", id) | first).nav }}</text></a>
+{%- endmacro %}
+{% macro note(text, x, y) -%}
+  <text class="note" x="{{ x }}" y="{{ y }}" text-anchor="middle">{{ text }}</text>
+{%- endmacro %}
+<figure class="connections">
+  <svg viewBox="0 0 1000 194" role="group" aria-label="The hydrological model and the scenario sets feed the experiments. Historical climate informs the choice of forcing for the hydrological model. Climate projections feed the delta-change scenario sets and give plausibility overlays for reading the experiments.">
+    <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+    <path class="line dashed" d="M202 25H398"/>
+    <path class="line" d="M202 117H398"/>
+    <path class="line" d="M602 25C710 25 690 64 796 64"/>
+    <path class="line" d="M602 117C710 117 690 78 796 78"/>
+    <path class="line dashed" d="M101 142V166Q101 178 113 178H887Q899 178 899 166V98"/>
+    {{ note("informs forcing choice", 300, 16) }}
+    {{ note("feeds delta-change sets", 300, 108) }}
+    {{ note("plausibility overlays", 500, 170) }}
+    {{ note("model", 688, 16) }}
+    {{ note("scenarios", 688, 137) }}
+    {{ node("historical-climate", 1, 2) }}
+    {{ node("model-performance", 401, 2) }}
+    {{ node("climate-projections", 1, 94) }}
+    {{ node("scenario-sets", 401, 94) }}
+    {{ node("experiments", 799, 48) }}
+  </svg>
+  <figcaption>Solid lines are inputs. Dashed lines inform a choice or the reading of results. Stochastic scenario sets are generated independently of the projections. Select a name to open its chapter.</figcaption>
+</figure>
