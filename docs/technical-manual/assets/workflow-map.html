@@ -117,23 +117,23 @@
                 <marker id="conditional" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#965228"/></marker>
               </defs>
               <g aria-hidden="true">
-                <path class="edge preparation" data-link="shared-wf0" d="M360 72 V80 Q360 88 352 88 H102 Q94 88 94 96 V119" marker-end="url(#support)"/>
-                <path class="edge preparation" data-link="shared-wf2" d="M392 72 V92 Q392 100 384 100 H260 Q252 100 252 108 V119" marker-end="url(#support)"/>
-                <path class="edge preparation" data-link="shared-wf3" d="M424 72 V119" marker-end="url(#support)"/>
-                <path class="edge preparation" data-link="shared-wf1" d="M456 72 V92 Q456 100 464 100 H718 Q726 100 726 108 V119" marker-end="url(#support)"/>
+                <path class="edge preparation" data-link="shared-wf0" d="M94 72 V119" marker-end="url(#support)"/>
+                <path class="edge preparation" data-link="shared-wf2" d="M114 72 V96 Q114 104 122 104 H244 Q252 104 252 112 V119" marker-end="url(#support)"/>
+                <path class="edge preparation" data-link="shared-wf3" d="M134 72 V86 Q134 94 142 94 H402 Q410 94 410 102 V119" marker-end="url(#support)"/>
+                <path class="edge preparation" data-link="shared-wf1" d="M154 72 V76 Q154 84 162 84 H718 Q726 84 726 92 V119" marker-end="url(#support)"/>
                 <path class="edge delta" data-link="wf2-wf3" d="M322 148 H340" marker-end="url(#conditional)"/>
                 <path class="edge" data-link="wf3-wf4" d="M480 148 H498" marker-end="url(#handoff)"/>
                 <path class="edge" data-link="wf1-wf4" d="M656 148 H638" marker-end="url(#handoff)"/>
-                <path class="edge module" data-link="plotting-wf0" d="M202 248 V224 Q202 216 194 216 H102 Q94 216 94 208 V177" marker-end="url(#support)"/>
-                <path class="edge module" data-link="plotting-wf2" d="M252 248 V177" marker-end="url(#support)"/>
-                <path class="edge module" data-link="indicators-wf4" d="M568 176 V222 Q568 230 576 230 H672 Q680 230 680 238 V248"/>
-                <path class="edge module" data-link="indicators-wf1" d="M750 176 V248"/>
+                <path class="edge module" data-link="plotting-wf0" d="M94 248 V177" marker-end="url(#support)"/>
+                <path class="edge module" data-link="plotting-wf2" d="M118 248 V204 Q118 196 126 196 H244 Q252 196 252 188 V177" marker-end="url(#support)"/>
+                <path class="edge module" data-link="indicators-wf4" d="M568 176 V214 Q568 222 560 222 H234 Q226 222 226 230 V248"/>
+                <path class="edge module" data-link="indicators-wf1" d="M750 176 V226 Q750 234 742 234 H298 Q290 234 290 242 V248"/>
                 <path class="bridge" d="M562 208 Q568 192 574 208"/>
-                <path class="edge module" data-link="plotting-wf1" d="M302 248 V216 Q302 208 310 208 H562 Q568 192 574 208 H694 Q702 208 702 200 V177" marker-end="url(#support)"/>
+                <path class="edge module" data-link="plotting-wf1" d="M144 248 V216 Q144 208 152 208 H562 Q568 192 574 208 H694 Q702 208 702 200 V177" marker-end="url(#support)"/>
               </g>
-              <rect class="prep-node" x="340" y="16" width="140" height="56" rx="4"/>
-              <text class="wf-id" x="350" y="37">Step 0</text>
-              <text class="wf-title" x="350" y="57">Shared rules</text>
+              <rect class="prep-node" x="24" y="16" width="140" height="56" rx="4"/>
+              <text class="wf-id" x="34" y="37">Step 0</text>
+              <text class="wf-title" x="34" y="57">Shared rules</text>
               <g>
                 <rect class="node" x="24" y="120" width="140" height="56" rx="4"/>
                 <text class="wf-id" x="34" y="141">WF0</text>
@@ -160,15 +160,15 @@
                 <text class="wf-title" x="666" y="161">Model building</text>
               </g>
               <g>
+                <rect class="module-node" x="24" y="248" width="140" height="56" rx="4"/>
+                <text class="wf-title" x="34" y="272">Plotting module</text>
+                <text class="wf-product" x="34" y="290">Figures and viewer</text>
                 <rect class="module-node" x="182" y="248" width="140" height="56" rx="4"/>
-                <text class="wf-title" x="192" y="272">Plotting module</text>
-                <text class="wf-product" x="192" y="290">Figures and viewer</text>
-                <rect class="module-node" x="656" y="248" width="140" height="56" rx="4"/>
-                <text class="wf-title" x="666" y="272">Indicators module</text>
-                <text class="wf-product" x="666" y="290">Historical and scenario</text>
+                <text class="wf-title" x="192" y="272">Indicators module</text>
+                <text class="wf-product" x="192" y="290">Historical and scenario</text>
               </g>
             </svg>
-            <a class="prep-link" href="#shared-rules" aria-label="Step 0 Shared rules" aria-controls="shared-rules" style="--x: 340"></a>
+            <a class="prep-link" href="#shared-rules" aria-label="Step 0 Shared rules" aria-controls="shared-rules" style="--x: 24"></a>
             <a class="wf" href="#wf0" data-workflow="wf0" aria-label="WF0 Historical climate" style="--x: 24"></a>
             <a class="wf" href="#wf1" data-workflow="wf1" aria-label="WF1 Model building" style="--x: 656"></a>
             <a class="wf" href="#wf2" data-workflow="wf2" aria-label="WF2 Climate projections" style="--x: 182"></a>
