@@ -49,7 +49,7 @@ The chapters are **Historical climate**, **Hydrological model**, **Climate proje
 2. Select a thumbnail to show that figure large with its caption. Where a figure repeats, choose the **Subbasin** or **Location**.
 3. Select the large figure to enlarge it. Use the buttons or the left and right arrow keys to step through the figures, **Open image file** for the original, and **Close** or Escape to return.
 
-Hydrological model, Scenario sets and Experiments also preview one key table when it was saved. Experiments has no figure selection. It previews the discharge group indicators, from the `default` indicator set if available, and offers **Open annual response explorer** for compatible stochastic grids. A notice above the table says when the latest update of that set failed.
+Hydrological model, Scenario sets and Experiments also preview one key table when it was saved. Experiments has no figure selection. For compatible stochastic grids it shows the annual response explorer, with its export buttons; **Open in its own window** shows the same explorer on a page of its own. Leaving the chapter resets the explorer. Below it, the chapter previews the discharge group indicators, from the `default` indicator set if available. A notice above the table says when the latest update of that set failed.
 
 Climate projections with several future periods show figures for the first period. Find the other periods under All outputs. If a chapter says “No highlights to show”, use **All outputs for this chapter** to see what was saved.
 
