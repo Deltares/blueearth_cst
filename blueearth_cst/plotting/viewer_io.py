@@ -106,13 +106,17 @@ def write_html(output: Path, template: str, slot: str, data: dict) -> None:
     payload = json.dumps(
         data, ensure_ascii=False, allow_nan=False, separators=(",", ":")
     ).replace("<", "\\u003c")
-    rendered = source.replace(slot, payload).encode("utf-8")
+    publish_html(output, source.replace(slot, payload))
+
+
+def publish_html(output: Path, rendered: str) -> None:
+    """Atomically publish a fully rendered, UTF-8 offline page."""
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
         with NamedTemporaryFile(dir=output.parent, delete=False) as stream:
             temporary = Path(stream.name)
-            stream.write(rendered)
+            stream.write(rendered.encode("utf-8"))
         os.replace(temporary, output)
     finally:
         if temporary is not None:

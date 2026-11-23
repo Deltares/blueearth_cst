@@ -16,6 +16,7 @@ geopandas = ">=0.10"
 graphviz = "*"      # snakemake DAG renderer
 hydromt = ">=1.3,<2"
 hydromt_wflow = ">=1.0,<2"
+jinja2 = ">=3.1,<4"    # offline results catalogue templates
 jupyter = "*"       # examples notebooks
 matplotlib = "*"
 netcdf4 = "*"       # direct import in extract_historical_climate (chunk cache) + check_baseline/inspect scripts

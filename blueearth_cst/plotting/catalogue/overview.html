@@ -1,0 +1,25 @@
+{% from "catalogue/components.html" import workflow_title, status_badge, result_counts %}
+<article id="overview" aria-labelledby="page-title">
+  <h2 id="page-title" tabindex="-1">{{ data.project }}</h2>
+  <p class="lead">Start with the basin and its historical climate to see where the assessment applies and which conditions the hydrological model represents. Then explore projected changes in rainfall and temperature, the scenarios prepared for testing and the basin’s simulated responses.</p>
+  <ul class="how" aria-label="How the workflows connect">
+    <li>Historical climate and model performance establish the baseline. The basin maps identify the locations used throughout the assessment.</li>
+    <li>The stochastic scenario grid samples changes in temperature and precipitation independently of global climate projections. The projections give a reference for interpreting the grid and provide factors for a separate set of delta-change scenarios.</li>
+    <li>Each stress-test experiment combines a hydrological model with a scenario set. Its indicators and response surfaces summarise how simulated conditions vary across the tested climate changes.</li>
+  </ul>
+  <h3>Contents</h3>
+  <p class="progress-summary"><strong>{{ completed }} of {{ data.workflowStatuses | length }} workflows complete</strong>. Status reflects each workflow’s latest recorded execution when this catalogue was generated.</p>
+  <ul class="contents">
+    {% for chapter in chapters %}
+    <li id="{{ chapter.id }}" class="wf-card{% if not chapter.has_results %} is-empty{% endif %}">
+      <h3 class="card-heading"><a href="#{{ chapter.id }}">{{ workflow_title(chapter) }}</a>{% if chapter.status %}{{ status_badge(chapter.status) }}{% endif %}</h3>
+      <p>{{ chapter.provides }}</p>
+      {% if chapter.has_results %}
+      {{ result_counts(chapter) }}
+      {% else %}
+      <p class="availability"><strong>No results available</strong> yet. {{ chapter.missing }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</article>
