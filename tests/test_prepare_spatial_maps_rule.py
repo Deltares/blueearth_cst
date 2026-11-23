@@ -99,6 +99,36 @@ def model_workflow():
 
 
 @pytest.mark.workflow_contract
+def test_basin_overview_is_shared_without_the_thematic_stack(tmp_path):
+    cfg = load_composed_config(CONFIG)
+    cfg["project"]["project_dir"] = (tmp_path / "project").as_posix()
+    config_path = write_config(tmp_path, cfg)
+    climate = parse_workflow("analyze_climate.smk", config_path)
+    model_workflow = parse_workflow("build_model.smk", config_path)
+    overview = climate.get_rule("plot_basin_map")
+    model_overview = model_workflow.get_rule("plot_basin_map")
+    assert list(overview.input) == list(model_overview.input)
+    assert list(overview.output) == list(model_overview.output)
+    assert list(overview.params) == list(model_overview.params)
+    assert overview.input.hydrography.endswith("/hydrography.nc")
+    assert all(not path.endswith("/spatial_maps.nc") for path in overview.input)
+    assert set(overview.output.figures) <= set(climate.globals["WF0_TERMINALS"])
+    thematic = model_workflow.get_rule("plot_thematic_maps")
+    climate_index = climate.get_rule("write_spatial_figure_index")
+    model_index = model_workflow.get_rule("write_spatial_figure_index")
+    assert list(climate_index.output) == list(model_index.output)
+    assert set(climate_index.output) <= set(climate.globals["WF0_TERMINALS"])
+    assert model_index.input.overview == overview.output.records
+    assert climate_index.input.thematic(None) == []
+    assert model_index.input.thematic(None) == [thematic.output.records]
+    record = Path(thematic.output.records)
+    record.parent.mkdir(parents=True)
+    record.write_text("{}", encoding="utf-8")
+    assert climate_index.input.thematic(None) == [thematic.output.records]
+    assert set(thematic.output).isdisjoint(overview.output)
+
+
+@pytest.mark.workflow_contract
 def test_evaluation_changes_preserve_thematic_parameters(tmp_path, model_workflow):
     """Observation and figure settings must not rebuild the model foundation."""
     cfg = load_composed_config(CONFIG)

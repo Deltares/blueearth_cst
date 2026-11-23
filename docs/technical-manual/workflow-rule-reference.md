@@ -24,6 +24,8 @@ See [historical climate analysis](workflow-analyze-climate.md) for inputs, setti
 |---|---|
 | `delineate_region` | Define the shared basin region. |
 | `delineate_subbasins_and_rivers` | Define basin, subbasin, river and location vectors. |
+| `plot_basin_map` | Render elevation and subbasin overview maps from shared hydrography. |
+| `write_spatial_figure_index` | Publish titles and captions for available spatial map figures. |
 | `extract_climate_datasets_<source>` | Extract each historical dataset for the basin. |
 | `produce_historical_map_reference` | Prepare the shared map extent and color classes. |
 | `prepare_historical_map_fields_<source>` | Prepare native-grid map fields for each source. |
@@ -55,7 +57,9 @@ See [hydrological model building](workflow-build-model.md) for inputs, settings 
 | `add_climate_forcing` | Add model forcing and complete the model. |
 | `write_model_record` | Record a built model's origin and static-input record in `_engine/model.json`. |
 | `write_gauge_index` | Map Wflow IDs to named stations. |
-| `plot_basin_map` | Plot basin and thematic maps. |
+| `plot_basin_map` | Render the shared elevation and subbasin overview maps. |
+| `plot_thematic_maps` | Render land-cover, leaf-area and soil maps. |
+| `write_spatial_figure_index` | Publish titles and captions for available spatial map figures. |
 | `plot_model_forcing` | Optionally plot the model forcing grid (`plotting.forcing_figures: true`). |
 | `evaluate_budyko` | Optional observed upstream water balance against prepared forcing, without simulated Q. |
 | `run_historical_simulation` | Run Wflow on the historical window. |

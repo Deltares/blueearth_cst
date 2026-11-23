@@ -27,7 +27,7 @@ from blueearth_cst.climate_analysis.climate_figures import figure_names
 # The thematic map family rule 1.11 draws beside elevation_basin. Same reason as
 # above: the output list comes from the registry the plotter iterates, so a
 # figure cannot be added in one place and forgotten in the other.
-from blueearth_cst.shared.plot_spatial_maps import figure_paths
+from blueearth_cst.shared.plot_spatial_maps import BASIN_OVERVIEW_FILES, figure_paths, spatial_figure_index_paths
 from blueearth_cst.shared.plot_evaluation import LOCATION_PLOT_DIRNAME
 # Recognises both "unset" spellings (YAML null and the legacy "None" string),
 # so an unset observation key never becomes a declared input.
@@ -602,7 +602,10 @@ if MODEL_ORIGIN == "built":
     WRITE_MODEL_RECORD = RULES.banner_only("1.09b", "write_model_record", summary="record the built model's identity")
 WRITE_GAUGE_INDEX = RULES.logged("1.10", "write_gauge_index", summary="write the outlet-to-location identity crosswalk")
 # The plotting switches keep both rules declared; the plan lists a switched-off one as `off`.
-PLOT_BASIN_MAP = RULES.logged("1.11", "plot_basin_map", summary="render basin and spatial-input maps", enabled=bool(_spatial_plots))
+PLOT_BASIN_MAP = RULES.logged("1.11", "plot_basin_map", summary="render the basin overview", enabled=bool(_spatial_plots))
+PLOT_THEMATIC_MAPS = RULES.logged("1.11a", "plot_thematic_maps", summary="render land and soil maps", enabled=bool(_spatial_plots))
+WRITE_SPATIAL_FIGURE_INDEX = RULES.logged("1.11b", "write_spatial_figure_index", summary="write spatial figure titles and captions", enabled=bool(_spatial_plots))
+PRODUCE_THEMATIC_FIGURES = _spatial_plots
 PLOT_MODEL_FORCING = RULES.logged("1.12", "plot_model_forcing", summary="render model-forcing maps and time series", enabled=bool(_forcing_plots))
 if _budyko_settings is not None:
     EVALUATE_BUDYKO = RULES.logged("1.12b", "evaluate_budyko", summary="screen observed catchment water balance")
@@ -641,7 +644,7 @@ WF1_TERMINALS = [
     # discharge table schedules every other table with it.
     *[f"{_hp(key, 'run_dir')}/output_q.csv" for key in FORCING_KEYS],
     *[_hp(key, "indicator_sets_dir") for key in FORCING_KEYS],
-    *([f"{spatial_dir}/plots/elevation_basin.png"] if _spatial_plots else []),
+    *(spatial_figure_index_paths(spatial_dir) if _spatial_plots else []),
     # One representative schedules the full model-forcing figure set.
     *(
         [f"{_hp(key, 'forcing_plots_dir')}/forcing_precip_map.png" for key in FORCING_KEYS]
@@ -675,7 +678,7 @@ WF1_TARGETS = [
 # the cost of one stat per path. A file deleted inside a declared directory,
 # such as one station figure, is not detected.
 _FIGURE_RULES = (
-    *(["plot_basin_map"] if _spatial_plots else []),
+    *(["plot_basin_map", "plot_thematic_maps"] if _spatial_plots else []),
     *(_rule_name("plot_model_evaluation", key) for key in FORCING_KEYS),
     *(_rule_name("plot_model_forcing", key) for key in FORCING_KEYS if _forcing_plots),
 )
@@ -1483,59 +1486,26 @@ rule write_run_metadata:
     script:
         "blueearth_cst/shared/write_run_metadata.py"
 
-# 1.11  plot_basin_map — every figure the spatial foundation supports: the
-# basin/DEM map plus the thematic family beside it (parallel leaf).
-#
-# ONE rule for both, because they are one deliverable: the same overlay, the
-# same style profile and the same folder. Splitting them would also duplicate
-# the vector inputs and the plots directory across two rules for no scheduling
-# gain — both halves are leaves.
-rule plot_basin_map:
-    message: PLOT_BASIN_MAP.banner()
+# 1.11 / 1.11b  Shared basin overview and figure index.
+include: "blueearth_cst/spatial/rules/basin_overview.smk"
+
+# 1.11a  plot_thematic_maps — land cover, leaf area and soils.
+rule plot_thematic_maps:
+    message: PLOT_THEMATIC_MAPS.banner()
     input:
-        # elevation_basin depicts ELEVATION, which is data rather than a
-        # model result, so it is drawn from the shared spatial foundation and
-        # not from the wflow model. That also retires this rule's HDF5 race
-        # workaround wholesale — it no longer opens staticmaps.nc, so it no
-        # longer has to be ordered behind every writer of that file (the
-        # sentinel edge, the ancient() staticmaps declaration, and the -c 3
-        # abort-below-Python they existed to prevent, all gone).
-        hydrography_nc = SPATIAL_UNITS.hydrography_nc,
-        **{name: SPATIAL_UNITS.outputs[name] for name in
-           ("basins", "subbasins", "rivers", "locations",
-            "reservoirs", "lakes", "glaciers")},
-        # The thematic half's raster stack. This is a NEW EDGE: 1.11 used to
-        # depend on rule 1.02 alone and could run as soon as the vectors
-        # existed; it now waits for 1.05 as well. That costs nothing in
-        # practice — 1.05 is upstream of the model build, so nothing downstream
-        # waits on this leaf — and it is the honest dependency: the family is
-        # drawn FROM this file.
         spatial_maps = f"{spatial_dir}/spatial_maps.nc",
+        **SPATIAL_OVERLAYS,
     output:
-        # PNG only since 2026-08-10 (owner's call): nothing in the toolbox
-        # or the platform read the vector deliverable, and 600 dpi at 180 mm
-        # carries the figure everywhere it is used.
-        titles_md = f"{spatial_dir}/plots/figure_titles.md",
-        titles_json = f"{spatial_dir}/_engine/plots/figure_titles.json",
-        captions_md = f"{spatial_dir}/plots/figure_captions.md",
-        captions_json = f"{spatial_dir}/_engine/plots/figure_captions.json",
-        basin_png = f"{spatial_dir}/plots/elevation_basin.png",
-        # From the registry the plotter iterates, not restated here — the same
-        # contract rule 1.12 has with climate_figures.figure_names(). Only the
-        # figures whose source variable exists for EVERY shipped catalog source
-        # are declared; `soil_depth_to_bedrock_basin` is drawn but left out, because
-        # its variable is soilgrids v1.0's and a project on soilgrids_2020 would
-        # fail this rule on "missing output files" rather than lose one figure.
-        # See SpatialFigure.guaranteed.
-        spatial_figures = figure_paths(f"{spatial_dir}/plots"),
+        figures = figure_paths(BASIN_PLOTS_DIR, thematic_only=True),
+        records = THEMATIC_FIGURE_RECORD,
     params:
         annotation = plot_annotation,
         plot_setup_digest = plot_setup_digest,
         spatial_dir = f"{spatial_dir}",
     log:
-        PLOT_BASIN_MAP.log(),
+        PLOT_THEMATIC_MAPS.log(),
     benchmark:
-        PLOT_BASIN_MAP.benchmark(),
+        PLOT_THEMATIC_MAPS.benchmark(),
     script: "blueearth_cst/shared/plot_spatial_maps.py"
 
 # 1.03b  extract_map_candidates — native candidates for shared map scales.
