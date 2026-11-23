@@ -1,20 +1,64 @@
-{% macro workflow_title(chapter) -%}
-  {% if chapter.tag %}<span class="wf-tag">{{ chapter.tag }}</span> {% endif %}{{ chapter.title }}
+{% set states = {"complete": ("✓", "Complete"), "incomplete": ("◐", "Incomplete"), "not-started": ("○", "Not started")} %}
+
+{% macro status_badge(status) -%}
+  {% set symbol, label = states[status.state] -%}
+  <span class="badge {{ status.state }}" title="{{ status.reason }}"><span aria-hidden="true">{{ symbol }}</span> {{ label }}</span>
 {%- endmacro %}
 
-{% macro status_badge(status, compact=false) -%}
-  {% set states = {"complete": ("✓", "Complete"), "incomplete": ("◐", "Incomplete"), "not-started": ("○", "Not started")} -%}
-  {% set symbol, label = states[status.state] -%}
-  <span class="{{ 'nav-symbol' if compact else 'workflow-status ' ~ status.state }}" title="{{ label }}. {{ status.reason }}"><span class="symbol" aria-hidden="true">{{ symbol }}</span>{% if compact %}<span class="sr-only">, {{ label }}</span>{% else %}<span>{{ label }}</span>{% endif %}</span>
+{% macro tab(href, id, name, chapter=none) -%}
+  {# data-name reserves the width of the bold name, so that selecting a tab does not move the others. #}
+  <a href="{{ href }}" data-id="{{ id }}"{% if chapter and not chapter.has_results %} class="is-empty"{% endif %}><span class="tab-name{% if chapter and chapter.status %} has-mark{% endif %}" data-name="{{ name }}"><span>{{ name }}
+    {%- if chapter and chapter.status %}{% set symbol, label = states[chapter.status.state] %}<span class="tab-mark {{ chapter.status.state }}" aria-hidden="true">{{ symbol }}</span><span class="sr-only">, {{ label | lower }}</span>{% endif %}
+    {%- if chapter and not chapter.has_results %}<span class="sr-only">, no saved results</span>{% endif -%}
+  </span></span></a>
 {%- endmacro %}
 
 {% macro result_counts(chapter) -%}
-  <p class="counts">{% for unit, count in chapter.counts.items() %}{{ count }} {{ unit }}{{ 's' if count != 1 }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+  <p class="counts">{% for unit, count in chapter.counts.items() %}{{ count }} {{ unit }}{{ 's' if count != 1 }}{{ ', ' if not loop.last }}{% endfor %}</p>
 {%- endmacro %}
 
-{% macro workflow_header(chapter, heading_id) -%}
-  <h2 id="{{ heading_id }}" tabindex="-1">{{ workflow_title(chapter) }}</h2>
-  <p class="lead">{{ chapter.intro }}</p>
-  {% if chapter.status %}<p class="status-detail">{{ status_badge(chapter.status) }} <span>{{ chapter.status.reason }}</span></p>{% endif %}
-  {% if chapter.has_results %}{{ result_counts(chapter) }}{% endif %}
+{% macro fact_strip(facts) -%}
+  {% if facts %}
+  <div class="facts"><dl>
+    {% for fact in facts %}
+    <div><dt>{{ fact.label }}</dt><dd{% if fact.value | length > 40 %} class="long"{% endif %}>{{ fact.value }}</dd></div>
+    {% endfor %}
+  </dl></div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro choice(label, name, options) -%}
+  {# Up to five options stay visible side by side. A control's value is the option's position. #}
+  {% if options | length > 5 %}
+  <label class="choice"><span class="choice-label">{{ label }}</span>
+    <select name="{{ name }}">
+      {% for option in options %}
+      <option value="{{ loop.index0 }}">{{ option }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% else %}
+  <fieldset class="choice"><legend class="choice-label">{{ label }}</legend>
+    <div class="segments">
+      {% for option in options %}
+      <label><input type="radio" name="{{ name }}" value="{{ loop.index0 }}"><span>{{ option }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+{%- endmacro %}
+
+{% macro variant_choice(figure, name) -%}
+  {% if figure.variants | length == 1 %}
+  <p class="choice"><strong>{{ figure.variants[0].name }}</strong></p>
+  {% else %}
+  {# "Subbasin 101" under the label "Subbasin" reads as "101". #}
+  {% set label = figure.variantLabel | default("Figure") %}
+  {% set options = [] %}
+  {% for variant in figure.variants %}
+  {% set text = variant.name | default(variant.label) %}
+  {% set _ = options.append(text[label | length:] | trim if text.startswith(label ~ " ") else text) %}
+  {% endfor %}
+  {{ choice(label, name, options) }}
+  {% endif %}
 {%- endmacro %}

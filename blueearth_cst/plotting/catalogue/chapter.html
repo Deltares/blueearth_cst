@@ -1,0 +1,79 @@
+{% from "catalogue/components.html" import status_badge, result_counts, fact_strip, choice, variant_choice %}
+<article class="chapter" aria-labelledby="page-title">
+  <div class="chapter-top">
+    <div class="chapter-head">
+      <div class="heading"><h1 id="page-title" tabindex="-1">{{ chapter.title }}</h1>{% if chapter.status %}{{ status_badge(chapter.status) }}{% endif %}</div>
+      <p>{{ chapter.intro }}</p>
+      {% if chapter.status and chapter.status.state == "incomplete" %}
+      <p class="status-reason">{{ chapter.status.reason }}</p>
+      {% endif %}
+    </div>
+    {{ fact_strip(chapter.facts) }}
+  </div>
+  {% if not chapter.has_results %}
+  <p class="empty"><strong>No results available yet.</strong> {{ chapter.missing }}</p>
+  {% elif not chapter.views %}
+  <p class="empty"><strong>No highlights to show.</strong> The saved results include none of this chapter’s highlight figures or key tables. Open all outputs to see what is available.</p>
+  {% else %}
+  <div class="controls" role="group" aria-label="Choose what to show">
+    {% if chapter.views | length > 1 %}
+    {{ choice(chapter.sourceLabel, "view", chapter.views | map(attribute="name") | list) }}
+    {% elif not chapter.views[0].name.startswith(chapter.sourceLabel) %}
+    <p class="choice"><span class="choice-label">{{ chapter.sourceLabel }}</span><strong>{{ chapter.views[0].name }}</strong></p>
+    {% endif %}
+    {% for view in chapter.views %}
+    {% set position = loop.index0 %}
+    {% for figure in view.figures %}
+    {% if figure.variants | length > 1 or figure.variants[0].name is defined %}
+    <div data-variants="{{ position }}-{{ loop.index0 }}" hidden>{{ variant_choice(figure, "variant-" ~ position ~ "-" ~ loop.index0) }}</div>
+    {% endif %}
+    {% endfor %}
+    {% endfor %}
+  </div>
+  <div class="view"></div>
+  {% endif %}
+  <div class="all-link"><a href="#all-outputs/{{ chapter.id }}">All outputs for this chapter</a>{% if chapter.has_results %} {{ result_counts(chapter) }}{% endif %}</div>
+  <nav class="neighbours" aria-label="Neighbouring chapters">
+    {% if previous %}
+    <a href="#{{ previous.id }}"><small>Previous chapter</small>{{ previous.title }}</a>
+    {% else %}
+    <a href="#overview"><small>Back to</small>Overview</a>
+    {% endif %}
+    {% if next %}
+    <a href="#{{ next.id }}"><small>Next chapter</small>{{ next.title }}</a>
+    {% endif %}
+  </nav>
+</article>
+{% for view in chapter.views %}
+<template data-view>
+  {% if view.figures %}
+  <div class="figure-stage">
+    <div class="figure-main">
+      <button type="button" class="enlarge" aria-haspopup="dialog"><img alt="" decoding="async"></button>
+      <p class="notice figure-missing" hidden>This figure cannot be shown here. <a target="_blank" rel="noopener">Open the file</a>, or generate the catalogue again if the results have moved.</p>
+    </div>
+    <div class="figure-side">
+      <div class="figure-text">
+        <h2 class="figure-title"></h2>
+        <p class="figure-label"></p>
+        <p class="figure-caption"></p>
+        <p class="hint">Select the figure to enlarge it.</p>
+      </div>
+      {% if view.figures | length > 1 %}
+      <ul class="film" aria-label="Figures in this view">
+        {% for figure in view.figures %}
+        <li><a href="#{{ chapter.id }}"><img class="thumb" src="{{ figure.variants[0].href }}" alt="" loading="lazy" decoding="async"><span>{{ figure.title }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% if view.explorers is defined %}
+  <p class="explorers">{% for explorer in view.explorers %}<a class="explorer" href="{{ explorer.href }}">{{ explorer.label }}</a>{% endfor %}</p>
+  {% endif %}
+  {% if view.table is defined %}
+  <section class="key-table"><h2>{{ view.table.title }}</h2></section>
+  {% endif %}
+</template>
+{% endfor %}

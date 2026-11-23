@@ -1,4 +1,4 @@
-{% from "catalogue/components.html" import workflow_title, status_badge, workflow_header %}
+{% from "catalogue/components.html" import tab %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,41 +6,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Project results | BlueEarth CST</title>
   <script id="project-viewer-data" type="application/json">{{ data | tojson }}</script>
+  <script id="project-viewer-views" type="application/json">{{ views | tojson }}</script>
   <style>{% include "catalogue/catalogue.css" %}</style>
 </head>
 <body>
   <a class="skip" href="#results">Skip to results</a>
-  <header><div class="masthead">
-    <p class="brand">BlueEarth CST</p>
-    <h1>Project results catalogue</h1>
-    <p id="project" class="project">{{ data.project }}</p>
-  </div></header>
-  <div class="layout">
-    <nav aria-label="Result sections"><ul>
-      <li><a href="#overview" data-id="overview" aria-current="page">Overview</a></li>
-      {% for chapter in chapters %}
-      <li{% if loop.first %} class="rule"{% endif %}>
-        <a href="#{{ chapter.id }}" data-id="{{ chapter.id }}">{{ workflow_title(chapter) }}
-          {%- if chapter.status %}{{ status_badge(chapter.status, compact=true) }}{% endif %}
-          {% if not chapter.has_results %}<span class="sr-only"> (no saved results)</span><span class="nav-note">No results yet</span>{% endif %}
-        </a>
-      </li>
-      {% endfor %}
-    </ul></nav>
-    <main id="results" tabindex="-1">
-      <noscript><p class="notice">Enable JavaScript to browse figures, tables and individual workflow topics.</p></noscript>
-      <p id="status" class="sr-only" role="status"></p>
-      <div id="page">{% include "catalogue/overview.html" %}</div>
-    </main>
-  </div>
+  <header class="masthead"><span class="brand">BlueEarth CST</span><span class="project">{{ data.project }}</span></header>
+  <nav class="tabrow" aria-label="Chapters"><ul>
+    <li>{{ tab("#overview", "overview", "Overview") }}</li>
+    {% for chapter in chapters %}
+    <li>{{ tab("#" ~ chapter.id, chapter.id, chapter.nav, chapter) }}</li>
+    {% endfor %}
+    <li class="last">{{ tab("#all-outputs", "all-outputs", "All outputs") }}</li>
+  </ul></nav>
+  <main id="results" tabindex="-1">
+    <noscript><p class="notice">Enable JavaScript to open the chapters and browse figures and tables.</p></noscript>
+    <p id="status" class="sr-only" role="status"></p>
+    <div id="page">{% include "catalogue/overview.html" %}</div>
+  </main>
   {% for chapter in chapters %}
-  <template data-workflow="{{ chapter.id }}" data-title="{{ chapter.title }}" data-source-label="{{ chapter.sourceLabel }}">
-    <article aria-labelledby="page-title">
-      {{ workflow_header(chapter, "page-title") }}
-      <p class="empty"{% if chapter.has_results %} hidden{% endif %}><strong>No results available</strong> yet. {{ chapter.missing }}</p>
-    </article>
+  {% set previous = loop.previtem | default(none) %}
+  {% set next = loop.nextitem | default(none) %}
+  <template data-chapter="{{ chapter.id }}" data-title="{{ chapter.title }}" data-source-label="{{ chapter.sourceLabel }}">
+    {% include "catalogue/chapter.html" %}
   </template>
   {% endfor %}
+  {% include "catalogue/outputs.html" %}
+  <dialog id="enlarged" aria-labelledby="enlarged-title">
+    <div class="enlarged-top">
+      <h2 id="enlarged-title"></h2>
+      <span class="enlarged-count" aria-live="polite"></span>
+      <a class="enlarged-file" target="_blank" rel="noopener">Open image file</a>
+      <button type="button" data-enlarged="close" autofocus>Close</button>
+    </div>
+    <div class="enlarged-middle">
+      <button type="button" data-enlarged="previous" aria-label="Previous figure"><span aria-hidden="true">‹</span></button>
+      <div class="enlarged-figure"><img alt=""></div>
+      <button type="button" data-enlarged="next" aria-label="Next figure"><span aria-hidden="true">›</span></button>
+    </div>
+    <p class="enlarged-caption"></p>
+  </dialog>
   <script>{% include "catalogue/catalogue.js" %}</script>
 </body>
 </html>

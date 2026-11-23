@@ -14,6 +14,7 @@ from blueearth_cst.plotting.annual_viewer import viewer_data
 from blueearth_cst.plotting.catalogue_render import (
     catalogue_chapters,
     overview_facts,
+    render_catalogue,
     validate_definitions,
 )
 from blueearth_cst.plotting.figure_titles import write_figure_titles
@@ -194,15 +195,23 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     assert main(["--project", str(root)]) == 0
     output = root / "interactive_viewer.html"
     html = output.read_text(encoding="utf-8")
-    overview = html.split('<article id="overview"', 1)[1].split("</article>", 1)[0]
-    assert "River &amp; Coast" in overview
-    assert overview.count('class="card-heading"') == 6
+    overview = html.split('<article class="overview"', 1)[1].split("</article>", 1)[0]
+    assert '<h1 id="page-title" tabindex="-1">River &amp; Coast</h1>' in overview
+    assert overview.count('<li class="card') == 6
     assert "<strong>0 of 5 workflows complete</strong>" in overview
-    climate = overview.split('<li id="historical-climate"', 1)[1].split("</li>", 1)[0]
-    assert 'class="workflow-status incomplete"' in climate
-    assert '<p class="counts">1 figure · 0 tables</p>' in climate
-    assert overview.count('class="workflow-status not-started"') == 4
-    assert '<template data-workflow="historical-climate"' in html
+    climate = overview.split('data-id="historical-climate"', 1)[1].split("</li>", 1)[0]
+    assert 'class="badge incomplete"' in climate
+    assert overview.count('class="badge not-started"') == 4
+    for section in _SECTIONS[1:]:
+        assert overview.count(f'<a href="#{section}">') == 2  # diagram and card
+    assert '<p class="counts">1 figure, 0 tables</p>' in html
+    tabs = html.split('<nav class="tabrow"', 1)[1].split("</nav>", 1)[0]
+    assert re.findall(r'href="#([^"]+)"', tabs) == [
+        "overview",
+        *_SECTIONS,
+        "all-outputs",
+    ]
+    assert not re.search(r"\bWF[0-9]", html)
     assert _payload(output)["project"] == root.name
     report = tmp_path / "report" / "assessment.html"
     report_data = collect_project_results(root, report)
@@ -542,10 +551,73 @@ def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
     assert overview_facts(sections) == [sources, period, future]
 
 
+def _page(section: str, groups: list[dict]) -> tuple[str, dict]:
+    """Render one chapter's page and return it with the embedded views."""
+    statuses = {
+        name: {"state": "complete", "reason": "Done."} for name in _SECTIONS[1:]
+    }
+    html = render_catalogue(
+        {
+            "version": 1,
+            "project": "case",
+            "sections": dict.fromkeys(_SECTIONS, []) | {section: groups},
+            "workflowStatuses": statuses,
+        }
+    )
+    chapter = html.split(f'<template data-chapter="{section}"', 1)[1]
+    views = re.search(r'id="project-viewer-views" [^>]*>(.*?)</script>', html, re.S)
+    assert views is not None
+    return chapter.split("</article>", 1)[0], json.loads(views[1])
+
+
+@pytest.mark.parametrize("count", [5, 6])
+def test_chapter_selectors_stay_visible_up_to_five_choices(count: int) -> None:
+    groups = [
+        {
+            "label": f"source{index}",
+            "products": [
+                _item(
+                    f"{index}/precip_monthly_cycle_sub{number}.png",
+                    subsection=f"Subbasin {number}",
+                )
+                for number in range(count)
+            ],
+        }
+        for index in range(count)
+    ]
+    page, views = _page("historical-climate", groups)
+    assert len(views["historical-climate"]) == count
+    for name in ("view", "variant-0-0"):
+        radios = page.count(f'type="radio" name="{name}"')
+        selects = page.count(f'<select name="{name}">')
+        assert (radios, selects) == ((count, 0) if count == 5 else (0, 1))
+    # The selector's label already says "Subbasin".
+    assert "Subbasin 3" not in page
+
+
+def test_single_choices_are_text_and_empty_chapters_explain_themselves() -> None:
+    comparison = {
+        "label": "Historical source comparison",
+        "products": [_item("c/precip_monthly_cycle_basin.png")],
+    }
+    page, _ = _page("historical-climate", [comparison])
+    assert "<strong>Historical source comparison</strong>" in page
+    assert "<strong>Basin</strong>" in page
+    assert 'type="radio"' not in page and "<select" not in page
+    page, views = _page("historical-climate", [])
+    assert "No results available yet." in page and "analyze_climate.smk" in page
+    assert views["historical-climate"] == []
+    register = {"label": "register", "products": [_item("a.csv", "table")]}
+    page, _ = _page("scenario-sets", [register])
+    assert "No highlights to show." in page
+    assert 'href="#all-outputs/scenario-sets"' in page
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
         ({"note": "x"}, "unknown keys.*note"),
+        ({"tag": ""}, "unknown keys.*tag"),
         ({"highlights": [{"title": "T", "match": "x", "key": 1}]}, "unknown keys.*key"),
         ({"highlights": [{"title": "T"}]}, "missing keys.*match"),
         ({"highlights": [{"title": "T", "match": "("}]}, "invalid pattern"),
@@ -559,7 +631,7 @@ def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
 )
 def test_invalid_chapter_definition_is_refused(change: dict, message: str) -> None:
     chapter = dict.fromkeys(
-        ("title", "sourceLabel", "provides", "intro", "missing"), "text"
+        ("nav", "title", "sourceLabel", "provides", "intro", "missing"), "text"
     ) | {"id": "basin-and-locations", "highlights": []}
     assert validate_definitions([chapter]) == [chapter]
     with pytest.raises(ValueError, match=message):

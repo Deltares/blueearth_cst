@@ -1,12 +1,12 @@
 [
   {
     "id": "basin-and-locations",
-    "tag": "",
+    "nav": "Basin",
     "title": "Basin and reporting locations",
     "sourceLabel": "Basin",
     "provides": "Terrain, land cover, soils, subbasins and the reporting locations shared by every workflow.",
     "intro": "Locate the catchment, river network, subbasins and reporting points. The terrain, land cover and soil maps describe the setting for the climate and hydrological results.",
-    "missing": "Basin maps appear once WF0 or WF1 has prepared the basin.",
+    "missing": "Basin maps appear once the historical climate workflow (analyze_climate.smk) or the hydrological model workflow (build_model.smk) has prepared the basin.",
     "highlights": [
       {"title": "Elevation and drainage", "match": "^elevation_basin\\."},
       {"title": "Subbasins", "match": "^subbasins\\."},
@@ -17,12 +17,12 @@
   },
   {
     "id": "historical-climate",
-    "tag": "WF0",
+    "nav": "Historical climate",
     "title": "Historical climate",
     "sourceLabel": "Climate source",
     "provides": "Observed and reanalysis climate over the basin, by source, with a comparison between sources.",
     "intro": "Explore historical rainfall, temperature, extremes and drought across the basin. Compare the available climate datasets to inform the choice of forcing for the hydrological model.",
-    "missing": "Historical climate diagnostics appear when the optional historical climate analysis has saved results.",
+    "missing": "Run the optional historical climate workflow (analyze_climate.smk) to add these diagnostics.",
     "highlights": [
       {"title": "Mean annual precipitation", "match": "precip_annual_mean_map_basin\\."},
       {"title": "Monthly precipitation", "match": "precip_monthly_cycle_(?:sub)?(?P<variant>basin|(?<=sub)\\d+)\\.", "variantLabel": "Subbasin"},
@@ -36,12 +36,12 @@
   },
   {
     "id": "model-performance",
-    "tag": "WF1",
+    "nav": "Hydrological model",
     "title": "Hydrological model and historical performance",
     "sourceLabel": "Model results",
     "provides": "Historical water balance and discharge from Wflow-SBM, with comparisons across forcing datasets.",
     "intro": "Examine the basin’s historical water balance, evapotranspiration, recharge and discharge for each forcing dataset. Where observations are available, compare them with simulated flows to assess the model used in the stress test.",
-    "missing": "Run WF1 (build_model.smk) to build the model and its historical run.",
+    "missing": "Run the hydrological model workflow (build_model.smk) to build the model and its historical run.",
     "highlights": [
       {"title": "Monthly discharge", "match": "comparison_discharge_monthly_cycle_station(?P<variant>[^.]+)\\.", "variantLabel": "Location"},
       {"title": "Daily discharge", "match": "comparison_discharge_daily_station(?P<variant>[^.]+)\\.", "variantLabel": "Location"},
@@ -54,12 +54,12 @@
   },
   {
     "id": "climate-projections",
-    "tag": "WF2",
+    "nav": "Climate projections",
     "title": "Climate projections",
     "sourceLabel": "Projection ensemble",
     "provides": "CMIP6 ensemble coverage, projected changes by season and month, and climate variability.",
     "intro": "Compare projected basin rainfall and temperature with the historical reference period. Start with ensemble coverage, then inspect the timing, magnitude and spread of changes across models and scenarios.",
-    "missing": "Run WF2 (analyze_projections.smk) to add them. They are needed only for plausibility overlays and the GCM delta-change method.",
+    "missing": "Run the climate projections workflow (analyze_projections.smk) to add them. They are needed only for plausibility overlays and the GCM delta-change method.",
     "highlights": [
       {"title": "Temperature and precipitation change", "match": "cmip6_precip_temp_change_cloud_basin\\."},
       {"title": "Annual temperature anomalies", "match": "cmip6_temp_annual_anomaly_basin\\."},
@@ -71,12 +71,12 @@
   },
   {
     "id": "scenario-sets",
-    "tag": "WF3",
+    "nav": "Scenario sets",
     "title": "Climate scenario sets",
     "sourceLabel": "Scenario set",
     "provides": "Scenario design, weather-generator diagnostics and GCM delta-change factors.",
     "intro": "Explore the climate sequences prepared for testing. The collection register identifies the available sets. Within each set, inspect the run definitions, perturbations or change factors and any saved diagnostics for the generated weather.",
-    "missing": "Run WF3 (generate_scenarios.smk) to generate scenario sets.",
+    "missing": "Run the scenario generation workflow (generate_scenarios.smk) to create scenario sets.",
     "highlights": [
       {"title": "Monthly cycle", "match": "^monthly_cycle\\."},
       {"title": "Annual precipitation", "match": "^annual_precip\\."},
@@ -89,12 +89,12 @@
   },
   {
     "id": "experiments",
-    "tag": "WF4",
+    "nav": "Experiments",
     "title": "Stress-test experiments",
     "sourceLabel": "Experiment",
     "provides": "Indicators by variable, annual response surfaces and individual simulation runs.",
     "intro": "Explore how the simulated system responds to the climate scenarios. Browse published indicators by variable, inspect time series from individual runs, and open annual response surfaces where the experiment includes a compatible stress-test grid.",
-    "missing": "Run WF4 (scripts/simulate_system.py) once WF1 has built a model and WF3 has generated a scenario set.",
+    "missing": "Run the stress-test workflow (scripts/simulate_system.py) once the hydrological model is built and a scenario set is available.",
     "highlights": [],
     "table": {"title": "Discharge group indicators", "match": "^q_group_indicators\\.csv$"}
   }
