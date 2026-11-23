@@ -11,6 +11,11 @@ from blueearth_cst.experiment.content_identity import atomic_record
 from blueearth_cst.experiment.delta_scenarios import generate_collection
 from blueearth_cst.plotting import viewer_io
 from blueearth_cst.plotting.annual_viewer import viewer_data
+from blueearth_cst.plotting.catalogue_render import (
+    catalogue_chapters,
+    overview_facts,
+    validate_definitions,
+)
 from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.project_viewer import collect_project_results
 from blueearth_cst.projections.change_factor_table import TABLE_COLUMNS_ANNUAL
@@ -295,6 +300,270 @@ def test_basin_catalogue_and_projection_table_previews(tmp_path: Path) -> None:
     assert valid["href"].endswith(table.name)
     assert valid["subsection"] == "Climate variability"
     assert valid["tablePreview"] == [["x", "site"], *([["01", "A,B"]] * 5)]
+
+
+def _item(href: str, kind: str = "figure", **fields: object) -> dict:
+    """Build one linked inventory product."""
+    return {"kind": kind, "label": href.rsplit("/", 1)[-1], "href": href} | fields
+
+
+_SECTIONS = (
+    "basin-and-locations",
+    "historical-climate",
+    "model-performance",
+    "climate-projections",
+    "scenario-sets",
+    "experiments",
+)
+
+
+def _chapter(section: str, groups: list[dict]) -> dict:
+    """Resolve the tracked curation for one chapter's groups."""
+    sections = dict.fromkeys(_SECTIONS, []) | {section: groups}
+    return next(
+        chapter
+        for chapter in catalogue_chapters(sections, {})
+        if chapter["id"] == section
+    )
+
+
+def test_highlights_resolve_per_group_and_name_their_variants() -> None:
+    groups = [
+        {
+            "label": "era5_19910101_20201231",
+            "products": [
+                _item("a/era5_precip_annual_mean_map_basin.png", caption="Annual mean"),
+                _item("b/era5_precip_annual_mean_map_basin.png"),
+                *(
+                    _item(
+                        f"a/era5_precip_monthly_cycle_sub{number}.png",
+                        subsection=f"Subbasin {number}",
+                    )
+                    for number in (102, 101)
+                ),
+                {"kind": "figure", "label": "era5_temp_annual_mean_map_basin.png"},
+                _item("a/era5_precip_spi_events_basin.png"),
+            ],
+        },
+        {"label": "empty", "products": [_item("a/other.png")]},
+        {
+            "label": "Historical source comparison",
+            "products": [_item("c/precip_monthly%5Fcycle_basin.png")],
+        },
+    ]
+    views = _chapter("historical-climate", groups)["views"]
+    assert [(view["key"], view["name"]) for view in views] == [
+        ("era5_19910101_20201231", "era5"),
+        ("Historical source comparison", "Historical source comparison"),
+    ]
+    annual, monthly = views[0]["figures"]
+    assert annual == {
+        "title": "Mean annual precipitation",
+        "variants": [
+            {
+                "label": "era5_precip_annual_mean_map_basin.png",
+                "href": "a/era5_precip_annual_mean_map_basin.png",
+                "caption": "Annual mean",
+            }
+        ],
+    }
+    assert monthly["variantLabel"] == "Subbasin"
+    assert [item["name"] for item in monthly["variants"]] == [
+        "Subbasin 102",
+        "Subbasin 101",
+    ]
+    (comparison,) = views[1]["figures"]
+    assert [item["name"] for item in comparison["variants"]] == ["Basin"]
+
+
+def test_location_variants_prefer_the_label_over_the_captured_id() -> None:
+    products = [
+        _item(
+            "p/comparison_discharge_daily_station1020.png",
+            label="mainstem_mid (1020): daily hydrograph",
+        ),
+        _item("p/comparison_discharge_daily_station1030.png", label="Untitled"),
+    ]
+    group = {"label": "wflow · Forcing comparison", "products": products}
+    chapter = _chapter("model-performance", [group])
+    (figure,) = chapter["views"][0]["figures"]
+    assert [item["name"] for item in figure["variants"]] == [
+        "mainstem_mid (1020)",
+        "1030",
+    ]
+    assert chapter["facts"] == [
+        {"label": "Hydrological models", "value": "wflow"},
+        {"label": "Locations", "value": "2"},
+    ]
+
+
+def test_anchored_scenario_highlights_and_table_only_group() -> None:
+    lookup = _item("s/scenario_run_lookup.csv", "table", label="Scenario run lookup")
+    groups = [
+        {
+            "label": "stochastic",
+            "products": [
+                _item(f"s/plots/{name}.png")
+                for name in ("warm_annual_precip", "annual_pattern_precip")
+            ],
+        },
+        {"label": "delta", "products": [lookup | {"tablePreview": [["run"]]}]},
+        {
+            "label": "Collection register",
+            "products": [_item("collections.csv", "table")],
+        },
+    ]
+    chapter = _chapter("scenario-sets", groups)
+    stochastic, delta = chapter["views"]
+    assert [item["title"] for item in stochastic["figures"]] == [
+        "Annual precipitation pattern"
+    ]
+    assert "table" not in stochastic
+    assert delta["figures"] == []
+    assert delta["table"] == {
+        "title": "Scenario run lookup",
+        "label": "Scenario run lookup",
+        "href": "s/scenario_run_lookup.csv",
+        "tablePreview": [["run"]],
+    }
+    assert chapter["facts"] == [{"label": "Scenario sets", "value": "1"}]
+
+
+def test_experiment_view_links_explorer_and_nested_indicator_table() -> None:
+    experiment = {
+        "label": "stress",
+        "products": [
+            _item("e/interactive_viewer.html", "explorer", label="Explorer"),
+            {"kind": "explorer", "label": "Broken", "reason": "Refused."},
+        ],
+        "groups": [
+            {"label": "one", "products": [_item("e/one/indicators.csv", "table")]},
+            {
+                "label": "two",
+                "products": [_item("e/two/q_group_indicators.csv", "table")],
+            },
+        ],
+        "runs": [
+            {"label": "r1", "products": [_item("e/r1/q.csv", "table")]},
+            {"label": "r2", "products": [{"kind": "table", "label": "Unreadable"}]},
+        ],
+    }
+    chapter = _chapter("experiments", [experiment])
+    (view,) = chapter["views"]
+    assert view["figures"] == []
+    assert view["table"]["href"] == "e/two/q_group_indicators.csv"
+    assert view["table"]["label"] == "two · q_group_indicators.csv"
+    assert view["explorers"] == [
+        {"label": "Explorer", "href": "e/interactive_viewer.html"}
+    ]
+    assert {item["label"]: item["value"] for item in chapter["facts"]} == {
+        "Experiments": "1",
+        "Indicator sets": "2",
+        "Simulation runs": "1",
+    }
+
+
+@pytest.mark.parametrize(
+    ("matching", "expected"),
+    [
+        (("crop", "default", "other"), "default"),
+        (("crop", "other"), "crop"),
+        ((), None),
+    ],
+)
+def test_experiment_table_prefers_default_and_explorer_keeps_its_view(
+    matching: tuple[str, ...], expected: str | None
+) -> None:
+    sets = [
+        {
+            "label": name,
+            "products": [_item(f"e/{name}/q_group_indicators.csv", "table")]
+            if name in matching
+            else [_item(f"e/{name}/indicators.csv", "table")],
+        }
+        for name in ("crop", "default", "other")
+    ]
+    explorer = _item("e/interactive_viewer.html", "explorer")
+    group = {"label": "stress", "products": [explorer], "groups": sets}
+    unlinked = {
+        "label": "refused",
+        "products": [{"kind": "explorer", "label": "Broken", "reason": "Refused."}],
+    }
+    (view,) = _chapter("experiments", [group, unlinked])["views"]
+    assert view["figures"] == []
+    assert [item["href"] for item in view["explorers"]] == [explorer["href"]]
+    href = f"e/{expected}/q_group_indicators.csv" if expected else None
+    assert view.get("table", {}).get("href") == href
+
+
+def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
+    sections = dict.fromkeys(_SECTIONS, [])
+    assert overview_facts(sections) == []
+    assert all(
+        chapter["views"] == chapter["facts"] == []
+        for chapter in catalogue_chapters(sections, {})
+    )
+    sections["historical-climate"] = [
+        {
+            "label": "era5_19910101_20201231",
+            "products": [_item("a.png", subsection="Subbasin 101")],
+        },
+        {
+            "label": "chirps_19810601_20200531",
+            "products": [_item("b.png", subsection="Subbasin results")],
+        },
+        {"label": "unsuffixed", "products": [_item("c.png")]},
+    ]
+    sections["climate-projections"] = [
+        {
+            "label": "cmip6",
+            "products": [
+                _item("p/period_2070_2099/x.png"),
+                _item("p/period_2040_2059/x.png"),
+                _item("p/period_2040_2059/y.png"),
+                _item("p/full_period/z.png"),
+            ],
+        }
+    ]
+    chapters = {item["id"]: item["facts"] for item in catalogue_chapters(sections, {})}
+    sources = {"label": "Climate sources", "value": "2 (era5, chirps)"}
+    period = {
+        "label": "Historical period",
+        "value": "era5 1991–2020; chirps 1981-06-01 to 2020-05-31",
+    }
+    subbasins = {"label": "Subbasins", "value": "1"}
+    future = {"label": "Projection periods", "value": "2040–2059, 2070–2099"}
+    assert chapters["basin-and-locations"] == [subbasins]
+    assert chapters["historical-climate"] == [sources, period, subbasins]
+    assert chapters["climate-projections"] == [
+        {"label": "Projection ensembles", "value": "cmip6"},
+        future,
+    ]
+    assert overview_facts(sections) == [sources, period, future]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"note": "x"}, "unknown keys.*note"),
+        ({"highlights": [{"title": "T", "match": "x", "key": 1}]}, "unknown keys.*key"),
+        ({"highlights": [{"title": "T"}]}, "missing keys.*match"),
+        ({"highlights": [{"title": "T", "match": "("}]}, "invalid pattern"),
+        ({"highlights": [{"title": "T", "match": "(?P<sub>x)"}]}, "named groups.*sub"),
+        (
+            {"highlights": [{"title": "T", "match": "x", "variantLabel": "L"}]},
+            "variantLabel needs",
+        ),
+        ({"table": {"title": "T", "match": "["}}, "table: invalid pattern"),
+    ],
+)
+def test_invalid_chapter_definition_is_refused(change: dict, message: str) -> None:
+    chapter = dict.fromkeys(
+        ("title", "sourceLabel", "provides", "intro", "missing"), "text"
+    ) | {"id": "basin-and-locations", "highlights": []}
+    assert validate_definitions([chapter]) == [chapter]
+    with pytest.raises(ValueError, match=message):
+        validate_definitions([chapter | change])
 
 
 def test_standard_output_label_identifies_case_and_trial(tmp_path: Path) -> None:
