@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow map | BlueEarth CST</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #172f37;
+    --deep: #103a42;
+    --paper: #f3f6f6;
+    --muted: #45616a;
+    --line: #c7d7d8;
+    --shared: #e1f1ef;
+    --teal: #17635d;
+    --delta: #965228;
+    --white: #fff;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .shell { width: min(100% - 2rem, 78rem); margin-inline: auto; }
+  header { background: var(--deep); color: var(--white); padding: 1.65rem 0 2rem; border-bottom: 4px solid #6fa9a4; }
+  header p { color: #c8e3e0; margin: .35rem 0 0; }
+  h1 { margin: .15rem 0; font: 500 clamp(2.2rem, 6vw, 4.4rem)/1 Georgia, serif; }
+  h2 { font: 500 clamp(1.65rem, 4vw, 2.2rem)/1.12 Georgia, serif; margin: 0 0 .65rem; }
+  h3, p { margin: 0; }
+  p { line-height: 1.55; }
+  section { scroll-margin-top: 1rem; }
+  main { padding-block: 1.35rem 2rem; }
+  a { color: var(--teal); text-underline-offset: .19em; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--delta); outline-offset: 3px; }
+  svg a:focus-visible { outline: none; }
+  figure { margin: 0; border: 1px solid var(--line); background: var(--white); border-radius: .55rem; overflow: hidden; }
+  .canvas, .table-scroll { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 960px; height: auto; font-family: inherit; }
+  .stage-bg { fill: #f4f8f8; }
+  .node { fill: var(--white); stroke: #78969b; stroke-width: 1.25; }
+  .wf:hover .node, .wf:focus-visible .node, .wf[aria-current] .node { stroke: var(--teal); stroke-width: 3; fill: var(--shared); }
+  .wf.matches .node { stroke: var(--teal); stroke-width: 3; fill: var(--shared); }
+  .wf.unmatched:not(:hover):not(:focus-visible) .node { stroke: var(--line); fill: var(--white); }
+  .wf-title { fill: var(--ink); font-size: 16px; font-weight: 700; }
+  .wf-id { fill: var(--teal); font-size: 12px; font-weight: 750; }
+  .wf-product, .stage-label, .edge-label { fill: var(--muted); font-size: 13px; }
+  .stage-label, .edge-label { font-weight: 650; }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 2; }
+  .edge.delta { stroke: var(--delta); stroke-dasharray: 6 4; }
+  .delta-label { fill: var(--delta); }
+  figcaption { border-top: 1px solid var(--line); padding: .75rem 1rem; color: var(--muted); font-size: .9rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; }
+  .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .legend i { display: inline-block; width: 1.4rem; border-top: 2px solid var(--muted); }
+  .legend .conditional { border-color: var(--delta); border-top-style: dashed; }
+  .legend .marker { width: .75rem; height: .75rem; border: 1px solid var(--teal); background: var(--shared); border-radius: 50%; }
+  .legend .hint { margin-inline-start: auto; }
+  .explore { margin-block: 1.6rem; display: grid; grid-template-columns: minmax(0, 1.09fr) minmax(0, 1fr); gap: 1.5rem; }
+  .catalogue, .workflow-detail { min-width: 0; }
+  .rule-table { border-collapse: collapse; width: 100%; min-width: 480px; background: var(--white); font-size: .88rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: .6rem .42rem; text-align: center; }
+  th:first-child { text-align: left; padding-left: .75rem; }
+  thead { background: #e9f1f1; }
+  tbody tr.is-selected { background: var(--shared); }
+  button, .picker a { font: inherit; color: inherit; }
+  .rule-trigger { background: transparent; border: 0; text-align: left; border-radius: .2rem; cursor: pointer; padding: .15rem; color: var(--teal); overflow-wrap: anywhere; }
+  .rule-trigger:hover { text-decoration: underline; }
+  .member { color: var(--teal); font-weight: 800; }
+  .absent { color: var(--muted); }
+  .rule-output, .qualifier { margin-top: .65rem; color: var(--muted); font-size: .9rem; }
+  .rule-output { background: var(--white); border-left: 3px solid var(--teal); padding: .72rem .85rem; min-height: 4rem; }
+  code { font: .9em/1.4 Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
+  .picker { display: flex; flex-wrap: wrap; gap: .38rem; margin: 0 0 .9rem; }
+  .picker a { text-decoration: none; border: 1px solid #78969b; border-radius: .26rem; padding: .37rem .58rem; min-width: 2.85rem; text-align: center; }
+  .picker a[aria-current], .picker a:hover { background: var(--deep); color: var(--white); border-color: var(--deep); }
+  article { background: var(--white); padding: .9rem 1rem; border-top: 3px solid #6fa9a4; margin-bottom: .85rem; }
+  article h3 { font-size: 1.13rem; }
+  article p { margin-top: .45rem; }
+  .flow { list-style: none; margin: .8rem 0; padding: 0; }
+  .flow li { position: relative; padding: .45rem .65rem .45rem 1rem; margin-left: .38rem; border-left: 2px solid var(--line); }
+  .flow li::before { content: ""; position: absolute; inset: .84rem auto auto -.31rem; width: .48rem; height: .48rem; background: var(--teal); border-radius: 50%; }
+  .flow strong { display: block; margin-bottom: .12rem; font-size: .91rem; }
+  .flow code { font-size: .81rem; }
+  .shared-tag { background: var(--shared); color: var(--teal); font-size: .73rem; padding: .08rem .27rem; border-radius: .2rem; white-space: nowrap; }
+  .scenario-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: .8rem 0 0; }
+  .scenario-path { background: var(--paper); border-top: 2px solid var(--teal); padding: .65rem; }
+  .scenario-path.delta-path { border-color: var(--delta); }
+  .scenario-path strong { display: block; margin-bottom: .18rem; }
+  .scenario-path code { font-size: .81rem; }
+  .sources { border-top: 1px solid var(--line); padding-top: .85rem; font-size: .9rem; color: var(--muted); }
+  @media (max-width: 920px) { .explore { grid-template-columns: 1fr; } .legend .hint { margin-inline-start: 0; } }
+  @media (max-width: 440px) { .scenario-paths { grid-template-columns: 1fr; } }
+  @media print { [hidden] { display: block !important; } svg { min-width: 0; } .explore { display: block; } figure, article { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="shell">
+    <p>BlueEarth CST</p>
+    <h1>Workflow map</h1>
+    <p>Follow retained outputs across WF0–WF4 and see which workflows can produce the same inputs.</p>
+  </div>
+</header>
+<main class="shell">
+  <figure>
+    <div class="canvas" tabindex="0" aria-label="Scrollable workflow diagram">
+      <svg viewBox="0 0 960 336" role="img" aria-labelledby="workflow-map-title workflow-map-desc">
+        <title id="workflow-map-title">BlueEarth CST workflow dependencies</title>
+        <desc id="workflow-map-desc">The hydrological model and scenario collection feed system simulation, and gridded projection changes feed only the GCM delta-change scenario method.</desc>
+        <defs>
+          <marker id="handoff" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#45616a"/></marker>
+          <marker id="conditional" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#965228"/></marker>
+        </defs>
+        <rect class="stage-bg" x="16" y="16" width="288" height="302" rx="8"/>
+        <rect class="stage-bg" x="336" y="16" width="288" height="302" rx="8"/>
+        <rect class="stage-bg" x="704" y="16" width="240" height="302" rx="8"/>
+        <text class="stage-label" x="32" y="44">Climate evidence</text>
+        <text class="stage-label" x="352" y="44">Simulation inputs</text>
+        <text class="stage-label" x="720" y="44">System response</text>
+        <path class="edge" d="M608 110 H655 Q663 110 663 118 V140 Q663 148 671 148 H720" marker-end="url(#handoff)"/>
+        <path class="edge" d="M608 254 H655 Q663 254 663 246 V188 Q663 180 671 180 H720" marker-end="url(#handoff)"/>
+        <path class="edge delta" d="M288 254 H352" marker-end="url(#conditional)"/>
+        <text class="edge-label delta-label" x="320" y="314" text-anchor="middle">GCM delta only</text>
+        <a class="wf" href="#wf0" data-workflow="wf0" aria-label="Inspect WF0 Historical climate">
+          <rect class="node" x="32" y="64" width="256" height="92" rx="6"/>
+          <text class="wf-id" x="48" y="87">WF0</text>
+          <text class="wf-title" x="48" y="112">Historical climate</text>
+          <text class="wf-product" x="48" y="137">Diagnostics and source comparison</text>
+        </a>
+        <a class="wf" href="#wf1" data-workflow="wf1" aria-label="Inspect WF1 Hydrological model">
+          <rect class="node" x="352" y="64" width="256" height="92" rx="6"/>
+          <text class="wf-id" x="368" y="87">WF1</text>
+          <text class="wf-title" x="368" y="112">Hydrological model</text>
+          <text class="wf-product" x="368" y="137">Wflow model and historical evaluation</text>
+        </a>
+        <a class="wf" href="#wf2" data-workflow="wf2" aria-label="Inspect WF2 Climate projections">
+          <rect class="node" x="32" y="208" width="256" height="92" rx="6"/>
+          <text class="wf-id" x="48" y="231">WF2</text>
+          <text class="wf-title" x="48" y="256">Climate projections</text>
+          <text class="wf-product" x="48" y="281">CMIP6 change factors and grids</text>
+        </a>
+        <a class="wf" href="#wf3" data-workflow="wf3" aria-label="Inspect WF3 Climate scenarios">
+          <rect class="node" x="352" y="208" width="256" height="92" rx="6"/>
+          <text class="wf-id" x="368" y="231">WF3</text>
+          <text class="wf-title" x="368" y="256">Climate scenarios</text>
+          <text class="wf-product" x="368" y="281">Published scenario collection</text>
+        </a>
+        <a class="wf" href="#wf4" data-workflow="wf4" aria-label="Inspect WF4 System simulation">
+          <rect class="node" x="720" y="116" width="208" height="96" rx="6"/>
+          <text class="wf-id" x="736" y="141">WF4</text>
+          <text class="wf-title" x="736" y="166">System simulation</text>
+          <text class="wf-product" x="736" y="191">Responses and indicators</text>
+        </a>
+      </svg>
+    </div>
+    <figcaption class="legend">
+      <span><i aria-hidden="true"></i> Required for new simulations</span>
+      <span><i class="conditional" aria-hidden="true"></i> Method-specific handoff</span>
+      <span><i class="marker" aria-hidden="true"></i> Shared producer in the rule map</span>
+      <span class="hint">Select a workflow to inspect its rules.</span>
+    </figcaption>
+  </figure>
+  <div class="explore">
+    <section class="catalogue" aria-labelledby="rules-heading">
+      <h2 id="rules-heading">Shared rules</h2>
+      <div class="table-scroll" tabindex="0" aria-label="Scrollable shared rule matrix">
+        <table class="rule-table">
+          <thead><tr><th scope="col">Rule family</th><th scope="col">WF0</th><th scope="col">WF1</th><th scope="col">WF2</th><th scope="col">WF3</th><th scope="col">WF4</th></tr></thead>
+          <tbody>
+            <tr data-members="wf0 wf1 wf2 wf3" data-output="data/spatial/geoms/region.geojson">
+              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_region</code></button></th>
+              <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="member">✓*</td><td class="absent">–</td>
+            </tr>
+            <tr data-members="wf0 wf1 wf2" data-output="Basin, subbasin and other vectors, location_registry.csv and hydrography.nc under data/spatial/.">
+              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_subbasins_and_rivers</code></button></th>
+              <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="absent">–</td>
+            </tr>
+            <tr data-members="wf0 wf1 wf3" data-output="extract_historical.nc, basin_cells.csv and recipe-dependent orography.nc under the historical store key.">
+              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>extract_climate_datasets</code> variants</button></th>
+              <td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="member">✓*</td><td class="absent">–</td>
+            </tr>
+            <tr data-members="wf0 wf1" data-output="data/spatial/plots/elevation_basin.png and subbasins.png, plus the overview caption record.">
+              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>plot_basin_map</code></button></th>
+              <td class="member">✓</td><td class="member">✓†</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+            </tr>
+            <tr data-members="wf0 wf1" data-output="Spatial figure titles and captions in Markdown and JSON. The publisher includes available thematic entries.">
+              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>write_spatial_figure_index</code></button></th>
+              <td class="member">✓</td><td class="member">✓†</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+            </tr>
+            <tr data-members="wf0 wf1" data-output="tables/annual_climatology.nc under each historical source store.">
+              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>prepare_historical_map_fields_&lt;source&gt;</code></button></th>
+              <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+            </tr>
+            <tr data-members="wf0 wf1" data-output="data/climate/historical/_engine/map_reference.json with display frames and color scales.">
+              <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>produce_historical_map_reference</code></button></th>
+              <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="qualifier">✓ Declares the producer or an equivalent variant. * Stochastic WF3. † WF1 spatial plotting. ‡ WF1 forcing-map branch.</p>
+      <p class="rule-output" id="rule-output" aria-live="polite">Select a rule to highlight its workflows and see the files it produces.</p>
+    </section>
+    <section class="workflow-detail" aria-labelledby="flow-heading">
+      <h2 id="flow-heading">Workflow stages</h2>
+      <nav class="picker" aria-label="Choose workflow">
+        <a href="#wf0" data-workflow="wf0">WF0</a><a href="#wf1" data-workflow="wf1">WF1</a><a href="#wf2" data-workflow="wf2">WF2</a><a href="#wf3" data-workflow="wf3">WF3</a><a href="#wf4" data-workflow="wf4">WF4</a>
+      </nav>
+      <article id="wf0">
+        <h3>WF0 · Analyze historical climate</h3>
+        <ol class="flow">
+          <li><strong>Spatial foundation and overview <span class="shared-tag">Shared</span></strong><code>delineate_region</code>, <code>delineate_subbasins_and_rivers</code>, <code>plot_basin_map</code>, <code>write_spatial_figure_index</code></li>
+          <li><strong>Historical stores and map preparation <span class="shared-tag">Shared</span></strong><code>extract_climate_datasets_&lt;source&gt;</code>, <code>prepare_historical_map_fields_&lt;source&gt;</code>, <code>produce_historical_map_reference</code></li>
+          <li><strong>Diagnostics and comparisons</strong><code>compute_climate_diagnostics_&lt;source&gt;</code>, <code>plot_climate_diagnostics_&lt;source&gt;</code>, <code>plot_climate_comparison</code>, and location comparisons where configured</li>
+        </ol>
+        <p>WF0 can run by itself to compare candidate forcing sources. WF1 can produce the shared artifacts it needs independently.</p>
+      </article>
+      <article id="wf1">
+        <h3>WF1 · Build and evaluate the model</h3>
+        <ol class="flow">
+          <li><strong>Spatial foundation, historical store and overview <span class="shared-tag">Shared</span></strong>Reuse or produce the region, spatial units, historical extraction and figure index.</li>
+          <li><strong>Prepare inputs and build or register the model</strong><code>prepare_land_and_soil_maps</code>, <code>build_wflow_model</code> or <code>publish_registered_model</code>, then <code>add_climate_forcing</code></li>
+          <li><strong>Run, export and evaluate</strong><code>run_historical_simulation</code>, <code>export_simulation_tables</code>, <code>calculate_historical_indicators</code>, <code>plot_model_evaluation</code></li>
+        </ol>
+        <p>Spatial plotting adds <code>plot_thematic_maps</code>. Optional forcing maps use the shared native-grid fields and map reference. WF4 consumes the retained model inputs.</p>
+      </article>
+      <article id="wf2">
+        <h3>WF2 · Analyze climate projections</h3>
+        <ol class="flow">
+          <li><strong>Region and spatial units <span class="shared-tag">Shared</span></strong><code>delineate_region</code>, <code>delineate_subbasins_and_rivers</code></li>
+          <li><strong>Fetch and reduce CMIP6 slices</strong><code>fetch_cmip6_projections</code>, <code>reduce_to_basin_averages</code></li>
+          <li><strong>Derive changes and render diagnostics</strong><code>derive_change_factors</code>, <code>prepare_projection_analysis</code>, <code>plot_climate_projections</code></li>
+        </ol>
+        <p>The GCM delta method in WF3 reads <code>analysis/gridded_changes</code>. Projection results can also contextualize the plausibility of stress-test conditions.</p>
+      </article>
+      <article id="wf3">
+        <h3>WF3 · Generate climate scenarios</h3>
+        <div class="scenario-paths" aria-label="Alternative generation methods">
+          <div class="scenario-path"><strong>Stochastic weather <span class="shared-tag">Shared source rules</span></strong><code>delineate_region</code>, <code>extract_climate_datasets</code>, <code>prepare_perturbation_grid</code>, <code>generate_weather_realizations</code>, <code>perturb_climate_realizations</code></div>
+          <div class="scenario-path delta-path"><strong>GCM delta change</strong><code>delta-change/3</code> combines WF2 gridded changes with the historical extract or a configured historical override.</div>
+        </div>
+        <ol class="flow">
+          <li><strong>Publish a scenario collection</strong>The stochastic DAG uses <code>publish_scenario_collection</code>. The GCM delta launcher publishes its collection through the method-specific path.</li>
+        </ol>
+        <p>The stochastic path runs independently of WF2. WF4 reads a validated scenario collection from either path.</p>
+      </article>
+      <article id="wf4">
+        <h3>WF4 · Simulate and calculate indicators</h3>
+        <ol class="flow">
+          <li><strong>Validate the selected model and scenarios</strong><code>write_model_fingerprint</code>, <code>check_model_unchanged</code>, <code>snapshot_simulation_inputs</code></li>
+          <li><strong>Prepare forcing, run batches and publish responses</strong><code>downscale_scenario_series</code>, <code>run_wflow_simulations_batch_&lt;batch&gt;</code>, <code>publish_wflow_outputs</code></li>
+          <li><strong>Derive and publish indicator sets</strong><code>prepare_indicator_plan</code>, <code>derive_system_indicators</code></li>
+        </ol>
+        <p>Indicators-only mode starts from retained simulation responses.</p>
+      </article>
+    </section>
+  </div>
+  <p class="sources">The stages group related rules and parallel jobs. See the <a href="../workflow-rule-reference.md">workflow rule reference</a> and <a href="../../../dev/reference/toolbox-workflow-map.md">implementation map</a> for exact entry points and rule definitions.</p>
+</main>
+<script>
+  const articles = [...document.querySelectorAll(".workflow-detail article")];
+  const workflowLinks = [...document.querySelectorAll("[data-workflow]")];
+  const sharedRows = [...document.querySelectorAll("[data-members]")];
+  const ruleOutput = document.getElementById("rule-output");
+
+  function selectWorkflow() {
+    const id = location.hash.slice(1);
+    const current = articles.find(article => article.id === id) ?? articles[0];
+    articles.forEach(article => { article.hidden = article !== current; });
+    workflowLinks.forEach(link => {
+      if (link.dataset.workflow === current.id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+    if (current.id === id) current.scrollIntoView({block: "nearest"});
+  }
+
+  sharedRows.forEach(row => {
+    const trigger = row.querySelector("button");
+    trigger.addEventListener("click", () => {
+      const selected = !row.classList.contains("is-selected");
+      const members = selected ? row.dataset.members.split(" ") : [];
+      sharedRows.forEach(candidate => {
+        const active = selected && candidate === row;
+        candidate.classList.toggle("is-selected", active);
+        candidate.querySelector("button").setAttribute("aria-pressed", String(active));
+      });
+      workflowLinks.forEach(link => {
+        const match = members.includes(link.dataset.workflow);
+        link.classList.toggle("matches", match);
+        link.classList.toggle("unmatched", selected && !match);
+      });
+      ruleOutput.textContent = selected
+        ? "Outputs for " + members.map(id => id.toUpperCase()).join(", ") + ". " + row.dataset.output
+        : "Select a rule to highlight its workflows and see the files it produces.";
+    });
+  });
+
+  window.addEventListener("hashchange", selectWorkflow);
+  selectWorkflow();
+</script>
+</body>
+</html>
