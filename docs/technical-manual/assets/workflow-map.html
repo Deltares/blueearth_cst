@@ -36,7 +36,8 @@
   a { color: var(--teal); text-underline-offset: .19em; }
   a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--delta); outline-offset: 3px; }
   svg a:focus-visible { outline: none; }
-  figure { margin: 0; max-width: 54rem; border: 1px solid var(--line); background: var(--white); border-radius: .35rem; overflow: hidden; }
+  .diagram-row { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: .65rem; max-width: 58rem; }
+  figure { margin: 0; min-width: 0; border: 1px solid var(--line); background: var(--white); border-radius: .35rem; overflow: hidden; }
   .canvas, .table-scroll { overflow-x: auto; }
   svg { display: block; width: 100%; min-width: 820px; height: auto; font-family: inherit; }
   .stage-bg { fill: #f4f8f8; }
@@ -75,7 +76,7 @@
   .qualifier { padding: 0 .65rem .65rem; }
   .rule-output { background: var(--white); border-left: 3px solid var(--teal); padding: .5rem .65rem; }
   code { font: .9em/1.4 Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
-  .picker { display: flex; flex-wrap: wrap; gap: .38rem; margin: 0 0 .9rem; }
+  .picker { display: grid; gap: .38rem; }
   .picker a { text-decoration: none; border: 1px solid #78969b; border-radius: .26rem; padding: .37rem .58rem; min-width: 2.85rem; text-align: center; }
   .picker a[aria-current], .picker a:hover { background: var(--deep); color: var(--white); border-color: var(--deep); }
   article { background: var(--white); border-top: 3px solid #6fa9a4; margin-bottom: .85rem; }
@@ -99,7 +100,15 @@
   </div>
 </header>
 <main class="shell">
-  <figure>
+  <div class="diagram-row">
+    <nav class="picker" aria-label="Choose workflow">
+      <a href="#wf0" data-workflow="wf0">WF0</a>
+      <a href="#wf1" data-workflow="wf1">WF1</a>
+      <a href="#wf2" data-workflow="wf2">WF2</a>
+      <a href="#wf3" data-workflow="wf3">WF3</a>
+      <a href="#wf4" data-workflow="wf4">WF4</a>
+    </nav>
+    <figure>
     <div class="canvas" tabindex="0" aria-label="Scrollable workflow diagram">
       <svg viewBox="0 0 820 204" role="img" aria-labelledby="workflow-map-title workflow-map-desc">
         <title id="workflow-map-title">BlueEarth CST workflow dependencies</title>
@@ -155,13 +164,11 @@
       <span><i class="conditional" aria-hidden="true"></i> Method-specific handoff</span>
       <span><i class="marker" aria-hidden="true"></i> Shared rule</span>
     </figcaption>
-  </figure>
+    </figure>
+  </div>
   <div class="rule-column">
     <section class="workflow-detail" aria-labelledby="flow-heading">
       <h2 id="flow-heading">Workflow rules</h2>
-      <nav class="picker" aria-label="Choose workflow">
-        <a href="#wf0" data-workflow="wf0">WF0</a><a href="#wf1" data-workflow="wf1">WF1</a><a href="#wf2" data-workflow="wf2">WF2</a><a href="#wf3" data-workflow="wf3">WF3</a><a href="#wf4" data-workflow="wf4">WF4</a>
-      </nav>
       <article id="wf0">
         <h3>WF0 · Analyze historical climate</h3>
         <table class="inventory" aria-label="WF0 rule inventory">
@@ -331,7 +338,6 @@
       if (link.dataset.workflow === current.id) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
     });
-    if (current.id === id) current.scrollIntoView({block: "nearest"});
   }
 
   sharedRows.forEach(row => {
@@ -356,7 +362,17 @@
     });
   });
 
+  workflowLinks.forEach(link => {
+    link.addEventListener("click", event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const hash = "#" + link.dataset.workflow;
+      if (location.hash !== hash) history.pushState(null, "", hash);
+      selectWorkflow();
+    });
+  });
   window.addEventListener("hashchange", selectWorkflow);
+  window.addEventListener("popstate", selectWorkflow);
   selectWorkflow();
 </script>
 </body>
