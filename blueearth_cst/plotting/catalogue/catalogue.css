@@ -118,7 +118,7 @@ select:hover { border-color: var(--blue); }
 .hero .enlarge img { width: 100%; max-height: min(520px, 100vh - 150px); object-fit: contain; object-position: left top; }
 .basin-note { max-width: 80ch; }
 .basin-note a { margin-inline-start: .5em; }
-.basin-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 30px; align-items: start; }
+.basin-body { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); gap: 30px; align-items: start; }
 .basin-body .enlarge img { width: 100%; max-height: 400px; object-fit: contain; object-position: left top; }
 .basin-body .table-scroll { max-height: 400px; margin-top: 0; white-space: nowrap; }
 .basin-body > :only-child { grid-column: 1 / -1; max-width: 760px; }
