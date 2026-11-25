@@ -1,8 +1,8 @@
-{% from "catalogue/components.html" import map_button %}
+{% from "catalogue/components.html" import map_button, section_number %}
 <article class="overview" aria-labelledby="page-title">
-  <h1 id="page-title" tabindex="-1">Data</h1>
+  <h1 id="page-title" tabindex="-1">{{ section_number(numbers["data"]) }}Data</h1>
   <section class="basin">
-    <h2>Subbasins and reporting locations</h2>
+    <h2>{{ section_number(numbers["data"] ~ ".1") }}Subbasins and reporting locations</h2>
     {% if not basin.has_results %}
     <p class="empty"><strong>No results available yet.</strong> {{ basin.missing }}</p>
     {% else %}

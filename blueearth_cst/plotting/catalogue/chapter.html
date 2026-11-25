@@ -1,8 +1,11 @@
-{% from "catalogue/components.html" import status_badge, result_counts, fact_strip, choice, variant_choice %}
+{% from "catalogue/components.html" import status_badge, result_counts, fact_strip, choice, variant_choice, section_number %}
+{% set number = numbers[chapter.id] %}
+{# The table keeps its number in views without an explorer. #}
+{% set table_number = number ~ (".2" if chapter.views | selectattr("explorers", "defined") | list else ".1") %}
 <article class="chapter" aria-labelledby="page-title">
   <div class="chapter-top">
     <div class="chapter-head">
-      <div class="heading"><h1 id="page-title" tabindex="-1">{{ chapter.title }}</h1>{% if chapter.status %}{{ status_badge(chapter.status) }}{% endif %}</div>
+      <div class="heading"><h1 id="page-title" tabindex="-1">{{ section_number(number) }}{{ chapter.title }}</h1>{% if chapter.status %}{{ status_badge(chapter.status) }}{% endif %}</div>
       <p>{{ chapter.intro }}</p>
       {% if chapter.status and chapter.status.state == "incomplete" %}
       <p class="status-reason">{{ chapter.status.reason }}</p>
@@ -35,12 +38,12 @@
   <div class="all-link"><a href="#all-outputs/{{ chapter.id }}">All outputs for this chapter</a>{% if chapter.has_results %} {{ result_counts(chapter) }}{% endif %}</div>
   <nav class="neighbours" aria-label="Neighbouring chapters">
     {% if previous %}
-    <a href="#{{ previous.id }}"><small>Previous chapter</small>{{ previous.title }}</a>
+    <a href="#{{ previous.id }}"><small>Previous chapter</small><span>{{ section_number(numbers[previous.id]) }}{{ previous.title }}</span></a>
     {% else %}
-    <a href="#overview"><small>Back to</small>Overview</a>
+    <a href="#overview"><small>Back to</small><span>{{ section_number(numbers["overview"]) }}Overview</span></a>
     {% endif %}
     {% if next %}
-    <a href="#{{ next.id }}"><small>Next chapter</small>{{ next.title }}</a>
+    <a href="#{{ next.id }}"><small>Next chapter</small><span>{{ section_number(numbers[next.id]) }}{{ next.title }}</span></a>
     {% endif %}
   </nav>
 </article>
@@ -71,7 +74,7 @@
   {% endif %}
   {% if view.explorers is defined %}
   <section class="embedded-explorer">
-    <div class="embedded-head"><h2>Climate Surface Explorer</h2><a href="{{ view.explorers[0].href }}" target="_blank" rel="noopener">Open in its own window</a></div>
+    <div class="embedded-head"><h2>{{ section_number(number ~ ".1") }}Climate Surface Explorer</h2><a href="{{ view.explorers[0].href }}" target="_blank" rel="noopener">Open in its own window</a></div>
     <iframe src="{{ view.explorers[0].href }}?embedded" title="Climate Surface Explorer, {{ view.name }}"></iframe>
   </section>
   {% if view.explorers | length > 1 %}
@@ -79,7 +82,7 @@
   {% endif %}
   {% endif %}
   {% if view.table is defined %}
-  <section class="key-table"><h2>{{ view.table.title }}</h2>{% if view.table.notice is defined %}<p class="notice"><strong>Latest update failed</strong> · {{ view.table.notice }}</p>{% endif %}</section>
+  <section class="key-table"><h2>{{ section_number(table_number) }}{{ view.table.title }}</h2>{% if view.table.notice is defined %}<p class="notice"><strong>Latest update failed</strong> · {{ view.table.notice }}</p>{% endif %}</section>
   {% endif %}
 </template>
 {% endfor %}

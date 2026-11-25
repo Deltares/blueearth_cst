@@ -5,11 +5,18 @@
   <span class="badge {{ status.state }}" title="{{ status.reason }}"><span aria-hidden="true">{{ symbol }}</span> {{ label }}</span>
 {%- endmacro %}
 
-{% macro contents_link(href, id, name, chapter=none) -%}
-  <a href="{{ href }}" data-id="{{ id }}"{% if chapter and not chapter.has_results %} class="is-empty"{% endif %}><span>{{ name }}
-    {%- if chapter and chapter.status %}<span class="sr-only">, {{ states[chapter.status.state][1] | lower }}</span>{% endif %}
-    {%- if chapter and not chapter.has_results %}<span class="sr-only">, no saved results</span>{% endif -%}
-  </span>{% if chapter and chapter.status %}<span class="mark {{ chapter.status.state }}" aria-hidden="true">{{ states[chapter.status.state][0] }}</span>{% endif %}</a>
+{% macro section_number(number) -%}
+  {#- Only a single level ends in a point: "1.", "1.1", "1.1.1". -#}
+  <span class="number">{{ number }}{{ "." if "." not in number }}</span>{{ " " }}
+{%- endmacro %}
+
+{% macro contents_link(id, name, number=none, entry={}) -%}
+  {% set empty = entry.has_results is defined and not entry.has_results -%}
+  {% set state = entry.status.state if entry.status is defined and entry.status else none -%}
+  <a href="#{{ id }}" data-id="{{ id }}"{% if empty %} class="is-empty"{% endif %}><span>{% if number %}{{ section_number(number) }}{% endif %}{{ name }}
+    {%- if state %}<span class="sr-only">, {{ states[state][1] | lower }}</span>{% endif %}
+    {%- if empty %}<span class="sr-only">, no saved results</span>{% endif -%}
+  </span>{% if state %}<span class="mark {{ state }}" aria-hidden="true">{{ states[state][0] }}</span>{% endif %}</a>
 {%- endmacro %}
 
 {% macro result_counts(chapter) -%}

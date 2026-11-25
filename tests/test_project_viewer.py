@@ -223,6 +223,13 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
         *_SECTIONS[1:],
         "all-outputs",
     ]
+    numbers = re.findall(r'class="number">([^<]+)<', contents)
+    assert numbers == ["1.", "1.1", "1.2", "2.", "3.", "4.", "5.", "6."]
+    assert '<span class="number">1.1.1</span> Subbasins' in _nested_page(html, "data")
+    for name, number in (("historical-climate", "2."), ("experiments", "6.")):
+        chapter = html.split(f'data-chapter="{name}"', 1)[1]
+        heading = chapter.split("<h1", 1)[1].split("</h1>", 1)[0]
+        assert f'class="number">{number}</span> ' in heading
     assert 'data-outputs="basin-and-locations"' in html
     assert 'data-chapter="basin-and-locations"' not in html
     assert not re.search(r"\bWF[0-9]", html)
