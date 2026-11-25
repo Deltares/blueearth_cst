@@ -35,7 +35,7 @@ The catalogue works offline. Enable JavaScript to open the chapters; without it,
 
 ### Overview
 
-The **Overview** introduces the project with key facts, the elevation and subbasin maps, a table of reporting locations, a diagram of how the workflows connect and a card for each chapter. Select a map to enlarge it. Select a tab, a card or a name in the diagram to open a chapter.
+The **Overview** introduces the project with key facts, the elevation and subbasin maps, a table of reporting locations, a diagram of how the workflows connect and a card for each chapter. Select a map to enlarge it. Select an entry in the contents list, a card or a name in the diagram to open a chapter. The contents list stays beside the page, or above it in a narrow window.
 
 The table gives each location's name, model gauge ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry.
 
@@ -63,7 +63,7 @@ Experiments have up to three views here. **Published indicators** lists the indi
 
 ### Workflow status
 
-The Overview counts the completed workflows. Each workflow has a status symbol on its tab and a label on its card and chapter page. An incomplete chapter states the reason; for other chapters, hover over the label.
+The Overview counts the completed workflows. Each workflow has a status symbol in the contents list and a label on its card and chapter page. An incomplete chapter states the reason; for other chapters, hover over the label.
 
 - **✓ Complete** means the latest recorded execution finished its configured full target successfully.
 - **◐ Incomplete** means execution failed, has no confirmed finish, covered a narrower target, or reported a partial indicator set. Saved results without execution history also appear as incomplete.
