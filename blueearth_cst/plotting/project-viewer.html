@@ -14,7 +14,12 @@
   <header class="masthead"><span class="brand">BlueEarth CST</span><span class="project">{{ data.project }}</span></header>
   <div class="layout">
     <nav class="sidebar" aria-label="Contents"><ol>
-      <li>{{ contents_link("#overview", "overview", "Overview") }}</li>
+      <li>{{ contents_link("#overview", "overview", "Overview") }}
+        <ol>
+          <li>{{ contents_link("#data", "data", "Data") }}</li>
+          <li>{{ contents_link("#workflows", "workflows", "Workflows") }}</li>
+        </ol>
+      </li>
       {% for chapter in pages %}
       <li>{{ contents_link("#" ~ chapter.id, chapter.id, chapter.nav, chapter) }}</li>
       {% endfor %}
@@ -26,6 +31,8 @@
       <div id="page">{% include "catalogue/overview.html" %}</div>
     </main>
   </div>
+  <template data-page="data" data-title="Data">{% include "catalogue/data.html" %}</template>
+  <template data-page="workflows" data-title="Workflows">{% include "catalogue/workflows.html" %}</template>
   {% for chapter in pages %}
   {% set previous = loop.previtem | default(none) %}
   {% set next = loop.nextitem | default(none) %}

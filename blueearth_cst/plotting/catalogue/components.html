@@ -26,6 +26,11 @@
   {% endif %}
 {%- endmacro %}
 
+{% macro map_button(figure, position) -%}
+  {# The position is the map's place in the basin section, where the script looks it up. #}
+  <button type="button" class="enlarge" data-figure="{{ position }}" aria-haspopup="dialog" aria-label="Enlarge figure: {{ figure.title }}"><img src="{{ figure.variants[0].href }}" alt="" decoding="async"></button>
+{%- endmacro %}
+
 {% macro choice(label, name, options) -%}
   {# Up to five options stay visible side by side. A control's value is the option's position. #}
   {% if options | length > 5 %}
