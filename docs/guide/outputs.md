@@ -35,9 +35,9 @@ The catalogue works offline. Enable JavaScript to open the chapters; without it,
 
 ### Overview
 
-The **Overview** introduces the project with key facts, the elevation map and a card for each chapter. Pages and their fixed sections are numbered. Two pages are listed below the Overview: **Data** shows the subbasin map and a table of reporting locations, and **Workflows** shows how the workflows connect. Select a map to enlarge it. Select an entry in the contents list, a card or a name in the diagram to open a chapter. The contents list stays beside the page, or above it in a narrow window.
+The **Overview** introduces the project with key facts, the elevation map and a card for each chapter. Pages and their fixed sections are numbered. Two pages are listed below the Overview: **Data** shows the subbasin map, a table of reporting locations and the compared climate sources, and **Workflows** shows how the workflows connect. Select a map to enlarge it. Select an entry in the contents list, a card or a name in the diagram to open a chapter. The contents list stays beside the page, or above it in a narrow window.
 
-The table on the Data page gives each location's name, model gauge ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry.
+The table on the Data page gives each location's name, model gauge ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry. When the historical climate analysis compares two or more sources, a second table lists each dataset's time step, time window, grid size, reference and remarks; **All source comparison outputs** leads to the comparison's figures and tables.
 
 The hydrological model and the scenario sets are independent and combine in the experiments. Stochastic scenario sets sample changes in temperature and precipitation independently of the climate projections. Projections supply the plausibility overlays and the factors used in the separate GCM delta-change method.
 
