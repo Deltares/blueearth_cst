@@ -189,6 +189,11 @@ def test_workflow_progress_tracks_actual_attempts(tmp_path: Path) -> None:
     )
 
 
+def _nested_page(html: str, name: str) -> str:
+    """Return the page nested under the Overview from its template."""
+    return html.split(f'data-page="{name}"', 1)[1].split("</template>", 1)[0]
+
+
 def test_rendered_catalogue_overview_precedes_browser_interaction(
     tmp_path: Path,
 ) -> None:
@@ -200,17 +205,21 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     overview = html.split('<article class="overview"', 1)[1].split("</article>", 1)[0]
     assert '<h1 id="page-title" tabindex="-1">River &amp; Coast</h1>' in overview
     assert overview.count('<li class="card') == 5
-    assert "Reporting locations appear once" in overview
+    assert "Reporting locations appear once" not in overview
     assert "<strong>0 of 5 workflows complete</strong>" in overview
     climate = overview.split('data-id="historical-climate"', 1)[1].split("</li>", 1)[0]
     assert 'class="badge incomplete"' in climate
     assert overview.count('class="badge not-started"') == 4
     for section in _SECTIONS[1:]:
-        assert overview.count(f'<a href="#{section}">') == 2  # diagram and card
+        assert overview.count(f'<a href="#{section}">') == 1  # card
+        assert _nested_page(html, "workflows").count(f'<a href="#{section}">') == 1
+    assert "Reporting locations appear once" in _nested_page(html, "data")
     assert '<p class="counts">1 figure, 0 tables</p>' in html
     contents = html.split('<nav class="sidebar"', 1)[1].split("</nav>", 1)[0]
     assert re.findall(r'href="#([^"]+)"', contents) == [
         "overview",
+        "data",
+        "workflows",
         *_SECTIONS[1:],
         "all-outputs",
     ]
@@ -389,7 +398,7 @@ def test_basin_catalogue_and_projection_table_previews(tmp_path: Path) -> None:
     assert valid["tablePreview"] == [["x", "site"], *([["01", "A,B"]] * 5)]
 
 
-def test_overview_shows_basin_maps_and_simplified_locations(tmp_path: Path) -> None:
+def test_basin_maps_and_simplified_locations_have_their_pages(tmp_path: Path) -> None:
     root = tmp_path / "outputs"
     for name in ("elevation_basin", "subbasins", "land_cover_basin", "soil_ph_basin"):
         _write(root / f"data/spatial/plots/{name}.png", "figure")
@@ -406,8 +415,10 @@ def test_overview_shows_basin_maps_and_simplified_locations(tmp_path: Path) -> N
     assert main(["--project", str(root), "--output", str(page)]) == 0
     html = page.read_text(encoding="utf-8")
     overview = html.split('<article class="overview"', 1)[1].split("</article>", 1)[0]
-    assert overview.count("<tr>") == 8  # every location, beyond the preview limit
-    first = overview.split("<tbody>", 1)[1].split("</tr>", 1)[0]
+    page_data = _nested_page(html, "data")
+    assert "<table>" not in overview
+    assert page_data.count("<tr>") == 8  # every location, beyond the preview limit
+    first = page_data.split("<tbody>", 1)[1].split("</tr>", 1)[0]
     assert re.findall(r"<td[^>]*>([^<]*)</td>", first) == [
         "S&lt;0&gt;",
         "1010",
@@ -416,10 +427,9 @@ def test_overview_shows_basin_maps_and_simplified_locations(tmp_path: Path) -> N
         "9.6625",
         "-0.4458",
     ]
-    assert re.findall(r'data-figure="(\d)"[^>]*aria-label="([^"]+)"', overview) == [
-        ("0", "Enlarge figure: Elevation and drainage"),
-        ("1", "Enlarge figure: Subbasins"),
-    ]
+    button = re.compile(r'data-figure="(\d)"[^>]*aria-label="([^"]+)"')
+    assert button.findall(overview) == [("0", "Enlarge figure: Elevation and drainage")]
+    assert button.findall(page_data) == [("1", "Enlarge figure: Subbasins")]
     views = re.search(r'id="project-viewer-views" [^>]*>(.*?)</script>', html, re.S)
     assert views is not None
     (model,) = json.loads(views[1])["model-performance"]

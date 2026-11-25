@@ -61,6 +61,8 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .sidebar a:focus-visible { outline-offset: -3px; }
 .sidebar a[aria-current] { border-color: var(--blue); background: var(--tint); color: var(--blue); font-weight: 650; }
 .sidebar .last { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sidebar ol ol { margin-bottom: 4px; border: 0; }
+.sidebar ol ol a { padding: 5px 10px 5px 30px; font-size: .84375rem; }
 .mark { font-size: .75rem; font-weight: 400; color: var(--muted); }
 .mark.complete { color: #0b7358; }
 main { min-width: 0; padding: 22px var(--gutter) 40px 30px; overflow-wrap: anywhere; }
@@ -105,9 +107,11 @@ select {
 }
 select:hover { border-color: var(--blue); }
 
-/* Overview */
+/* Overview and the pages nested under it */
 .overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; }
 .overview > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.overview:has(> h1) { gap: 18px; }
+.overview > h1 { font-size: 1.6875rem; letter-spacing: -.01em; color: var(--blue); }
 .overview h2 { font-size: 1.3125rem; }
 .hero { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 44px; align-items: start; }
 /* Without a map the text takes a comfortable width of its own. */
@@ -119,8 +123,8 @@ select:hover { border-color: var(--blue); }
 .basin-note { max-width: 80ch; }
 .basin-note a { margin-inline-start: .5em; }
 .basin-body { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); gap: 30px; align-items: start; }
-.basin-body .enlarge img { width: 100%; max-height: 400px; object-fit: contain; object-position: left top; }
-.basin-body .table-scroll { max-height: 400px; margin-top: 0; white-space: nowrap; }
+.basin-body .enlarge img { width: 100%; max-height: max(400px, min(620px, 100vh - 260px)); object-fit: contain; object-position: left top; }
+.basin-body .table-scroll { max-height: max(400px, min(620px, 100vh - 260px)); margin-top: 0; white-space: nowrap; }
 .basin-body > :only-child { grid-column: 1 / -1; max-width: 760px; }
 .connections { display: grid; gap: 10px; max-width: 1000px; }
 .connections svg { display: block; width: 100%; height: auto; }
@@ -288,8 +292,8 @@ fieldset .choice-label { margin-right: 12px; }
 @media (max-width: 72rem) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; max-height: none; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); }
-  .sidebar ol { display: flex; flex-wrap: wrap; border: 0; }
-  .sidebar a { margin: 0; padding: 11px 12px 8px; border-left: 0; border-bottom: 3px solid transparent; }
+  .sidebar ol, .sidebar li:has(ol) { display: flex; flex-wrap: wrap; margin: 0; border: 0; }
+  .sidebar a, .sidebar ol ol a { margin: 0; padding: 11px 12px 8px; font-size: .90625rem; border-left: 0; border-bottom: 3px solid transparent; }
   .sidebar .last { margin: 0; padding: 0; border: 0; }
   main { padding-left: var(--gutter); }
 }

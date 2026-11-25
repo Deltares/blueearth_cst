@@ -1,12 +1,16 @@
 "use strict";
 
-// Every chapter has outputs; the basin has no page of its own, because the Overview presents it.
+// Every chapter has outputs; the basin has no chapter page, because the Overview and Data pages present it.
 const chapters = Array.from(document.querySelectorAll("template[data-outputs]"), outputsTemplate => {
   const { outputs: id, title, sourceLabel } = outputsTemplate.dataset;
   const template = document.querySelector(`template[data-chapter="${id}"]`);
   return { id, title, sourceLabel, template, templates: template?.content.querySelectorAll("template[data-view]"), outputsTemplate };
 });
-const overview = document.querySelector("#page article");
+// The Overview and the pages nested under it; they have no state of their own.
+const plainPages = new Map([["overview", { article: document.querySelector("#page article"), title: "Overview" }]]);
+for (const { dataset, content } of document.querySelectorAll("template[data-page]")) {
+  plainPages.set(dataset.page, { article: content.firstElementChild, title: dataset.title });
+}
 
 const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
 // Topics that document or index results sit after the topics that hold them.
@@ -337,7 +341,7 @@ function resolve(root, keys) {
 }
 
 // ---- Routing ------------------------------------------------------------------------------------
-// #overview
+// #overview, #data, #workflows
 // #<chapter>?view=<group>&figure=<title>&variant=<name>
 // #all-outputs[/<chapter>[/<context>...]][?topic=<topic>&location=<item>]
 
@@ -816,10 +820,10 @@ function show(route, initial = false) {
   dismissEnlarged();
   browse = null;
   const chapter = chapters.find(entry => entry.template && entry.id === route.id);
-  const id = chapter || route.id === OUTPUTS ? route.id : "overview";
+  const id = chapter || route.id === OUTPUTS || plainPages.has(route.id) ? route.id : "overview";
   if (open && open.chapter !== chapter) open = null;
   const shown = chapter ? showChapter(chapter, route)
-    : id === OUTPUTS ? showOutputs(route) : { article: overview, title: "Overview" };
+    : id === OUTPUTS ? showOutputs(route) : plainPages.get(id);
   const { article, title, opened } = shown;
   const current = [id, shown.part].join("/");
   const changed = initial || current !== lastPage;
@@ -863,8 +867,12 @@ function renderViewer(data, views) {
     chapter.views = nameViews(views[chapter.id]);
   }
   const maps = chapters.find(chapter => !chapter.template).views.flatMap(view => view.figures);
-  for (const button of overview.querySelectorAll(".enlarge")) {
-    button.addEventListener("click", () => enlarge(maps, Number(button.dataset.figure), null, button));
+  for (const { article } of plainPages.values()) {
+    const buttons = [...article.querySelectorAll(".enlarge")];
+    const figures = buttons.map(button => maps[Number(button.dataset.figure)]);
+    buttons.forEach((button, index) => {
+      button.addEventListener("click", () => enlarge(figures, index, null, button));
+    });
   }
   // A local page cannot look into another one, so the embedded explorer reports its height itself.
   window.addEventListener("message", event => {
