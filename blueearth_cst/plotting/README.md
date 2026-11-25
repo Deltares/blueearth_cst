@@ -12,12 +12,14 @@ Use `collect_project_results(project, output, text)` in [project_viewer.py](proj
 | To change | Edit |
 |---|---|
 | Chapter names, texts and highlights | [workflows.json](catalogue/workflows.json): `nav` names the contents entry, `title` the page |
-| Landing page and workflow diagram | [overview.html](catalogue/overview.html), [connections.html](catalogue/connections.html) |
+| Landing page | [overview.html](catalogue/overview.html) |
+| Data and Workflows pages, workflow diagram | [data.html](catalogue/data.html), [workflows.html](catalogue/workflows.html), [connections.html](catalogue/connections.html) |
+| Contents list and its nested entries | [project-viewer.html](project-viewer.html) |
 | Chapter page: controls, large figure, thumbnails, table, explorer | [chapter.html](catalogue/chapter.html) |
 | All outputs: chapter chooser and index | [outputs.html](catalogue/outputs.html) |
 | Contents entries, status marks, fact strips and selectors | [components.html](catalogue/components.html) |
 
-Every page has an entry in the contents list beside it, an ordered list that scrolls by itself when it outgrows the window and wraps above the page below 72rem. The `basin-and-locations` section has no entry: the landing page shows its maps and the rows of `reporting_locations`, and its files stay under All outputs. `models` lists the land cover, vegetation and soil maps as the first group of the hydrological model, because the model-building workflow draws them. Jinja renders each chapter into inert `<template>` elements, so a browser loads only the figures of the open view. JavaScript shows the selected view, figure and variant, opens figures in the enlarged view, redraws thumbnails from the full images, and builds the All outputs browser from the embedded inventory. The Experiments chapter embeds the annual response explorer in a frame opened with `?embedded`; the explorer then hides its own heading and reports its height with `postMessage`, because browsers isolate local pages from each other. A selector shows up to five choices side by side and becomes a drop-down list beyond that; a single choice appears as text. `render_catalogue` supplies `project_title` and `project_summary` to the landing page from the inventory's optional `title` and `summary`, defaulting to the project name and a generic introduction. Keep workflow ids out of the page texts; where a reader must run something, `missing` gives the workflow's name and its entry-point file.
+Every page has an entry in the contents list beside it, an ordered list that scrolls by itself when it outgrows the window and wraps above the page below 72rem. Entries may be nested; Data and Workflows sit under the Overview, each in a `<template data-page>` with a fixed address. The `basin-and-locations` section has no entry: the landing page shows its first map, the Data page shows the others with the rows of `reporting_locations`, and its files stay under All outputs. `models` lists the land cover, vegetation and soil maps as the first group of the hydrological model, because the model-building workflow draws them. Jinja renders each chapter into inert `<template>` elements, so a browser loads only the figures of the open view. JavaScript shows the selected view, figure and variant, opens figures in the enlarged view, redraws thumbnails from the full images, and builds the All outputs browser from the embedded inventory. The Experiments chapter embeds the annual response explorer in a frame opened with `?embedded`; the explorer then hides its own heading and reports its height with `postMessage`, because browsers isolate local pages from each other. A selector shows up to five choices side by side and becomes a drop-down list beyond that; a single choice appears as text. `render_catalogue` supplies `project_title` and `project_summary` to the landing page from the inventory's optional `title` and `summary`, defaulting to the project name and a generic introduction. Keep workflow ids out of the page texts; where a reader must run something, `missing` gives the workflow's name and its entry-point file.
 
 A case supplies its own words with `view_results.py --project <outputs> --text <file>`. `read_project_text` accepts a YAML mapping with only `title` and `summary`, each optional nonempty plain text, and refuses anything else, including an empty file. Line breaks become spaces and markup is shown literally. The title replaces only the Overview heading; the masthead and the document title keep the project name. The file is not stored with the project, so pass it again to keep the words when refreshing the catalogue.
 
@@ -25,7 +27,7 @@ The address holds the state, so links and the Back and Forward buttons work:
 
 | Address | Page |
 |---|---|
-| `#overview` | Landing page, which also presents the basin section |
+| `#overview`, `#data`, `#workflows` | Landing page and the pages nested under it |
 | `#<chapter id>?view=<group>&figure=<title>&variant=<name>` | Chapter; a parameter appears only where there is a choice |
 | `#all-outputs[/<chapter id>[/<context>…]][?topic=…&location=…]` | All outputs |
 
