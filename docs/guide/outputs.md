@@ -35,7 +35,7 @@ The catalogue works offline. Enable JavaScript to open the chapters; without it,
 
 ### Overview
 
-The **Overview** introduces the project with key facts, the elevation map and a card for each chapter. Two pages are listed below it: **Data** shows the subbasin map and a table of reporting locations, and **Workflows** shows how the workflows connect. Select a map to enlarge it. Select an entry in the contents list, a card or a name in the diagram to open a chapter. The contents list stays beside the page, or above it in a narrow window.
+The **Overview** introduces the project with key facts, the elevation map and a card for each chapter. Pages and their fixed sections are numbered. Two pages are listed below the Overview: **Data** shows the subbasin map and a table of reporting locations, and **Workflows** shows how the workflows connect. Select a map to enlarge it. Select an entry in the contents list, a card or a name in the diagram to open a chapter. The contents list stays beside the page, or above it in a narrow window.
 
 The table on the Data page gives each location's name, model gauge ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry.
 
