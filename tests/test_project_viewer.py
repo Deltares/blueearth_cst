@@ -208,8 +208,8 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     for section in _SECTIONS[1:]:
         assert overview.count(f'<a href="#{section}">') == 2  # diagram and card
     assert '<p class="counts">1 figure, 0 tables</p>' in html
-    tabs = html.split('<nav class="tabrow"', 1)[1].split("</nav>", 1)[0]
-    assert re.findall(r'href="#([^"]+)"', tabs) == [
+    contents = html.split('<nav class="sidebar"', 1)[1].split("</nav>", 1)[0]
+    assert re.findall(r'href="#([^"]+)"', contents) == [
         "overview",
         *_SECTIONS[1:],
         "all-outputs",

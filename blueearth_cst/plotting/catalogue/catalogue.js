@@ -17,7 +17,7 @@ const viewNames = { indicators: "Published indicators", surfaces: "Response surf
 
 const main = document.querySelector("main");
 const page = document.getElementById("page");
-const navigation = document.querySelector(".tabrow ul");
+const navigation = document.querySelector(".sidebar");
 const status = document.getElementById("status");
 
 function element(tag, content, className) {
@@ -833,10 +833,10 @@ function show(route, initial = false) {
   }
   document.title = `${title} | ${projectName} | BlueEarth CST`;
   if (changed) status.textContent = title;
-  // Keep the current tab visible when the row scrolls.
+  // Keep the current entry visible when the list itself scrolls.
   const active = navigation.querySelector('[aria-current="page"]');
-  if (active && navigation.scrollWidth > navigation.clientWidth) {
-    navigation.scrollLeft = active.offsetLeft - (navigation.clientWidth - active.offsetWidth) / 2;
+  if (active && navigation.scrollHeight > navigation.clientHeight) {
+    navigation.scrollTop = active.offsetTop - (navigation.clientHeight - active.offsetHeight) / 2;
   }
   const focusTarget = pendingFocus && document.getElementById(pendingFocus);
   pendingFocus = null;

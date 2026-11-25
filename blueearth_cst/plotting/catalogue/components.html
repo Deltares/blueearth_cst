@@ -5,12 +5,11 @@
   <span class="badge {{ status.state }}" title="{{ status.reason }}"><span aria-hidden="true">{{ symbol }}</span> {{ label }}</span>
 {%- endmacro %}
 
-{% macro tab(href, id, name, chapter=none) -%}
-  {# data-name reserves the width of the bold name, so that selecting a tab does not move the others. #}
-  <a href="{{ href }}" data-id="{{ id }}"{% if chapter and not chapter.has_results %} class="is-empty"{% endif %}><span class="tab-name{% if chapter and chapter.status %} has-mark{% endif %}" data-name="{{ name }}"><span>{{ name }}
-    {%- if chapter and chapter.status %}{% set symbol, label = states[chapter.status.state] %}<span class="tab-mark {{ chapter.status.state }}" aria-hidden="true">{{ symbol }}</span><span class="sr-only">, {{ label | lower }}</span>{% endif %}
+{% macro contents_link(href, id, name, chapter=none) -%}
+  <a href="{{ href }}" data-id="{{ id }}"{% if chapter and not chapter.has_results %} class="is-empty"{% endif %}><span>{{ name }}
+    {%- if chapter and chapter.status %}<span class="sr-only">, {{ states[chapter.status.state][1] | lower }}</span>{% endif %}
     {%- if chapter and not chapter.has_results %}<span class="sr-only">, no saved results</span>{% endif -%}
-  </span></span></a>
+  </span>{% if chapter and chapter.status %}<span class="mark {{ chapter.status.state }}" aria-hidden="true">{{ states[chapter.status.state][0] }}</span>{% endif %}</a>
 {%- endmacro %}
 
 {% macro result_counts(chapter) -%}

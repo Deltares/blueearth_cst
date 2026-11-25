@@ -361,7 +361,7 @@ def render_catalogue(data: dict) -> str:
         project_title=data.get("title", data["project"]),
         project_summary=data.get("summary", _PROJECT_SUMMARY),
         chapters=chapters,
-        tabs=[item for item in chapters if item is not basin],
+        pages=[item for item in chapters if item is not basin],
         basin=basin,
         locations=data.get("locations", []),
         views={chapter["id"]: chapter["views"] for chapter in chapters},
