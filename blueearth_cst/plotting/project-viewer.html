@@ -1,4 +1,4 @@
-{% from "catalogue/components.html" import tab %}
+{% from "catalogue/components.html" import contents_link %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -12,19 +12,21 @@
 <body>
   <a class="skip" href="#results">Skip to results</a>
   <header class="masthead"><span class="brand">BlueEarth CST</span><span class="project">{{ data.project }}</span></header>
-  <nav class="tabrow" aria-label="Chapters"><ul>
-    <li>{{ tab("#overview", "overview", "Overview") }}</li>
-    {% for chapter in tabs %}
-    <li>{{ tab("#" ~ chapter.id, chapter.id, chapter.nav, chapter) }}</li>
-    {% endfor %}
-    <li class="last">{{ tab("#all-outputs", "all-outputs", "All outputs") }}</li>
-  </ul></nav>
-  <main id="results" tabindex="-1">
-    <noscript><p class="notice">Enable JavaScript to open the chapters and browse figures and tables.</p></noscript>
-    <p id="status" class="sr-only" role="status"></p>
-    <div id="page">{% include "catalogue/overview.html" %}</div>
-  </main>
-  {% for chapter in tabs %}
+  <div class="layout">
+    <nav class="sidebar" aria-label="Contents"><ol>
+      <li>{{ contents_link("#overview", "overview", "Overview") }}</li>
+      {% for chapter in pages %}
+      <li>{{ contents_link("#" ~ chapter.id, chapter.id, chapter.nav, chapter) }}</li>
+      {% endfor %}
+      <li class="last">{{ contents_link("#all-outputs", "all-outputs", "All outputs") }}</li>
+    </ol></nav>
+    <main id="results" tabindex="-1">
+      <noscript><p class="notice">Enable JavaScript to open the chapters and browse figures and tables.</p></noscript>
+      <p id="status" class="sr-only" role="status"></p>
+      <div id="page">{% include "catalogue/overview.html" %}</div>
+    </main>
+  </div>
+  {% for chapter in pages %}
   {% set previous = loop.previtem | default(none) %}
   {% set next = loop.nextitem | default(none) %}
   <template data-chapter="{{ chapter.id }}">
