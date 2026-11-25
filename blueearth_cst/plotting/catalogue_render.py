@@ -385,6 +385,7 @@ def render_catalogue(data: dict) -> str:
         basin=basin,
         maps=[figure for view in basin["views"] for figure in view["figures"]],
         locations=data.get("locations", []),
+        sources=data.get("climateSources", []),
         views={chapter["id"]: chapter["views"] for chapter in chapters},
         overview_facts=overview_facts(data["sections"]),
         completed=sum(item["state"] == "complete" for item in statuses.values()),

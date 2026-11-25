@@ -405,6 +405,45 @@ def test_basin_catalogue_and_projection_table_previews(tmp_path: Path) -> None:
     assert valid["tablePreview"] == [["x", "site"], *([["01", "A,B"]] * 5)]
 
 
+def test_climate_source_table_on_the_data_page(tmp_path: Path) -> None:
+    root = tmp_path / "outputs"
+    _write(root / "data/spatial/plots/subbasins.png", "figure")
+    page = tmp_path / "page.html"
+    assert main(["--project", str(root), "--output", str(page)]) == 0
+    assert "Climate sources" not in _nested_page(page.read_text("utf-8"), "data")
+    _write(
+        root / "data/climate/historical/source_comparison/dataset_comparison.csv",
+        "source,temporal_resolution,time_window,spatial_resolution,reference,"
+        "remarks,wg1_status,wg1_diffs\n"
+        "era5,daily,1991 → 2020,0.25°,Ref <A>,from CDS,ready,\n"
+        "chirps,daily,1991 → 2020,0.05°,Ref B,precipitation only,not ready,x\n",
+    )
+    assert main(["--project", str(root), "--output", str(page)]) == 0
+    section = _nested_page(page.read_text("utf-8"), "data").split(
+        '<section class="sources">', 1
+    )[1]
+    assert '<span class="number">1.1.2</span> Climate sources' in section
+    headers = re.findall(r"<th[^>]*>([^<]*)</th>", section)
+    assert headers == [
+        "Dataset",
+        "Time step",
+        "Time window",
+        "Grid size",
+        "Reference",
+        "Remarks",
+    ]
+    rows = section.split("<tbody>", 1)[1].split("</tr>")
+    assert re.findall(r"<td>([^<]*)</td>", rows[0]) == [
+        "era5",
+        "daily",
+        "1991 → 2020",
+        "0.25°",
+        "Ref &lt;A&gt;",
+        "from CDS",
+    ]
+    assert "ready" not in section.split("<tbody>", 1)[1]
+
+
 def test_basin_maps_and_simplified_locations_have_their_pages(tmp_path: Path) -> None:
     root = tmp_path / "outputs"
     for name in ("elevation_basin", "subbasins", "land_cover_basin", "soil_ph_basin"):

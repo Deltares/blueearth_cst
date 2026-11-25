@@ -26,4 +26,20 @@
     </div>
     {% endif %}
   </section>
+  {% if sources %}
+  <section class="sources">
+    <h2>{{ section_number(numbers["data"] ~ ".2") }}Climate sources</h2>
+    <p class="basin-note">The gridded historical climate datasets compared for this basin. <a href="#all-outputs/historical-climate/Historical%20source%20comparison?topic=Source+coverage">All source comparison outputs</a></p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Climate sources">
+      <table>
+        <thead><tr>{% for header in sources[0] %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in sources %}
+          <tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
 </article>

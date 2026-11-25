@@ -491,6 +491,7 @@ def collect_project_results(
         ),
         **(text or {}),
         "locations": viewer_products.reporting_locations(project),
+        "climateSources": viewer_products.climate_sources(project),
         "sections": sections,
         "workflowStatuses": _workflow_statuses(records, sections),
     }

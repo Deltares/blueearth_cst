@@ -8,6 +8,12 @@ from pathlib import Path
 
 from yaml import YAMLError
 
+from blueearth_cst.climate_analysis.diagnostic_outputs import SOURCE_COMPARISON
+from blueearth_cst.climate_analysis.diagnostic_source_summary import (
+    DISPLAY_HEADERS,
+    FOOTNOTE_COLUMN,
+    TABLE_STEM,
+)
 from blueearth_cst.experiment.collection_index import collection_marker_paths
 from blueearth_cst.experiment.collection_method import (
     DELTA_CHANGE,
@@ -410,6 +416,25 @@ def reporting_locations(project: Path) -> list[dict[str, str]]:
                     "longitude": f"{float(row['snapped_x']):.4f}",
                     "latitude": f"{float(row['snapped_y']):.4f}",
                 }
+                for row in csv.DictReader(stream, strict=True)
+            ]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, csv.Error):
+        return []
+
+
+def climate_sources(project: Path) -> list[dict[str, str]]:
+    """Describe the compared historical climate sources, keyed by display header.
+
+    Only a comparison of two or more sources writes the table. A table that cannot
+    be read gives no rows; its file stays in the inventory.
+    """
+    path = project / "data/climate/historical" / SOURCE_COMPARISON / f"{TABLE_STEM}.csv"
+    # The readiness columns check the forcing contract, not the sources themselves.
+    columns = {**DISPLAY_HEADERS, FOOTNOTE_COLUMN: "Remarks"}
+    try:
+        with confined(path, project).open(encoding="utf-8-sig", newline="") as stream:
+            return [
+                {label: row[name] for name, label in columns.items()}
                 for row in csv.DictReader(stream, strict=True)
             ]
     except (OSError, ValueError, KeyError, TypeError, AttributeError, csv.Error):
