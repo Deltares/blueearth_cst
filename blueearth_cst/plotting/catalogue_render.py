@@ -21,6 +21,11 @@ _CHAPTER_KEYS = {
 }
 # The Overview and Data pages present this section; it has no chapter page.
 _BASIN_SECTION = "basin-and-locations"
+# Pages nested under the Overview: each id names its template and its address.
+_OVERVIEW_PAGES = (
+    {"id": "data", "nav": "Data"},
+    {"id": "workflows", "nav": "Workflows"},
+)
 _CHAPTER_FACTS = {
     _BASIN_SECTION: (),
     "historical-climate": ("Climate sources", "Historical period", "Subbasins"),
@@ -338,6 +343,16 @@ def catalogue_chapters(sections: dict, statuses: dict) -> list[dict]:
     return chapters
 
 
+def _section_numbers(entries: Iterable[dict], parent: str = "") -> dict[str, str]:
+    """Number the contents entries and the pages nested under them, by id."""
+    numbers = {}
+    for position, entry in enumerate(entries, 1):
+        number = f"{parent}.{position}" if parent else str(position)
+        numbers[entry["id"]] = number
+        numbers |= _section_numbers(entry.get("pages", ()), number)
+    return numbers
+
+
 def render_catalogue(data: dict) -> str:
     """Render the landing page and the chapter pages and embed the result browser."""
     env = Environment(
@@ -356,12 +371,17 @@ def render_catalogue(data: dict) -> str:
     statuses = data["workflowStatuses"]
     chapters = catalogue_chapters(data["sections"], statuses)
     (basin,) = (item for item in chapters if item["id"] == _BASIN_SECTION)
+    pages = [item for item in chapters if item is not basin]
+    overview = {"id": "overview", "nav": "Overview", "pages": _OVERVIEW_PAGES}
+    contents = [overview, *pages]
     return env.get_template("project-viewer.html").render(
         data=data,
         project_title=data.get("title", data["project"]),
         project_summary=data.get("summary", _PROJECT_SUMMARY),
         chapters=chapters,
-        pages=[item for item in chapters if item is not basin],
+        pages=pages,
+        contents=contents,
+        numbers=_section_numbers(contents),
         basin=basin,
         maps=[figure for view in basin["views"] for figure in view["figures"]],
         locations=data.get("locations", []),

@@ -14,16 +14,14 @@
   <header class="masthead"><span class="brand">BlueEarth CST</span><span class="project">{{ data.project }}</span></header>
   <div class="layout">
     <nav class="sidebar" aria-label="Contents"><ol>
-      <li>{{ contents_link("#overview", "overview", "Overview") }}
-        <ol>
-          <li>{{ contents_link("#data", "data", "Data") }}</li>
-          <li>{{ contents_link("#workflows", "workflows", "Workflows") }}</li>
-        </ol>
+      {% for entry in contents recursive %}
+      <li>{{ contents_link(entry.id, entry.nav, numbers[entry.id], entry) }}
+        {% if entry.pages is defined %}
+        <ol>{{ loop(entry.pages) }}</ol>
+        {% endif %}
       </li>
-      {% for chapter in pages %}
-      <li>{{ contents_link("#" ~ chapter.id, chapter.id, chapter.nav, chapter) }}</li>
       {% endfor %}
-      <li class="last">{{ contents_link("#all-outputs", "all-outputs", "All outputs") }}</li>
+      <li class="last">{{ contents_link("all-outputs", "All outputs") }}</li>
     </ol></nav>
     <main id="results" tabindex="-1">
       <noscript><p class="notice">Enable JavaScript to open the chapters and browse figures and tables.</p></noscript>
@@ -31,8 +29,9 @@
       <div id="page">{% include "catalogue/overview.html" %}</div>
     </main>
   </div>
-  <template data-page="data" data-title="Data">{% include "catalogue/data.html" %}</template>
-  <template data-page="workflows" data-title="Workflows">{% include "catalogue/workflows.html" %}</template>
+  {% for entry in contents[0].pages %}
+  <template data-page="{{ entry.id }}" data-title="{{ entry.nav }}">{% include "catalogue/" ~ entry.id ~ ".html" %}</template>
+  {% endfor %}
   {% for chapter in pages %}
   {% set previous = loop.previtem | default(none) %}
   {% set next = loop.nextitem | default(none) %}

@@ -1,4 +1,4 @@
-{% from "catalogue/components.html" import status_badge, fact_strip, map_button %}
+{% from "catalogue/components.html" import status_badge, fact_strip, map_button, section_number %}
 <article class="overview" aria-labelledby="page-title">
   <div class="hero">
     <div class="hero-text">
@@ -18,7 +18,7 @@
       {% set figure = chapter.views | map(attribute="figures") | sum(start=[]) | first %}
       <li class="card" data-id="{{ chapter.id }}">
         <div class="card-text">
-          <h3><a href="#{{ chapter.id }}">{{ chapter.title }}</a></h3>
+          <h3><a href="#{{ chapter.id }}">{{ section_number(numbers[chapter.id]) }}{{ chapter.title }}</a></h3>
           {% if chapter.status %}{{ status_badge(chapter.status) }}{% endif %}
           <p>{{ chapter.provides }}</p>
           {% if not chapter.has_results %}
