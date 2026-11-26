@@ -15,6 +15,19 @@
     <h2>Chapters</h2>
     <p class="progress-summary"><strong>{{ completed }} of {{ data.workflowStatuses | length }} workflows complete</strong>. Status reflects each workflow’s latest recorded execution when this catalogue was generated.</p>
     <ul class="cards">
+      <li class="card" data-id="introduction">
+        <div class="card-text">
+          <h3><a href="#introduction">{{ section_number(numbers["introduction"]) }}Introduction</a></h3>
+          <p>The stress-test approach, the basin data and climate sources, how the workflows connect, and the models used.</p>
+        </div>
+        <div class="card-figure">
+          {% if maps | length > 1 %}
+          <img class="thumb" src="{{ maps[1].variants[0].href }}" alt="" loading="lazy" decoding="async">
+          {% else %}
+          <span>Data, workflows and models</span>
+          {% endif %}
+        </div>
+      </li>
       {% for chapter in pages %}
       {% set figure = chapter.views | map(attribute="figures") | sum(start=[]) | first %}
       <li class="card" data-id="{{ chapter.id }}">

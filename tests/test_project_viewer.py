@@ -204,7 +204,8 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     html = output.read_text(encoding="utf-8")
     overview = html.split('<article class="overview"', 1)[1].split("</article>", 1)[0]
     assert '<h1 id="page-title" tabindex="-1">River &amp; Coast</h1>' in overview
-    assert overview.count('<li class="card') == 5
+    assert overview.count('<li class="card') == 6
+    assert overview.count('<a href="#introduction">') == 2  # button and card
     assert "Reporting locations appear once" not in overview
     assert "<strong>0 of 5 workflows complete</strong>" in overview
     climate = overview.split('data-id="historical-climate"', 1)[1].split("</li>", 1)[0]
