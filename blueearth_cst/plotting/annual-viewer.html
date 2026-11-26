@@ -787,7 +787,7 @@
                 );
                 if (el("mode").options[1].disabled) el("mode").value = "absolute";
                 el("title").textContent =
-                    (metric?.title || "No published indicators") + " · " + el("loc").value;
+                    (metric?.title || "No indicators") + " · " + el("loc").value;
                 el("description").textContent = metric?.description || "";
                 configure();
             }

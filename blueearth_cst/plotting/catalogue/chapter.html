@@ -1,4 +1,4 @@
-{% from "catalogue/components.html" import status_badge, result_counts, fact_strip, choice, variant_choice, section_number %}
+{% from "catalogue/components.html" import status_badge, result_counts, fact_strip, choice, variant_choice, section_number, neighbours %}
 {% set number = numbers[chapter.id] %}
 {# The table keeps its number in views without an explorer. #}
 {% set table_number = number ~ (".2" if chapter.views | selectattr("explorers", "defined") | list else ".1") %}
@@ -16,7 +16,7 @@
   {% if not chapter.has_results %}
   <p class="empty"><strong>No results available yet.</strong> {{ chapter.missing }}</p>
   {% elif not chapter.views %}
-  <p class="empty"><strong>No highlights to show.</strong> The saved results include none of this chapter’s highlight figures or key tables. Open all outputs to see what is available.</p>
+  <p class="empty"><strong>No highlights to show.</strong> The saved results include none of this chapter’s highlight figures or key tables. Use <strong>All outputs for this chapter</strong> below to see what was saved.</p>
   {% else %}
   <div class="controls" role="group" aria-label="Choose what to show">
     {% if chapter.views | length > 1 %}
@@ -36,16 +36,9 @@
   <div class="view"></div>
   {% endif %}
   <div class="all-link"><a href="#all-outputs/{{ chapter.id }}">All outputs for this chapter</a>{% if chapter.has_results %} {{ result_counts(chapter) }}{% endif %}</div>
-  <nav class="neighbours" aria-label="Neighbouring chapters">
-    {% if previous %}
-    <a href="#{{ previous.id }}"><small>Previous chapter</small><span>{{ section_number(numbers[previous.id]) }}{{ previous.title }}</span></a>
-    {% else %}
-    <a href="#introduction"><small>Previous chapter</small><span>{{ section_number(numbers["introduction"]) }}Introduction</span></a>
-    {% endif %}
-    {% if next %}
-    <a href="#{{ next.id }}"><small>Next chapter</small><span>{{ section_number(numbers[next.id]) }}{{ next.title }}</span></a>
-    {% endif %}
-  </nav>
+  {{ neighbours(
+    (previous.id, numbers[previous.id], previous.title) if previous else ("models", numbers["models"], "Models"),
+    (next.id, numbers[next.id], next.title) if next else none) }}
 </article>
 {% for view in chapter.views %}
 <template data-view>
@@ -53,7 +46,7 @@
   <div class="figure-stage">
     <div class="figure-main">
       <button type="button" class="enlarge" aria-haspopup="dialog"><img alt="" decoding="async"></button>
-      <p class="notice figure-missing" hidden>This figure cannot be shown here. <a target="_blank" rel="noopener">Open the file</a>, or generate the catalogue again if the results have moved.</p>
+      <p class="notice figure-missing" hidden>This figure cannot be shown here. <a target="_blank" rel="noopener">Open the file</a>, or build the catalogue again if the results have moved.</p>
     </div>
     <div class="figure-side">
       <div class="figure-text">

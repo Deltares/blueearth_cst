@@ -1,4 +1,4 @@
-{% from "catalogue/components.html" import map_button, section_number %}
+{% from "catalogue/components.html" import map_button, section_number, neighbours %}
 <article class="overview" aria-labelledby="page-title">
   <h1 id="page-title" tabindex="-1">{{ section_number(numbers["data"]) }}Data</h1>
   <section class="basin">
@@ -14,7 +14,7 @@
       {% if locations %}
       <div class="table-scroll" tabindex="0" role="region" aria-label="Reporting locations">
         <table>
-          <thead><tr><th scope="col">Location</th><th scope="col">ID</th><th scope="col">Subbasin</th><th scope="col">Type</th><th scope="col" class="numeric">Lon. (°)</th><th scope="col" class="numeric">Lat. (°)</th></tr></thead>
+          <thead><tr><th scope="col">Location</th><th scope="col">Location ID</th><th scope="col">Subbasin</th><th scope="col">Type</th><th scope="col" class="numeric">Lon. (°)</th><th scope="col" class="numeric">Lat. (°)</th></tr></thead>
           <tbody>
             {% for item in locations %}
             <tr><td>{{ item.name }}</td><td>{{ item.id }}</td><td>{{ item.subbasin }}</td><td>{{ item.role }}</td><td class="numeric">{{ item.longitude }}</td><td class="numeric">{{ item.latitude }}</td></tr>
@@ -42,4 +42,5 @@
     </div>
   </section>
   {% endif %}
+  {{ neighbours(("introduction", numbers["introduction"], "Introduction"), ("workflows", numbers["workflows"], "Workflows")) }}
 </article>

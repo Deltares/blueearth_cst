@@ -337,8 +337,8 @@ def _experiment_groups(
                         "products": [
                             {
                                 "kind": "table",
-                                "label": "Published indicator tables",
-                                "subsection": "Published indicators",
+                                "label": "Indicator tables",
+                                "subsection": "Indicators",
                                 "reason": errors[name],
                             }
                         ],

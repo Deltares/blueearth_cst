@@ -18,7 +18,7 @@
     "title": "Historical climate",
     "sourceLabel": "Climate source",
     "provides": "Observed and reanalysis climate over the basin, by source, with a comparison between sources.",
-    "intro": "Explore historical rainfall, temperature, extremes and drought across the basin. Compare the available climate datasets to inform the choice of forcing for the hydrological model.",
+    "intro": "Explore historical precipitation, temperature, extremes and drought across the basin. Compare the available climate datasets to inform the choice of forcing for the hydrological model.",
     "missing": "Run historical climate analysis (analyze_climate.smk) to add these diagnostics. It is optional.",
     "highlights": [
       {"title": "Mean annual precipitation", "match": "precip_annual_mean_map_basin\\."},
@@ -35,7 +35,7 @@
     "id": "model-performance",
     "nav": "Hydrological model",
     "title": "Hydrological model",
-    "sourceLabel": "Results",
+    "sourceLabel": "Show",
     "provides": "Land cover and soils of the Wflow-SBM model, with its historical water balance and discharge by forcing dataset.",
     "intro": "Inspect the land cover, vegetation and soils the model is built from. Then examine the basin’s historical water balance, evapotranspiration, recharge and discharge for each forcing dataset. Where observations are available, compare them with simulated flows to assess the model used in the stress test.",
     "missing": "Run model building (build_model.smk) to build the model and its historical simulation.",
@@ -64,7 +64,7 @@
     "title": "Climate projections",
     "sourceLabel": "Projection ensemble",
     "provides": "CMIP6 ensemble coverage, projected changes by season and month, and climate variability.",
-    "intro": "Compare projected basin rainfall and temperature with the historical reference period. Inspect the timing, magnitude and spread of changes across models and scenarios, and the coverage of the ensemble.",
+    "intro": "Compare projected basin precipitation and temperature with the historical reference period. Inspect the timing, magnitude and spread of changes across models and scenarios, and the coverage of the ensemble.",
     "missing": "Run projection analysis (analyze_projections.smk) to add them. They are needed only for plausibility overlays and the GCM delta-change method.",
     "highlights": [
       {"title": "Temperature and precipitation change", "match": "cmip6_precip_temp_change_cloud_basin\\."},
@@ -99,7 +99,7 @@
     "title": "Experiments",
     "sourceLabel": "Experiment",
     "provides": "Indicators by variable, annual response surfaces and individual simulation runs.",
-    "intro": "Explore how the simulated system responds to the climate scenarios. Browse published indicators by variable, inspect time series from individual runs, and open annual response surfaces where the experiment includes a compatible stress-test grid.",
+    "intro": "Explore how the simulated system responds to the climate scenarios. Browse indicators by variable, inspect time series from individual runs, and open annual response surfaces where the experiment uses a stochastic scenario set with a temperature × precipitation grid.",
     "missing": "Run hydrological simulation with scripts/simulate_system.py once the model is built and a scenario set is available.",
     "highlights": [],
     "table": {"title": "Discharge group indicators", "match": "^q_group_indicators\\.csv$"}

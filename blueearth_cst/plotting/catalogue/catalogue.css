@@ -221,7 +221,7 @@ fieldset .choice-label { margin-right: 12px; }
 .neighbours { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .neighbours a { display: grid; font-weight: 650; text-decoration: none; }
 .neighbours a:hover { text-decoration: underline; }
-.neighbours a + a { text-align: right; }
+.neighbours a.next { margin-left: auto; text-align: right; }
 .neighbours small { color: var(--muted); font-size: .8125rem; font-weight: 400; }
 
 /* Enlarged figure */
