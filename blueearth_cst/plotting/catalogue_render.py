@@ -55,6 +55,8 @@ _PROJECT_SUMMARY = (
     "tested climate scenarios."
 )
 _SOURCE_PERIOD = re.compile(r"_(\d{4})(\d{4})_(\d{4})(\d{4})$")
+# Model folder names under models/hydrology, as readers know the models.
+_MODEL_NAMES = {"wflow": "Wflow-SBM"}
 
 
 def _check_keys(
@@ -281,7 +283,9 @@ def _facts(sections: dict, labels: Iterable[str]) -> list[dict[str, str]]:
             if _SOURCE_PERIOD.search(group["label"])
         ),
         "Historical period": _historical_period(historical),
-        "Hydrological models": _named(model for model, _ in pairs),
+        "Hydrological models": _named(
+            _MODEL_NAMES.get(model, model) for model, _ in pairs
+        ),
         "Climate forcings": _named(
             forcing for _, forcing in pairs if forcing != "Forcing comparison"
         ),

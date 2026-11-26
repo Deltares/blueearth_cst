@@ -585,7 +585,7 @@ def test_location_variants_prefer_the_label_over_the_captured_id() -> None:
         "1030",
     ]
     assert chapter["facts"] == [
-        {"label": "Hydrological models", "value": "wflow"},
+        {"label": "Hydrological models", "value": "Wflow-SBM"},
         {"label": "Locations", "value": "2"},
     ]
 
