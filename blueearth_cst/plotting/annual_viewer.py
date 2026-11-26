@@ -1,4 +1,4 @@
-"""Prepare the annual response explorer from saved scenario and indicator tables."""
+"""Prepare the response surface explorer from saved scenario and indicator tables."""
 
 from __future__ import annotations
 

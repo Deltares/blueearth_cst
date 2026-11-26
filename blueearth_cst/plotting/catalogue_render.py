@@ -35,15 +35,15 @@ _INTRODUCTION = {
 }
 _CHAPTER_FACTS = {
     _BASIN_SECTION: (),
-    "historical-climate": ("Climate sources", "Historical period", "Subbasins"),
-    "model-performance": ("Hydrological models", "Climate forcings", "Locations"),
+    "historical-climate": ("Climate sources", "Climate window", "Subbasins"),
+    "model-performance": ("Hydrological models", "Forcing sets", "Reporting locations"),
     "climate-projections": ("Projection ensembles", "Projection periods"),
     "scenario-sets": ("Scenario sets",),
     "experiments": ("Experiments", "Indicator sets", "Simulation runs"),
 }
 _OVERVIEW_FACTS = (
     "Climate sources",
-    "Historical period",
+    "Climate window",
     "Projection periods",
     "Scenario sets",
     "Simulation runs",
@@ -282,14 +282,14 @@ def _facts(sections: dict, labels: Iterable[str]) -> list[dict[str, str]]:
             for group in historical
             if _SOURCE_PERIOD.search(group["label"])
         ),
-        "Historical period": _historical_period(historical),
+        "Climate window": _historical_period(historical),
         "Hydrological models": _named(
             _MODEL_NAMES.get(model, model) for model, _ in pairs
         ),
-        "Climate forcings": _named(
+        "Forcing sets": _named(
             forcing for _, forcing in pairs if forcing != "Forcing comparison"
         ),
-        "Locations": len(locations),
+        "Reporting locations": len(locations),
         "Projection ensembles": _named(
             group["label"] for group in projections if _linked([group])
         ),

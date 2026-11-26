@@ -359,7 +359,7 @@ def _experiment_groups(
 
         group = {"label": experiment.name, "groups": children}
         if publications:
-            link = {"kind": "explorer", "label": "Open annual response explorer"}
+            link = {"kind": "explorer", "label": "Open response surface explorer"}
             detail = experiment / "results" / DEFAULT_OUTPUT
             try:
                 confined(detail, experiment)

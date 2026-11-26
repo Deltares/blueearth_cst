@@ -12,7 +12,7 @@ for (const { dataset, content } of document.querySelectorAll("template[data-page
   plainPages.set(dataset.page, { article: content.firstElementChild, title: dataset.title });
 }
 
-const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Interactive viewer" };
+const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "Explorer" };
 // Topics that document or index results sit after the topics that hold them.
 const supportTopics = new Set(["Indicators and metadata", "Reports and supporting files"]);
 // Topics such as "Subbasin 101" repeat one context; they collapse into a single topic with a selector.
@@ -295,7 +295,7 @@ function experimentNode(group) {
     views.push({ key: "indicators", name: viewNames.indicators, childLabel: "Indicator set", children: sets.map(set => leafNode(set, "set")) });
   }
   if (surfaces.length) {
-    const summary = "Annual response surfaces for the published indicator sets, shown in the interactive response explorer.";
+    const summary = "Annual response surfaces for each indicator set, in the response surface explorer.";
     views.push({ key: "surfaces", name: viewNames.surfaces, leaf: { tag: "surface", summary, explorers: surfaces, topics: [] } });
   }
   if (group.runs?.length) {
@@ -760,7 +760,7 @@ function entryGroups(chapter, leaves) {
     const links = groups.get(heading);
     const entries = leaf.topics.length
       ? leaf.topics.map(topic => [topic.name, { id: chapter.id, keys, topic: topic.name }])
-      : leaf.explorers.length ? [["Annual response explorer", { id: chapter.id, keys }]] : [];
+      : leaf.explorers.length ? [["Response surface explorer", { id: chapter.id, keys }]] : [];
     for (const [name, route] of entries) if (!links.has(name)) links.set(name, route);
   }
   return groups;

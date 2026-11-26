@@ -28,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument(
         "--experiment",
         type=Path,
-        help="saved experiment directory for an annual response explorer",
+        help="saved experiment directory for a response surface explorer",
     )
     parser.add_argument(
         "--output",

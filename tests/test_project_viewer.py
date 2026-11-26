@@ -586,7 +586,7 @@ def test_location_variants_prefer_the_label_over_the_captured_id() -> None:
     ]
     assert chapter["facts"] == [
         {"label": "Hydrological models", "value": "Wflow-SBM"},
-        {"label": "Locations", "value": "2"},
+        {"label": "Reporting locations", "value": "2"},
     ]
 
 
@@ -668,7 +668,7 @@ def test_only_a_linked_explorer_is_embedded() -> None:
     assert re.findall(r'<iframe src="([^"]+)" title="([^"]+)"', page) == [
         (
             "e/a%20b/interactive_viewer.html?embedded",
-            "Climate Surface Explorer, stress",
+            "Response surface explorer, stress",
         )
     ]
     assert 'href="e/a%20b/interactive_viewer.html" target="_blank"' in page
@@ -759,7 +759,7 @@ def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
     chapters = {item["id"]: item["facts"] for item in catalogue_chapters(sections, {})}
     sources = {"label": "Climate sources", "value": "2 (era5, chirps)"}
     period = {
-        "label": "Historical period",
+        "label": "Climate window",
         "value": "era5 1991–2020; chirps 1981-06-01 to 2020-05-31",
     }
     subbasins = {"label": "Subbasins", "value": "1"}
