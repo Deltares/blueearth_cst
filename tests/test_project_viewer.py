@@ -215,7 +215,7 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
         assert overview.count(f'<a href="#{section}">') == 1  # card
         assert _nested_page(html, "workflows").count(f'<a href="#{section}">') == 1
     assert "Reporting locations appear once" in _nested_page(html, "data")
-    assert '<p class="counts">1 figure, 0 tables</p>' in html
+    assert '<p class="counts">1 figure</p>' in html
     contents = html.split('<nav class="sidebar"', 1)[1].split("</nav>", 1)[0]
     assert re.findall(r'href="#([^"]+)"', contents) == [
         "overview",
@@ -234,7 +234,7 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     assert '<span class="number">1.3.1</span> Hydrological model' in models
     assert "No results available yet." in models
     first = html.split('data-chapter="historical-climate"', 1)[1].split("</nav>", 1)[0]
-    assert '<a href="#introduction"><small>Previous chapter</small>' in first
+    assert '<a href="#models"><small>Previous</small>' in first
     for name, number in (("historical-climate", "2."), ("experiments", "6.")):
         chapter = html.split(f'data-chapter="{name}"', 1)[1]
         heading = chapter.split("<h1", 1)[1].split("</h1>", 1)[0]
@@ -585,7 +585,7 @@ def test_location_variants_prefer_the_label_over_the_captured_id() -> None:
         "1030",
     ]
     assert chapter["facts"] == [
-        {"label": "Hydrological models", "value": "Wflow-SBM"},
+        {"label": "Hydrological model", "value": "Wflow-SBM"},
         {"label": "Reporting locations", "value": "2"},
     ]
 
@@ -757,7 +757,7 @@ def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
         }
     ]
     chapters = {item["id"]: item["facts"] for item in catalogue_chapters(sections, {})}
-    sources = {"label": "Climate sources", "value": "2 (era5, chirps)"}
+    sources = {"label": "Climate sources", "value": "2 (chirps, era5)"}
     period = {
         "label": "Climate window",
         "value": "era5 1991–2020; chirps 1981-06-01 to 2020-05-31",
@@ -767,7 +767,7 @@ def test_facts_follow_inventory_labels_and_omit_unsupported_values() -> None:
     assert chapters["basin-and-locations"] == []
     assert chapters["historical-climate"] == [sources, period, subbasins]
     assert chapters["climate-projections"] == [
-        {"label": "Projection ensembles", "value": "cmip6"},
+        {"label": "Projection ensemble", "value": "cmip6"},
         future,
     ]
     assert overview_facts(sections) == [sources, period, future]

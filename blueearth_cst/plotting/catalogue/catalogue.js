@@ -17,7 +17,7 @@ const kinds = { figure: "Figure", table: "Table", report: "Report", explorer: "E
 const supportTopics = new Set(["Indicators and metadata", "Reports and supporting files"]);
 // Topics such as "Subbasin 101" repeat one context; they collapse into a single topic with a selector.
 const repeatedContext = /^(subbasin|sub-basin|location|station|gauge)\s+(\S.*)$/i;
-const viewNames = { indicators: "Published indicators", surfaces: "Response surfaces", runs: "Simulation runs", results: "Results" };
+const viewNames = { indicators: "Indicators", surfaces: "Response surfaces", runs: "Simulation runs", results: "Results" };
 
 const main = document.querySelector("main");
 const page = document.getElementById("page");
@@ -161,7 +161,7 @@ function tableView(item) {
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", item.label + " preview");
   const table = element("table");
-  table.append(element("caption", "Preview · up to 5 rows and 10 columns. The full file retains the original precision."));
+  table.append(element("caption", "Preview: up to 5 rows and 10 columns. The full file keeps the original precision."));
   const [headers, ...rows] = item.tablePreview;
   const numeric = headers.map((header, index) => numericColumn(header, rows.map(row => row[index])));
   const heading = table.createTHead().insertRow();
@@ -895,6 +895,6 @@ try {
   const embedded = id => JSON.parse(document.getElementById(id).textContent);
   renderViewer(embedded("project-viewer-data"), embedded("project-viewer-views"));
 } catch (error) {
-  page.append(element("p", "Project results could not be loaded.", "error"));
+  page.append(element("p", "Project results could not be loaded. Build the catalogue again with scripts/view_results.py.", "error"));
   console.error(error);
 }

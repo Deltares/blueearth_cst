@@ -49,14 +49,20 @@ _OVERVIEW_FACTS = (
     "Simulation runs",
 )
 _PROJECT_SUMMARY = (
-    "This project examines how a water system responds to changes in rainfall and "
-    "temperature. Start with the basin and its historical climate, then explore the "
-    "hydrological model, the climate projections and the simulated responses to the "
-    "tested climate scenarios."
+    "This project examines how a water system responds to changes in temperature and "
+    "precipitation, from the basin's historical climate to the simulated responses to "
+    "the tested climate scenarios."
 )
 _SOURCE_PERIOD = re.compile(r"_(\d{4})(\d{4})_(\d{4})(\d{4})$")
 # Model folder names under models/hydrology, as readers know the models.
 _MODEL_NAMES = {"wflow": "Wflow-SBM"}
+# A listing fact with a single name reads in the singular.
+_SINGULAR = {
+    "Climate sources": "Climate source",
+    "Hydrological models": "Hydrological model",
+    "Forcing sets": "Forcing set",
+    "Projection ensembles": "Projection ensemble",
+}
 
 
 def _check_keys(
@@ -123,6 +129,21 @@ def _linked(groups: Iterable[dict], kind: str | None = None) -> list[dict]:
 def _display_name(label: str) -> str:
     """Shorten a source label by dropping its period suffix."""
     return _SOURCE_PERIOD.sub("", label)
+
+
+def _model_view_names(labels: list[str]) -> list[str]:
+    """Name "<model> · <forcing>" views by forcing alone when one model is shown."""
+    parts = [label.partition(" · ") for label in labels]
+    models = {model for model, separator, _ in parts if separator}
+    names = []
+    for label, (model, separator, rest) in zip(labels, parts, strict=True):
+        if not separator:
+            names.append(label)
+        elif len(models) > 1:
+            names.append(f"{_MODEL_NAMES.get(model, model)} · {rest}")
+        else:
+            names.append(rest if rest == "Forcing comparison" else f"Forcing: {rest}")
+    return names
 
 
 def _variant_name(captured: str, item: dict) -> str:
@@ -192,13 +213,19 @@ def chapter_views(definition: dict, groups: list[dict]) -> list[dict]:
         One view per group with a resolved figure, table or explorer, in
         inventory order.
     """
+    labels = [group["label"] for group in groups]
+    names = (
+        _model_view_names(labels)
+        if definition["id"] == "model-performance"
+        else [_display_name(label) for label in labels]
+    )
     views = []
-    for group in groups:
+    for group, name in zip(groups, names, strict=True):
         figures = _linked([group], "figure")
         resolved = [_figure(item, figures) for item in definition["highlights"]]
         view = {
             "key": group["label"],
-            "name": _display_name(group["label"]),
+            "name": name,
             "figures": [figure for figure in resolved if figure],
         }
         if "table" in definition and (table := _key_table(definition["table"], group)):
@@ -213,8 +240,8 @@ def chapter_views(definition: dict, groups: list[dict]) -> list[dict]:
 
 
 def _named(names: Iterable[str]) -> str:
-    """List distinct names, preceded by their number when there are several."""
-    unique = list(dict.fromkeys(names))
+    """List distinct names in sorted order, preceded by their number when several."""
+    unique = sorted(set(names))
     listing = ", ".join(unique)
     return f"{len(unique)} ({listing})" if len(unique) > 1 else listing
 
@@ -299,11 +326,16 @@ def _facts(sections: dict, labels: Iterable[str]) -> list[dict[str, str]]:
         "Indicator sets": sum(bool(_linked([child])) for child in sets),
         "Simulation runs": sum(bool(_linked([child])) for child in runs),
     }
-    return [
-        {"label": label, "value": str(values[label])}
-        for label in labels
-        if values[label]
-    ]
+    facts = []
+    for label in labels:
+        if not values[label]:
+            continue
+        value = str(values[label])
+        # A listing of several names starts with their number, "2 (chirps, era5)".
+        if label in _SINGULAR and not re.match(r"\d+ \(", value):
+            label = _SINGULAR[label]
+        facts.append({"label": label, "value": value})
+    return facts
 
 
 def overview_facts(sections: dict) -> list[dict[str, str]]:
@@ -320,7 +352,11 @@ def _counts(section: str, groups: list[dict]) -> dict[str, int]:
         counts["projection ensemble"] = len(groups)
     elif section == "experiments":
         counts.update(
-            {"experiment": len(groups), "indicator set": len(sets), "run": len(runs)}
+            {
+                "experiment": len(groups),
+                "indicator set": len(sets),
+                "simulation run": len(runs),
+            }
         )
     found: dict[str, set[str]] = {"figure": set(), "table": set()}
     for group in [*groups, *sets, *runs]:

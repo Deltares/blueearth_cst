@@ -20,7 +20,19 @@
 {%- endmacro %}
 
 {% macro result_counts(chapter) -%}
-  <p class="counts">{% for unit, count in chapter.counts.items() %}{{ count }} {{ unit }}{{ 's' if count != 1 }}{{ ', ' if not loop.last }}{% endfor %}</p>
+  <p class="counts">{% for unit, count in chapter.counts.items() if count %}{{ count }} {{ unit }}{{ 's' if count != 1 }}{{ ', ' if not loop.last }}{% endfor %}</p>
+{%- endmacro %}
+
+{% macro neighbours(previous=none, next=none) -%}
+  {# Each side is an (id, number, name) triple, or none. #}
+  <nav class="neighbours" aria-label="Previous and next pages">
+    {% if previous %}
+    <a href="#{{ previous[0] }}"><small>Previous</small><span>{{ section_number(previous[1]) }}{{ previous[2] }}</span></a>
+    {% endif %}
+    {% if next %}
+    <a class="next" href="#{{ next[0] }}"><small>Next</small><span>{{ section_number(next[1]) }}{{ next[2] }}</span></a>
+    {% endif %}
+  </nav>
 {%- endmacro %}
 
 {% macro fact_strip(facts) -%}
