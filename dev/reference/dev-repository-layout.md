@@ -114,6 +114,8 @@ Create each folder on first use and check `git check-ignore -q` before writing. 
 
 For standalone work, use `.tmp/scratchpad/<purpose>/`. Keep configured tool state, including pytest and Ruff caches, in its configured location. Before cleanup, verify the target is within the intended scratch root, inspect links and other writers, and preserve evidence still needed by a reader or gate. Completion alone grants no deletion authority; emptying `work/` and `handoffs/` at a commit is the standing authority this layout grants.
 
+When a task closes, copy any scratch a reader or gate still needs into a tracked record beside the note, check that the copy is readable, then empty the task's `.tmp/`. A closed task keeps its note and tracked records, never scratch. Closure must still be settled on its own terms first; emptying `.tmp/` follows closure and never stands in for it.
+
 Four helpers report by default: `prune_series_cache.py` finds orphaned WF2 series; `prune_logs.py`
 lists log folders older than `--older-than` days, skipping those a WF2 product refers to;
 `prune_climate_store.py` finds stale `<source>_<window>` stores (both caches are described in the
