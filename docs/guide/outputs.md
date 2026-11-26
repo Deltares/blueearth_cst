@@ -45,7 +45,7 @@ The result chapters follow from **2. Historical climate**. **Previous** and **Ne
 
 The table on the Data page gives each location's name, location ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry. When the historical climate analysis compares two or more sources, a second table lists each dataset's time step, time window, grid size, reference and remarks; **All source comparison outputs** leads to the comparison's figures and tables.
 
-The hydrological model and the scenario sets are independent and combine in the experiments. Stochastic scenario sets sample changes in temperature and precipitation independently of the climate projections. Projections supply the plausibility overlays and the factors used in the separate GCM delta-change method.
+The hydrological model and the scenario sets are independent and combine in the experiments. Stochastic scenario sets sample changes in temperature and precipitation independently of the climate projections. Projections supply the plausibility overlays and the factors used in the separate delta-change method.
 
 ### Chapters
 
