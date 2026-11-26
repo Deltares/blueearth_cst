@@ -1,7 +1,6 @@
 {% from "catalogue/components.html" import status_badge, result_counts, fact_strip, choice, variant_choice, section_number, neighbours %}
+{# Chapter pages carry a number; headings inside them do not. #}
 {% set number = numbers[chapter.id] %}
-{# The table keeps its number in views without an explorer. #}
-{% set table_number = number ~ (".2" if chapter.views | selectattr("explorers", "defined") | list else ".1") %}
 <article class="chapter" aria-labelledby="page-title">
   <div class="chapter-top">
     <div class="chapter-head">
@@ -67,7 +66,7 @@
   {% endif %}
   {% if view.explorers is defined %}
   <section class="embedded-explorer">
-    <div class="embedded-head"><h2>{{ section_number(number ~ ".1") }}Response surface explorer</h2><a href="{{ view.explorers[0].href }}" target="_blank" rel="noopener">Open in its own window</a></div>
+    <div class="embedded-head"><h2>Response surface explorer</h2><a href="{{ view.explorers[0].href }}" target="_blank" rel="noopener">Open in its own window</a></div>
     <iframe src="{{ view.explorers[0].href }}?embedded" title="Response surface explorer, {{ view.name }}"></iframe>
   </section>
   {% if view.explorers | length > 1 %}
@@ -75,7 +74,7 @@
   {% endif %}
   {% endif %}
   {% if view.table is defined %}
-  <section class="key-table"><h2>{{ section_number(table_number) }}{{ view.table.title }}</h2>{% if view.table.notice is defined %}<p class="notice"><strong>Latest update failed</strong> · {{ view.table.notice }}</p>{% endif %}</section>
+  <section class="key-table"><h2>{{ view.table.title }}</h2>{% if view.table.notice is defined %}<p class="notice"><strong>Latest update failed</strong> · {{ view.table.notice }}</p>{% endif %}</section>
   {% endif %}
 </template>
 {% endfor %}

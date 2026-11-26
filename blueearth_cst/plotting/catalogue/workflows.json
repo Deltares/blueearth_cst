@@ -65,7 +65,7 @@
     "sourceLabel": "Projection ensemble",
     "provides": "CMIP6 ensemble coverage, projected changes by season and month, and climate variability.",
     "intro": "Compare projected basin precipitation and temperature with the historical reference period. Inspect the timing, magnitude and spread of changes across models and scenarios, and the coverage of the ensemble.",
-    "missing": "Run projection analysis (analyze_projections.smk) to add them. They are needed only for plausibility overlays and the GCM delta-change method.",
+    "missing": "Run projection analysis (analyze_projections.smk) to add them. They are needed only for plausibility overlays and the delta-change method.",
     "highlights": [
       {"title": "Temperature and precipitation change", "match": "cmip6_precip_temp_change_cloud_basin\\."},
       {"title": "Annual temperature anomalies", "match": "cmip6_temp_annual_anomaly_basin\\."},
@@ -80,7 +80,7 @@
     "nav": "Scenario sets",
     "title": "Scenario sets",
     "sourceLabel": "Scenario set",
-    "provides": "Scenario design, weather-generator diagnostics and GCM delta-change factors.",
+    "provides": "Scenario design, weather-generator diagnostics and delta-change factors from climate projections.",
     "intro": "Explore the climate sequences prepared for testing. Within each set, inspect the run definitions, perturbations or change factors and any saved diagnostics for the generated weather.",
     "missing": "Run scenario generation (generate_scenarios.smk) to create scenario sets.",
     "highlights": [
