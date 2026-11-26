@@ -37,7 +37,7 @@ The **Overview** is the unnumbered landing page. It introduces the project with 
 
 The result chapters follow from **2. Historical climate**. **Previous** and **Next** at the foot of the Introduction pages and chapters step through them in order. Select a map to enlarge it. Select an entry in the contents list, a card or a name in the diagram to open a chapter. The contents list stays beside the page, or above it in a narrow window.
 
-The table on the Data page gives each location's name, location ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry. When the historical climate analysis compares two or more sources, a second table lists each dataset's time step, time window, grid size, reference and remarks; **All source comparison outputs** leads to the comparison's figures and tables.
+The table on the Data page gives each location's name, location ID, subbasin, type and position on the model's river network. **All basin outputs** leads to the full location registry. When the historical climate analysis compares two or more sources, a second table lists each dataset's time step, climate window, grid size, reference and remarks; **All source comparison outputs** leads to the comparison's figures and tables.
 
 The hydrological model and the scenario sets are independent and combine in the experiments. Stochastic scenario sets sample changes in temperature and precipitation independently of the climate projections. Projections supply the plausibility overlays and the factors used in the separate delta-change method.
 

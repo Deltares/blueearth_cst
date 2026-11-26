@@ -12,6 +12,8 @@ Releases follow the [manual toolbox versioning policy](dev/reference/dev-version
 
 - Fix experiment reservation for combined GCM delta scenario generation and simulation.
 
+- The historical climate source comparison heads the extracted span "Climate window" and words precipitation-only remarks plainly. Saved tables change when the comparison runs again.
+
 - Calculate baseline response indicators automatically for each historical forcing set. The historical and stress-test workflows can share one indicator selection in the project YAML.
 
 ## [v0.5.0] — 2026-11-19
