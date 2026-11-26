@@ -2,8 +2,7 @@
 
 Last updated: 2026-11-05
 
-Use this index to find the current public reference for a development or toolbox question. Update the
-owning reference when behavior changes; executable sources retain exact schemas, defaults and commands.
+Use this index to find the current public reference for a development or toolbox question. Update the owning reference when behavior changes; executable sources retain exact schemas, defaults and commands.
 
 ## Development practices
 
@@ -52,20 +51,13 @@ owning reference when behavior changes; executable sources retain exact schemas,
 
 ## Find guidance by workflow
 
-Use this lookup to reach the relevant topic owners; a workflow does not need its own reference file.
-[toolbox-architecture.md](toolbox-architecture.md) owns shared boundaries, and the
-[toolbox-workflow-map.md](toolbox-workflow-map.md) explains how to inspect rules and consumers.
+Use this lookup to reach the relevant topic owners; a workflow does not need its own reference file. [toolbox-architecture.md](toolbox-architecture.md) owns shared boundaries, and the [toolbox-workflow-map.md](toolbox-workflow-map.md) explains how to inspect rules and consumers.
 
-- **WF0 historical climate:** [spatial foundation][spatial], [figure naming][wf0-figures];
-  [user guide][guide0]; [rules][rules0].
-- **WF1 model construction:** [model construction][model], [forcing units][forcing];
-  [user guide][guide1]; [rules][rules1].
-- **WF2 projections:** [CMIP6 source readability][cmip6], [spatial foundation][spatial];
-  [user guide][guide2]; [rules][rules2].
-- **WF3 scenarios:** [weather-generator interface][generator], [run identity][identity],
-  [retained handoffs][handoffs]; [user guide][guide3]; [rules][rules3].
-- **WF4 simulation:** [hydrological-model interface][simulator], [run identity][identity],
-  [indicator glossary][indicators]; [user guide][guide4]; [entry point][rules4].
+- **WF0 historical climate:** [spatial foundation][spatial], [figure naming][wf0-figures]; [user guide][guide0]; [rules][rules0].
+- **WF1 model construction:** [model construction][model], [forcing units][forcing]; [user guide][guide1]; [rules][rules1].
+- **WF2 projections:** [CMIP6 source readability][cmip6], [spatial foundation][spatial]; [user guide][guide2]; [rules][rules2].
+- **WF3 scenarios:** [weather-generator interface][generator], [run identity][identity], [retained handoffs][handoffs]; [user guide][guide3]; [rules][rules3].
+- **WF4 simulation:** [hydrological-model interface][simulator], [run identity][identity], [indicator glossary][indicators]; [user guide][guide4]; [entry point][rules4].
 
 [spatial]: toolbox-spatial-foundation.md
 [layout]: dev-repository-layout.md
@@ -101,6 +93,4 @@ Use this lookup to reach the relevant topic owners; a workflow does not need its
 
 ## Maintaining references
 
-Keep one current home per topic. Add a reference when it answers a distinct developer question; link it
-here and remove duplicate rules. [dev-record-lifecycle.md](dev-record-lifecycle.md) explains how current
-guidance relates to retained records. Check source and tests before stating that a design is implemented.
+Keep one current home per topic. Add a reference when it answers a distinct developer question; link it here and remove duplicate rules. [dev-record-lifecycle.md](dev-record-lifecycle.md) explains how current guidance relates to retained records. Check source and tests before stating that a design is implemented.

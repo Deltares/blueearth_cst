@@ -1,13 +1,10 @@
 # Environment setup notes
 
-For user recovery, start with [Troubleshooting](../../guide/troubleshooting.md).
-Detailed installation fixes, staging and developer runtime procedures have one maintained home in
-[Environment maintenance](../../../dev/scripts/environment-notes.md).
+For user recovery, start with [Troubleshooting](../../guide/troubleshooting.md). Detailed installation fixes, staging and developer runtime procedures have one maintained home in [Environment maintenance](../../../dev/scripts/environment-notes.md).
 
 ## Live workarounds (automated via pixi activation)
 
-See the
-[live workarounds](../../../dev/scripts/environment-notes.md#live-workarounds-automated-via-pixi-activation).
+See the [live workarounds](../../../dev/scripts/environment-notes.md#live-workarounds-automated-via-pixi-activation).
 
 ## Local data staging (P-drive bypass)
 

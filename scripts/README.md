@@ -1,7 +1,6 @@
 # scripts/
 
-What a user runs to execute the pipeline. Snakemake-executed modules live in `blueearth_cst/`;
-repository inspection and maintenance tools live in `dev/scripts/` and are never part of a run.
+What a user runs to execute the pipeline. Snakemake-executed modules live in `blueearth_cst/`; repository inspection and maintenance tools live in `dev/scripts/` and are never part of a run.
 
 ## Runners
 
@@ -29,8 +28,4 @@ To preview the simulated hydrograph for the first discharge location in the save
 
 ## Procedures and result inspection
 
-Start with [running](../docs/guide/running.md), [new cases](../docs/guide/new-case.md) or
-[indicator selection](../docs/guide/new-case.md#choose-indicators); this file is an entry-point index, not a
-flag reference. Use `inspect_indicators.py` for saved-set integrity inspection and optional numerical
-rechecking; the [technical request reference](../docs/technical-manual/indicator-requests.md) explains their
-different requirements and limits. Inspection alone does not make stale outputs reusable.
+Start with [running](../docs/guide/running.md), [new cases](../docs/guide/new-case.md) or [indicator selection](../docs/guide/new-case.md#choose-indicators); this file is an entry-point index, not a flag reference. Use `inspect_indicators.py` for saved-set integrity inspection and optional numerical rechecking; the [technical request reference](../docs/technical-manual/indicator-requests.md) explains their different requirements and limits. Inspection alone does not make stale outputs reusable.

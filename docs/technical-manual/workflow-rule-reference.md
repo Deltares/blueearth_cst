@@ -3,8 +3,7 @@ title: "Workflow rule reference"
 format: html
 ---
 
-This reference lists the processing rules for each workflow. Names match the executable rules;
-scenario generation also includes preparation steps performed by the launch command.
+This reference lists the processing rules for each workflow. Names match the executable rules; scenario generation also includes preparation steps performed by the launch command.
 
 Each workflow is defined in its own Snakemake entry point:
 

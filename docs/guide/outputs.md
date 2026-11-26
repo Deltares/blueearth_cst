@@ -3,17 +3,11 @@ title: "Reading the outputs"
 subtitle: "Find results, check their status and read indicator tables"
 ---
 
-Start with the [run summary](glossary.md#run-summary), inspect the basin and climate plots, then read the
-indicators relevant to your question. This guide helps you locate results, check their status and connect them
-to climate conditions.
+Start with the [run summary](glossary.md#run-summary), inspect the basin and climate plots, then read the indicators relevant to your question. This guide helps you locate results, check their status and connect them to climate conditions.
 
-Figures illustrate output formats. They come from an arid test basin, not from the quick-start catchment in
-Gabon, so your values and maps will differ. In the website chapter, select an image to inspect the full-size
-version. The complete HTML manual embeds the images directly; use browser zoom to enlarge them.
+Figures illustrate output formats. They come from an arid test basin, not from the quick-start catchment in Gabon, so your values and maps will differ. In the website chapter, select an image to inspect the full-size version. The complete HTML manual embeds the images directly; use browser zoom to enlarge them.
 
-All paths below are relative to the [output directory](glossary.md#output-directory) set by
-`project.project_dir` in your [case](glossary.md#case)'s [project file](glossary.md#project-file). For the
-external case example, this is `C:/cst-cases/my-basin/default/outputs/`.
+All paths below are relative to the [output directory](glossary.md#output-directory) set by `project.project_dir` in your [case](glossary.md#case)'s [project file](glossary.md#project-file). For the external case example, this is `C:/cst-cases/my-basin/default/outputs/`.
 
 ## Browse saved results
 
@@ -142,36 +136,22 @@ Run the same command again, with the same options, after a workflow writes resul
 └── config/                              the settings each workflow ran with
 ```
 
-Folders named `_engine/` hold the toolbox's own records; you do not need to open them. Everything you read
-(tables, figures, settings copies, reports) sits outside them.
+Folders named `_engine/` hold the toolbox's own records; you do not need to open them. Everything you read (tables, figures, settings copies, reports) sits outside them.
 
-Each [forcing set](glossary.md#forcing-set)'s historical simulation is in
-`models/hydrology/<model>/historical/<forcing-set>/` (`default` for a single forcing set); with two or more
-forcing sets, `historical/forcing_comparison/` compares them. The default model is `wflow`. A further model,
-such as a registered calibration, has its own folder beside it, and `models/hydrology/comparisons/<name>/`
-compares models. See [one model per folder](../technical-manual/workflow-build-model.md#model-versions).
+Each [forcing set](glossary.md#forcing-set)'s historical simulation is in `models/hydrology/<model>/historical/<forcing-set>/` (`default` for a single forcing set); with two or more forcing sets, `historical/forcing_comparison/` compares them. The default model is `wflow`. A further model, such as a registered calibration, has its own folder beside it, and `models/hydrology/comparisons/<name>/` compares models. See [one model per folder](../technical-manual/workflow-build-model.md#model-versions).
 
-To archive an assessment, keep the whole output directory: indicator tables alone do not record the model,
-climate conditions or settings behind them. Change settings in the case files; the copies under `config/`
-record past runs.
+To archive an assessment, keep the whole output directory: indicator tables alone do not record the model, climate conditions or settings behind them. Change settings in the case files; the copies under `config/` record past runs.
 
 ## Native model grids {#native-grids}
 
-Opt into [native grid output](../technical-manual/configuration.md#netcdf-grid) separately in the
-model-building and simulation [workflow files](glossary.md#workflow-file). Historical grids are saved at
-`models/hydrology/wflow/historical/default/run/output_grid.nc`; selected scenario runs each produce
-`experiments/<name>/simulations/<run_id>/output_grid.nc`.
+Opt into [native grid output](../technical-manual/configuration.md#netcdf-grid) separately in the model-building and simulation [workflow files](glossary.md#workflow-file). Historical grids are saved at `models/hydrology/wflow/historical/default/run/output_grid.nc`; selected scenario runs each produce `experiments/<name>/simulations/<run_id>/output_grid.nc`.
 
 ## Check whether a run finished
 
 1. **Read the summary:** open the `summary.md` named by the run command and check outcomes and warnings.
-2. **Investigate problems:** follow the workflow-log links. A command may only preview tasks or find
-   that existing results need no updates. Successful completion alone does not mean new results were calculated.
-3. **Find the results:** confirm that the expected climate series, model responses or indicators exist for the
-   selected experiment. If completion is uncertain, check its saved run information using the
-   [output reference](../technical-manual/saved-results.md).
-4. **Check interpretation:** read indicator definitions, units and limitations before comparing values.
-   A completed computation does not establish that its results are suitable for your assessment.
+2. **Investigate problems:** follow the workflow-log links. A command may only preview tasks or find that existing results need no updates. Successful completion alone does not mean new results were calculated.
+3. **Find the results:** confirm that the expected climate series, model responses or indicators exist for the selected experiment. If completion is uncertain, check its saved run information using the [output reference](../technical-manual/saved-results.md).
+4. **Check interpretation:** read indicator definitions, units and limitations before comparing values. A completed computation does not establish that its results are suitable for your assessment.
 
 Missing measurements remain unavailable, not zero. Use [benchmarking](../technical-manual/runtime-and-resources.md) for timings.
 
@@ -179,8 +159,7 @@ Missing measurements remain unavailable, not zero. Use [benchmarking](../technic
 
 ### Basin maps
 
-Begin with the spatial maps: check the catchment boundary, river network and
-[reporting locations](glossary.md#reporting-location).
+Begin with the spatial maps: check the catchment boundary, river network and [reporting locations](glossary.md#reporting-location).
 <figure class="guide-map-figure">
 <div class="guide-map-grid">
 <div>
@@ -213,15 +192,11 @@ Begin with the spatial maps: check the catchment boundary, river network and
 
 ### Historical climate
 
-Examine the historical climate diagnostics for coverage, seasonality, variability and differences
-between sources. Check each source's available period before choosing historical forcing.
+Examine the historical climate diagnostics for coverage, seasonality, variability and differences between sources. Check each source's available period before choosing historical forcing.
 
 []{#climate-extent-and-basin-cells}
 
-The extracted climate rectangle includes a one-source-cell margin for forcing preparation; it does
-not enlarge the modelled basin. See
-[climate grids and basin cells](../technical-manual/data-formats-and-conventions.md#files-prepared-or-read-during-processing)
-when comparing the map extents.
+The extracted climate rectangle includes a one-source-cell margin for forcing preparation; it does not enlarge the modelled basin. See [climate grids and basin cells](../technical-manual/data-formats-and-conventions.md#files-prepared-or-read-during-processing) when comparing the map extents.
 
 <figure class="guide-map-figure">
 <div class="guide-map-grid">
@@ -262,9 +237,7 @@ resolution relative to the basin.</figcaption>
 
 ### Historical model
 
-For the historical model, review forcing and evaluation figures under `models/hydrology/wflow/`.
-Compare simulated flows with observations when available, and examine the seasonal water balance
-and spatial patterns. Source agreement and plausible-looking figures do not replace model evaluation.
+For the historical model, review forcing and evaluation figures under `models/hydrology/wflow/`. Compare simulated flows with observations when available, and examine the seasonal water balance and spatial patterns. Source agreement and plausible-looking figures do not replace model evaluation.
 
 <figure class="guide-illustration" style="max-width:480px">
 
@@ -274,36 +247,25 @@ and spatial patterns. Source agreement and plausible-looking figures do not repl
 flow-duration curves.</figcaption>
 </figure>
 
-This illustration contains simulated flows only. Comparison with observations requires records supplied
-for your own case.
+This illustration contains simulated flows only. Comparison with observations requires records supplied for your own case.
 
 ## Reading scenario exports
 
-After scenario generation finishes, `scenarios/` contains weather series and tables describing their
-[realizations](glossary.md#realization) and climate perturbations.
+After scenario generation finishes, `scenarios/` contains weather series and tables describing their [realizations](glossary.md#realization) and climate perturbations.
 
-Each experiment uses a specific set of generated climate scenarios. Generating new scenarios can replace
-the tables in `scenarios/`, so they may no longer describe an earlier experiment. Check which scenarios
-the experiment used before linking its indicators to these tables.
+Each experiment uses a specific set of generated climate scenarios. Generating new scenarios can replace the tables in `scenarios/`, so they may no longer describe an earlier experiment. Check which scenarios the experiment used before linking its indicators to these tables.
 
 ## Reading projection diagnostics
 
 ### Tables and coverage
 
-Look in `data/climate/projections/<ensemble>/summary/` for change-factor tables and their data sources. The
-`analysis/` tables identify coverage and availability; check whether models, periods or variables were
-excluded before comparing the ensemble. Figure captions explain the period and spatial coverage behind each
-figure. Use projected changes to interpret the climate conditions in your stress test. Ensemble spread does
-not assign probabilities to its hydrological outcomes.
+Look in `data/climate/projections/<ensemble>/summary/` for change-factor tables and their data sources. The `analysis/` tables identify coverage and availability; check whether models, periods or variables were excluded before comparing the ensemble. Figure captions explain the period and spatial coverage behind each figure. Use projected changes to interpret the climate conditions in your stress test. Ensemble spread does not assign probabilities to its hydrological outcomes.
 
 ### Derived variables
 
-Figures cover precipitation and temperature only; calculated PET, dew point and wind add rows to the same
-tables. See [dew point and wind](../technical-manual/projected-derived-variables.md#dew-point-and-wind)
-for their methods, spatial averaging and records.
+Figures cover precipitation and temperature only; calculated PET, dew point and wind add rows to the same tables. See [dew point and wind](../technical-manual/projected-derived-variables.md#dew-point-and-wind) for their methods, spatial averaging and records.
 
-See [projected PET](../technical-manual/projected-derived-variables.md#pet)
-for configuration, source requirements and qualification limits. PET does not add a stress-test axis.
+See [projected PET](../technical-manual/projected-derived-variables.md#pet) for configuration, source requirements and qualification limits. PET does not add a stress-test axis.
 
 ### Paired changes
 
@@ -327,8 +289,7 @@ Point density does not represent probability.
 Shading marks the future comparison period.</figcaption>
 </figure>
 
-Members are averaged within each model before summarizing across models. The ribbons show the model
-range, not a confidence interval.
+Members are averaged within each model before summarizing across models. The ribbons show the model range, not a confidence interval.
 
 ### Seasonal precipitation
 
@@ -340,11 +301,7 @@ range, not a confidence interval.
 models, medians and interquartile ranges.</figcaption>
 </figure>
 
-Points show models, bars mark medians, and boxes span interquartile ranges where at least ten models
-contribute. The grey band estimates variation between period means from historical interannual
-variability, assuming independent years. Hatching flags a dry season with too few eligible models for
-a representative summary. SSP4-6.0 is omitted here because only four models contribute. DJF, MAM, JJA
-and SON denote the four three-month seasons.
+Points show models, bars mark medians, and boxes span interquartile ranges where at least ten models contribute. The grey band estimates variation between period means from historical interannual variability, assuming independent years. Hatching flags a dry season with too few eligible models for a representative summary. SSP4-6.0 is omitted here because only four models contribute. DJF, MAM, JJA and SON denote the four three-month seasons.
 
 ### Model agreement
 
@@ -356,26 +313,19 @@ and SON denote the four three-month seasons.
 direction of change for 2040–2060 relative to 1985–2004.</figcaption>
 </figure>
 
-Read the signs and agreement classes together; consult the accompanying tables for model counts.
-Hatching identifies excluded results with too few eligible models. Agreement describes direction,
-not magnitude, probability or statistical significance.
+Read the signs and agreement classes together; consult the accompanying tables for model counts. Hatching identifies excluded results with too few eligible models. Agreement describes direction, not magnitude, probability or statistical significance.
 
 ### Transfer to another project
 
 []{#moving-projection-results-to-another-project}
 
-To share these results with another project, follow
-[Transfer climate-projection results](advanced-tasks.md#transfer-climate-projection-results).
+To share these results with another project, follow [Transfer climate-projection results](advanced-tasks.md#transfer-climate-projection-results).
 
 ## Stress-test results {#stress-test-results}
 
-[]{#reading-an-indicator-set}
-[]{#join-an-indicator-to-its-climate-settings}
-[]{#opening-an-indicator-table-in-excel}
+[]{#reading-an-indicator-set} []{#join-an-indicator-to-its-climate-settings} []{#opening-an-indicator-table-in-excel}
 
-Indicator tables are in `experiments/<name>/results/indicator_sets/<set-id>/`.
-[Stress-test results](results.md) explains what each table holds, how to check a value's status and how to
-link it to its climate perturbation.
+Indicator tables are in `experiments/<name>/results/indicator_sets/<set-id>/`. [Stress-test results](results.md) explains what each table holds, how to check a value's status and how to link it to its climate perturbation.
 
 ## Are these outputs current?
 
@@ -383,8 +333,4 @@ link it to its climate perturbation.
 <span id="which-run-produced-these-files"></span>
 ```
 
-A partial rerun can leave files from different runs side by side, and each indicator set is updated
-separately, so a failed set may leave its previous tables in place. Check the run summary and the saved
-records for each output to see which sets were updated; the newest log folder alone is not enough. Keep your
-own analysis files outside the generated folders, which the toolbox may replace on rerun. The manual explains
-[how to identify the source run](../technical-manual/results-and-interpretation.md#checking-which-results-are-current).
+A partial rerun can leave files from different runs side by side, and each indicator set is updated separately, so a failed set may leave its previous tables in place. Check the run summary and the saved records for each output to see which sets were updated; the newest log folder alone is not enough. Keep your own analysis files outside the generated folders, which the toolbox may replace on rerun. The manual explains [how to identify the source run](../technical-manual/results-and-interpretation.md#checking-which-results-are-current).

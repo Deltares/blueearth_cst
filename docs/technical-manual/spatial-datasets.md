@@ -3,10 +3,7 @@ title: "Spatial data"
 format: html
 ---
 
-The toolbox combines global or near-global hydrography, land cover, vegetation, soil and waterbody
-data to construct Wflow-SBM models. The table links to each source and summarizes its role and native
-resolution. Distances for angular grids are approximate at the equator; static inventories have no
-regular time step.
+The toolbox combines global or near-global hydrography, land cover, vegetation, soil and waterbody data to construct Wflow-SBM models. The table links to each source and summarizes its role and native resolution. Distances for angular grids are approximate at the equator; static inventories have no regular time step.
 
 | Dataset | Model contribution | Spatial representation | Time representation | Assessment sensitivity |
 |---|---|---|---|---|
@@ -22,39 +19,27 @@ regular time step.
 
 ## Hydrography
 
-MERIT Hydro supplies terrain and drainage information for basin delineation, with the configured IHU entry
-using the coarser 30 arc-second product. Lin's river data add width and bankfull discharge estimates for
-channels wider than 30 m; this threshold is not a grid resolution.
+MERIT Hydro supplies terrain and drainage information for basin delineation, with the configured IHU entry using the coarser 30 arc-second product. Lin's river data add width and bankfull discharge estimates for channels wider than 30 m; this threshold is not a grid resolution.
 
 ## Land cover and vegetation
 
-GlobCover supplies the default land-cover classes, while MODIS LAI provides seasonal vegetation information
-from Collection 6 observations extracted for 2003–2017. The base catalog also includes
-[Copernicus Global Land Cover][vito], a 100 m alternative for 2015.
+GlobCover supplies the default land-cover classes, while MODIS LAI provides seasonal vegetation information from Collection 6 observations extracted for 2003–2017. The base catalog also includes [Copernicus Global Land Cover][vito], a 100 m alternative for 2015.
 
 ## Soils
 
-SoilGrids 2017 provides properties at seven depths from 0 to 200 cm for estimating soil storage and hydraulic
-parameters. The prepared soil-thickness layer also uses the [European Soil Database v2.0][esdac] for Eurasia.
+SoilGrids 2017 provides properties at seven depths from 0 to 200 cm for estimating soil storage and hydraulic parameters. The prepared soil-thickness layer also uses the [European Soil Database v2.0][esdac] for Eurasia.
 
 ## Waterbodies and glaciers
 
-HydroLAKES and GRanD describe lake and reservoir extent and storage; the prepared reservoir data also use
-[JRC Global Surface Water][jrc] at 30 m for 1984–2015. RGI provides static glacier outlines, and the build
-configuration files apply area thresholds when selecting lakes, reservoirs and glaciers.
+HydroLAKES and GRanD describe lake and reservoir extent and storage; the prepared reservoir data also use [JRC Global Surface Water][jrc] at 30 m for 1984–2015. RGI provides static glacier outlines, and the build configuration files apply area thresholds when selecting lakes, reservoirs and glaciers.
 
 ## Checks on the built model
 
-Check the resulting drainage network, basin boundaries and major waterbodies against local information,
-especially where a small spatial error could move an outlet or change upstream area.
-Resampling these sources to the model grid does not improve their underlying resolution or accuracy.
-The model grid resolution is therefore a computational choice, not a statement of the effective resolution
-of soil, land-cover, or river parameters.
+Check the resulting drainage network, basin boundaries and major waterbodies against local information, especially where a small spatial error could move an outlet or change upstream area. Resampling these sources to the model grid does not improve their underlying resolution or accuracy. The model grid resolution is therefore a computational choice, not a statement of the effective resolution of soil, land-cover, or river parameters.
 
 ## Locator map
 
-`config/basemap/natural_earth_50m.gpkg` is a vendored locator-map asset, not basin forcing or model data.
-Its [local README](../../config/basemap/README.md) describes the map source and preparation.
+`config/basemap/natural_earth_50m.gpkg` is a vendored locator-map asset, not basin forcing or model data. Its [local README](../../config/basemap/README.md) describes the map source and preparation.
 
 [merit]: https://global-hydrodynamics.github.io/MERIT_Hydro/
 [ihu]: https://zenodo.org/records/5166932

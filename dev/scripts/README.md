@@ -1,10 +1,6 @@
 # dev/scripts/
 
-Tools that inspect or maintain the repository. None is part of a run: nothing
-here is invoked by a Snakemake rule (those live in `blueearth_cst/`), and a run
-never imports from `dev/`. One-off probes and migrations are removed once their
-job is done; the 2026-09-24 sweep is recoverable from tag
-`archive/dev-scripts-2026-09-24`.
+Tools that inspect or maintain the repository. None is part of a run: nothing here is invoked by a Snakemake rule (those live in `blueearth_cst/`), and a run never imports from `dev/`. One-off probes and migrations are removed once their job is done; the 2026-09-24 sweep is recoverable from tag `archive/dev-scripts-2026-09-24`.
 
 ## Find a tool
 
@@ -18,17 +14,13 @@ job is done; the 2026-09-24 sweep is recoverable from tag
 | Set up or diagnose the runtime | [Environment](#environment) |
 | Stage the site or build the manuals | [Publications](#publications) |
 
-`private/` groups the personal activation, board/navigation and repository synchronization helpers.
-It is excluded from the public projection. Shared helpers remain in this directory and continue to
-support public development and CI.
+`private/` groups the personal activation, board/navigation and repository synchronization helpers. It is excluded from the public projection. Shared helpers remain in this directory and continue to support public development and CI.
 
-`private/ingest_hydromt_user_guide.py` is the retained one-off HydroMT RST-to-Markdown converter.
-It expects the historical `_raw/` clone and pin file and is not part of the runtime or CI build.
+`private/ingest_hydromt_user_guide.py` is the retained one-off HydroMT RST-to-Markdown converter. It expects the historical `_raw/` clone and pin file and is not part of the runtime or CI build.
 
 ## Libraries imported by tests
 
-Contract surfaces, not scratch helpers: a bare-checkout CI run imports them on
-both legs, so an import-time error fails the suite.
+Contract surfaces, not scratch helpers: a bare-checkout CI run imports them on both legs, so an import-time error fails the suite.
 
 | File | Purpose |
 |---|---|
@@ -48,8 +40,7 @@ both legs, so an import-time error fails the suite.
 | [`verify_landing.py`](verify_landing.py) | Record and verify evidence for reusing validated results. |
 | [`local_e2e_bundle.py`](local_e2e_bundle.py) + [`local_e2e_data.yml`](local_e2e_data.yml) | Seal and verify the local end-to-end input bundle. |
 
-- `private/todoboard.py` (private-checkout-only citation): Runs the `todoboard` CLI against the canonical board in the
-  `main` worktree, including its generated `dev/TODO.md`.
+- `private/todoboard.py` (private-checkout-only citation): Runs the `todoboard` CLI against the canonical board in the `main` worktree, including its generated `dev/TODO.md`.
 
 ## Repository sweeps (report-only)
 
@@ -68,40 +59,25 @@ both legs, so an import-time error fails the suite.
 | [`pixi_activate.bat`](pixi_activate.bat) | Activate the pixi env in a cmd shell. |
 | [`session_runtime.py`](session_runtime.py) | Run a worktree command in a compatible shared Pixi environment. |
 
-- Board view (private-checkout-only citation: `private/setup-board-view.ps1`): Preview or reconcile a session's
-  canonical task projection.
-- `private/reconcile_board_projection.py` (private-checkout-only citation): Adopted-board migration helper used by
-  Board view; new sessions use Git-workflow provisioning.
-- Navigation setup (private-checkout-only citation: `private/setup-worktree-navigation.ps1`): Preview or create
-  shortcuts; sparse targets must be named.
-- `private/check_activation.py` (private-checkout-only citation): Drift between
-  `dev/reference/private/dev-agent-activation.md` and the untracked agent manifest.
+- Board view (private-checkout-only citation: `private/setup-board-view.ps1`): Preview or reconcile a session's canonical task projection.
+- `private/reconcile_board_projection.py` (private-checkout-only citation): Adopted-board migration helper used by Board view; new sessions use Git-workflow provisioning.
+- Navigation setup (private-checkout-only citation: `private/setup-worktree-navigation.ps1`): Preview or create shortcuts; sparse targets must be named.
+- `private/check_activation.py` (private-checkout-only citation): Drift between `dev/reference/private/dev-agent-activation.md` and the untracked agent manifest.
 
-Open main's `dev/TODO.md` for Work, or `dev/tasks/` in a configured session for canonical task records. See
-board setup (private-checkout-only citation:
-`../reference/private/dev-task-and-session-workflow.md#local-scratch-and-navigation`) for installation. Navigation
-preview makes no writes. Apply sparse exclusion with `-Apply -ExcludeSnapshots -Worktree session-N`; selected
-roots are preflighted before writing, failures are reported while valid roots continue, and stale shortcuts
-are retained. See coordination (private-checkout-only citation:
-`../reference/private/dev-task-and-session-workflow.md#worktree-coordination`) for ownership and safe legacy junction
-removal with non-recursive `cmd /c rmdir`, never `git clean`.
+Open main's `dev/TODO.md` for Work, or `dev/tasks/` in a configured session for canonical task records. See board setup (private-checkout-only citation: `../reference/private/dev-task-and-session-workflow.md#local-scratch-and-navigation`) for installation. Navigation preview makes no writes. Apply sparse exclusion with `-Apply -ExcludeSnapshots -Worktree session-N`; selected roots are preflighted before writing, failures are reported while valid roots continue, and stale shortcuts are retained. See coordination (private-checkout-only citation: `../reference/private/dev-task-and-session-workflow.md#worktree-coordination`) for ownership and safe legacy junction removal with non-recursive `cmd /c rmdir`, never `git clean`.
 
 ## Data staging and catalogs
 
 The [staging commands and their default configurations](staging/) live together under `staging/`.
 
-`inspect_era5_zarr_geometry.py` reports ERA5 Zarr-v2 metadata, bounded chunk samples, and modeled read
-costs for fixed representative envelopes. It preserves the original probe's sampling and reports its
-limits; candidate compression is modeled, not measured in a rechunked store.
+`inspect_era5_zarr_geometry.py` reports ERA5 Zarr-v2 metadata, bounded chunk samples, and modeled read costs for fixed representative envelopes. It preserves the original probe's sampling and reports its limits; candidate compression is modeled, not measured in a rechunked store.
 
 ```powershell
 pixi run python dev/scripts/inspect_era5_zarr_geometry.py --help
 pixi run python dev/scripts/inspect_era5_zarr_geometry.py --store <era5-zarr-directory>
 ```
 
-The optional `--probe-current` performs a read-only 30-day Ntoum HydroMT read. The nine case-specific transfer
-probes remain historical measurement evidence, described by the retained migration context
-(private-checkout-only citation: `../records/migrations/legacy-development-migration-2026-10-09.md`).
+The optional `--probe-current` performs a read-only 30-day Ntoum HydroMT read. The nine case-specific transfer probes remain historical measurement evidence, described by the retained migration context (private-checkout-only citation: `../records/migrations/legacy-development-migration-2026-10-09.md`).
 
 | Script | What it does |
 |---|---|
@@ -123,9 +99,7 @@ probes remain historical measurement evidence, described by the retained migrati
 | [`prune_logs.py`](prune_logs.py) | Report old execution logs and optionally remove eligible folders. |
 | [`estimate_batch_makespan.py`](estimate_batch_makespan.py) | LPT makespan estimate behind WF4's batch size; see board item `t2608071217`. |
 
-The scaffolder requires a new or empty `--out` directory. Use `--keep` to add missing placeholders
-while preserving existing files; it never deletes the destination. A failed workflow summary stops
-with a nonzero exit status and diagnostics. Staged prerequisites may remain in the incomplete tree.
+The scaffolder requires a new or empty `--out` directory. Use `--keep` to add missing placeholders while preserving existing files; it never deletes the destination. A failed workflow summary stops with a nonzero exit status and diagnostics. Staged prerequisites may remain in the incomplete tree.
 
 ## Synthetic observation fixtures
 
@@ -169,6 +143,4 @@ Set `time_label: interval_end` for either output. A reference must cover every r
 
 ## Environment procedures
 
-[environment-notes.md](environment-notes.md) owns local installation fixes, data staging and developer
-runtime borrowing recipes. It links session/validation policy rather than defining a second workflow.
-User setup and recovery live in [the guide](../../docs/guide/install.md).
+[environment-notes.md](environment-notes.md) owns local installation fixes, data staging and developer runtime borrowing recipes. It links session/validation policy rather than defining a second workflow. User setup and recovery live in [the guide](../../docs/guide/install.md).

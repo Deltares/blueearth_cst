@@ -1,21 +1,12 @@
 # config/basemap/
 
-`natural_earth_50m.gpkg` — the only geographic data committed to this
-repository. It exists so the overview maps' **locator inset** can say where in the
-world a basin is without a network call.
+`natural_earth_50m.gpkg` — the only geographic data committed to this repository. It exists so the overview maps' **locator inset** can say where in the world a basin is without a network call.
 
 ## Why it is here and not fetched
 
-The basin figure used to pull live satellite tiles at render time. That was
-removed because a network dependency
-inside WF1 is a licence question, a reproducibility question, and a failure
-mode on an offline machine. Cartopy's own `cartopy.feature.COASTLINE` has the
-same problem: it downloads Natural Earth on first use and caches it per user,
-so a fresh machine hits the network and two machines can disagree.
+The basin figure used to pull live satellite tiles at render time. That was removed because a network dependency inside WF1 is a licence question, a reproducibility question, and a failure mode on an offline machine. Cartopy's own `cartopy.feature.COASTLINE` has the same problem: it downloads Natural Earth on first use and caches it per user, so a fresh machine hits the network and two machines can disagree.
 
-Vendoring the three layers the inset actually draws costs 1.8 MB and removes
-the question. This is a static cartographic asset, like a font — **not** an
-exception to the rule that real basin data lives outside the repository.
+Vendoring the three layers the inset actually draws costs 1.8 MB and removes the question. This is a static cartographic asset, like a font — **not** an exception to the rule that real basin data lives outside the repository.
 
 ## Provenance
 
@@ -35,13 +26,11 @@ exception to the rule that real basin data lives outside the repository.
 | `borders` | LineString | 390 | geometry only |
 | `places` | Point | 1251 | `name`, `pop_max`, `scalerank` |
 
-`scalerank` is Natural Earth's own prominence ranking, 0 being most prominent;
-`shared/map_classes.py` filters on it so a locator does not fill with town names.
+`scalerank` is Natural Earth's own prominence ranking, 0 being most prominent; `shared/map_classes.py` filters on it so a locator does not fill with town names.
 
 ## Rebuilding it
 
-Only needed to move to a different Natural Earth release. Download the three
-zips from the URL above, unpack, then:
+Only needed to move to a different Natural Earth release. Download the three zips from the URL above, unpack, then:
 
 ```python
 import geopandas as gpd
@@ -58,5 +47,4 @@ gpd.read_file(ne / "ne_50m_populated_places_simple.shp")[
     out, layer="places", driver="GPKG", mode="a")
 ```
 
-Dropping the unused columns is what keeps this to 1.8 MB; the full
-`populated_places` carries 38 of them.
+Dropping the unused columns is what keeps this to 1.8 MB; the full `populated_places` carries 38 of them.

@@ -1,9 +1,6 @@
 # Retained run records
 
-Copying the starter begins a new case history. Record only runs with unique
-retained value or setup. Keep
-generated evidence under the trial's `outputs/`; summarize enough here to make the
-finding understandable from a clone.
+Copying the starter begins a new case history. Record only runs with unique retained value or setup. Keep generated evidence under the trial's `outputs/`; summarize enough here to make the finding understandable from a clone.
 
 ## Run record template
 
