@@ -9,9 +9,9 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
-- Browse saved results from all five workflows with `scripts/view_results.py --project`. The offline catalogue presents selected figures and key facts in chapters beside a contents list, lists every saved figure, table and report under All outputs, and refreshes annual response explorers for eligible experiments. An optional `--text` YAML file supplies the overview title and introduction.
+- Browse saved results from all five workflows with `scripts/view_results.py --project`. The offline catalogue presents selected figures and key facts in chapters beside a contents list, lists every saved figure, table and report under All outputs, and refreshes response surface explorers for eligible experiments. An optional `--text` YAML file supplies the overview title and introduction.
 
-- Add a standalone annual climate response explorer for published simulation indicators and basin-average climate projections, adapted from the guided Egypt explorer.
+- Add a standalone response surface explorer for published simulation indicators and basin-average climate projections, adapted from the guided Egypt explorer.
 
 - Fix experiment reservation for combined GCM delta scenario generation and simulation.
 

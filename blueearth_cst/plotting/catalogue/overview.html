@@ -43,7 +43,7 @@
           {% if figure is defined %}
           <img class="thumb" src="{{ figure.variants[0].href }}" alt="" loading="lazy" decoding="async">
           {% elif chapter.views | selectattr("explorers", "defined") | list %}
-          <span>Interactive explorer and tables</span>
+          <span>Response surface explorer and tables</span>
           {% elif chapter.has_results %}
           <span>Tables and files</span>
           {% else %}

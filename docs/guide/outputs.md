@@ -49,7 +49,7 @@ The chapters are **Historical climate**, **Hydrological model**, **Climate proje
 2. Select a thumbnail to show that figure large with its caption. Where a figure repeats, choose the **Subbasin** or **Location**.
 3. Select the large figure to enlarge it. Use the buttons or the left and right arrow keys to step through the figures, **Open image file** for the original, and **Close** or Escape to return.
 
-Hydrological model, Scenario sets and Experiments also preview one key table when it was saved. Experiments has no figure selection. For compatible stochastic grids it shows the annual response explorer, with its export buttons; **Open in its own window** shows the same explorer on a page of its own. Leaving the chapter resets the explorer. Below it, the chapter previews the discharge group indicators, from the `default` indicator set if available. A notice above the table says when the latest update of that set failed.
+Hydrological model, Scenario sets and Experiments also preview one key table when it was saved. Experiments has no figure selection. For compatible stochastic grids it shows the response surface explorer, with its export buttons; **Open in its own window** shows the same explorer on a page of its own. Leaving the chapter resets the explorer. Below it, the chapter previews the discharge group indicators, from the `default` indicator set if available. A notice above the table says when the latest update of that set failed.
 
 Climate projections with several future periods show figures for the first period. Find the other periods under All outputs. If a chapter says “No highlights to show”, use **All outputs for this chapter** to see what was saved.
 
@@ -59,7 +59,7 @@ Climate projections with several future periods show figures for the first perio
 
 Within a topic, choose a **Figure** from the dropdown above the figure. When several tables are available, the **Table** dropdown sits directly above the table preview, below any figure. For example, **Water balance** in the hydrological model chapter pairs the Budyko figure with its supporting tables. Repeated contexts, such as each subbasin, share one topic with a selector. Select a figure image to open the full-size original with its embedded annotations.
 
-Experiments have up to three views here. **Published indicators** lists the indicator sets, with the indicators grouped by variable. **Response surfaces** links to the annual response explorer. **Simulation runs** offers a run selector for the individual simulation time series. A damaged indicator set is marked “unavailable” with the reason. Other verified sets remain accessible. If the latest attempt to update a set failed and its previous tables are still valid, the page says so and shows those tables.
+Experiments have up to three views here. **Published indicators** lists the indicator sets, with the indicators grouped by variable. **Response surfaces** links to the response surface explorer. **Simulation runs** offers a run selector for the individual simulation time series. A damaged indicator set is marked “unavailable” with the reason. Other verified sets remain accessible. If the latest attempt to update a set failed and its previous tables are still valid, the page says so and shows those tables.
 
 ### Workflow status
 

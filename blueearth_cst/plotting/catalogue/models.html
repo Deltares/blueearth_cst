@@ -10,7 +10,7 @@
   </section>
   <section class="model">
     <h2>{{ section_number(numbers["models"] ~ ".2") }}Scenario generation</h2>
-    <p class="basin-note">Scenario sets perturb the historical climate across a grid of temperature and precipitation changes, either with a stochastic weather generator or by applying change factors to the historical series. The hydrological model then simulates each scenario. <a href="#{{ scenarios.id }}">See {{ section_number(numbers[scenarios.id]) }}{{ scenarios.nav }}</a></p>
+    <p class="basin-note">Scenario sets are made in one of two ways. A stochastic weather generator produces weather conditioned on the historical forcing and perturbs it across a grid of temperature and precipitation changes. The delta-change method instead applies monthly change factors from the climate projections to the historical weather. The hydrological model then simulates each scenario. <a href="#{{ scenarios.id }}">See {{ section_number(numbers[scenarios.id]) }}{{ scenarios.nav }}</a></p>
     {% if scenarios.facts %}{{ fact_strip(scenarios.facts) }}{% else %}<p class="empty"><strong>No results available yet.</strong> {{ scenarios.missing }}</p>{% endif %}
   </section>
   <nav class="neighbours" aria-label="Neighbouring chapters">
