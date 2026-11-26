@@ -190,7 +190,7 @@ def test_workflow_progress_tracks_actual_attempts(tmp_path: Path) -> None:
 
 
 def _nested_page(html: str, name: str) -> str:
-    """Return the page nested under the Overview from its template."""
+    """Return the Introduction or a page nested under it from its template."""
     return html.split(f'data-page="{name}"', 1)[1].split("</template>", 1)[0]
 
 
@@ -218,14 +218,22 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     contents = html.split('<nav class="sidebar"', 1)[1].split("</nav>", 1)[0]
     assert re.findall(r'href="#([^"]+)"', contents) == [
         "overview",
+        "introduction",
         "data",
         "workflows",
+        "models",
         *_SECTIONS[1:],
         "all-outputs",
     ]
     numbers = re.findall(r'class="number">([^<]+)<', contents)
-    assert numbers == ["1.", "1.1", "1.2", "2.", "3.", "4.", "5.", "6."]
+    assert numbers == ["1.", "1.1", "1.2", "1.3", "2.", "3.", "4.", "5.", "6."]
     assert '<span class="number">1.1.1</span> Subbasins' in _nested_page(html, "data")
+    assert '<a href="#introduction">Start with the introduction</a>' in overview
+    models = _nested_page(html, "models")
+    assert '<span class="number">1.3.1</span> Hydrological model' in models
+    assert "No results available yet." in models
+    first = html.split('data-chapter="historical-climate"', 1)[1].split("</nav>", 1)[0]
+    assert '<a href="#introduction"><small>Previous chapter</small>' in first
     for name, number in (("historical-climate", "2."), ("experiments", "6.")):
         chapter = html.split(f'data-chapter="{name}"', 1)[1]
         heading = chapter.split("<h1", 1)[1].split("</h1>", 1)[0]

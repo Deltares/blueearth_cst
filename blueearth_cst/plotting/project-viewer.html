@@ -15,7 +15,7 @@
   <div class="layout">
     <nav class="sidebar" aria-label="Contents"><ol>
       {% for entry in contents recursive %}
-      <li>{{ contents_link(entry.id, entry.nav, numbers[entry.id], entry) }}
+      <li>{{ contents_link(entry.id, entry.nav, numbers.get(entry.id), entry) }}
         {% if entry.pages is defined %}
         <ol>{{ loop(entry.pages) }}</ol>
         {% endif %}
@@ -29,7 +29,7 @@
       <div id="page">{% include "catalogue/overview.html" %}</div>
     </main>
   </div>
-  {% for entry in contents[0].pages %}
+  {% for entry in plain_pages %}
   <template data-page="{{ entry.id }}" data-title="{{ entry.nav }}">{% include "catalogue/" ~ entry.id ~ ".html" %}</template>
   {% endfor %}
   {% for chapter in pages %}

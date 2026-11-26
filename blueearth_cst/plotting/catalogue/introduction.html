@@ -1,0 +1,17 @@
+{% from "catalogue/components.html" import section_number %}
+<article class="overview" aria-labelledby="page-title">
+  <h1 id="page-title" tabindex="-1">{{ section_number(numbers["introduction"]) }}Introduction</h1>
+  <p class="basin-note">A climate stress test asks how a water system responds to a wide range of changes in temperature and precipitation, independently of any single climate projection. The historical climate sets the baseline. Scenario sets perturb it across a grid of temperature and precipitation changes, the hydrological model simulates each scenario, and climate projections are then overlaid to show which of the tested changes are plausible.</p>
+  <section>
+    <h2>Before the results</h2>
+    <ul class="intro-pages">
+      <li><a href="#data">{{ section_number(numbers["data"]) }}Data</a><p>The basin, its subbasins and reporting locations, and the historical climate sources compared for it.</p></li>
+      <li><a href="#workflows">{{ section_number(numbers["workflows"]) }}Workflows</a><p>How the toolbox workflows connect and which results each one provides.</p></li>
+      <li><a href="#models">{{ section_number(numbers["models"]) }}Models</a><p>The hydrological model and the scenario generation used in the stress test.</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Results</h2>
+    <p class="basin-note">Chapters {{ numbers[pages[0].id] }} to {{ numbers[pages[-1].id] }} follow the workflows in order, from the historical climate to the simulated responses. <a href="#{{ pages[0].id }}">Go to {{ section_number(numbers[pages[0].id]) }}{{ pages[0].title }}</a></p>
+  </section>
+</article>

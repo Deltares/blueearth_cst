@@ -40,7 +40,7 @@
     {% if previous %}
     <a href="#{{ previous.id }}"><small>Previous chapter</small><span>{{ section_number(numbers[previous.id]) }}{{ previous.title }}</span></a>
     {% else %}
-    <a href="#overview"><small>Back to</small><span>{{ section_number(numbers["overview"]) }}Overview</span></a>
+    <a href="#introduction"><small>Previous chapter</small><span>{{ section_number(numbers["introduction"]) }}Introduction</span></a>
     {% endif %}
     {% if next %}
     <a href="#{{ next.id }}"><small>Next chapter</small><span>{{ section_number(numbers[next.id]) }}{{ next.title }}</span></a>
