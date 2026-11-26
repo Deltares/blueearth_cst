@@ -15,7 +15,7 @@ TABLE_STEM = "dataset_comparison"
 DISPLAY_HEADERS = {
     "source": "Dataset",
     "temporal_resolution": "Time step",
-    "time_window": "Time window",
+    "time_window": "Climate window",
     "spatial_resolution": "Grid size",
     "reference": "Reference",
 }
@@ -99,11 +99,11 @@ def _remarks(source: str, ds: "xr.Dataset") -> str:
     if is_precip_only(source):
         parts.append("precipitation only")
         if "temp" in ds:
-            parts.append("temperature companion is present")
+            parts.append("temperature companion present")
         else:
             companion = "temperature" if is_catalog_source(source) else "ERA5"
             parts.append(
-                f"no {companion} companion fields; promotion requires re-extraction"
+                f"no {companion} companion; extract again to use it as forcing"
             )
     return "; ".join(parts) if parts else MISSING
 
