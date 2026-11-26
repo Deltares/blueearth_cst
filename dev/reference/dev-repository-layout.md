@@ -97,12 +97,22 @@ previews in scratch; retain evidence only when a future reader needs it.
 
 ### Task temporary material
 
-For an existing task, keep temporary notes, probes, diagrams, review pages and logs in its
-`dev/tasks/<task-id>/.tmp/<purpose>/` folder. For standalone work, use
-`.tmp/scratchpad/<purpose>/`. Create a folder only when needed and check `git check-ignore -q` before
-writing. Keep configured tool state, including pytest and Ruff caches, in its configured location.
-Before cleanup, verify the target is within the intended scratch root, inspect links and other writers,
-and preserve evidence still needed by a reader or gate. Completion alone grants no deletion authority.
+A task folder holds the board note and tracked durable records, such as accepted designs and retained evidence, at its top level. Everything regenerable or temporary goes in the ignored `.tmp/`, which uses four fixed folders instead of one folder per purpose:
+
+```text
+dev/tasks/<task-id>/
+  <task-id>-<slug>.md   # board note; its "Current files" section lists the live entry points
+  .tmp/
+    current/            # latest reviewable outputs, stable names, overwritten in place
+                        #   with the script that regenerates them
+    checks/<check>/     # latest run of each check (screenshots, results), overwritten per run
+    work/               # probes, one-off edit and debug scripts; emptied when a commit lands
+    handoffs/           # agent briefs and returns; removed once reconciled into the note
+```
+
+Create each folder on first use and check `git check-ignore -q` before writing. Keep one file per deliverable and overwrite it; earlier versions come from commits and the regenerate script, not from numbered copies or new folders. Render review pages against case outputs where they live with `--output`; never copy project outputs into scratch. When a page or check becomes current, list it in the note's "Current files" section with its purpose and regeneration command, and remove entries that no longer exist. Copy anything a gate or reader must keep into a tracked record before its scratch folder is cleared.
+
+For standalone work, use `.tmp/scratchpad/<purpose>/`. Keep configured tool state, including pytest and Ruff caches, in its configured location. Before cleanup, verify the target is within the intended scratch root, inspect links and other writers, and preserve evidence still needed by a reader or gate. Completion alone grants no deletion authority; emptying `work/` and `handoffs/` at a commit is the standing authority this layout grants.
 
 Four helpers report by default: `prune_series_cache.py` finds orphaned WF2 series; `prune_logs.py`
 lists log folders older than `--older-than` days, skipping those a WF2 product refers to;
