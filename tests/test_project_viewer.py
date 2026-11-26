@@ -436,7 +436,7 @@ def test_climate_source_table_on_the_data_page(tmp_path: Path) -> None:
     assert headers == [
         "Dataset",
         "Time step",
-        "Time window",
+        "Climate window",
         "Grid size",
         "Reference",
         "Remarks",

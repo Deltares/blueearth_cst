@@ -130,7 +130,7 @@ def test_source_summary_preserves_extracted_metadata_and_readiness(tmp_path):
     assert table.reference.tolist() == ["Source paper"] * 2
     assert table.remarks.tolist() == [
         "Extraction note",
-        "Extraction note; precipitation only; no ERA5 companion fields; promotion requires re-extraction",
+        "Extraction note; precipitation only; no ERA5 temperature; extract again to use it as forcing",
     ]
     assert table.wg1_status.tolist() == ["not ready"] * 2
     assert "expected data variable 'temp' absent" in table.wg1_diffs.iloc[1]
@@ -142,7 +142,7 @@ def test_source_summary_preserves_extracted_metadata_and_readiness(tmp_path):
     assert (
         "not a check of record length, missing values or scientific suitability" in text
     )
-    assert "precipitation only; no ERA5 companion fields" in text
+    assert "precipitation only; no ERA5 temperature" in text
     with pytest.raises(ValueError, match="two sources"):
         summarize_sources({"era5": stores["era5"]})
 
