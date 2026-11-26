@@ -6,7 +6,7 @@ const chapters = Array.from(document.querySelectorAll("template[data-outputs]"),
   const template = document.querySelector(`template[data-chapter="${id}"]`);
   return { id, title, sourceLabel, template, templates: template?.content.querySelectorAll("template[data-view]"), outputsTemplate };
 });
-// The Overview and the pages nested under it; they have no state of their own.
+// The Overview, the Introduction and the pages nested under it; they have no state of their own.
 const plainPages = new Map([["overview", { article: document.querySelector("#page article"), title: "Overview" }]]);
 for (const { dataset, content } of document.querySelectorAll("template[data-page]")) {
   plainPages.set(dataset.page, { article: content.firstElementChild, title: dataset.title });
@@ -341,7 +341,7 @@ function resolve(root, keys) {
 }
 
 // ---- Routing ------------------------------------------------------------------------------------
-// #overview, #data, #workflows
+// #overview, #introduction, #data, #workflows, #models
 // #<chapter>?view=<group>&figure=<title>&variant=<name>
 // #all-outputs[/<chapter>[/<context>...]][?topic=<topic>&location=<item>]
 

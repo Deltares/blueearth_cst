@@ -123,6 +123,12 @@ select:hover { border-color: var(--blue); }
 .hero h1 { font-size: 2.25rem; text-wrap: pretty; line-height: 1.12; letter-spacing: -.02em; color: var(--blue); }
 .hero .lead { font-size: 1.0625rem; }
 .hero .enlarge img { width: 100%; max-height: min(520px, 100vh - 150px); object-fit: contain; object-position: left top; }
+.hero .start a { display: inline-block; padding: 8px 16px; border-radius: 7px; background: var(--blue); color: #fff; font-weight: 650; text-decoration: none; }
+.hero .start a:hover { background: var(--blue-deep); }
+.intro-pages { display: grid; gap: 14px; max-width: 80ch; padding: 0; list-style: none; }
+.intro-pages a { font-weight: 650; }
+.intro-pages p { color: var(--muted); margin-top: 2px; }
+.model .facts { max-width: 760px; }
 .basin-note { max-width: 80ch; }
 .basin-note a { margin-inline-start: .5em; }
 .basin-body { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); gap: 30px; align-items: start; }

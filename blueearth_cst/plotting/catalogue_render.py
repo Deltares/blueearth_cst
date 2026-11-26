@@ -21,11 +21,18 @@ _CHAPTER_KEYS = {
 }
 # The Overview and Data pages present this section; it has no chapter page.
 _BASIN_SECTION = "basin-and-locations"
-# Pages nested under the Overview: each id names its template and its address.
-_OVERVIEW_PAGES = (
-    {"id": "data", "nav": "Data"},
-    {"id": "workflows", "nav": "Workflows"},
-)
+# The unnumbered landing page, then the numbered Introduction with its nested pages.
+# Each id names its template and its address.
+_OVERVIEW = {"id": "overview", "nav": "Overview"}
+_INTRODUCTION = {
+    "id": "introduction",
+    "nav": "Introduction",
+    "pages": (
+        {"id": "data", "nav": "Data"},
+        {"id": "workflows", "nav": "Workflows"},
+        {"id": "models", "nav": "Models"},
+    ),
+}
 _CHAPTER_FACTS = {
     _BASIN_SECTION: (),
     "historical-climate": ("Climate sources", "Historical period", "Subbasins"),
@@ -372,16 +379,17 @@ def render_catalogue(data: dict) -> str:
     chapters = catalogue_chapters(data["sections"], statuses)
     (basin,) = (item for item in chapters if item["id"] == _BASIN_SECTION)
     pages = [item for item in chapters if item is not basin]
-    overview = {"id": "overview", "nav": "Overview", "pages": _OVERVIEW_PAGES}
-    contents = [overview, *pages]
+    numbered = [_INTRODUCTION, *pages]
     return env.get_template("project-viewer.html").render(
         data=data,
         project_title=data.get("title", data["project"]),
         project_summary=data.get("summary", _PROJECT_SUMMARY),
         chapters=chapters,
+        chapter_by_id={chapter["id"]: chapter for chapter in chapters},
         pages=pages,
-        contents=contents,
-        numbers=_section_numbers(contents),
+        contents=[_OVERVIEW, *numbered],
+        plain_pages=[_INTRODUCTION, *_INTRODUCTION["pages"]],
+        numbers=_section_numbers(numbered),
         basin=basin,
         maps=[figure for view in basin["views"] for figure in view["figures"]],
         locations=data.get("locations", []),
