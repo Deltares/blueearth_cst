@@ -40,7 +40,7 @@ edited by hand. See
 
 ## Available models
 
-Paste one of these lines into `project_config_analyze_projections.yml` and trim it as needed. Each list holds the catalog models that have `historical` plus every listed SSP (crawl of 2026-07-29); models missing a historical run or a listed SSP are left out. `tests/test_cmip6_model_list_doc.py` fails when a catalog regeneration changes these lists.
+Paste one of these lines into `project_config_analyze_projections.yml` and trim it as needed. Each list holds the catalog models that have `historical` plus every listed SSP (crawl of 2026-07-29); models missing a historical run or a listed SSP are left out, as is `THU/CIESM`, which [projection analysis excludes](workflow-analyze-projections.md). `tests/test_cmip6_model_list_doc.py` fails when a catalog regeneration changes these lists.
 
 Models with `historical`, `ssp126`, `ssp245`, `ssp370` and `ssp585` (37):
 
@@ -49,11 +49,11 @@ Models with `historical`, `ssp126`, `ssp245`, `ssp370` and `ssp585` (37):
 models: [AS-RCEC/TaiESM1, AWI/AWI-CM-1-1-MR, BCC/BCC-CSM2-MR, CAMS/CAMS-CSM1-0, CAS/CAS-ESM2-0, CAS/FGOALS-f3-L, CAS/FGOALS-g3, CCCR-IITM/IITM-ESM, CCCma/CanESM5, CCCma/CanESM5-CanOE, CMCC/CMCC-CM2-SR5, CMCC/CMCC-ESM2, CNRM-CERFACS/CNRM-CM6-1, CNRM-CERFACS/CNRM-CM6-1-HR, CNRM-CERFACS/CNRM-ESM2-1, CSIRO-ARCCSS/ACCESS-CM2, CSIRO/ACCESS-ESM1-5, EC-Earth-Consortium/EC-Earth3, EC-Earth-Consortium/EC-Earth3-Veg, EC-Earth-Consortium/EC-Earth3-Veg-LR, INM/INM-CM4-8, INM/INM-CM5-0, IPSL/IPSL-CM6A-LR, MIROC/MIROC-ES2L, MIROC/MIROC6, MOHC/UKESM1-0-LL, MPI-M/MPI-ESM1-2-LR, MRI/MRI-ESM2-0, NASA-GISS/GISS-E2-1-G, NASA-GISS/GISS-E2-1-H, NCAR/CESM2, NCAR/CESM2-WACCM, NCC/NorESM2-LM, NCC/NorESM2-MM, NIMS-KMA/KACE-1-0-G, NOAA-GFDL/GFDL-ESM4, UA/MCM-UA-1-0]
 ```
 
-Models with `historical`, `ssp245` and `ssp585` (45):
+Models with `historical`, `ssp245` and `ssp585` (44):
 
 <!-- cmip6-models: ssp245 ssp585 -->
 ```yaml
-models: [AS-RCEC/TaiESM1, AWI/AWI-CM-1-1-MR, BCC/BCC-CSM2-MR, CAMS/CAMS-CSM1-0, CAS/CAS-ESM2-0, CAS/FGOALS-f3-L, CAS/FGOALS-g3, CCCR-IITM/IITM-ESM, CCCma/CanESM5, CCCma/CanESM5-CanOE, CMCC/CMCC-CM2-SR5, CMCC/CMCC-ESM2, CNRM-CERFACS/CNRM-CM6-1, CNRM-CERFACS/CNRM-CM6-1-HR, CNRM-CERFACS/CNRM-ESM2-1, CSIRO-ARCCSS/ACCESS-CM2, CSIRO/ACCESS-ESM1-5, E3SM-Project/E3SM-1-1, EC-Earth-Consortium/EC-Earth3, EC-Earth-Consortium/EC-Earth3-CC, EC-Earth-Consortium/EC-Earth3-Veg, EC-Earth-Consortium/EC-Earth3-Veg-LR, FIO-QLNM/FIO-ESM-2-0, INM/INM-CM4-8, INM/INM-CM5-0, IPSL/IPSL-CM6A-LR, KIOST/KIOST-ESM, MIROC/MIROC-ES2L, MIROC/MIROC6, MOHC/HadGEM3-GC31-LL, MOHC/UKESM1-0-LL, MPI-M/MPI-ESM1-2-LR, MRI/MRI-ESM2-0, NASA-GISS/GISS-E2-1-G, NASA-GISS/GISS-E2-1-H, NCAR/CESM2, NCAR/CESM2-WACCM, NCC/NorESM2-LM, NCC/NorESM2-MM, NIMS-KMA/KACE-1-0-G, NOAA-GFDL/GFDL-CM4, NOAA-GFDL/GFDL-ESM4, NUIST/NESM3, THU/CIESM, UA/MCM-UA-1-0]
+models: [AS-RCEC/TaiESM1, AWI/AWI-CM-1-1-MR, BCC/BCC-CSM2-MR, CAMS/CAMS-CSM1-0, CAS/CAS-ESM2-0, CAS/FGOALS-f3-L, CAS/FGOALS-g3, CCCR-IITM/IITM-ESM, CCCma/CanESM5, CCCma/CanESM5-CanOE, CMCC/CMCC-CM2-SR5, CMCC/CMCC-ESM2, CNRM-CERFACS/CNRM-CM6-1, CNRM-CERFACS/CNRM-CM6-1-HR, CNRM-CERFACS/CNRM-ESM2-1, CSIRO-ARCCSS/ACCESS-CM2, CSIRO/ACCESS-ESM1-5, E3SM-Project/E3SM-1-1, EC-Earth-Consortium/EC-Earth3, EC-Earth-Consortium/EC-Earth3-CC, EC-Earth-Consortium/EC-Earth3-Veg, EC-Earth-Consortium/EC-Earth3-Veg-LR, FIO-QLNM/FIO-ESM-2-0, INM/INM-CM4-8, INM/INM-CM5-0, IPSL/IPSL-CM6A-LR, KIOST/KIOST-ESM, MIROC/MIROC-ES2L, MIROC/MIROC6, MOHC/HadGEM3-GC31-LL, MOHC/UKESM1-0-LL, MPI-M/MPI-ESM1-2-LR, MRI/MRI-ESM2-0, NASA-GISS/GISS-E2-1-G, NASA-GISS/GISS-E2-1-H, NCAR/CESM2, NCAR/CESM2-WACCM, NCC/NorESM2-LM, NCC/NorESM2-MM, NIMS-KMA/KACE-1-0-G, NOAA-GFDL/GFDL-CM4, NOAA-GFDL/GFDL-ESM4, NUIST/NESM3, UA/MCM-UA-1-0]
 ```
 
 Only `pr` and `tas` are guaranteed for these models; check other variables in the store index before selecting them.
