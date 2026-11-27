@@ -452,7 +452,7 @@ def test_paginated_panels_share_one_pointed_key():
             plt.close(fig)
 
 
-def test_narrow_geographic_map_reserves_space_for_scale_and_ticks():
+def test_narrow_geographic_map_keeps_scale_inside_and_tick_labels_clear():
     import matplotlib.pyplot as plt
     from matplotlib.offsetbox import AnchoredOffsetbox
 
@@ -468,7 +468,8 @@ def test_narrow_geographic_map_reserves_space_for_scale_and_ticks():
         renderer = fig.canvas.get_renderer()
         (scale,) = ax.findobj(AnchoredOffsetbox)
         scale_box = scale.get_window_extent(renderer)
-        assert ax.bbox.y1 < scale_box.y0 < scale_box.y1 < fig.bbox.y1
+        assert ax.bbox.contains(*scale_box.p0)
+        assert ax.bbox.contains(*scale_box.p1)
         assert ax.get_xlim() == frame.extent[:2]
         assert ax.get_ylim() == frame.extent[2:]
         labels = ax.get_xticklabels()
@@ -478,6 +479,65 @@ def test_narrow_geographic_map_reserves_space_for_scale_and_ticks():
                 left.get_window_extent(renderer).x1
                 < right.get_window_extent(renderer).x0
             )
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize(
+    "top,right", [(False, False), (True, False), (False, True), (True, True)]
+)
+def test_distance_scale_uses_the_clear_corner(top, right):
+    import matplotlib.pyplot as plt
+    from matplotlib.offsetbox import AnchoredOffsetbox
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+
+    edges = np.arange(11, dtype=float)
+    frame = MapFrame((0, 10, 0, 10), (), (), 1)
+    inside = np.ones((10, 10), dtype=bool)
+    rows = slice(5, None) if top else slice(None, 5)
+    cols = slice(5, None) if right else slice(None, 5)
+    inside[rows, cols] = False
+    # A descending latitude axis must preserve the free corner.
+    raster = RasterMap(np.full((10, 10), 10), edges, edges[::-1], inside=inside[::-1])
+    fig = draw_raster_map(raster, frame, _classes(), {}, show_key=False)
+    try:
+        ax = fig.axes[0]
+        (scale,) = ax.findobj(AnchoredOffsetbox)
+        extent = scale.get_window_extent(fig.canvas.get_renderer())
+        assert ax.bbox.contains(*extent.p0) and ax.bbox.contains(*extent.p1)
+        assert (extent.x0 > ax.bbox.x0 + ax.bbox.width / 2) == right
+        assert (extent.y0 > ax.bbox.y0 + ax.bbox.height / 2) == top
+        assert not scale.patch.get_visible()
+    finally:
+        plt.close(fig)
+
+
+def test_distance_scale_avoids_a_reporting_location_on_a_filled_map():
+    import matplotlib.pyplot as plt
+    from matplotlib.offsetbox import AnchoredOffsetbox
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+
+    overlays = {
+        "locations": [
+            {
+                "geometry": {"type": "Point", "coordinates": [0.3, 0.05]},
+                "properties": {"station_name": "Outlet"},
+            }
+        ],
+    }
+    fig = draw_raster_map(
+        _raster([10, 20, 30, 10]), _FRAME, _classes(), overlays, show_key=False
+    )
+    try:
+        ax = fig.axes[0]
+        renderer = fig.canvas.get_renderer()
+        (scale,) = ax.findobj(AnchoredOffsetbox)
+        extent = scale.get_window_extent(renderer)
+        assert extent.y0 > ax.bbox.y0 + ax.bbox.height / 2
+        assert not extent.overlaps(ax.texts[0].get_window_extent(renderer))
+        assert scale.patch.get_visible()
     finally:
         plt.close(fig)
 
