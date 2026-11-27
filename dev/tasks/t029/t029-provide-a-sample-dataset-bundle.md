@@ -1,0 +1,20 @@
+---
+title: Provide a sample dataset bundle
+type: todo-item
+sequence: 29
+status: backlog
+area: data
+created: 2026-08-19
+updated: 2026-11-06
+---
+
+> [!note] Overview
+> **Problem** — A newcomer needs a manageable set of inputs to run a documented example.
+>
+> **Outcome** — The project documents the supported example workflows and provides a dataset bundle with clear provenance and reuse terms.
+>
+> **Size and unknowns** — Medium. Unknown which input datasets can be redistributed.
+
+## Progress
+
+- [ ] Identify the minimum set of inputs and check their reuse terms.
