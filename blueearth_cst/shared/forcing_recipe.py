@@ -11,9 +11,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, cast
 
-#: Historical climate datasets the raw-climate path supports for comparison and
-#: as precipitation forcing. The one list; other modules import it.
-SUPPORTED_CLIMATE_SOURCES: tuple[str, ...] = ("era5", "chirps", "chirps_global")
+from blueearth_cst.shared.forcing_sources import (
+    SUPPORTED_CLIMATE_SOURCES as SUPPORTED_CLIMATE_SOURCES,
+)
 
 
 def resolve_climate_forcing(
@@ -231,6 +231,11 @@ class ForcingRecipe:
     pet_source: str | None
 
     @property
+    def is_mixed(self) -> bool:
+        """Whether precipitation and companion fields come from different datasets."""
+        return self.precip_source != self.temp_pet_source
+
+    @property
     def companion_variables(self) -> tuple[str, ...]:
         """Variables required from the companion, including generator extrema."""
         if self.pet_mode == "direct":
@@ -278,7 +283,7 @@ class ForcingRecipe:
             "temp_pet_source": self.temp_pet_source,
             "required_variables": list(self.required_variables),
         }
-        if self.temp_pet_source != self.precip_source:
+        if self.is_mixed:
             result["temp_correction"] = self.temp_correction
             if self.temp_correction:
                 result["orography_source"] = self.orography_source

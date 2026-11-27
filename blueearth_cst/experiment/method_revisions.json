@@ -309,7 +309,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "09c63c93bf0c3b73fad2e106553624aa9f78efeacd5c91abfd183a9bf0af883a",
+      "closure_sha256": "4c0d741167407c98119b1611c5dd04259e3f6b59d2a91b2ef0ebc96cf92281f9",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -341,7 +341,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
-          "sha256": "9ccb0e1f81fff59d08d5944d67f82e6e557e4818eecfbbdd13ab3a9b22d42010"
+          "sha256": "bfdb252e44d317cd1eff83aa3c076ab318b7c037d57e229bce278b53f163e254"
         },
         {
           "path": "blueearth_cst/experiment/prepare_cst_parameters.py",
@@ -369,11 +369,15 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "68edc7c1966a6e3810312ec66ac26fef60e6fe91ac651b45449266032b1f20a7"
+          "sha256": "a8d1e7bd1ebee325b4cb2bdcc76a9dbb74d18335b680cca8239f4b646b1e0e0d"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "ca23277f7b63cefc238dc26f2213fde8ed7baa63dfa7c010071b931cef962254"
+          "sha256": "673c610186fcd3e76e7af405a56786b17997b983ebc5dd8e3878ca0a5357056c"
+        },
+        {
+          "path": "blueearth_cst/shared/forcing_sources.py",
+          "sha256": "d672a59c7b45a4a92d1ab362273ac6b46bc9c57448d16b638620a7dfbfd9b3ae"
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
@@ -402,12 +406,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Report WF3 R dependency probe failures directly"
+        "reason": "Derive mixed forcing from resolved source roles and centralize precipitation-only capability."
       },
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "a6f0cb372d5471ff3017aabe13b1bc776848db102edd99ace08c17d65b36398e",
+      "closure_sha256": "26a182bf1902bc2ccef490e669a88b0e8e5db602eea15136c5ff499295114fd6",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -419,7 +423,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
-          "sha256": "792e0f29789e3208489a12187458bc6686893e1beb47f1fff7f55b5498979ca5"
+          "sha256": "0aac9ea29ea20428bb23663c903006bbcaf2ab28ce8707bfdabbcffadb105653"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -511,11 +515,15 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "68edc7c1966a6e3810312ec66ac26fef60e6fe91ac651b45449266032b1f20a7"
+          "sha256": "a8d1e7bd1ebee325b4cb2bdcc76a9dbb74d18335b680cca8239f4b646b1e0e0d"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "ca23277f7b63cefc238dc26f2213fde8ed7baa63dfa7c010071b931cef962254"
+          "sha256": "673c610186fcd3e76e7af405a56786b17997b983ebc5dd8e3878ca0a5357056c"
+        },
+        {
+          "path": "blueearth_cst/shared/forcing_sources.py",
+          "sha256": "d672a59c7b45a4a92d1ab362273ac6b46bc9c57448d16b638620a7dfbfd9b3ae"
         },
         {
           "path": "blueearth_cst/shared/grid_output.py",
@@ -556,7 +564,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Report WF3 R dependency probe failures directly"
+        "reason": "Derive mixed forcing from resolved source roles and centralize precipitation-only capability."
       },
       "revision": 1
     }

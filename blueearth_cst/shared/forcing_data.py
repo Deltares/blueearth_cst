@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
+
 if TYPE_CHECKING:
     from geopandas import GeoDataFrame
 
@@ -147,7 +149,7 @@ def source_unit_profile(
     adapter = entry.get("data_adapter", {})
     if "pet" not in variables and not departs_from_reviewed_binding(adapter):
         return "reviewed-era5-daily/2"
-    if source in {"chirps", "chirps_global"} and tuple(variables) == ("precip",):
+    if source in PRECIP_ONLY_SOURCES and tuple(variables) == ("precip",):
         if (
             adapter.get("rename") == {"precipitation": "precip"}
             and adapter.get("unit_add") == {"time": 86400}

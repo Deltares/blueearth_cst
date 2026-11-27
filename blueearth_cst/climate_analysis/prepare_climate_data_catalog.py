@@ -13,6 +13,7 @@ from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
 from blueearth_cst.shared.forcing_data import (
     departs_from_reviewed_binding as _departs_from_reviewed_binding,
 )
+from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 from blueearth_cst.shared.provenance import file_sha256
 
 
@@ -33,11 +34,9 @@ def resolved_unit_interpretation(
     """
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 
-    if (
-        recipe is not None
-        and recipe.extraction_fingerprint
-        != normalize_forcing_recipe(precip_source).extraction_fingerprint
-    ):
+    default_recipe = normalize_forcing_recipe(precip_source)
+    recipe = default_recipe if recipe is None else recipe
+    if recipe.extraction_fingerprint != default_recipe.extraction_fingerprint:
         from blueearth_cst.shared.forcing_data import recipe_unit_interpretation
 
         return recipe_unit_interpretation(data_libs, recipe, climate_nc)
@@ -47,14 +46,13 @@ def resolved_unit_interpretation(
         else [os.fspath(item) for item in data_libs]
     )
     entries = hydromt.DataCatalog(data_libs=paths).to_dict()
-    hybrid = precip_source in {"chirps", "chirps_global"}
-    selected = entries["era5" if hybrid else precip_source]
+    selected = entries[recipe.temp_pet_source]
     adapter = selected.get("data_adapter", {})
     if _departs_from_reviewed_binding(adapter):
         raise ValueError(
             f"UnverifiedForcingUnits: {precip_source} catalog arithmetic differs from reviewed daily binding"
         )
-    if hybrid:
+    if recipe.is_mixed:
         adapter = entries[precip_source].get("data_adapter", {})
         if (
             adapter.get("rename") != {"precipitation": "precip"}
@@ -101,7 +99,7 @@ def generated_forcing_reader(
     }
     suffix = (
         " for precipitation and era5"
-        if source_like in ("chirps", "chirps_global")
+        if source_like in PRECIP_ONLY_SOURCES
         else ""
     )
     entry.setdefault("metadata", {})["processing"] = (
@@ -173,9 +171,9 @@ def _resolve_preparation_payloads(
     catalog = hydromt.DataCatalog(data_libs=paths)
     source_entry = catalog.to_dict()[source_like]
     if (
-        recipe.temp_pet_source != source_like
+        recipe.is_mixed
         if recipe is not None
-        else source_like in {"chirps", "chirps_global"}
+        else source_like in PRECIP_ONLY_SOURCES
     ):
         elevation_entry = chirps_elevation_entry(source_like, oro_path)
         elevation_path = Path(elevation_entry["uri"])
@@ -323,9 +321,9 @@ def prepare_clim_data_catalog(
 
     # Add local orography for chirps resolution
     needs_sidecar = (
-        recipe.temp_pet_source != source_like
+        recipe.is_mixed
         if recipe is not None
-        else source_like in ("chirps", "chirps_global")
+        else source_like in PRECIP_ONLY_SOURCES
     )
     if needs_sidecar:
         # The sidecar lives beside extract_historical.nc under the keyed store

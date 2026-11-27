@@ -18,24 +18,21 @@ def generation_interpretation(
 
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 
-    if (
-        recipe is not None
-        and recipe.extraction_fingerprint
-        != normalize_forcing_recipe(climate).extraction_fingerprint
-    ):
+    default_recipe = normalize_forcing_recipe(climate)
+    recipe = default_recipe if recipe is None else recipe
+    if recipe.extraction_fingerprint != default_recipe.extraction_fingerprint:
         from blueearth_cst.shared.forcing_data import recipe_unit_interpretation
 
         return recipe_unit_interpretation(catalogs, recipe, climate_nc)
 
     paths = [str(Path(path).resolve()) for path in catalogs]
     entries = hydromt.DataCatalog(data_libs=paths).to_dict()
-    hybrid = climate in {"chirps", "chirps_global"}
-    primary = entries["era5" if hybrid else climate].get("data_adapter", {})
+    primary = entries[recipe.temp_pet_source].get("data_adapter", {})
     if _departs_from_binding(primary):
         raise ValueError(
             f"UnverifiedForcingUnits: {climate} catalog arithmetic differs"
         )
-    if hybrid:
+    if recipe.is_mixed:
         precipitation = entries[climate].get("data_adapter", {})
         if (
             precipitation.get("rename") != {"precipitation": "precip"}

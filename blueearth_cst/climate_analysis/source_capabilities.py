@@ -1,8 +1,7 @@
 """Scientific variable ownership, independent of figure declarations."""
 
+from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 from blueearth_cst.shared.variable_registry import CLIMATE_VARS
-
-PRECIP_ONLY_SOURCES = ("chirps", "chirps_global")
 
 
 def source_climate_vars(clim_source: str) -> tuple[str, ...]:
