@@ -317,10 +317,18 @@ def test_anomaly_key_names_its_variable(tmp_path, monkeypatch):
         # The three-line title fits the panel preset's canvas.
         assert key.get_tightbbox().y1 <= fig.bbox.y1
         labels = [t.get_text() for t in key.get_yticklabels()]
-        assert "0" in labels
         assert not any("." in text and text.endswith("0") for text in labels)
-        # Eight discrete classes, not a continuous ramp.
-        assert fig.axes[0].collections[0].cmap.N == 8
+        mesh = fig.axes[0].collections[0]
+        neutral = float(mesh.norm.boundaries[5])
+        assert neutral > 0
+        np.testing.assert_allclose(
+            key.get_yticks(), [-mesh.norm.vmax, -neutral, neutral, mesh.norm.vmax]
+        )
+        assert mesh.cmap.N == 9
+        np.testing.assert_array_equal(
+            mesh.to_rgba([-neutral / 2, 0, neutral / 2]),
+            np.ones((3, 4)),
+        )
 
     monkeypatch.setattr(
         "blueearth_cst.climate_analysis.annual_spatial_render.save_figure", save
@@ -539,12 +547,16 @@ def test_out_of_span_and_partial_years_have_accurate_availability(
 @pytest.mark.parametrize(
     "limit,step", [(600.0, 150.0), (0.8, 0.2), (1.2, 0.3), (3.0, 0.75)]
 )
-def test_anomaly_classes_are_equal_and_put_zero_on_a_boundary(limit, step):
+def test_anomaly_classes_split_the_inner_colours_with_a_symmetric_neutral_band(
+    limit, step
+):
     boundaries = class_boundaries(limit, 8)
-    assert len(boundaries) == 9
+    assert len(boundaries) == 10
     assert boundaries[0] == -limit and boundaries[-1] == limit
-    assert boundaries[4] == 0.0 and str(boundaries[4]) == "0.0"
-    np.testing.assert_allclose(np.diff(boundaries), step)
+    assert boundaries[4:6] == [-step / 2, step / 2]
+    np.testing.assert_allclose(
+        np.diff(boundaries), [step] * 3 + [step / 2, step, step / 2] + [step] * 3
+    )
     # Rounded so records carry 0.2, not 0.20000000000000007.
     assert all(value == round(value, 12) for value in boundaries)
 
@@ -554,9 +566,9 @@ def test_anomaly_colours_skip_the_colormap_ends():
 
     cmap = mpl.colormaps["BrBG"]
     colors = capped_colors(cmap, 8, (0.08, 0.92))
-    assert len(colors) == 8
+    assert len(colors) == 9
     np.testing.assert_allclose(colors[0], cmap(0.08))
     np.testing.assert_allclose(colors[-1], cmap(0.92))
-    # Symmetric sampling keeps the diverging midpoint between the two centre classes.
     np.testing.assert_allclose(colors[3], cmap(0.5 - 0.06))
-    np.testing.assert_allclose(colors[4], cmap(0.5 + 0.06))
+    np.testing.assert_array_equal(colors[4], [1, 1, 1, 1])
+    np.testing.assert_allclose(colors[5], cmap(0.5 + 0.06))

@@ -52,20 +52,35 @@ DISPLAY_UNITS = {"precip": "mm/year", "temp": "°C"}
 
 
 def class_boundaries(limit: float, classes: int = ANOMALY_MAP_CLASSES) -> list[float]:
-    """Equal classes over ``±limit``; an even count puts zero on a boundary."""
+    """Replace zero with a band taking half of each adjacent colour class."""
+    boundaries = np.linspace(-limit, limit, classes + 1)
+    middle = classes // 2
+    neutral = limit / classes
     return [
-        round(float(value), 12) + 0.0
-        for value in np.linspace(-limit, limit, classes + 1)
+        float(f"{value:.12g}")
+        for value in (
+            *boundaries[:middle],
+            -neutral,
+            neutral,
+            *boundaries[middle + 1 :],
+        )
     ]
 
 
 def capped_colors(
     cmap: mpl.colors.Colormap,
-    classes: int,
+    classes: int = ANOMALY_MAP_CLASSES,
     span: tuple[float, float] = ANOMALY_MAP_COLORMAP_RANGE,
 ) -> np.ndarray:
-    """One colour per class, sampled evenly over the central ``span`` of ``cmap``."""
-    return cmap(np.linspace(*span, classes))
+    """Keep the diverging colours and insert an opaque white centre class."""
+    colors = cmap(np.linspace(*span, classes))
+    return np.insert(colors, classes // 2, (1.0, 1.0, 1.0, 1.0), axis=0)
+
+
+def anomaly_key_ticks(boundaries: list[float]) -> list[float]:
+    """Label the two limits and both sides of the neutral class."""
+    middle = len(boundaries) // 2
+    return [boundaries[0], *boundaries[middle - 1 : middle + 1], boundaries[-1]]
 
 
 def anomaly_scale(variable: str, info: dict) -> MapScale:
@@ -80,8 +95,8 @@ def anomaly_scale(variable: str, info: dict) -> MapScale:
     return MapScale(
         DISPLAY_UNITS[variable],
         boundaries,
-        boundaries,
-        capped_colors(cmap, len(boundaries) - 1) if boundaries else [],
+        anomaly_key_ticks(boundaries) if boundaries else [],
+        capped_colors(cmap, len(boundaries) - 2) if boundaries else [],
         cmap(low),
         cmap(high),
         MAP_FEATURE_COLORS["missing"],
@@ -221,8 +236,8 @@ def render_pages(
                 if record["single_reference_year"]
                 else "",
                 f"Start-year labels, month {record['water_year_start']}; at most {settings['max_missing_days_month']} missing days per month and {settings['max_missing_days_year']} per year; tolerated gaps use that calendar month's observed mean",
-                "Native cells intersecting the frame include cells outside the basin; no polygon mask or regridding. Gray is missing; white is uncovered. Geographic aspect uses midpoint latitude",
-                f"Symmetric zero-centred scale of {len(info['class_boundaries']) - 1} equal classes from the maximum absolute anomaly pooled over displayed cells of all candidate sources and comparison years, rounded outward to a round limit, without clipping"
+                "Native cells intersecting the frame include cells outside the basin; no polygon mask or regridding. Gray is missing. Geographic aspect uses midpoint latitude",
+                f"Symmetric class limits use the maximum absolute anomaly pooled over displayed cells of all candidate sources and comparison years, rounded outward without clipping. The white band spans ±{scale.ticks[2]:g} {units}"
                 if info["limits"]
                 else "No finite anomaly scale is available",
                 info["fallback"] or "",
@@ -239,6 +254,8 @@ def render_pages(
                 else "Blue indicates cooler and red warmer conditions."
             )
         )
+        if scale.ticks:
+            text += f" White marks the near-zero band (±{scale.ticks[2]:g} {units})."
         if any(count < int(support.sum()) for count in counts):
             text += " Gray denotes unavailable estimates."
         title = f"Annual {label.lower()} anomalies — {source.upper()} ({years[0]}–{years[-1]}), reference {eligible[0]}–{eligible[-1]}"

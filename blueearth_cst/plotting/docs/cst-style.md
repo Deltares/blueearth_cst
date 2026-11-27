@@ -145,11 +145,7 @@ These rules apply to every figure family unless a figure-specific decision below
 - **Year labels follow the span.** Label every year for spans of up to 10 years, every second year up
   to 20, and five-year multiples beyond (`fundamentals.five_year_ticks`). A figure never shows a
   single labelled year.
-- **Classed anomaly scales.** Signed-anomaly maps and heatmaps use the same classed, zero-centred
-  scale: `plot_preset.ANOMALY_MAP_CLASSES` equal classes over a round symmetric limit
-  (`round_up_to_ladder` on `SYMMETRIC_LIMIT_LADDER`), coloured over `ANOMALY_MAP_COLORMAP_RANGE`.
-  Maps take the limit from the pooled maximum; heatmaps from the 95th percentile of displayed
-  |anomaly|, with values beyond it drawn in the darkest end colours and the caption saying so.
+- **Classed anomaly scales.** Historical annual anomaly maps and monthly precipitation calendars share a white band around zero. The band takes half of each adjacent colour class. With eight coloured classes, the white band spans ±one-eighth of the displayed limit. Label both edges of the white band and both outer limits on the key. Maps round the pooled maximum absolute anomaly outward. Calendars round the 95th percentile of displayed absolute anomalies outward and show values beyond the limits in the darkest shades.
 - **Sequential map keys.** Colour-bar maps use equal classes on a round step (`map_classes`),
   not equal-area quantile breaks; equal-area remains an explicit per-style option. Steps come from
   1, 1.5, 2, 2.5, 5 × 10ⁿ but carry no decimals unless the range needs them: a step is never finer
@@ -286,10 +282,7 @@ meaning belongs in the caption.
   their five-column, 30-year grouping through the panel preset.
 - Use absolute departures (mm, °C). Symmetric limits take the maximum absolute departure over finite
   cells intersecting each displayed native frame across all sources and comparison years, rounded
-  outward to the symmetric-limit ladder (557 → ±600, 0.754 → ±0.8), so nothing clips. The key has
-  `maps.anomaly_classes` (8) equal discrete classes between the limits (±600 mm/year → 150 mm/year
-  classes; ±0.8 °C → 0.2 °C), zero on a class boundary and a tick on every boundary, thinned per the
-  panel key rule. Metadata keeps the raw maximum beside the displayed limits and class boundaries. Use a
+  outward to the symmetric-limit ladder (557 → ±600, 0.754 → ±0.8), so nothing clips. With the default eight coloured classes, those limits give white bands of ±75 mm/year and ±0.1 °C. Metadata keeps the raw maximum beside the displayed limits and class boundaries. Use a
   three-line key title naming the variable: `Precip.`/`Temp.`, `anomaly`, `(mm/year)`/`(°C)`.
   Precipitation uses the shared precipitation-anomaly palette (brown dry, teal wet); temperature uses
   `climate_maps.temp_crossing_freezing` as the shared cool-negative/warm-positive ramp. Class colours

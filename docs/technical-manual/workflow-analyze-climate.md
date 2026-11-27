@@ -144,10 +144,7 @@ tolerances to zero, also in `climate.map_reference`, for strict no-infill summar
 Maps keep native cells and existing basin/subbasin/river overlays, including cells outside the basin that
 intersect the displayed frame. No polygon mask, spatial averaging or regridding is applied.
 
-Each variable uses one symmetric zero-centred scale across finite displayed cells of all candidate sources and
-comparison years, without clipping. All-zero data use a disclosed display-only range of ±1 mm or ±1 °C; wholly
-unavailable data have no numerical key. Gray denotes missing cells, white uncovered area. These are
-descriptive departures, not trends or significance estimates.
+Each variable uses one symmetric scale across finite displayed cells of all candidate sources and comparison years. The limits cover every displayed value. The white class spans zero, and the key labels its negative and positive limits. Gray denotes missing cells. All-zero data use a disclosed display range of ±1 mm/year or ±1 °C. Wholly unavailable data have no numerical key. These maps show descriptive departures from the reference mean.
 
 #### Saved files
 

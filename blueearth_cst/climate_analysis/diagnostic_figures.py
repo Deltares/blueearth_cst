@@ -47,10 +47,6 @@ from blueearth_cst.shared.plot_colors import (
     NEUTRAL_COLORS,
     PRECIP_ANOMALY_COLORMAP,
 )
-from blueearth_cst.shared.plot_preset import (
-    ANOMALY_MAP_CLASSES,
-    ANOMALY_MAP_COLORMAP_RANGE,
-)
 from blueearth_cst.shared.plot_preset import AXIS as AXIS
 from blueearth_cst.shared.plot_preset import BAND_ALPHA as BAND_ALPHA
 from blueearth_cst.shared.plot_preset import BOUNDARY as BOUNDARY
@@ -372,10 +368,16 @@ def _stack(v: View):
 def anomaly(v: View) -> Figure:
     """Absolute monthly departures on a classed, zero-centred shared scale.
 
-    Matches the anomaly maps: equal classes over a round symmetric limit. The
-    limit covers the 95th percentile of displayed |anomaly| so a few extreme
-    months do not wash out the rest; beyond it the key extends.
+    A white band spans zero, as in the annual anomaly maps. The symmetric
+    limits cover the 95th percentile of displayed absolute anomalies, rounded
+    outward. Cells beyond the limits take the darkest shades.
     """
+    from blueearth_cst.climate_analysis.annual_spatial_render import (
+        anomaly_key_ticks,
+        capped_colors,
+        class_boundaries,
+    )
+
     values = np.concatenate(
         [
             v.results[s]["anomaly"].reindex(columns=v.years).to_numpy().ravel()
@@ -385,14 +387,13 @@ def anomaly(v: View) -> Figure:
     values = np.abs(values[np.isfinite(values)])
     typical = float(np.percentile(values, 95)) if values.size else 0.0
     limit = round_up_to_ladder(typical, SYMMETRIC_LIMIT_LADDER) if typical else 1.0
-    boundaries = np.linspace(-limit, limit, ANOMALY_MAP_CLASSES + 1)
+    boundaries = class_boundaries(limit)
     base = plt.get_cmap(PRECIP_ANOMALY_COLORMAP)
-    low, high = ANOMALY_MAP_COLORMAP_RANGE
-    cmap = ListedColormap(
-        base(np.linspace(low, high, ANOMALY_MAP_CLASSES))
-    ).with_extremes(bad=MISSING, under=base(0.0), over=base(1.0))
+    cmap = ListedColormap(capped_colors(base)).with_extremes(
+        bad=MISSING, under=base(0.0), over=base(1.0)
+    )
     # Out-of-range cells take the cmap's under/over colours (darkest ends).
-    norm = BoundaryNorm(boundaries, ANOMALY_MAP_CLASSES)
+    norm = BoundaryNorm(boundaries, cmap.N)
     count = len(v.sources)
     height = H_SINGLE
     fig, axs = new_fig(
@@ -428,7 +429,7 @@ def anomaly(v: View) -> Figure:
             ax.tick_params(axis="y", left=False, labelleft=False)
         if len(v.sources) > 1:
             ax.set_title(f"{chr(97 + i)}) {v.labels[s]}")
-    ticks = boundaries[::2]
+    ticks = anomaly_key_ticks(boundaries)
     label = "Precip.\nanomaly\n(mm)"
     colourbar(fig, mesh, axs[0].tolist(), label, ticks, height)
     fig.get_layout_engine().set(wspace=0, rect=(0, 0, 1, 1))
