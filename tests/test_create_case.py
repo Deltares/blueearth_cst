@@ -404,7 +404,7 @@ def test_parameter_comments_preserve_flow_yaml_aliases_and_existing_help():
             "# Select the catalog's renamed variable. Input: post-rename variable name, such as temp.",
         ),
         (
-            "simulate_system",
+            None,
             "indicators:\n  custom_sets:\n    hydrology: hydrology.yml\n",
             "# Locate one set's definition file. Input: YAML path.",
         ),
@@ -414,7 +414,7 @@ def test_parameter_comments_support_user_named_entries(workflow, text, expected)
     template = (
         Path(__file__).resolve().parents[1]
         / "config/templates/example-basin"
-        / f"project_config_{workflow}.yml"
+        / (f"project_config_{workflow}.yml" if workflow else "project_config.yml")
     )
     annotated = _annotate_config(text, _template_comments(template))
     assert expected in annotated
