@@ -13,8 +13,11 @@
 ensemble: cmip6
 
 # Models as Institution/Source. Paste-ready lists: docs/technical-manual/catalog-climate-projections.md.
+# The default takes one model per model family, spanning low to high climate sensitivity.
 # Select climate models to compare. Input: list of catalog Institution/Source identifiers.
-models: [NOAA-GFDL/GFDL-ESM4, INM/INM-CM5-0, CMCC/CMCC-ESM2]
+models: [INM/INM-CM5-0, NCC/NorESM2-LM, NOAA-GFDL/GFDL-ESM4, MIROC/MIROC6, CAS/FGOALS-g3,
+         MPI-M/MPI-ESM1-2-LR, MRI/MRI-ESM2-0, EC-Earth-Consortium/EC-Earth3, IPSL/IPSL-CM6A-LR,
+         CNRM-CERFACS/CNRM-CM6-1, MOHC/UKESM1-0-LL, CCCma/CanESM5]
 # Select projection experiments. Input: list of catalog SSP identifiers.
 scenarios: [ssp245, ssp585]
 
