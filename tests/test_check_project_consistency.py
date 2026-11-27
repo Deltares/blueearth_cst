@@ -48,6 +48,8 @@ _BASE_CFG = {
     # only the path moved.
     "model": {"outvars": ["river discharge"]},
     "observations": {"river_discharge": {"path": "obs.csv"}},
+    # Shared by the WF1 baseline and WF4, so a post-build edit is guarded.
+    "indicators": {"sets": ["default"]},
     "workflows": {
         "build_model": {
             "enabled": True,
