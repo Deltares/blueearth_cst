@@ -452,6 +452,50 @@ def test_paginated_panels_share_one_pointed_key():
             plt.close(fig)
 
 
+def test_narrow_geographic_map_reserves_space_for_scale_and_ticks():
+    import matplotlib.pyplot as plt
+    from matplotlib.offsetbox import AnchoredOffsetbox
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+    from blueearth_cst.shared.map_frames import frame_from_extent
+
+    frame = frame_from_extent((-179.12345, -179.12335, 45, 45.00065))
+    fig = draw_raster_map(
+        _raster([10, 20, 30, 10]), frame, _classes(), {}, show_key=False
+    )
+    try:
+        ax = fig.axes[0]
+        renderer = fig.canvas.get_renderer()
+        (scale,) = ax.findobj(AnchoredOffsetbox)
+        scale_box = scale.get_window_extent(renderer)
+        assert ax.bbox.y1 < scale_box.y0 < scale_box.y1 < fig.bbox.y1
+        assert ax.get_xlim() == frame.extent[:2]
+        assert ax.get_ylim() == frame.extent[2:]
+        labels = ax.get_xticklabels()
+        assert 0 < len(labels) < len(frame.longitude_ticks)
+        for left, right in zip(labels, labels[1:], strict=False):
+            assert (
+                left.get_window_extent(renderer).x1
+                < right.get_window_extent(renderer).x0
+            )
+    finally:
+        plt.close(fig)
+
+
+def test_basin_frame_rounds_nearby_limits_within_raster_bounds():
+    import geopandas as gpd
+
+    from blueearth_cst.shared.map_frames import basin_frame
+
+    # Proportional padding brings the longitude range just shy of [-10.5, -8.5].
+    basin = gpd.GeoSeries([box(-10.4, 7, -8.6, 8.8)], crs="EPSG:4326")
+    frame = basin_frame(basin)
+    assert frame.extent[:2] == (-10.5, -8.5)
+    assert tuple(frame.longitude_ticks) == (-10.5, -10, -9.5, -9, -8.5)
+    within = (-10.48, -8.55, 6.8, 9)
+    assert basin_frame(basin, within=within).extent[:2] == within[:2]
+
+
 @pytest.mark.parametrize(
     "value,text",
     [(0.0, "0"), (-0.0, "0"), (0.4, "0.4"), (-600.0, "−600"), (2.5e-1, "0.25")],
@@ -470,6 +514,7 @@ def test_key_ticks_carry_no_padded_zeros(value, text):
         ([-0.5, 0.0, 0.25], ["−0.50", "0.00", "0.25"]),
         ([10.0, 11.0], ["10", "11"]),
         ([0.1 + 0.2, 0.4], ["0.3", "0.4"]),
+        ([179.00005, 179.0001], ["179.00005", "179.00010"]),
     ],
 )
 def test_coordinate_ticks_share_one_precision_per_axis(ticks, expected):

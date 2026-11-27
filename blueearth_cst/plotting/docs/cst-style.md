@@ -193,13 +193,13 @@ These rules apply to every figure family unless a figure-specific decision below
 
 | Element | Treatment |
 |---|---|
-| Coordinates | Aspect `1/cos(mid-latitude)`; signed ticks; `Longitude (°)` / `Latitude (°)`. |
+| Coordinates | Aspect `1/cos(mid-latitude)`, signed round ticks, and `Longitude (°)` / `Latitude (°)` labels. |
 | Frame | Same colour token as the key outline (`colors.axis`). |
 | Rivers | Darker blue by stream order, width and shade stepped, thin reaches first, white halo. |
 | Basin/divides | Black basin outline over dashed divides, thin white halo; shared divide edges drawn once. |
 | Locations | Purple diamonds; bold names with thin white halo, placed clear of frame, marks and linework. |
 | Long names | Underscores shown as spaces; split near middle at `maps.location_label_wrap` characters. |
-| Furniture | Latitude-corrected km scale bar; no north arrow; locator only on the elevation map. |
+| Distance scale | Segmented bar above the map frame, with distance in kilometres or metres and length corrected for midpoint latitude. |
 | Side panel | At least `SIDE_PANEL_MM` (34 mm) beyond the frame, reserved whenever it holds a key or locator, so those maps share one canvas width (a map with neither, such as the subbasin overview, is cropped to its frame); key and legend title lines wrap at `maps.key_title_wrap` (14) characters, keeping explicit line breaks. |
 | Locator | Elevation map only; square, in the side panel above any key, never inside the map frame. The basin mark is reserved: a city label tries right then left of its point, else is dropped. |
 | Keys | Side panel, bottom-aligned with frame; colourbar/class title above. |
@@ -207,8 +207,9 @@ These rules apply to every figure family unless a figure-specific decision below
 
 - Fit the map frame within 150 × 95 mm with geographic aspect preserved. Equal geographic frames have
   equal physical plotting areas regardless of keys. Labels, keys and locators extend the canvas,
-  without resizing map or typography. Measure after drawing; leave 3 mm outer canvas padding before
+  without resizing map or typography. Measure after drawing and leave 3 mm outer canvas padding before
   adapter-specific cropping.
+- Basin-focused views use padded bounds. Include nearby round endpoints when they add at most 5% of the padded span per edge, within valid geographic limits and any supplied raster extent. Thin coordinate ticks when their labels crowd at the final map size.
 - List only classes present in the drawn area and covering at least 0.1% of the basin. Draw smaller
   classes and name them in the caption. Reduce text if a legend exceeds frame height; warn if still
   too tall. Put colourbar units on a separate title line. Use `fundamentals.style_colourbar`, shared

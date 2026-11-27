@@ -19,6 +19,7 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.colors import BoundaryNorm, ListedColormap, to_rgba
 from matplotlib.figure import Figure
+from matplotlib.offsetbox import AnchoredOffsetbox, DrawingArea, TextArea, VPacker
 from matplotlib.patches import Patch, PathPatch, Rectangle
 from matplotlib.path import Path
 from matplotlib.patheffects import Normal, Stroke
@@ -507,47 +508,55 @@ def _nice_length(target_km: float) -> float:
 
 
 def _draw_scale_bar(ax: Axes, frame: MapFrame) -> None:
-    """Alternating kilometre segments in the lower left, latitude-corrected."""
-    maps = active().maps
+    """Put the distance scale above the frame, clear of the mapped features."""
     preset = active()
     west, east, south, north = frame.extent
     km_per_degree = KM_PER_DEGREE * math.cos(math.radians((south + north) / 2))
-    length_km = _nice_length(0.25 * (east - west) * km_per_degree)
-    segments = maps["scale_bar_segments"]
-    length = length_km / km_per_degree
-    x0 = west + 0.04 * (east - west)
-    y0 = south + 0.05 * (north - south)
-    height = 0.012 * (north - south)
+    width_km = (east - west) * km_per_degree
+    length_km = _nice_length(0.25 * width_km)
+    segments = preset.maps["scale_bar_segments"]
+    width_pt = ax.bbox.width * 72 / ax.figure.dpi
+    segment_width = width_pt * (length_km / width_km) / segments
+    height = 3
+    bar = DrawingArea(segment_width * segments, height)
     ink = preset.colors["ink"]
     for index in range(segments):
-        ax.add_patch(
+        bar.add_artist(
             Rectangle(
-                (x0 + index * length / segments, y0),
-                length / segments,
+                (index * segment_width, 0),
+                segment_width,
                 height,
                 facecolor=ink if index % 2 == 0 else "white",
                 edgecolor=ink,
                 linewidth=0.5,
-                zorder=6,
             )
         )
-    halo = [
-        Stroke(linewidth=maps["scale_bar_halo_width"], foreground=maps["halo"]),
-        Normal(),
-    ]
-    for step in (0, segments // 2, segments):
-        value = length_km * step / segments
-        ax.text(
-            x0 + length * step / segments,
-            y0 + height + 0.01 * (north - south),
-            f"{value:g} km" if step == segments else f"{value:g}",
-            ha="center",
-            va="bottom",
-            fontsize=preset.fonts["tick"],
-            color=ink,
-            zorder=6,
-            path_effects=halo,
-        )
+    distance = f"{length_km:g} km" if length_km >= 1 else f"{length_km * 1000:g} m"
+    label = TextArea(
+        distance,
+        textprops={
+            "size": preset.fonts["tick"],
+            "color": ink,
+            "path_effects": [
+                Stroke(
+                    linewidth=preset.maps["scale_bar_halo_width"],
+                    foreground=preset.maps["halo"],
+                ),
+                Normal(),
+            ],
+        },
+    )
+    scale = AnchoredOffsetbox(
+        loc="lower left",
+        child=VPacker(children=[label, bar], align="center", pad=0, sep=2),
+        bbox_to_anchor=(0, 1),
+        bbox_transform=ax.transAxes,
+        pad=0,
+        borderpad=0.5,
+        frameon=False,
+        clip_on=False,
+    )
+    ax.add_artist(scale)
 
 
 def _place_point_labels(
@@ -1011,11 +1020,13 @@ def _thin_crowded_key_ticks(fig: Figure, colorbar: Any) -> None:
 
 def _coordinate_formatter(ticks: Sequence[float]) -> FuncFormatter:
     """One axis's coordinate labels share the decimals its finest tick needs."""
-    texts = [f"{round(float(value), 10):g}" for value in ticks]
-    decimals = max(
-        (len(text.split(".")[1]) for text in texts if "." in text and "e" not in text),
-        default=0,
-    )
+    texts = [
+        np.format_float_positional(
+            float(value), precision=12, fractional=True, trim="-"
+        )
+        for value in ticks
+    ]
+    decimals = max((len(text.partition(".")[2]) for text in texts), default=0)
 
     def text(value: float, _position: Any = None) -> str:
         label = f"{value:.{decimals}f}"
@@ -1024,6 +1035,39 @@ def _coordinate_formatter(ticks: Sequence[float]) -> FuncFormatter:
         return label.replace("-", "−")
 
     return FuncFormatter(text)
+
+
+def _thin_coordinate_ticks(ax: Axes) -> None:
+    """Thin equally spaced labels when the rendered axes leave too little room."""
+    ax.apply_aspect()
+    renderer = ax.figure.canvas.get_renderer()
+    gap = renderer.points_to_pixels(2)
+    for axis, horizontal in ((ax.xaxis, True), (ax.yaxis, False)):
+        ticks = axis.get_majorticklocs()
+        labels = axis.get_majorticklabels()
+        if len(labels) != len(ticks):
+            continue
+        boxes = [label.get_window_extent(renderer) for label in labels]
+        stride = 1
+        while stride < len(ticks):
+            pairs = zip(boxes[::stride], boxes[stride::stride], strict=False)
+            if all(
+                (
+                    first.x1 + gap <= second.x0
+                    if horizontal
+                    else first.y1 + gap <= second.y0
+                )
+                for first, second in pairs
+            ):
+                break
+            stride *= 2
+        if stride > 1:
+            middle = len(ticks) // 2
+            visible = (
+                ticks[::stride] if stride < len(ticks) else ticks[middle : middle + 1]
+            )
+            axis.set_ticks(visible)
+            axis.set_major_formatter(_coordinate_formatter(visible))
 
 
 def missing_shown(raster: RasterMap, frame: MapFrame) -> bool:
@@ -1060,7 +1104,9 @@ def draw_raster_map(
     any are drawn; cells outside ``inside`` stay white. The side panel stacks
     the optional ``locator`` at the top and the key at the bottom;
     ``locator_in_map`` instead places it inside the map's clearest corner (the
-    overview maps' exception). Geographic grids use the supplied ticks/aspect.
+    overview maps' exception). Geographic grids use the supplied aspect and thin
+    the supplied ticks where labels would overlap. The distance scale sits above
+    the map frame.
     ``colorbar_title`` defaults to the scale's units; ``show_key=False`` omits
     the key. A scale's colourbar extensions follow ``key_extend`` over
     ``key_rasters`` (default: this raster), so a key shared by several maps
@@ -1193,6 +1239,7 @@ def draw_raster_map(
     ax.xaxis.set_major_formatter(_coordinate_formatter(frame.longitude_ticks))
     ax.yaxis.set_major_formatter(_coordinate_formatter(frame.latitude_ticks))
     ax.grid(color="#777777", alpha=0.15, linewidth=0.4)
+    _thin_coordinate_ticks(ax)
     _draw_scale_bar(ax, frame)
 
     # --- side panel: locator on top, key on the frame's bottom ---------------
