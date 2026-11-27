@@ -14,7 +14,6 @@ cssclasses: [todo-board]
 |        | [t001][]                 | Align workflow and processing-step names                          | workflow | backlog (0/1) |
 |        | [t029][]                 | Provide a sample dataset bundle                                   | data     | backlog (0/1) |
 |        | [t028][]                 | Validate waterbody overlays on basin maps                         | plotting | blocked (0/1) |
-|        | [t027][]                 | Verify Docker and Linux end-to-end runs                           | platform | blocked (0/1) |
 |        | [t026][]                 | Verify WF4 member log attribution                                 | wf4      | blocked (0/1) |
 |        | [t035][]                 | Evaluate extracting shared plotting code                          | plotting | someday       |
 |        | [t034][]                 | Review scientific explanations and contributor guidance           | docs     | someday       |
@@ -30,7 +29,6 @@ cssclasses: [todo-board]
 [t001]: tasks/t001/t001-align-workflow-and-processing-step-names.md
 [t029]: tasks/t029/t029-provide-a-sample-dataset-bundle.md
 [t028]: tasks/t028/t028-validate-waterbody-overlays-on-basin-maps.md
-[t027]: tasks/t027/t027-verify-docker-and-linux-end-to-end-runs.md
 [t026]: tasks/t026/t026-verify-wf4-member-log-attribution.md
 [t035]: tasks/t035/t035-evaluate-extracting-shared-plotting-code.md
 [t034]: tasks/t034/t034-review-scientific-explanations-and-contributor-guidance.md
