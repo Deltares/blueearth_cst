@@ -5,23 +5,25 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #   | ID                 | Item                                                    | Area     | Status        |
-| --- | ------------------ | ------------------------------------------------------- | -------- | ------------- |
-|     | [t036][]           | Check live documentation against current workflows      | docs     | active (0/1)  |
-|     | [t024][]           | Generate run reports with Jinja2                        |          | backlog (0/1) |
-|     | [t007][]           | Review repository publication checks                    | platform | backlog (0/1) |
-|     | [t001][]           | Align workflow and processing-step names                | workflow | backlog (0/1) |
-|     | [t029][]           | Provide a sample dataset bundle                         | data     | backlog (0/1) |
-|     | [t028][]           | Validate waterbody overlays on basin maps               | plotting | blocked (0/1) |
-|     | [t027][]           | Verify Docker and Linux end-to-end runs                 | platform | blocked (0/1) |
-|     | [t026][]           | Verify WF4 member log attribution                       | wf4      | blocked (0/1) |
-|     | [t035][]           | Evaluate extracting shared plotting code                | plotting | someday       |
-|     | [t034][]           | Review scientific explanations and contributor guidance | docs     | someday       |
-|     | [t033][]           | Evaluate bounded forcing windows for WF4                | wf4      | someday       |
-|     | [t032][]           | Clarify names for generation input snapshots            | wf3      | someday       |
-|     | [t031][]           | Evaluate a Julia sysimage for Wflow startup             | runtime  | someday       |
-|     | [t030][]           | Recheck example notebooks before publication            | docs     | someday       |
+| #      | ID                       | Item                                                              | Area     | Status        |
+| ------ | ------------------------ | ----------------------------------------------------------------- | -------- | ------------- |
+|        | [t043][]                 | Admit E-OBS as a precipitation and temperature/PET forcing source | climate  | backlog (0/2) |
+|        | [t036][]                 | Check live documentation against current workflows                | docs     | active (0/1)  |
+|        | [t024][]                 | Generate run reports with Jinja2                                  |          | backlog (0/1) |
+|        | [t007][]                 | Review repository publication checks                              | platform | backlog (0/1) |
+|        | [t001][]                 | Align workflow and processing-step names                          | workflow | backlog (0/1) |
+|        | [t029][]                 | Provide a sample dataset bundle                                   | data     | backlog (0/1) |
+|        | [t028][]                 | Validate waterbody overlays on basin maps                         | plotting | blocked (0/1) |
+|        | [t027][]                 | Verify Docker and Linux end-to-end runs                           | platform | blocked (0/1) |
+|        | [t026][]                 | Verify WF4 member log attribution                                 | wf4      | blocked (0/1) |
+|        | [t035][]                 | Evaluate extracting shared plotting code                          | plotting | someday       |
+|        | [t034][]                 | Review scientific explanations and contributor guidance           | docs     | someday       |
+|        | [t033][]                 | Evaluate bounded forcing windows for WF4                          | wf4      | someday       |
+|        | [t032][]                 | Clarify names for generation input snapshots                      | wf3      | someday       |
+|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                       | runtime  | someday       |
+|        | [t030][]                 | Recheck example notebooks before publication                      | docs     | someday       |
 
+[t043]: tasks/t043/t043-admit-eobs-forcing-source.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
 [t024]: tasks/t024/t024-generate-run-reports-with-jinja2.md
 [t007]: tasks/t007/t007-review-repository-publication-checks.md
