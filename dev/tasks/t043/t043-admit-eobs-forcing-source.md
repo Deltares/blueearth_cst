@@ -18,7 +18,7 @@ updated: 2026-11-27
 
 ## Progress
 
-Next: Read t043-brief.md and confirm the design checkpoint.
+Next: Read [brief.md](brief.md) and write the design checkpoint note.
 
 - [ ] Confirm the design checkpoint in the brief.
 - [ ] Implement, verify and land per the brief.
