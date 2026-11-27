@@ -187,8 +187,7 @@ available period; subbasin results follow the same processing steps when enabled
 
 ## Outputs {#outputs}
 
-Results are saved under `data/climate/historical/` in the output directory, with a separate folder for each
-source. Two shared outputs support the analysis.
+Results are saved under `data/climate/historical/` in the output directory, with a separate folder for each source. Shared spatial outputs are under `data/spatial/`.
 
 ### Main outputs
 
@@ -208,6 +207,7 @@ source. Two shared outputs support the analysis.
 ### Shared outputs
 
 - **Basin geometry (`data/spatial/`).** GeoJSON basin, subbasin, river and location vectors.
+- **Basin overview (`data/spatial/plots/`).** Elevation and subbasin maps with rivers and reporting locations, also available from model building.
 - **Map reference (`data/climate/historical/_engine/map_reference.json`).** Shared display extent and
   color classes, also used by model building.
 

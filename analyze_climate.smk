@@ -73,6 +73,7 @@ if CAPTURE_RECORD is None:
     config.update(_ordered)
 from blueearth_cst.shared.plot_config import resolve_annotation
 from blueearth_cst.shared.plot_setup import setup_digest
+from blueearth_cst.shared.plot_spatial_maps import BASIN_OVERVIEW_FILES, spatial_figure_index_paths
 plot_annotation = resolve_annotation(config)
 plot_setup_digest = setup_digest()
 CAPTURE_DIGESTS = captured_projection(CAPTURE_RECORD, config, ADVANCED_SETTINGS)
@@ -297,6 +298,9 @@ RULES = RuleRegistry(LOG_PARTS_DIR, BENCH_PARTS_DIR)
 LOG_RULES = RULES.log_rules
 DELINEATE_REGION = RULES.logged("0.01", "delineate_region", summary="delineate the basin boundary")
 DELINEATE_SUBBASINS_AND_RIVERS = RULES.logged("0.02", "delineate_subbasins_and_rivers", summary="derive subbasins, rivers, and output locations")
+PLOT_BASIN_MAP = RULES.logged("0.02a", "plot_basin_map", summary="render the basin overview")
+WRITE_SPATIAL_FIGURE_INDEX = RULES.logged("0.02b", "write_spatial_figure_index", summary="write spatial figure titles and captions")
+PRODUCE_THEMATIC_FIGURES = False
 EXTRACT_CLIMATE_DATASETS = RULES.logged("0.03", "extract_climate_datasets", summary="extract a basin climate grid")
 PRODUCE_MAP_REFERENCE = RULES.logged("0.03b", "produce_historical_map_reference", summary="prepare the shared display reference")
 PREPARE_SOURCE_MAPS = RULES.logged("0.03c", "prepare_historical_map_fields", summary="prepare shared native-grid map fields")
@@ -361,7 +365,8 @@ if COMPARISON_DIAGNOSTICS:
     WF0_TERMINALS += list(COMPARISON_DIAGNOSTICS["compute"].values()) + list(COMPARISON_DIAGNOSTICS["render"].values()) + list(COMPARISON_DIAGNOSTICS["source_summary"].values())
 if DIAGNOSTIC_SETTINGS["subbasin_figures"]:
     WF0_TERMINALS += [f"{spec['root']}/plots/subbasins" for spec in SOURCE_DIAGNOSTICS.values()]
-WF0_TERMINALS.append(SPATIAL_UNITS.outputs["basins"])
+WF0_TERMINALS.extend(f"{SPATIAL_UNITS.spatial_dir}/plots/{name}" for name in BASIN_OVERVIEW_FILES)
+WF0_TERMINALS.extend(spatial_figure_index_paths(SPATIAL_UNITS.spatial_dir))
 
 WF0_TARGETS = [
     *WF0_TERMINALS,
@@ -411,6 +416,9 @@ rule delineate_subbasins_and_rivers:
         DELINEATE_SUBBASINS_AND_RIVERS.benchmark(),
     script: SPATIAL_UNITS.script
 
+
+# 0.02a–b  Basin overview and figure index, shared with model building.
+include: "blueearth_cst/spatial/rules/basin_overview.smk"
 
 # 0.03  extract_climate_datasets — ONE rule per candidate source.
 # 0.04 / 0.04b — compute and render source-owned diagnostics.

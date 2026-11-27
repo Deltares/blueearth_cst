@@ -183,7 +183,7 @@ FAMILIES = {
         _wf1_forcing,
     ),
     "spatial": (
-        "WF1 rule 1.11 spatial maps: elevation, subbasins, land cover, LAI, soils",
+        "Spatial maps: elevation, subbasins, land cover, LAI, soils",
         _spatial,
     ),
     "wf2": (

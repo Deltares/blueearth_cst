@@ -1,0 +1,52 @@
+"""Shared project basin figures and their published figure inventories."""
+
+BASIN_SPATIAL_DIR = SPATIAL_UNITS.spatial_dir
+BASIN_PLOTS_DIR = f"{BASIN_SPATIAL_DIR}/plots"
+BASIN_OVERVIEW_RECORD = f"{BASIN_SPATIAL_DIR}/_engine/plots/basin_overview.json"
+THEMATIC_FIGURE_RECORD = f"{BASIN_SPATIAL_DIR}/_engine/plots/thematic_maps.json"
+# The script path is relative to this include under spatial/rules/.
+SPATIAL_PLOT_SCRIPT = "../../shared/plot_spatial_maps.py"
+SPATIAL_OVERLAYS = {
+    name: SPATIAL_UNITS.outputs[name]
+    for name in ("basins", "subbasins", "rivers", "locations")
+}
+
+rule plot_basin_map:
+    message: PLOT_BASIN_MAP.banner()
+    input:
+        hydrography = SPATIAL_UNITS.hydrography_nc,
+        **SPATIAL_OVERLAYS,
+    output:
+        figures = [f"{BASIN_PLOTS_DIR}/{name}" for name in BASIN_OVERVIEW_FILES],
+        records = BASIN_OVERVIEW_RECORD,
+    params:
+        spatial_dir = BASIN_SPATIAL_DIR,
+        annotation = plot_annotation,
+        plot_setup_digest = plot_setup_digest,
+    log: PLOT_BASIN_MAP.log()
+    benchmark: PLOT_BASIN_MAP.benchmark()
+    script: SPATIAL_PLOT_SCRIPT
+
+
+def _thematic_figure_records(
+    _wildcards, produce=PRODUCE_THEMATIC_FIGURES, path=THEMATIC_FIGURE_RECORD
+):
+    if produce or os.path.isfile(path):
+        return [path]
+    return []
+
+
+rule write_spatial_figure_index:
+    message: WRITE_SPATIAL_FIGURE_INDEX.banner()
+    input:
+        overview = BASIN_OVERVIEW_RECORD,
+        thematic = _thematic_figure_records,
+    output:
+        # Preserve the retained inventory during the first overview run for
+        # projects with thematic figures from before the split.
+        [update(path) for path in spatial_figure_index_paths(BASIN_SPATIAL_DIR)],
+    params:
+        spatial_dir = BASIN_SPATIAL_DIR,
+    log: WRITE_SPATIAL_FIGURE_INDEX.log()
+    benchmark: WRITE_SPATIAL_FIGURE_INDEX.benchmark()
+    script: SPATIAL_PLOT_SCRIPT

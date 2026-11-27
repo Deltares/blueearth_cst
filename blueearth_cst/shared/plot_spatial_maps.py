@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The thematic map family drawn from ``data/spatial/spatial_maps.nc``.
+"""Basin overview and thematic maps drawn from the project spatial products.
 
 ``elevation_basin`` shows one layer of the spatial foundation — elevation. This
 module draws the rest of the set: the delineation, land cover, leaf area and the
 soil profile, each through the SAME cartographic template, so a basin report is
 one visual family rather than ten unrelated pictures.
 
-:func:`plot_spatial_figure_set` draws BOTH — it is rule 1.11's entry point, and
-the two halves are one deliverable rather than two that happen to share a
-folder. See its docstring.
+:func:`plot_spatial_figure_set` draws the complete set for manual rendering.
 
 Three things live here and deliberately not in the drawing code
 (``plotting/prepared_maps.py``) or the classifier (``shared/map_classes.py``):
@@ -68,10 +66,12 @@ running a line. It costs nothing on the pinned Python — PEP 585 and 604
 annotations are native — and ``tests/test_model_reference.py`` enforces it.
 """
 
+import json
 import os
 from pathlib import Path
 
 from blueearth_cst.plotting.figure_captions import write_figure_captions
+from blueearth_cst.plotting.figure_titles import figure_engine_dir
 
 # NOTHING HEAVY AT MODULE SCOPE, deliberately. `build_model.smk` imports this
 # module at PARSE time, for `figure_paths` alone -- a pure string function --
@@ -86,7 +86,6 @@ from blueearth_cst.plotting.figure_captions import write_figure_captions
 #     `RasterStyle` constants below cost nothing to declare;
 #   * `plot_style` is the page/typography contract, stdlib-only, and owns
 #     `RASTER_DPI` directly.
-from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.shared.plot_style import RASTER_DPI
 from blueearth_cst.shared.raster_style import RasterStyle
 from blueearth_cst.shared.snake_utils import save_figure
@@ -98,6 +97,8 @@ from blueearth_cst.shared.snake_utils import save_figure
 SPATIAL_DIRNAME = "data/spatial"
 #: The thematic raster stack this family draws.
 SPATIAL_MAPS_FILENAME = "spatial_maps.nc"
+HYDROGRAPHY_FILENAME = "hydrography.nc"
+BASIN_OVERVIEW_FILES = ("elevation_basin.png", "subbasins.png")
 #: Vector layers drawn over every figure, mapped to the template's arguments.
 #: The same four ``elevation_basin`` uses, for the same reason: the overlay is what
 #: makes ten rasters read as ten views of ONE basin. Drawn, but not explained —
@@ -515,7 +516,7 @@ class SpatialFigure:
         #: appearance — that is the classifier's job.
         self.scale = scale
         #: Whether the source variable exists for EVERY shipped catalog source,
-        #: and so whether rule 1.11 may declare this figure as an output.
+        #: and so whether the thematic rule may declare this figure as an output.
         #:
         #: Most are: ``prepare_land_and_soil_maps`` writes ``land_cover`` and
         #: ``leaf_area_index`` under fixed names, ``subbasin_id`` always exists,
@@ -563,7 +564,9 @@ SPATIAL_MAP_FIGURES = (
 )
 
 
-def figure_paths(plots_dir, formats=("png",), declared_only=True):
+def figure_paths(
+    plots_dir, formats=("png",), declared_only=True, *, thematic_only=False
+):
     """The figure files this family writes under ``plots_dir``.
 
     Rule 1.11's ``output:`` comes from here rather than restating the stems, the
@@ -586,7 +589,19 @@ def figure_paths(plots_dir, formats=("png",), declared_only=True):
         f"{plots_dir}/{figure.stem}.{extension}"
         for figure in SPATIAL_MAP_FIGURES
         if figure.guaranteed or not declared_only
+        if not thematic_only or figure.variable != BASIN_MASK_VARIABLE
         for extension in formats
+    ]
+
+
+def spatial_figure_index_paths(spatial_dir: str) -> list[str]:
+    """The existing readable and machine-readable spatial figure inventories."""
+    plots = Path(spatial_dir) / PLOTS_DIRNAME
+    engine = figure_engine_dir(plots)
+    return [
+        (directory / f"figure_{kind}.{extension}").as_posix()
+        for directory, extension in ((plots, "md"), (engine, "json"))
+        for kind in ("titles", "captions")
     ]
 
 
@@ -595,18 +610,18 @@ def figure_paths(plots_dir, formats=("png",), declared_only=True):
 # ---------------------------------------------------------------------------
 
 
-def load_spatial_map_layers(spatial_dir):
-    """Open ``spatial_maps.nc`` and the vector layers drawn over it.
+def load_spatial_map_layers(spatial_dir, filename=SPATIAL_MAPS_FILENAME):
+    """Open a spatial raster stack and the vector layers drawn over it.
 
     Returns ``(dataset, layers)``. The dataset is loaded into memory and its
     handle closed — every figure reads from it, and holding a netCDF open across
     a dozen renders is what makes a Windows run trip over its own file lock.
     """
     spatial_dir = Path(spatial_dir)
-    maps_path = spatial_dir / SPATIAL_MAPS_FILENAME
+    maps_path = spatial_dir / filename
     geoms_dir = spatial_dir / "geoms"
     if not maps_path.is_file():
-        raise FileNotFoundError(f"no {SPATIAL_MAPS_FILENAME} in {spatial_dir}")
+        raise FileNotFoundError(f"no {filename} in {spatial_dir}")
 
     # mask_and_scale=False for the same reason ``read_hydrography_seam`` uses it:
     # every layer carries _FillValue in its ATTRS, and the CF decoder would move
@@ -630,43 +645,7 @@ def load_spatial_map_layers(spatial_dir):
     return maps, layers
 
 
-#: The elevation grid the basin overview draws, in the shared hydrography.
-HYDROGRAPHY_FILENAME = "hydrography.nc"
 SPATIAL_ELEVATION_VARIABLE = "elevation"
-
-
-def load_spatial_basin_layers(spatial_dir):
-    """The elevation grid from ``hydrography.nc`` and the vector layers.
-
-    Model-free: everything comes from ``data/spatial/``, so the overview can be
-    drawn before a model exists. Optional vector layers are read when present.
-    """
-    import geopandas as gpd
-    import xarray as xr
-
-    from blueearth_cst.shared.map_classes import _mask_nodata
-
-    spatial_dir = Path(spatial_dir)
-    hydrography = spatial_dir / HYDROGRAPHY_FILENAME
-    geoms_dir = spatial_dir / "geoms"
-    if not hydrography.is_file():
-        raise FileNotFoundError(f"no {HYDROGRAPHY_FILENAME} in {spatial_dir}")
-    with xr.open_dataset(hydrography) as dataset:
-        if SPATIAL_ELEVATION_VARIABLE not in dataset:
-            raise KeyError(
-                f"{hydrography} has no {SPATIAL_ELEVATION_VARIABLE!r}; it holds "
-                f"{sorted(dataset.data_vars)}"
-            )
-        elevation = _mask_nodata(dataset[SPATIAL_ELEVATION_VARIABLE].load())
-    layers = {}
-    for argument, stem in SPATIAL_MAP_LAYERS.items():
-        path = geoms_dir / f"{stem}.geojson"
-        if path.is_file():
-            layers[argument] = gpd.read_file(path)
-    missing = [name for name in ("basins", "rivers") if name not in layers]
-    if missing:
-        raise FileNotFoundError(f"{geoms_dir} is missing {missing}")
-    return elevation, layers
 
 
 def _outer_boundary(basins):
@@ -909,7 +888,9 @@ def _spatial_context(maps, layers, basin_mask):
     }
 
 
-def _export_map(fig, plot_dir, stem, record, annotation, formats=("png",), dpi=None):
+def _export_map(
+    fig, plot_dir, stem, record, annotation, formats=("png",), dpi=None, *, records=None
+):
     """Save one map, tight-cropped with a 2 mm border, and record its caption.
 
     The crop matches the climate maps' export (``diagnostic_render``); with an
@@ -950,12 +931,17 @@ def _export_map(fig, plot_dir, stem, record, annotation, formats=("png",), dpi=N
         )
         save_figure(path, fig=fig, **scrub, **crop)
         written.append(Path(path))
-        write_figure_captions(plot_dir, {f"{stem}.{extension}": record})
+        if records is None:
+            write_figure_captions(plot_dir, {f"{stem}.{extension}": record})
+        else:
+            records[f"{stem}.{extension}"] = record
     plt.close(fig)
     return written
 
 
-def plot_elevation_basin(spatial_dir, plot_dir=None, annotation="none"):
+def plot_elevation_basin(
+    spatial_dir, plot_dir=None, annotation="none", *, records=None
+):
     """``elevation_basin.png`` on the map template: hillshaded elevation classes.
 
     The basin overview: the elevation ramp (equal-interval, zero-based) draped
@@ -963,6 +949,7 @@ def plot_elevation_basin(spatial_dir, plot_dir=None, annotation="none"):
     inside the map. The relief is prepared here, the template only draws it.
     """
     import numpy as np
+    import xarray as xr
     from matplotlib.colors import BoundaryNorm, ListedColormap
 
     from blueearth_cst.plotting.prepared_maps import RasterMap, draw_raster_map
@@ -973,8 +960,10 @@ def plot_elevation_basin(spatial_dir, plot_dir=None, annotation="none"):
 
     spatial_dir = Path(spatial_dir)
     plot_dir = Path(plot_dir) if plot_dir is not None else spatial_dir / PLOTS_DIRNAME
-    elevation, layers = load_spatial_basin_layers(spatial_dir)
-    maps, _ = load_spatial_map_layers(spatial_dir)
+    maps, layers = load_spatial_map_layers(spatial_dir, HYDROGRAPHY_FILENAME)
+    elevation = xr.decode_cf(maps[[SPATIAL_ELEVATION_VARIABLE]])[
+        SPATIAL_ELEVATION_VARIABLE
+    ]
     context = _spatial_context(maps, layers, _basin_mask(maps))
     maps.close()
     figure = SpatialFigure("elevation", "elevation_basin", ELEVATION_STYLE)
@@ -1004,7 +993,9 @@ def plot_elevation_basin(spatial_dir, plot_dir=None, annotation="none"):
             "Basin elevation (m a.s.l.) over hillshaded relief", elevation
         ),
     }
-    return _export_map(fig, plot_dir, "elevation_basin", record, annotation)
+    return _export_map(
+        fig, plot_dir, "elevation_basin", record, annotation, records=records
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1020,6 +1011,8 @@ def plot_spatial_maps(
     formats=("png",),
     *,
     annotation="none",
+    maps_filename=SPATIAL_MAPS_FILENAME,
+    records=None,
 ):
     """Render the family into ``<spatial_dir>/plots``, returning what it wrote.
 
@@ -1069,7 +1062,7 @@ def plot_spatial_maps(
         if variables is None or figure.variable in set(variables)
     ]
 
-    maps, layers = load_spatial_map_layers(spatial_dir)
+    maps, layers = load_spatial_map_layers(spatial_dir, maps_filename)
     basin_mask = _basin_mask(maps)
     context = _spatial_context(maps, layers, basin_mask)
 
@@ -1081,7 +1074,7 @@ def plot_spatial_maps(
             # failure: it means the registry and ``prepare_land_and_soil_maps``
             # disagree about what the foundation contains.
             print(
-                f"Spatial figure not written: {figure.stem} requires {figure.variable!r}, which is missing from {SPATIAL_MAPS_FILENAME}"
+                f"Spatial figure not written: {figure.stem} requires {figure.variable!r}, which is missing from {maps_filename}"
             )
             continue
         layer = prepare_layer(maps, figure, basin_mask)
@@ -1144,16 +1137,17 @@ def plot_spatial_maps(
             ),
         }
         written += _export_map(
-            fig, plot_dir, figure.stem, record, annotation, formats, dpi
+            fig,
+            plot_dir,
+            figure.stem,
+            record,
+            annotation,
+            formats,
+            dpi,
+            records=records,
         )
 
     maps.close()
-    titles = {path.name: {"title": FIGURE_TITLES[path.stem]} for path in written}
-    if (Path(plot_dir) / "elevation_basin.png").is_file():
-        titles["elevation_basin.png"] = {
-            "title": "Basin elevation and drainage network"
-        }
-    write_figure_titles(plot_dir, titles)
     return written
 
 
@@ -1165,15 +1159,7 @@ def plot_spatial_maps_from_project(project_dir, plot_dir=None, **kwargs):
 
 
 def plot_spatial_figure_set(spatial_dir, plot_dir=None, **kwargs):
-    """Every figure the spatial foundation supports: ``elevation_basin`` and the family.
-
-    Rule 1.11's entry point. The two are drawn by ONE rule because they are one
-    deliverable — the same basin, the same overlay, the same style profile and
-    the same folder.
-
-    ``elevation_basin`` is drawn FIRST for the same reason it is listed first
-    everywhere else: it is the sheet a reader meets before the thematic ones.
-    """
+    """Render the complete spatial figure set for the manual command."""
     plot_elevation_basin(
         spatial_dir, plot_dir=plot_dir, annotation=kwargs.get("annotation", "none")
     )
@@ -1186,7 +1172,40 @@ if __name__ == "__main__":
         from blueearth_cst.shared.snake_utils import tee_to_log
 
         with tee_to_log(sm.log[0]):
-            plot_spatial_figure_set(
-                spatial_dir=sm.params.spatial_dir,
-                annotation=getattr(sm.params, "annotation", "none"),
-            )
+            spatial_dir = Path(sm.params.spatial_dir)
+            if sm.rule == "write_spatial_figure_index":
+                records = {}
+                for path in (sm.input.overview, *sm.input.thematic):
+                    records.update(json.loads(Path(path).read_text(encoding="utf-8")))
+                write_figure_captions(spatial_dir / PLOTS_DIRNAME, records)
+            else:
+                records = {}
+                annotation = sm.params.annotation
+                if sm.rule == "plot_basin_map":
+                    plot_elevation_basin(
+                        spatial_dir, annotation=annotation, records=records
+                    )
+                    plot_spatial_maps(
+                        spatial_dir,
+                        variables=[BASIN_MASK_VARIABLE],
+                        annotation=annotation,
+                        maps_filename=HYDROGRAPHY_FILENAME,
+                        records=records,
+                    )
+                else:
+                    plot_spatial_maps(
+                        spatial_dir,
+                        variables=[
+                            figure.variable
+                            for figure in SPATIAL_MAP_FIGURES
+                            if figure.variable != BASIN_MASK_VARIABLE
+                        ],
+                        annotation=annotation,
+                        records=records,
+                    )
+                manifest = Path(sm.output.records)
+                manifest.parent.mkdir(parents=True, exist_ok=True)
+                manifest.write_text(
+                    json.dumps(records, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )

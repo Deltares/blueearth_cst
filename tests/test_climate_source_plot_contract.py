@@ -221,6 +221,7 @@ def _resolved_annotation_params(rule):
         (
             "analyze_climate.smk",
             {
+                "plot_basin_map",
                 "plot_climate_diagnostics_era5",
                 "plot_climate_diagnostics_chirps",
                 "plot_climate_comparison",
@@ -232,6 +233,7 @@ def _resolved_annotation_params(rule):
             # Named forcing sets (t037) give WF1 per-set rule names.
             {
                 "plot_basin_map",
+                "plot_thematic_maps",
                 "plot_model_forcing_era5",
                 "plot_model_evaluation_era5",
             },
