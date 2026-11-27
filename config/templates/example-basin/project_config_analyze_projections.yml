@@ -12,7 +12,7 @@
 # Identify the climate projection ensemble. Options: cmip6.
 ensemble: cmip6
 
-# Models as Institution/Source. The full list of 65: config/templates/README.md.
+# Models as Institution/Source. Paste-ready lists: docs/technical-manual/catalog-climate-projections.md.
 # Select climate models to compare. Input: list of catalog Institution/Source identifiers.
 models: [NOAA-GFDL/GFDL-ESM4, INM/INM-CM5-0, CMCC/CMCC-ESM2]
 # Select projection experiments. Input: list of catalog SSP identifiers.
