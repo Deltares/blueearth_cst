@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from blueearth_cst.projections.resolution import SOURCE_QUALITY_EXCLUSIONS
+
 REPO = Path(__file__).resolve().parents[1]
 CATALOG = REPO / "config" / "catalogs" / "cmip6_data.yml"
 DOC = REPO / "docs" / "technical-manual" / "catalog-climate-projections.md"
@@ -16,7 +18,7 @@ def _experiments_by_model() -> dict[str, set[str]]:
     found: dict[str, set[str]] = defaultdict(set)
     for name in entries:
         match = re.match(r"cmip6_(.+?)_(historical|ssp\d+)_", name)
-        if match:
+        if match and ("cmip6", match.group(1)) not in SOURCE_QUALITY_EXCLUSIONS:
             found[match.group(1)].add(match.group(2))
     return found
 
