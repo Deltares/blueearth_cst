@@ -556,6 +556,21 @@ def test_named_recipe_store_has_one_contract_in_wf0_and_wf1(tmp_path, executed):
 
 
 @pytest.mark.workflow_contract
+def test_wf0_binds_each_source_extractor_to_its_job(tmp_path):
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"])
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_eobs_scripts")
+    workflow = _parse_workflow("analyze_climate.smk", cfg_path)
+
+    for source, script in (
+        ("era5", "extract_historical_climate.py"),
+        ("eobs", "extract_eobs_store.py"),
+    ):
+        rule = _wf0_rule(workflow, source)
+        assert "{params.extraction_script}" in str(rule.script)
+        assert Path(rule.params.extraction_script).name == script
+
+
+@pytest.mark.workflow_contract
 def test_wf0_rejects_an_unsupported_candidate_source(tmp_path):
     """An unsupported candidate fails at PARSE time, naming the config key.
 

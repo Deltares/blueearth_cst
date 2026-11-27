@@ -471,6 +471,7 @@ MAP_REFERENCE = historical_map_reference_rule(
 # A source that a named recipe extracts into the candidate's folder keeps the
 # full forcing contract, matching WF0's declaration of the same folder (t014).
 from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
+from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg)
 MAP_CANDIDATE_STORES = {
     source: climate_store_rule(
@@ -1161,16 +1162,21 @@ rule extract_climate_datasets:
 
 # 1.03  extract_climate_datasets_<id> — a non-default recipe's own store. The
 # same producer contract as above; only the rule name and log part differ.
+_MULTIPLE_EXTRACTION_SCRIPTS = any(
+    spec.script != CLIMATE_STORE_SCRIPT for _, spec in EXTRA_RECIPE_STORES.values()
+)
 for _store_dir, (_key, _spec) in EXTRA_RECIPE_STORES.items():
     rule:
         name: EXTRACT_CLIMATE_DATASETS.job_name(_key)
         message: EXTRACT_CLIMATE_DATASETS.banner(part=_key)
         input: **_spec.inputs,
-        params: **_spec.params,
+        params:
+            **_spec.params,
+            **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
         output: **_spec.outputs,
         log: EXTRACT_CLIMATE_DATASETS.log(_key),
         benchmark: EXTRACT_CLIMATE_DATASETS.benchmark(_key),
-        script: _spec.script
+        script: "{params.extraction_script}" if _MULTIPLE_EXTRACTION_SCRIPTS else CLIMATE_STORE_SCRIPT
 
 # 1.08b  finalize_model_root — named recipes stage their forcing elsewhere, so
 # the shared model is final once its outputs are declared.

@@ -219,6 +219,7 @@ SPATIAL_UNITS = spatial_units_rule(
 # contract, so WF0 must too (t014).
 from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
 from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
+from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
 CLIMATE_STORES = {
     source: climate_store_rule(
@@ -237,6 +238,9 @@ CLIMATE_STORES = {
     )
     for source in CANDIDATE_SOURCES
 }
+_MULTIPLE_EXTRACTION_SCRIPTS = any(
+    spec.script != CLIMATE_STORE_SCRIPT for spec in CLIMATE_STORES.values()
+)
 
 # --- rule numbering -----------------------------------------------------------
 # `W.NN` = the rule's position in this workflow's LOGICAL order. `W` is a
@@ -450,6 +454,7 @@ for _source in CANDIDATE_SOURCES:
             **_spec.inputs,
         params:
             **_spec.params,
+            **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
         output:
             **_spec.outputs,
         log:
@@ -457,7 +462,7 @@ for _source in CANDIDATE_SOURCES:
         benchmark:
             EXTRACT_CLIMATE_DATASETS.benchmark(_source),
         script:
-            _spec.script
+            "{params.extraction_script}" if _MULTIPLE_EXTRACTION_SCRIPTS else CLIMATE_STORE_SCRIPT
 
     _diag = SOURCE_DIAGNOSTICS[_source]
     _compute_inputs = source_map_inputs(MAP_SOURCE_SPECS[_source])
