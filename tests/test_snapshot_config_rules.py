@@ -14,10 +14,10 @@ SNAKEFILES = [
 
 
 def _rule_block(snakefile: Path, name: str) -> str:
-    """Return one rule body from a Snakefile."""
+    """Return one rule body from a Snakefile; the next rule or include ends it."""
     text = snakefile.read_text(encoding="utf-8")
     match = re.search(
-        rf"^[ \t]*rule {name}:\n(.*?)(?=^[ \t]*(?:rule|checkpoint) |\Z)",
+        rf"^[ \t]*rule {name}:\n(.*?)(?=^[ \t]*(?:rule |checkpoint |include:)|\Z)",
         text,
         re.S | re.M,
     )
