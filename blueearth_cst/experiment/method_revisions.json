@@ -309,7 +309,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "4c0d741167407c98119b1611c5dd04259e3f6b59d2a91b2ef0ebc96cf92281f9",
+      "closure_sha256": "ddedc5799312a68a961e1df5464aeb650aab83aac41d19740258781031d986c5",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -341,7 +341,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
-          "sha256": "bfdb252e44d317cd1eff83aa3c076ab318b7c037d57e229bce278b53f163e254"
+          "sha256": "22ba26b77714210021af83dfed463b6663d3740d6788f3b0e2b0e35617097d1b"
         },
         {
           "path": "blueearth_cst/experiment/prepare_cst_parameters.py",
@@ -369,19 +369,19 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "a8d1e7bd1ebee325b4cb2bdcc76a9dbb74d18335b680cca8239f4b646b1e0e0d"
+          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "673c610186fcd3e76e7af405a56786b17997b983ebc5dd8e3878ca0a5357056c"
+          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
-          "sha256": "d672a59c7b45a4a92d1ab362273ac6b46bc9c57448d16b638620a7dfbfd9b3ae"
+          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "7a507bc02454cb0adbfd192bffd79e11aff87e6c0376f6cec3af20c5620f6af0"
+          "sha256": "c3f3539c9d7f4de17080ed9d984e6f7f39954b3bcf73d0bdc5c3eb3c3e9d075e"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -406,12 +406,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Derive mixed forcing from resolved source roles and centralize precipitation-only capability."
+        "reason": "Qualify the active E-OBS v31.0e catalog binding without altering prior source methods."
       },
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "26a182bf1902bc2ccef490e669a88b0e8e5db602eea15136c5ff499295114fd6",
+      "closure_sha256": "932fac8dd505b72b6ab2aa0c3ee38ce37668f077f7953617e7f09551bdbc22bc",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -423,7 +423,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
-          "sha256": "0aac9ea29ea20428bb23663c903006bbcaf2ab28ce8707bfdabbcffadb105653"
+          "sha256": "19fd978b2e2b9141608f22685d1ea42918e4fffae00c9edca84662c9f06debe6"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -499,7 +499,7 @@
         },
         {
           "path": "blueearth_cst/experiment/wf4_ancillary_descriptor.py",
-          "sha256": "e93179211fee22641e6366e8b86cdbc08e9c2d6043878bafb5fb7e56659f8b46"
+          "sha256": "8d2eecd80085585928cd5137c1397f414dda40e4805553e1c88e0c1f04c3d7b6"
         },
         {
           "path": "blueearth_cst/experiment/wflow_response_reader.py",
@@ -515,15 +515,15 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "a8d1e7bd1ebee325b4cb2bdcc76a9dbb74d18335b680cca8239f4b646b1e0e0d"
+          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "673c610186fcd3e76e7af405a56786b17997b983ebc5dd8e3878ca0a5357056c"
+          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
-          "sha256": "d672a59c7b45a4a92d1ab362273ac6b46bc9c57448d16b638620a7dfbfd9b3ae"
+          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
         },
         {
           "path": "blueearth_cst/shared/grid_output.py",
@@ -564,7 +564,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Derive mixed forcing from resolved source roles and centralize precipitation-only capability."
+        "reason": "Qualify the active E-OBS v31.0e catalog binding without altering prior source methods."
       },
       "revision": 1
     }

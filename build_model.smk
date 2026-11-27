@@ -470,6 +470,7 @@ MAP_REFERENCE = historical_map_reference_rule(
 )
 # A source that a named recipe extracts into the candidate's folder keeps the
 # full forcing contract, matching WF0's declaration of the same folder (t014).
+from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg)
 MAP_CANDIDATE_STORES = {
     source: climate_store_rule(
@@ -478,7 +479,7 @@ MAP_CANDIDATE_STORES = {
         hydrography=basin_hydrography, basin_index=basin_index,
         enforce_min_years=source in _FORCING_STORE_SOURCES,
         forcing_required=(
-            source in _FORCING_STORE_SOURCES or source not in {"chirps", "chirps_global"}
+            source in _FORCING_STORE_SOURCES or source not in PRECIP_ONLY_SOURCES
         ),
     )
     for source in dict.fromkeys(climate_cfg["sources"]) if source != clim_source

@@ -13,6 +13,7 @@ from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
 from blueearth_cst.shared.forcing_data import (
     departs_from_reviewed_binding as _departs_from_reviewed_binding,
 )
+from blueearth_cst.shared.forcing_data import selected_source_entry
 from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 from blueearth_cst.shared.provenance import file_sha256
 
@@ -36,7 +37,10 @@ def resolved_unit_interpretation(
 
     default_recipe = normalize_forcing_recipe(precip_source)
     recipe = default_recipe if recipe is None else recipe
-    if recipe.extraction_fingerprint != default_recipe.extraction_fingerprint:
+    if (
+        recipe.uses_eobs
+        or recipe.extraction_fingerprint != default_recipe.extraction_fingerprint
+    ):
         from blueearth_cst.shared.forcing_data import recipe_unit_interpretation
 
         return recipe_unit_interpretation(data_libs, recipe, climate_nc)
@@ -97,11 +101,7 @@ def generated_forcing_reader(
         "name": "raster_xarray",
         "options": {"preprocess": "harmonise_dims", "lock": False},
     }
-    suffix = (
-        " for precipitation and era5"
-        if source_like in PRECIP_ONLY_SOURCES
-        else ""
-    )
+    suffix = " for precipitation and era5" if source_like in PRECIP_ONLY_SOURCES else ""
     entry.setdefault("metadata", {})["processing"] = (
         f"Climate data generated from {source_like}{suffix} using Deltares/weathergenr"
     )
@@ -109,7 +109,11 @@ def generated_forcing_reader(
     if recipe is not None:
         from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 
-        if historical or recipe != normalize_forcing_recipe(source_like):
+        if (
+            historical
+            or recipe.uses_eobs
+            or recipe != normalize_forcing_recipe(source_like)
+        ):
             producer = "Historical extraction" if historical else "Deltares/weathergenr"
             supplied = (
                 f"; supplied PET: {recipe.pet_source}" if recipe.pet_source else ""
@@ -169,12 +173,12 @@ def _resolve_preparation_payloads(
     """
     paths = [data_libs] if isinstance(data_libs, (str, Path)) else list(data_libs)
     catalog = hydromt.DataCatalog(data_libs=paths)
-    source_entry = catalog.to_dict()[source_like]
-    if (
-        recipe.is_mixed
-        if recipe is not None
-        else source_like in PRECIP_ONLY_SOURCES
-    ):
+    source_entry = (
+        selected_source_entry(catalog, source_like)
+        if recipe is not None and recipe.uses_eobs
+        else catalog.to_dict()[source_like]
+    )
+    if recipe.is_mixed if recipe is not None else source_like in PRECIP_ONLY_SOURCES:
         elevation_entry = chirps_elevation_entry(source_like, oro_path)
         elevation_path = Path(elevation_entry["uri"])
     else:
@@ -302,7 +306,11 @@ def prepare_clim_data_catalog(
     """
 
     data_catalog = hydromt.DataCatalog(data_libs=data_libs_like)
-    dc_like = data_catalog.to_dict()[source_like]
+    dc_like = (
+        selected_source_entry(data_catalog, source_like)
+        if recipe is not None and recipe.uses_eobs
+        else data_catalog.to_dict()[source_like]
+    )
 
     climate_data_dict = dict()
 
@@ -321,9 +329,7 @@ def prepare_clim_data_catalog(
 
     # Add local orography for chirps resolution
     needs_sidecar = (
-        recipe.is_mixed
-        if recipe is not None
-        else source_like in PRECIP_ONLY_SOURCES
+        recipe.is_mixed if recipe is not None else source_like in PRECIP_ONLY_SOURCES
     )
     if needs_sidecar:
         # The sidecar lives beside extract_historical.nc under the keyed store

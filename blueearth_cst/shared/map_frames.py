@@ -33,6 +33,7 @@ SOURCE_CREDITS = {
     "era5": "ERA5 (Hersbach et al., 2019)",
     "chirps": "CHIRPS v2.0 (Funk et al., 2015)",
     "chirps_global": "CHIRPS v2.0 (Funk et al., 2015)",
+    "eobs": "E-OBS v31.0e (Cornes et al., 2018)",
 }
 
 

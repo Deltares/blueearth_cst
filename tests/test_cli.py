@@ -381,22 +381,16 @@ def test_both_sentinel_spellings_are_treated_as_unset():
 
 
 @pytest.mark.workflow_contract
-def test_eobs_config_fails_wf1_dry_run_at_parse_time(tmp_path):
-    """Unsupported E-OBS candidates must fail WF1 during config admission."""
+def test_eobs_config_reaches_wf1_dry_run(tmp_path):
+    """E-OBS recipes reach the DAG; coverage is checked at extraction."""
     cfg = load_composed_config(config_fn)
-    # Declare both legacy selection and candidate so the rejection identifies
-    # unsupported E-OBS rather than an inconsistent selection. Shared forcing
-    # validation now rejects it before the retired WF1-specific guard.
     cfg["climate"]["selected"] = "eobs"
     cfg["climate"]["sources"] = ["eobs"]
     cfg_path = write_config(tmp_path, cfg, stem="project_config_eobs")
 
     result = _dry_run("build_model.smk", cfg=str(cfg_path))
     combined = (result.stdout or "") + (result.stderr or "")
-    assert result.returncode != 0, "eobs config must fail the wf1 dry-run"
-    assert "climate.forcings uses unsupported climate dataset 'eobs'" in combined, (
-        combined
-    )
+    assert result.returncode == 0, combined
 
 
 @pytest.mark.parametrize(
@@ -415,7 +409,7 @@ def test_eobs_config_fails_wf1_dry_run_at_parse_time(tmp_path):
 def test_short_window_fails_wf1_dry_run_at_parse_time(tmp_path, end_year, label):
     """A `climate.window` under MIN_HISTORICAL_YEARS must red the dry-run.
 
-    Same parse-time stance, and same test shape, as the eobs rejection above:
+    Reject incomplete forcing windows during DAG construction:
     no execution can rescue the config, so the earliest failure is the most
     legible one. Pre-guard, a sub-year window reached rule 1.11 and died with
     MissingOutputException nine rules and one hydromt build past the cause

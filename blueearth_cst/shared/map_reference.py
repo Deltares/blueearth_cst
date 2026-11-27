@@ -139,6 +139,7 @@ def historical_map_reference_rule(
     )
     completeness = resolve_map_completeness(climate.get("map_reference"))
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 
     specs = []
     for name in names:
@@ -155,8 +156,7 @@ def historical_map_reference_rule(
             hydrography=hydrography,
             basin_index=basin_index,
             enforce_min_years=name == selected,
-            forcing_required=name == selected
-            or name not in {"chirps", "chirps_global"},
+            forcing_required=name == selected or name not in PRECIP_ONLY_SOURCES,
             forcing=recipe.settings(),
         )
         specs.append(
@@ -168,11 +168,13 @@ def historical_map_reference_rule(
                 (store.params["starttime"][:10], store.params["endtime"][:10]),
                 Path(store.outputs["oro_nc"]) if "oro_nc" in store.outputs else None,
                 resolve_source_orography(catalogs, recipe.orography_source)
-                if name == "era5"
+                if source_role(name) == "temperature-carrier"
                 and "oro_nc" not in store.outputs
                 and recipe.pet_mode == "computed"
                 else (),
-                recipe if recipe != normalize_forcing_recipe(name) else None,
+                recipe
+                if recipe.uses_eobs or recipe != normalize_forcing_recipe(name)
+                else None,
             )
         )
     shared = {

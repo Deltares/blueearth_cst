@@ -230,6 +230,7 @@ DEFAULT_HYDROGRAPHY = ADVANCED_SETTINGS["defaults"]["hydrography"]
 DEFAULT_BASIN_INDEX = ADVANCED_SETTINGS["defaults"]["basin_index"]
 
 CLIMATE_STORE_SCRIPT = "blueearth_cst/climate_analysis/extract_historical_climate.py"
+EOBS_STORE_SCRIPT = "blueearth_cst/climate_analysis/extract_eobs_store.py"
 
 REGION_SCRIPT = "blueearth_cst/spatial/delineate_region.py"
 
@@ -484,7 +485,7 @@ def climate_store_rule(
         # cell the bbox+buffer read happened to include.
         "basin_cells": f"{store_dir}/basin_cells.csv",
     }
-    if forcing_required and recipe.temp_pet_source != clim_source:
+    if forcing_required and recipe.is_mixed:
         # Resolved at parse time from clim_historical, so there are no dynamic
         # outputs. The filename is clim_source-INDEPENDENT (R07 standardises the
         # two pre-R07 spellings on `orography.nc`).
@@ -510,7 +511,7 @@ def climate_store_rule(
             "temp_pet_source": recipe.temp_pet_source,
             "pet": recipe.to_dict()["pet"],
         }
-        if recipe.temp_pet_source != clim_source:
+        if recipe.is_mixed:
             extraction_settings.update(
                 orography_source=recipe.orography_source,
                 temp_correction=recipe.temp_correction,
@@ -524,7 +525,7 @@ def climate_store_rule(
 
     return ClimateStoreRule(
         store_dir=store_dir,
-        script=CLIMATE_STORE_SCRIPT,
+        script=EOBS_STORE_SCRIPT if recipe.uses_eobs else CLIMATE_STORE_SCRIPT,
         # Two declared inputs since the shared-region refactor. The catalog is the store's
         # freshness boundary (ext2-01); the region is the extent it cuts to,
         # produced once per project by `delineate_region` rather than

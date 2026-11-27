@@ -144,7 +144,9 @@ def climate_forcing_summary(
             "era5": "ERA5",
             "chirps": "CHIRPS",
             "chirps_global": "CHIRPS Global",
+            "eobs": "E-OBS",
             "era5_orography": "ERA5 orography",
+            "eobs_orography": "E-OBS orography",
         }.get(name, name)
 
     companion = (
@@ -234,6 +236,11 @@ class ForcingRecipe:
     def is_mixed(self) -> bool:
         """Whether precipitation and companion fields come from different datasets."""
         return self.precip_source != self.temp_pet_source
+
+    @property
+    def uses_eobs(self) -> bool:
+        """Whether E-OBS supplies a meteorological role."""
+        return "eobs" in (self.precip_source, self.temp_pet_source)
 
     @property
     def companion_variables(self) -> tuple[str, ...]:
@@ -408,9 +415,13 @@ def normalize_forcing_recipe(
             raise ValueError(
                 "computed PET forbids pet.source; use pet.mode: direct for supplied PET"
             )
-        method = pet.get("method", "debruin")
+        method = pet.get("method", "makkink" if companion == "eobs" else "debruin")
         if not isinstance(method, str) or method not in {"debruin", "makkink"}:
             raise ValueError("climate.forcing.pet.method must be debruin or makkink")
+        if companion == "eobs" and method == "debruin":
+            raise ValueError(
+                "E-OBS temperature requires Makkink PET because E-OBS lacks kout"
+            )
         pressure = _boolean(
             fields.get("press_correction", True), "climate.forcing.press_correction"
         )

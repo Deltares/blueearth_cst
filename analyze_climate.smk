@@ -218,6 +218,7 @@ SPATIAL_UNITS = spatial_units_rule(
 # forcing store, not a comparison extra: WF1 declares it with the full
 # contract, so WF0 must too (t014).
 from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
+from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
 CLIMATE_STORES = {
     source: climate_store_rule(
@@ -231,7 +232,7 @@ CLIMATE_STORES = {
         enforce_min_years=(source in _FORCING_STORE_SOURCES),
         forcing=climate_cfg.get("forcing") if source == clim_source else None,
         forcing_required=(
-            source in _FORCING_STORE_SOURCES or source not in {"chirps", "chirps_global"}
+            source in _FORCING_STORE_SOURCES or source not in PRECIP_ONLY_SOURCES
         ),
     )
     for source in CANDIDATE_SOURCES

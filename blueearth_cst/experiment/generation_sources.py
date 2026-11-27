@@ -20,7 +20,10 @@ def generation_interpretation(
 
     default_recipe = normalize_forcing_recipe(climate)
     recipe = default_recipe if recipe is None else recipe
-    if recipe.extraction_fingerprint != default_recipe.extraction_fingerprint:
+    if (
+        recipe.uses_eobs
+        or recipe.extraction_fingerprint != default_recipe.extraction_fingerprint
+    ):
         from blueearth_cst.shared.forcing_data import recipe_unit_interpretation
 
         return recipe_unit_interpretation(catalogs, recipe, climate_nc)

@@ -563,13 +563,13 @@ def test_wf0_rejects_an_unsupported_candidate_source(tmp_path):
     name that does not say which config key put the source there.
     """
 
-    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"])
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "unknown_dataset"])
     cfg_path = write_config(tmp_path, cfg, stem="project_config_bad_source")
 
     with pytest.raises(Exception) as exc:
         _parse_workflow("analyze_climate.smk", cfg_path)
     message = str(exc.value)
-    assert "eobs" in message
+    assert "unknown_dataset" in message
     assert "climate.forcings" in message
 
 
