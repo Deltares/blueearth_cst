@@ -7,7 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                              | Area     | Status        |
 | ------ | ------------------------ | ----------------------------------------------------------------- | -------- | ------------- |
-|        | [t043][]                 | Admit E-OBS as a precipitation and temperature/PET forcing source | climate  | backlog (0/2) |
+|        | [t043][]                 | Admit E-OBS as a precipitation and temperature/PET forcing source | climate  | active (0/2)  |
 |        | [t036][]                 | Check live documentation against current workflows                | docs     | active (0/1)  |
 |        | [t024][]                 | Generate run reports with Jinja2                                  |          | backlog (0/1) |
 |        | [t007][]                 | Review repository publication checks                              | platform | backlog (0/1) |

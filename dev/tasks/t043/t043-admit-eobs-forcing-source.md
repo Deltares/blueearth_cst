@@ -2,7 +2,7 @@
 title: Admit E-OBS as a precipitation and temperature/PET forcing source
 type: todo-item
 sequence: 43
-status: backlog
+status: active
 area: climate
 queue:
 created: 2026-11-27
