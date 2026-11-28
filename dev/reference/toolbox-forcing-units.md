@@ -52,7 +52,7 @@ See [configuration](../../docs/technical-manual/configuration.md) for the public
 
 ## Provenance and verification
 
-The E-OBS v31.0e overlays qualify rainfall and the Makkink companion by role. This adds the E-OBS variant deferred by [P3-2a, §5.2](../records/milestones/p32a/climate-analysis-design.md). The overlays map daily rainfall, mean and extreme temperatures, sea-level pressure and incoming shortwave radiation into the extraction fields with identity value arithmetic. HydroMT shifts the decoded dates forward one day to the extraction's midnight interval-end labels. The store checks the input units and records the release-specific profile. The radiation grid is a colocated subset of the rainfall and temperature grid, so an E-OBS companion has a narrower domain than E-OBS rainfall.
+The bundled E-OBS v31.0e readers qualify rainfall and the Makkink companion by role. This adds the E-OBS variant deferred by [P3-2a, §5.2](../records/milestones/p32a/climate-analysis-design.md). The readers map daily rainfall, mean and extreme temperatures, sea-level pressure and incoming shortwave radiation into the extraction fields with identity value arithmetic. HydroMT shifts the decoded dates forward one day to the extraction's midnight interval-end labels. The store checks the input units and records the release-specific profile. The radiation grid is a colocated subset of the rainfall and temperature grid, so an E-OBS companion has a narrower domain than E-OBS rainfall.
 
 The returned `UnitInterpretation` records the binding revision, interpreted units, selected precipitation
 source, catalog paths and SHA-256 hashes, and extraction-module hash. Its evidence field also contains fixed

@@ -415,7 +415,7 @@
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "0e74999d65d50a556ada0666c8adebf6e7c68ab42d622a555e499f34891504de",
+      "closure_sha256": "fb920ac380e5f9b614e1e557e916c1ce1c4584d166c7d9ecc0a5b8400b8fc439",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -427,7 +427,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
-          "sha256": "7d686642a74fb2a68925de52924e969d364a81471764faa817d0bc6ce847cd55"
+          "sha256": "9da0dc4c35c43a3806c8f4d1d79d5f9995edaabe2067fa4fd87543ffb13e0111"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -568,7 +568,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Project metadata into the generated E-OBS reader and verify matching elevation cell centers across storage precision and axis order."
+        "reason": "Resolve the equivalent default E-OBS v31.0e elevation reader from the merged catalog."
       },
       "revision": 1
     }

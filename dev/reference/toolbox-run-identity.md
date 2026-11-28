@@ -46,7 +46,7 @@ consumable, but are never matched for reuse; continuing such an experiment is re
 
 ## Method revisions and pins
 
-E-OBS v31.0e uses its own catalog overlays and extraction entry point. The original extractor and base catalogs still supply the byte hashes serialized by the reviewed ERA5 and CHIRPS readers. Opting into an overlay adds catalog provenance to that project's runs. The E-OBS extraction carries the release-specific unit profile and hashes its distinct role and variable requirements through the existing recipe contract.
+The standard local and P-drive catalogs select E-OBS v31.0e by default. The legacy overlay files remain compatible. E-OBS extraction records the release-specific unit profile and retains its role and variable requirements through the recipe contract.
 
 [`method_revisions.json`](../../blueearth_cst/experiment/method_revisions.json) stores, per producer, the
 method revision with the code closure it was declared for: the file list, its digest and the last record

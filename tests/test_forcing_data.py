@@ -584,3 +584,68 @@ def test_eobs_catalog_uses_selected_overlay_entry(tmp_path):
         "variables": [["precip", "mm/day"]],
     }
     reader_identity_v2(reader, elevation=False)
+
+
+def test_eobs_merged_catalog_preserves_preparation_reader(tmp_path):
+    import yaml
+
+    from blueearth_cst.climate_analysis.prepare_climate_data_catalog import (
+        resolve_preparation_payloads,
+    )
+    from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
+    from blueearth_cst.shared.forcing_sources import EOBS_ADAPTER_RENAMES
+
+    elevation_path = tmp_path / "eobs_elevation.nc"
+    xr.Dataset(
+        {"elevation": (("latitude", "longitude"), [[10, 11], [12, 13]])},
+        coords={"latitude": [51.1, 51.0], "longitude": [7.0, 7.1]},
+    ).to_netcdf(elevation_path)
+    elevation = {
+        "uri": elevation_path.name,
+        "driver": {"name": "raster_xarray", "options": {"preprocess": "round_latlon"}},
+        "data_adapter": {"rename": {"elevation": "elevtn"}},
+    }
+    eobs = {
+        "data_type": "RasterDataset",
+        "uri": "eobs_v31.0e.nc",
+        "driver": {"name": "raster_xarray"},
+        "data_adapter": {"rename": EOBS_ADAPTER_RENAMES, "unit_add": {"time": 86400}},
+        "metadata": {"source_version": "31.0e"},
+    }
+    original = tmp_path / "overlay.yml"
+    original.write_text(
+        yaml.safe_dump(
+            {
+                "eobs": eobs,
+                "eobs_orography": {"data_type": "RasterDataset", **elevation},
+            }
+        ),
+        encoding="utf-8",
+    )
+    merged = tmp_path / "base.yml"
+    merged.write_text(
+        yaml.safe_dump(
+            {
+                "eobs": eobs,
+                "eobs_orography": {
+                    "data_type": "RasterDataset",
+                    "variants": [
+                        {**elevation, "uri": "legacy.nc", "version": "29.0e"},
+                        elevation,
+                    ],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    recipe = normalize_forcing_recipe(
+        "eobs", {"temp_pet_source": "eobs", "orography_source": "eobs_orography"}
+    )
+    units = UnitInterpretation(
+        "recipe-daily/1",
+        "synthetic",
+        tuple((name, CANONICAL_UNITS[name]) for name in recipe.required_variables),
+    )
+    assert resolve_preparation_payloads(merged, "eobs", units, recipe=recipe) == (
+        resolve_preparation_payloads(original, "eobs", units, recipe=recipe)
+    )

@@ -1,4 +1,4 @@
-# Append after the local base catalog for forcing sets using E-OBS.
+# Compatibility overlay for projects that still list this file.
 meta:
   roots:
     - C:/data/wflow_global/hydromt

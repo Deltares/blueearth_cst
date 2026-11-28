@@ -83,8 +83,8 @@ climate:
       # Select the temperature and PET dataset. Input: era5 (default) | eobs.
       temp_source: era5
 
-    # E-OBS requires the v31.0e catalog overlay in project.catalog. For an E-OBS
-    # temperature companion, use temp_source: eobs and orography_source: eobs_orography.
+    # The base catalog includes E-OBS v31.0e. For E-OBS temperature and PET, use
+    # temp_source: eobs and orography_source: eobs_orography.
     # Supplied PET, pet: {mode: direct, source: <entry>}, is historical-only.
     # eobs_rain:
     #   precip_source: eobs

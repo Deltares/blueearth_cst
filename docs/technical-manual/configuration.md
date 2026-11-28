@@ -224,7 +224,7 @@ PET preparation.
 
 #### Alternative inputs
 
-To use E-OBS v31.0e, append `toolbox:config/catalogs/deltares_eobs_data_pdrive.yml` after the base catalog in `project.catalog`. For a local mirror use `toolbox:config/catalogs/deltares_eobs_data.yml` instead. The catalog supplies daily 0.1° regional ensemble means from 1950 through 2024. E-OBS rainfall covers land within 25–71.5°N and 25°W–45.5°E. The E-OBS temperature and PET combination requires radiation, whose grid ends at 71°N and 45°E. Extraction also checks coverage over the basin cells and dates.
+The standard P-drive catalog `toolbox:config/catalogs/deltares_data_pdrive.yml` and the local mirror catalog `toolbox:config/catalogs/deltares_data.yml` include E-OBS v31.0e. Use the relevant base catalog in `project.catalog`. Existing configurations that also list the E-OBS overlay remain supported. The catalog supplies daily 0.1° regional ensemble means from 1950 through 2024. E-OBS rainfall covers land within 25–71.5°N and 25°W–45.5°E. The E-OBS temperature and PET combination requires radiation, whose grid ends at 71°N and 45°E. Extraction also checks coverage over the basin cells and dates.
 
 The reviewed ERA5/CHIRPS catalog arithmetic remains supported. An alternative canonical-unit input must
 declare `metadata.time_label: interval_end` in its catalog and actually deliver daily midnight fields in

@@ -198,6 +198,20 @@ def _resolve_preparation_payloads(
             document = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
             if key in document:
                 elevation_entry = document[key]
+        if key == "eobs_orography" and elevation_entry is not None:
+            # The bundled P-drive catalog preserves older explicit versions.
+            # Its default variant carries the complete v31.0e elevation reader.
+            if set(elevation_entry) == {"data_type", "variants"}:
+                defaults = [
+                    item
+                    for item in elevation_entry["variants"]
+                    if "version" not in item
+                ]
+                if len(defaults) == 1:
+                    elevation_entry = {
+                        "data_type": elevation_entry["data_type"],
+                        **defaults[0],
+                    }
         if elevation_entry is None or "variants" in elevation_entry:
             raise ValueError(
                 f"preparation requires an explicit local catalog entry for {key}"
