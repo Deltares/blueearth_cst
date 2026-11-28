@@ -31,6 +31,7 @@ import pytest
 import xarray as xr
 import yaml
 
+from blueearth_cst.shared import layout_stamp
 from blueearth_cst.shared.config_paths import (
     resolve_project_paths,
     resolve_workflow_paths,
@@ -280,6 +281,8 @@ def test_all_five_workflows_run_from_local_inputs(tmp_path):
     if shutil.which("julia") is None or not _weathergenr_available():
         pytest.fail("local E2E needs julia and weathergenr")
     project = tmp_path / "project"
+    # Seeding makes the root non-empty, and admission refuses an unstamped one.
+    layout_stamp.write(project)
     raw_root = project / "data/climate/projections/cmip6/raw"
     raw_root.mkdir(parents=True)
     for name in RAW_NAMES:

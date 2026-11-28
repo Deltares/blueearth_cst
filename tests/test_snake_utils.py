@@ -2313,15 +2313,14 @@ def test_climate_store_rule_key_matches_the_pre_r07_wf3_construction():
 
 
 def test_climate_store_rule_inputs_are_the_catalog_and_the_region():
-    """ext2-01 + ADR 0003: two inputs, and BOTH symmetric across the workflows.
+    """ext2-01 + ADR 0003: one shared input, symmetric across the workflows.
 
-    The catalog stays the store's freshness boundary. The region joined it when
-    the delineation moved out of this producer; what ext2-01 forbids is a
-    workflow-LOCAL input, not a second shared one.
+    The region is the only file input. Local-catalog freshness follows the
+    resolved readers in ``catalog_bindings``, so unused entries and archive
+    paths do not reschedule extraction; ext2-01 forbids a workflow-LOCAL input.
     """
     spec = _spec()
     assert spec.inputs == {
-        "catalog": "config/catalogs/deltares_data.yml",
         "region_geojson": "/proj/data/spatial/geoms/region.geojson",
     }
 
@@ -2347,8 +2346,9 @@ def test_climate_store_rule_params_carry_the_content_surface():
         "endtime",
         "hydrography",
         "basin_index",
+        "catalog_bindings",
     }
-    # The catalog moved OUT of params and into the declared input.
+    # Freshness follows the resolved readers, not the catalog path.
     assert "data_sources" not in spec.params
     assert spec.params["starttime"] == _WINDOW_ISO["starttime"]
     assert spec.params["endtime"] == _WINDOW_ISO["endtime"]
