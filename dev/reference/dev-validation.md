@@ -195,8 +195,8 @@ Record the baseline only from the baseline config; never point `check_baseline.p
 unresolvable fixture). Treat 2 as no evidence; `--workflow generate_scenarios` has no non-figure
 target and returns 2 by construction.
 
-The tracked baseline manifest was re-recorded on 2026-11-13 from a fresh all-five baseline run on
-layout 5 (local-first catalogs). Re-record it whenever inputs, catalogs or output placement change;
+The tracked baseline manifest was re-recorded on 2026-11-29 from a fresh all-five baseline run after
+the E-OBS catalog additions; only the two run-record hashes moved. Re-record it whenever inputs, catalogs or output placement change;
 agreement with an older manifest does not accept current inputs, and a predecessor comparison with
 changed settings cannot isolate a layout or numerical effect.
 

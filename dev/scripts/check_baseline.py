@@ -525,7 +525,7 @@ def rekey_by_template(rec_targets: dict, project_dir: str) -> dict:
     return out
 
 
-_INDICATOR_REQUEST_SCHEMAS = tuple(f"indicator-request/{n}" for n in range(3, 6))
+_INDICATOR_REQUEST_SCHEMAS = tuple(f"indicator-request/{n}" for n in range(3, 7))
 _INDICATOR_SET_SCHEMAS = tuple(f"indicator-set/{n}" for n in range(3, 8))
 
 
@@ -552,7 +552,7 @@ def resolve_indicator_set_dir(project_dir: str) -> str:
     plan = read_canonical_json(plans[0])
     if plan.get("schema_version") not in _INDICATOR_REQUEST_SCHEMAS:
         raise BaselineFixtureError(
-            "baseline requires indicator-request/3 to /5; regenerate the legacy fixture and re-record the baseline"
+            "baseline requires indicator-request/3 to /6; regenerate the legacy fixture and re-record the baseline"
         )
     # The split-table layout retains the engine/results separation. Legacy
     # numeric-ID plans and mixed-table sets must be regenerated before recording.

@@ -1,18 +1,18 @@
 {
   "project_dir": "test_case/test_local",
   "recorded_by": {
-    "branch": "refactor/t017",
-    "commit": "efeb83460229dce42fb78b8926dac4281d9a9b81",
-    "dirty": true
+    "branch": "chore/baseline-rerecord",
+    "commit": "13bfe516a02901f8533002abb84515b7408695e1",
+    "dirty": false
   },
   "targets": {
     "test_case/test_local/config/analyze_projections/run_record.yml": {
-      "sha256": "2f16a2b217dc82f1d56ee75846529bec4c2f98b9f28780e271b19f1637ccce7f",
+      "sha256": "73ed7a46e56979120f6dd9209c2f3266ca6254254381884d1c4fbf6913877229",
       "template": "{project_dir}/config/analyze_projections/run_record.yml",
       "type": "run_record"
     },
     "test_case/test_local/config/build_model/run_record.yml": {
-      "sha256": "3aa0d06e9ba54d3189302a5e9f52c6e7e3caa4321c3042756bf0797bc2e05c5c",
+      "sha256": "14e288c3deead8a98f6d7821b5e4a12b1c363258f3e6a636b2566084a039b6bb",
       "template": "{project_dir}/config/build_model/run_record.yml",
       "type": "run_record"
     },
