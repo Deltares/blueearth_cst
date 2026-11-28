@@ -1,8 +1,10 @@
 """Catalog source identity for admission, without loading data adapters."""
 
 import json
+import logging
 import os
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
@@ -86,13 +88,26 @@ def resolved_catalog_bindings(catalog, names: Iterable[str]) -> dict[str, Any]:
     return json.loads(json.dumps(bindings, sort_keys=True, allow_nan=False))
 
 
+@contextmanager
+def _quiet_catalog_parsing() -> Iterator[None]:
+    """Keep identity-only catalog parses off the console; warnings still pass."""
+    logger = logging.getLogger("hydromt.data_catalog.data_catalog")
+    level = logger.level
+    logger.setLevel(max(logging.WARNING, logger.getEffectiveLevel()))
+    try:
+        yield
+    finally:
+        logger.setLevel(level)
+
+
 def bindings_from_catalog_documents(documents, names: Iterable[str]) -> dict[str, Any]:
     """Resolve archived catalogs in their original order and root context."""
     import hydromt
 
-    catalog = hydromt.DataCatalog()
-    for item in documents:
-        catalog.from_dict(deepcopy(item["document"]), root=item["root"])
+    with _quiet_catalog_parsing():
+        catalog = hydromt.DataCatalog()
+        for item in documents:
+            catalog.from_dict(deepcopy(item["document"]), root=item["root"])
     return resolved_catalog_bindings(catalog, names)
 
 
@@ -100,7 +115,8 @@ def bindings_from_catalog_documents(documents, names: Iterable[str]) -> dict[str
 def _load_catalog(signature):
     import hydromt
 
-    return hydromt.DataCatalog(data_libs=[path for path, _, _ in signature])
+    with _quiet_catalog_parsing():
+        return hydromt.DataCatalog(data_libs=[path for path, _, _ in signature])
 
 
 def bindings_from_catalog_files(

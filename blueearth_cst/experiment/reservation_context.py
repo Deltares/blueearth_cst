@@ -75,6 +75,17 @@ class ReservationContext:
                 current["simulation"]["model_request"] = retained["simulation"][
                     "model_request"
                 ]
+            if (not self.execute_generation or not self.execute_model) and all(
+                request.get("schema_version") == "experiment-request/3"
+                for request in (retained, current)
+            ):
+                # Bound names follow the executing producers; keep the retained
+                # bindings of producers this invocation does not rerun.
+                catalogs = current["input_catalogs"]
+                catalogs["bindings"] = {
+                    **retained["input_catalogs"]["bindings"],
+                    **catalogs["bindings"],
+                }
             # Diagnose changed science before looking up its as-yet-unproduced
             # collection. Producer-mode exceptions require a bound resolution.
             compare_request(retained, current)

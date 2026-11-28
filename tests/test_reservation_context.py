@@ -69,7 +69,14 @@ def configuration(base, *, retained=None):
                 "uri": "elevation.tif",
                 "driver": "rasterio",
                 "data_adapter": {"unit_mult": {"elevtn": 1}},
-            }
+            },
+            # Bound by every request: the selected recipe's precipitation.
+            "era5": {
+                "data_type": "RasterDataset",
+                "uri": "era5.nc",
+                "driver": "raster_xarray",
+                "data_adapter": {"unit_mult": {"precip": 1}},
+            },
         },
     )
     generation = base / "generate_scenarios.yml"
@@ -314,9 +321,9 @@ def test_public_runner_reserves_before_first_producer(
     catalog_reads = []
     original_catalog_value = request_module._catalog_value
 
-    def catalog_value(path):
+    def catalog_value(path, data=None):
         catalog_reads.append(path)
-        return original_catalog_value(path)
+        return original_catalog_value(path, data)
 
     monkeypatch.setattr(request_module, "_catalog_value", catalog_value)
 
@@ -356,20 +363,18 @@ def test_public_runner_reserves_before_first_producer(
 
 @pytest.mark.process_isolation
 @pytest.mark.parametrize("state", ["pending", "simulation_bound"])
-def test_admission_and_recheck_do_not_import_hydromt(pending, retained, state):
-    """Block direct and transitive imports in a clean interpreter."""
+def test_admission_and_recheck_keep_catalog_parsing_off_the_console(
+    pending, retained, state
+):
+    """Admission resolves catalog readers through HydroMT (experiment-request/3).
+
+    In a clean interpreter, the parse must stay off the console stream.
+    """
     program = """
-import importlib.abc
 import sys
 import uuid
 from pathlib import Path
 
-class BlockHydroMT(importlib.abc.MetaPathFinder):
-    def find_spec(self, fullname, path=None, target=None):
-        if fullname == 'hydromt' or fullname.startswith('hydromt.'):
-            raise AssertionError('admission imported HydroMT')
-
-sys.meta_path.insert(0, BlockHydroMT())
 from blueearth_cst.experiment.reservation_context import admit_context_owned
 from blueearth_cst.shared.workflow_config_snapshot import archive_lock
 
@@ -381,8 +386,7 @@ with archive_lock(root, 'project-execution'):
         execute_generation=generation, announce=False,
     )
     context.recheck()
-assert 'hydromt' not in sys.modules
-assert context.request['schema_version'] == 'experiment-request/2'
+assert context.request['schema_version'] == 'experiment-request/3'
 print('admission checks complete')
 """
     case = pending if state == "pending" else retained
@@ -402,8 +406,9 @@ print('admission checks complete')
     )
     assert result.returncode == 0, result.stdout + result.stderr
     # Admission reports its recipe and may warn about this fixture's legacy keys.
-    # The import blocker and completion sentinel define this contract, not silence.
+    # The completion sentinel and absent catalog log define this contract.
     assert result.stdout.splitlines()[-1] == "admission checks complete"
+    assert "Parsing data catalog" not in result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("state", ["pending", "resolved", "simulation_bound"])
@@ -417,7 +422,7 @@ def test_changed_request_refuses_public_runner_before_producers(
         bind(case, context, freeze=state == "simulation_bound")
     if change == "catalog":
         document = yaml.safe_load(case.catalog.read_bytes())
-        document["elevation"]["data_adapter"]["unit_mult"]["elevtn"] = 1000
+        document["era5"]["data_adapter"]["unit_mult"]["precip"] = 1000
         write_yaml(case.catalog, document)
     else:
         document = yaml.safe_load(case.config.read_bytes())
@@ -425,7 +430,8 @@ def test_changed_request_refuses_public_runner_before_producers(
         write_yaml(case.config, document)
     before = durable_inventory(case)
     calls = reject_producers(monkeypatch)
-    with pytest.raises(ValueError):
+    refusal = "input_catalogs" if change == "catalog" else None
+    with pytest.raises(ValueError, match=refusal):
         run_workflows.run(str(case.config), 1, [], project_dir=case.project)
     assert not calls
     assert durable_inventory(case) == before
@@ -510,10 +516,10 @@ def test_indicators_only_uses_retained_readiness_without_new_input_reads(
 def test_changed_catalog_during_invocation_recheck_refuses_and_preserves_owner(pending):
     context = admit(pending)
     document = yaml.safe_load(pending.catalog.read_bytes())
-    document["elevation"]["uri"] = "different-elevation.tif"
+    document["era5"]["uri"] = "different-era5.nc"
     write_yaml(pending.catalog, document)
     before = durable_inventory(pending)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="input_catalogs"):
         context.recheck()
     assert durable_inventory(pending) == before
     assert (
