@@ -443,3 +443,14 @@ def test_indicator_is_not_fingerprinted_as_a_hash(tmp_path):
     assert indicator not in manifest
     assert "indicator" in cb.REFERENCE_KINDS
     assert "indicator" not in cb.FINGERPRINTERS
+
+
+def test_the_gate_accepts_the_request_schema_the_toolbox_writes():
+    """A request-schema bump must widen the gate in the same change.
+
+    indicator-request/6 (t038) shipped without it, so every `check` and `record`
+    on a fresh tree stopped at NOT CHECKED (exit 2) for twelve days.
+    """
+    from blueearth_cst.experiment.indicator_plan import INDICATOR_REQUEST
+
+    assert INDICATOR_REQUEST in cb._INDICATOR_REQUEST_SCHEMAS
