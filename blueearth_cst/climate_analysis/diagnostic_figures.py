@@ -365,15 +365,15 @@ def _stack(v: View):
 
 
 def _monthly_anomaly_boundaries(typical: float) -> np.ndarray:
-    """Prefer fewer bands when their round limits add at most half a band."""
+    """Prefer fewer bands when the target uses at least 75% of the scale."""
     target = typical or 1.0
-    ladder = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
+    ladder = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 10)
     candidates = []
     for count in (5, 7, 9):
         half_step = round_up_to_ladder(target / count, ladder)
         limit = count * half_step
         candidates.append((limit, count, half_step))
-        if limit <= target + half_step:
+        if target >= 0.75 * limit:
             break
     else:
         _, count, half_step = min(candidates)

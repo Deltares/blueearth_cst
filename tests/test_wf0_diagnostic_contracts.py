@@ -19,7 +19,8 @@ from blueearth_cst.climate_analysis.table_files import FILES
 
 
 @pytest.mark.parametrize(
-    "typical,bands,step", [(129, 5, 60), (151, 7, 50), (751, 9, 200), (0, 5, 0.4)]
+    "typical,bands,step",
+    [(76.077, 5, 40), (129, 5, 60), (55, 7, 20), (51, 9, 12), (0, 5, 0.4)],
 )
 def test_monthly_anomaly_uses_round_equal_width_bands(typical, bands, step):
     import matplotlib.pyplot as plt
