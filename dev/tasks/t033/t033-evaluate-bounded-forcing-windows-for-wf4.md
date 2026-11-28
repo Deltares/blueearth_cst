@@ -3,9 +3,9 @@ title: Evaluate bounded forcing windows for WF4
 type: todo-item
 sequence: 33
 status: someday
-area: wf4
+area: code
 created: 2026-10-09
-updated: '2026-11-06'
+updated: 2026-11-28
 ---
 
 > [!note] Overview

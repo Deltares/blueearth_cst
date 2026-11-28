@@ -3,10 +3,10 @@ title: Admit E-OBS as a precipitation and temperature/PET forcing source
 type: todo-item
 sequence: 43
 status: active
-area: climate
+area: data
 queue:
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 branch: feat/t043
 ---
 

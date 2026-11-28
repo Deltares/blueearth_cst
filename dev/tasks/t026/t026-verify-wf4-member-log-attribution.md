@@ -3,9 +3,9 @@ title: Verify WF4 member log attribution
 type: todo-item
 sequence: 26
 status: blocked
-area: wf4
+area: pipeline
 created: 2026-08-07
-updated: '2026-11-06'
+updated: 2026-11-28
 ---
 
 > [!note] Overview
