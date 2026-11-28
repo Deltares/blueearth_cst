@@ -136,6 +136,7 @@ scripts = ["dev/scripts/pixi_activate.bat"]
 #     pixi install         # native deps from pixi.toml
 #     pixi run install     # R + Julia layers wired below
 [tasks]
+job = "python $BRAIN_INFRA_ROOT/artifacts/skills/project-system/scripts/job.py"
 # SSL_CERT_FILE is cleared for this task only, so R's libcurl (Schannel on
 # Windows) falls back to the OS trust store for the GitHub tarball download.
 # SSL_CERT_DIR is cleared here too, and that is now belt-and-braces --

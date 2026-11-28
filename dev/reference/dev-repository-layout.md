@@ -99,7 +99,7 @@ previews in scratch; retain evidence only when a future reader needs it.
 
 For an existing task, keep temporary notes, probes, diagrams, review pages and logs in its
 `dev/tasks/<task-id>/.tmp/<purpose>/` folder. For standalone work, use
-`.tmp/scratchpad/<purpose>/`. Create a folder only when needed and check `git check-ignore -q` before
+the rotating `.tmp/job/` (`pixi run job start <purpose>`). Create a folder only when needed and check `git check-ignore -q` before
 writing. Keep configured tool state, including pytest and Ruff caches, in its configured location.
 Before cleanup, verify the target is within the intended scratch root, inspect links and other writers,
 and preserve evidence still needed by a reader or gate. Completion alone grants no deletion authority.
