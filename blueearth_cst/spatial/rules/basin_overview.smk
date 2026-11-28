@@ -6,6 +6,10 @@ BASIN_OVERVIEW_RECORD = f"{BASIN_SPATIAL_DIR}/_engine/plots/basin_overview.json"
 THEMATIC_FIGURE_RECORD = f"{BASIN_SPATIAL_DIR}/_engine/plots/thematic_maps.json"
 # The script path is relative to this include under spatial/rules/.
 SPATIAL_PLOT_SCRIPT = "../../shared/plot_spatial_maps.py"
+SPATIAL_PLOT_CODE_DIGEST = {
+    path: file_sha256(Path(workflow.basedir) / path)
+    for path in ("blueearth_cst/plotting/prepared_maps.py", "blueearth_cst/shared/map_frames.py")
+}
 SPATIAL_OVERLAYS = {
     name: SPATIAL_UNITS.outputs[name]
     for name in ("basins", "subbasins", "rivers", "locations")
@@ -23,6 +27,7 @@ rule plot_basin_map:
         spatial_dir = BASIN_SPATIAL_DIR,
         annotation = plot_annotation,
         plot_setup_digest = plot_setup_digest,
+        plot_code_digest = SPATIAL_PLOT_CODE_DIGEST,
     log: PLOT_BASIN_MAP.log()
     benchmark: PLOT_BASIN_MAP.benchmark()
     script: SPATIAL_PLOT_SCRIPT

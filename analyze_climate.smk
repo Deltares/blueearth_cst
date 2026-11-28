@@ -76,6 +76,11 @@ from blueearth_cst.shared.plot_setup import setup_digest
 from blueearth_cst.shared.plot_spatial_maps import BASIN_OVERVIEW_FILES, spatial_figure_index_paths
 plot_annotation = resolve_annotation(config)
 plot_setup_digest = setup_digest()
+# The source and comparison rules share these artists and captions.
+diagnostic_figure_code_digest = {
+    name: file_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name)
+    for name in ("diagnostic_figures.py", "diagnostic_captions.py", "annual_spatial_render.py")
+}
 CAPTURE_DIGESTS = captured_projection(CAPTURE_RECORD, config, ADVANCED_SETTINGS)
 # Sorted so the declared input lists below do not churn on dict order.
 WF_CONFIG_PATHS = sorted(WORKFLOW_CONFIG_PATHS.values())
@@ -548,13 +553,14 @@ for _source in CANDIDATE_SOURCES:
         params:
             annotation=plot_annotation,
             plot_setup_digest=plot_setup_digest,
+            diagnostic_figure_code_digest=diagnostic_figure_code_digest,
             climate_indices_render_digest=file_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis/climate_index_figures.py") if DIAGNOSTIC_SETTINGS["climate_indices"]["enabled"] else None,
             settings=SOURCE_RENDER_SETTINGS, source=_source, store_dir=_spec.store_dir,
             comparison_sources=CANDIDATE_SOURCES,
             m0=DIAGNOSTIC_M0, pooled_roots=POOLED_ROOTS,
             subbasin_table_dirs=[f"{_diag['root']}/tables/subbasins"],
             map_reference_params=dict(MAP_REFERENCE.params),
-            **({"annual_render_code_digest": {path: file_sha256(path) for path in ("blueearth_cst/climate_analysis/annual_spatial_render.py", "blueearth_cst/plotting/prepared_maps.py", "blueearth_cst/plotting/export.py")}} if DIAGNOSTIC_SETTINGS["annual_spatial_anomalies"] else {}),
+            **({"annual_render_code_digest": {path: file_sha256(path) for path in ("blueearth_cst/plotting/prepared_maps.py", "blueearth_cst/plotting/export.py")}} if DIAGNOSTIC_SETTINGS["annual_spatial_anomalies"] else {}),
         log: PLOT_DIAGNOSTICS.log(_source),
         benchmark: PLOT_DIAGNOSTICS.benchmark(_source),
         script: "blueearth_cst/climate_analysis/plot_climate_diagnostics.py"
@@ -622,6 +628,7 @@ if COMPARISON_DIAGNOSTICS:
         params:
             annotation=plot_annotation,
             plot_setup_digest=plot_setup_digest,
+            diagnostic_figure_code_digest=diagnostic_figure_code_digest,
             settings=COMPARISON_RENDER_SETTINGS, sources=CANDIDATE_SOURCES,
             comparison_dir=COMPARISON_DIR, m0=DIAGNOSTIC_M0,
             pooled_roots=POOLED_ROOTS,

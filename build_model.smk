@@ -1501,6 +1501,7 @@ rule plot_thematic_maps:
     params:
         annotation = plot_annotation,
         plot_setup_digest = plot_setup_digest,
+        plot_code_digest = SPATIAL_PLOT_CODE_DIGEST,
         spatial_dir = f"{spatial_dir}",
     log:
         PLOT_THEMATIC_MAPS.log(),
