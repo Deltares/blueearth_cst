@@ -426,7 +426,9 @@ def anomaly(v: View) -> Figure:
             grid.T,
             cmap=cmap,
             norm=norm,
-            edgecolors="none",
+            edgecolors=GRID,
+            linewidth=0.2,
+            antialiased=True,
             rasterized=True,
         )
         ax.set_xlim(0.5, 12.5)

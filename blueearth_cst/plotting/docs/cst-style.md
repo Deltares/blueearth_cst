@@ -173,7 +173,7 @@ These rules apply to every figure family unless a figure-specific decision below
   colourbar title: `Precip.`, `anomaly`, `(mm)`. Comparison datasets sit side by side on a
   180 × 80 mm canvas, months across and years down, with year labels on the first panel only.
   Use the full layout width and zero extra inter-panel spacing, retaining preset padding and text sizes.
-  Omit cell borders and a monthly-percentile companion. Missing cells stay gray. Remove unavailable
+  Draw faint grid lines at month and year cell boundaries. Omit the monthly-percentile companion. Missing cells stay gray. Remove unavailable
   legend rows and explain missing values in captions.
 - SPI heatmaps use boundaries `-3, -2, -1, 1, 2, 3`, no zero tick, and a colourbar 80% of the
   plotting-area height. `diagnostic_figures.spi` sets canvas height to 0.8 times its standard stack
