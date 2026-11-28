@@ -666,22 +666,16 @@ def _outer_boundary(basins):
     return basins.dissolve()
 
 
-def _basin_mask(maps):
-    """Cells inside the delineated basin, as a boolean array, or ``None``.
-
-    Built from the subbasin identifiers rather than from the basin polygon: it
-    is on the same grid, so there is no rasterisation step that could disagree
-    with the raster it masks by half a cell.
-    """
+def _basin_mask(maps, variable=BASIN_MASK_VARIABLE):
+    """Select positive basin identifiers on their own raster grid."""
     import numpy as np
 
     from blueearth_cst.shared.map_classes import _mask_nodata
 
-    if BASIN_MASK_VARIABLE not in maps:
+    if variable not in maps:
         return None
-    layer = _mask_nodata(maps[BASIN_MASK_VARIABLE])
-    values = np.asarray(layer.values, dtype="float64")
-    return np.isfinite(values) & (values > 0)
+    ids = _mask_nodata(maps[variable])
+    return np.isfinite(ids) & (ids > 0)
 
 
 def prepare_layer(maps, figure, basin_mask=None):
@@ -868,7 +862,7 @@ def spatial_locator(extent):
     )
 
 
-def _spatial_context(maps, layers, basin_mask):
+def _spatial_context(layers, basin_mask):
     """What every map of the set shares: frame, overlays, locator, basin mask."""
     import numpy as np
 
@@ -893,13 +887,7 @@ def _spatial_context(maps, layers, basin_mask):
             }
         ),
         "locator": spatial_locator(frame.extent),
-        "inside": (
-            None
-            if basin_mask is None
-            else np.asarray(
-                as_lat_lon(maps[BASIN_MASK_VARIABLE].copy(data=basin_mask)).values
-            )
-        ),
+        "inside": None if basin_mask is None else np.asarray(as_lat_lon(basin_mask)),
     }
 
 
@@ -981,7 +969,10 @@ def plot_elevation_basin(
     elevation = xr.decode_cf(maps[[SPATIAL_ELEVATION_VARIABLE]])[
         SPATIAL_ELEVATION_VARIABLE
     ]
-    context = _spatial_context(maps, layers, _basin_mask(maps))
+    # Elevation covers the outlined parent basin, including cells that do not
+    # reach a selected subbasin outlet on the routing grid.
+    mask_variable = "basin_id" if "basin_id" in maps else BASIN_MASK_VARIABLE
+    context = _spatial_context(layers, _basin_mask(maps, mask_variable))
     maps.close()
     figure = SpatialFigure("elevation", "elevation_basin", ELEVATION_STYLE)
     scale = _key_for(figure, elevation)
@@ -1088,7 +1079,7 @@ def plot_spatial_maps(
 
     maps, layers = load_spatial_map_layers(spatial_dir, maps_filename)
     basin_mask = _basin_mask(maps)
-    context = _spatial_context(maps, layers, basin_mask)
+    context = _spatial_context(layers, basin_mask)
     display_overlay = (
         {**context["overlay"], "rivers": features(display_rivers)}
         if display_rivers is not None
