@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from subprocess import CalledProcessError
 
+import numpy as np
 from pyproj import CRS
 
 from blueearth_cst.experiment.forcing_descriptor import ForcingDescriptor
@@ -56,6 +57,7 @@ class PreparationContext:
     press_correction: bool
     temp_correction: bool
     conversions: tuple[str, ...]
+    allow_eobs_roundoff: bool = False
 
 
 @dataclass(frozen=True)
@@ -247,19 +249,50 @@ def prepare(
 
 
 def validate_ancillary_grid(
-    run_id: str, forcing_grid, elevation_grid, artifact: Path
+    run_id: str,
+    forcing_grid,
+    elevation_grid,
+    artifact: Path,
+    *,
+    allow_eobs_roundoff: bool = False,
 ) -> None:
-    """Use HydroMT's grid predicate to refuse incompatible physical elevation."""
-    if (
-        forcing_grid.raster.crs is None
-        or elevation_grid.raster.crs is None
-        or forcing_grid.raster.crs != elevation_grid.raster.crs
-        or not elevation_grid.raster.aligned_grid(forcing_grid)
+    """Require a covering elevation grid with the same cell centers and CRS."""
+    forcing, elevation = forcing_grid.raster, elevation_grid.raster
+    if forcing.crs is not None and forcing.crs == elevation.crs:
+        if elevation.aligned_grid(forcing_grid):
+            return
+        if allow_eobs_roundoff and forcing.crs.to_epsg() == 4326:
+            if _covers_eobs_grid(forcing, elevation):
+                return
+    raise IncompatibleForcingError(
+        f"run_id={run_id}: ancillary_grid; required=aligned covering elevation, "
+        f"observed={elevation.crs}, {elevation.bounds}; artifact={artifact}"
+    )
+
+
+def _covers_eobs_grid(forcing, elevation) -> bool:
+    """Check an unmodified contiguous grid allowing NetCDF coordinate roundoff."""
+    tolerance = 1e-5  # degrees, including float32 storage and decimal rounding
+    if not np.allclose(
+        np.abs(elevation.res), np.abs(forcing.res), rtol=0, atol=tolerance
     ):
-        raise IncompatibleForcingError(
-            f"run_id={run_id}: ancillary_grid; required=aligned covering elevation, "
-            f"observed={elevation_grid.raster.crs}, {elevation_grid.raster.bounds}; artifact={artifact}"
-        )
+        return False
+    for source, target in (
+        (elevation.xcoords, forcing.xcoords),
+        (elevation.ycoords, forcing.ycoords),
+    ):
+        if source.ndim != 1 or target.ndim != 1:
+            return False
+        centers = source.values
+        if (centers[0] < centers[-1]) != (target.values[0] < target.values[-1]):
+            centers = centers[::-1]
+        start = int(np.argmin(np.abs(centers - float(target.values[0]))))
+        subset = centers[start : start + target.size]
+        if subset.size != target.size or not np.allclose(
+            subset, target.values, rtol=0, atol=tolerance
+        ):
+            return False
+    return True
 
 
 def plan_native_response_request(

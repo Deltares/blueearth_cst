@@ -22,6 +22,7 @@ from blueearth_cst.experiment.forcing_descriptor import (
     describe_forcing,
 )
 from blueearth_cst.experiment.forcing_window import forcing_window
+from blueearth_cst.shared.forcing_recipe import read_forcing_recipe
 from blueearth_cst.shared.progress import hydromt_progress
 from blueearth_cst.shared.provenance import file_sha256
 
@@ -93,6 +94,7 @@ def collection_run_forcing(
     catalog[forcing_key]["uri"] = str(forcing_path)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(yaml.safe_dump(catalog, sort_keys=True), encoding="utf-8")
+    recipe = preparation.get("forcing_recipe")
     physical_context = PreparationContext(
         (ArtifactReference(output, file_sha256(output)),),
         (ArtifactReference(elevation_path, ancillary[0]["file"]["sha256"]),),
@@ -105,6 +107,8 @@ def collection_run_forcing(
         temp_correction=preparation["temp_correction"]
         if preparation["schema_version"] == "forcing-preparation/3"
         else True,
+        allow_eobs_roundoff=recipe is not None
+        and read_forcing_recipe(recipe).orography_source == "eobs_orography",
         conversions=(
             "cftime_to_datetime64",
             "clip_to_configured_window",
@@ -395,7 +399,11 @@ def prepare_model_forcing(run_forcing, model_reference, settings):
     )
     try:
         validate_ancillary_grid(
-            run_name, forcing_grid, elevation_grid, context.ancillary[0].path
+            run_name,
+            forcing_grid,
+            elevation_grid,
+            context.ancillary[0].path,
+            allow_eobs_roundoff=context.allow_eobs_roundoff,
         )
     finally:
         forcing_grid.close()

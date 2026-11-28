@@ -43,6 +43,8 @@ prepared-value interpretation, calendar conversion, and temporal compatibility. 
 does not compare coordinate arrays with HM-1 or prove daily cadence. WF1 forcing persists; WF4 prepared
 forcing is temporary and can be absent after a completed run.
 
+WF4 checks coverage and alignment between the forcing and the elevation grid before applying HydroMT-Wflow's preparation. For retained recipes with E-OBS elevation on EPSG:4326, a fallback permits up to `1e-5` degrees of coordinate roundoff when all cell centers match a contiguous part of the elevation grid and their spacing matches within that tolerance. It compares the cells in the same direction even when their latitude axes are stored in opposite orders. This check leaves the coordinates and elevation values as read.
+
 ## HM-3 — model geometries and outlet mapping
 
 Wflow's `staticgeoms/` and the shared spatial foundation have different owners. Use the delineated shared

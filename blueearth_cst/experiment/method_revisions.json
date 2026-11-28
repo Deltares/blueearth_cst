@@ -411,7 +411,7 @@
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "932fac8dd505b72b6ab2aa0c3ee38ce37668f077f7953617e7f09551bdbc22bc",
+      "closure_sha256": "0e74999d65d50a556ada0666c8adebf6e7c68ab42d622a555e499f34891504de",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -423,7 +423,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
-          "sha256": "19fd978b2e2b9141608f22685d1ea42918e4fffae00c9edca84662c9f06debe6"
+          "sha256": "7d686642a74fb2a68925de52924e969d364a81471764faa817d0bc6ce847cd55"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -455,7 +455,7 @@
         },
         {
           "path": "blueearth_cst/experiment/downscale_climate_forcing.py",
-          "sha256": "697d8148ec59a34d7c34794b8bce71b702667469ac5212db68153c002c09a609"
+          "sha256": "29897d660dee65a220c081a4c2dd954e0e4e9242452b4722073cc6273bcdba84"
         },
         {
           "path": "blueearth_cst/experiment/forcing_descriptor.py",
@@ -495,7 +495,7 @@
         },
         {
           "path": "blueearth_cst/experiment/simulator_adapter.py",
-          "sha256": "c329d25ab801724eb2e4cf76b6c8f727b3816306b6cf909bbe3d8362527b354a"
+          "sha256": "56d351d7dd35e9030de710f98ec136afa05e9fca83c2839d31841054175c6b0e"
         },
         {
           "path": "blueearth_cst/experiment/wf4_ancillary_descriptor.py",
@@ -564,7 +564,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Qualify the active E-OBS v31.0e catalog binding without altering prior source methods."
+        "reason": "Project metadata into the generated E-OBS reader and verify matching elevation cell centers across storage precision and axis order."
       },
       "revision": 1
     }

@@ -540,10 +540,15 @@ def test_eobs_rejects_gabon_and_debruin():
 
 
 def test_eobs_catalog_uses_selected_overlay_entry(tmp_path):
+    from blueearth_cst.climate_analysis.prepare_climate_data_catalog import (
+        generated_forcing_reader,
+    )
+    from blueearth_cst.experiment.wf4_ancillary_descriptor import reader_identity_v2
     from blueearth_cst.shared.forcing_data import (
         selected_source_entry,
         source_unit_profile,
     )
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
     from blueearth_cst.shared.forcing_sources import EOBS_ADAPTER_RENAMES
 
     catalog = hydromt.DataCatalog()
@@ -569,3 +574,13 @@ def test_eobs_catalog_uses_selected_overlay_entry(tmp_path):
         source_unit_profile(entry, ("precip",), source="eobs")
         == "reviewed-eobs-v31.0e/1"
     )
+    recipe = normalize_forcing_recipe("eobs")
+    reader = generated_forcing_reader(entry, "eobs", recipe=recipe)
+    assert set(reader) == {"data_type", "driver", "metadata"}
+    assert "attrs" not in reader["metadata"]
+    reader["metadata"]["cst_unit_interpretation"] = {
+        "revision": "recipe-daily/1",
+        "evidence": "synthetic catalog",
+        "variables": [["precip", "mm/day"]],
+    }
+    reader_identity_v2(reader, elevation=False)

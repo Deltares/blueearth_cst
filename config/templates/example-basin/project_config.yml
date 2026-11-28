@@ -83,17 +83,16 @@ climate:
       # Select the temperature and PET dataset. Input: era5 (default) | eobs.
       temp_source: era5
 
-  # Every optional forcing-set setting at its default (another temp_source also needs
-  # orography_source, e.g. eobs_orography for eobs). E-OBS requires the E-OBS
-  # v31.0e catalog overlay in project.catalog. Supplied PET, pet: {mode: direct, source: <entry>}, is
-  # historical-only; scenario generation and simulation reject it.
-  #  chirps:
-  #    precip_source: chirps
-  #    temp_source: era5
-  #    orography_source: era5_orography
-  #    temp_correction: true
-  #    press_correction: true
-  #    pet: {mode: computed, method: debruin}   # ERA5: debruin | makkink. E-OBS: makkink.
+    # E-OBS requires the v31.0e catalog overlay in project.catalog. For an E-OBS
+    # temperature companion, use temp_source: eobs and orography_source: eobs_orography.
+    # Supplied PET, pet: {mode: direct, source: <entry>}, is historical-only.
+    # eobs_rain:
+    #   precip_source: eobs
+    #   temp_source: era5
+    #   orography_source: era5_orography
+    #   temp_correction: true
+    #   press_correction: true
+    #   pet: {mode: computed, method: debruin}   # ERA5: debruin | makkink. E-OBS: makkink.
 
   # Drives scenario generation; default for build_model and simulate_system. Choose it
   # after reviewing analyze_climate, which (like analyze_projections) runs without it.

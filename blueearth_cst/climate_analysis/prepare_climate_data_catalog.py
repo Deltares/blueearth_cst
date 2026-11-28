@@ -94,6 +94,11 @@ def generated_forcing_reader(
 ):
     """Retain the established generated-file reader without a source URI."""
     entry = deepcopy(source_entry)
+    if recipe is not None and recipe.uses_eobs:
+        # The hydrated source includes native reader controls. The generated
+        # file has its own URI, driver, dimensions and variable attributes.
+        entry = {"data_type": entry["data_type"], "metadata": entry.get("metadata", {})}
+        entry["metadata"].pop("attrs", None)
     entry.pop("uri", None)
     entry.pop("root", None)
     entry.pop("data_adapter", None)
