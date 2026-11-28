@@ -200,8 +200,8 @@ def test_display_scales_native_singletons_and_out_of_frame_extremes(tmp_path):
     # Displayed limits round outward; the record keeps the raw maximum.
     limit = scales["precip"]["limits"][1]
     assert scales["precip"]["limits"] == [-limit, limit]
-    assert limit == round_up_to_ladder(expected, SYMMETRIC_LIMIT_LADDER) >= expected
-    assert scales["precip"]["class_boundaries"] == class_boundaries(limit)
+    assert limit >= expected
+    assert scales["precip"]["class_boundaries"] == class_boundaries(expected)
     assert len(loaded) == 2
     # Stored footprint must survive singleton latitude AND longitude.
     from blueearth_cst.shared.map_reference import field_edges
@@ -321,9 +321,7 @@ def test_anomaly_key_names_its_variable(tmp_path, monkeypatch):
         mesh = fig.axes[0].collections[0]
         neutral = float(mesh.norm.boundaries[5])
         assert neutral > 0
-        np.testing.assert_allclose(
-            key.get_yticks(), [-mesh.norm.vmax, -neutral, neutral, mesh.norm.vmax]
-        )
+        np.testing.assert_array_equal(key.get_yticks(), mesh.norm.boundaries)
         assert mesh.cmap.N == 9
         np.testing.assert_array_equal(
             mesh.to_rgba([-neutral / 2, 0, neutral / 2]),
@@ -363,7 +361,7 @@ def test_all_zero_and_all_unavailable_scales(tmp_path):
     }
     _, scales = prepare_display([tmp_path], reference, {}, cfg)
     assert scales["precip"]["all_zero"]
-    assert scales["precip"]["limits"] == [-1, 1]
+    assert scales["precip"]["limits"] == [-1.08, 1.08]
     assert scales["temp"]["status"] == "unavailable"
 
 
@@ -545,18 +543,14 @@ def test_out_of_span_and_partial_years_have_accurate_availability(
 
 
 @pytest.mark.parametrize(
-    "limit,step", [(600.0, 150.0), (0.8, 0.2), (1.2, 0.3), (3.0, 0.75)]
+    "maximum,step", [(557.0, 160.0), (0.754, 0.2), (1.2, 0.32), (3.0, 0.8)]
 )
-def test_anomaly_classes_split_the_inner_colours_with_a_symmetric_neutral_band(
-    limit, step
-):
-    boundaries = class_boundaries(limit, 8)
+def test_anomaly_classes_have_equal_steps_and_a_symmetric_neutral_band(maximum, step):
+    boundaries = class_boundaries(maximum, 8)
     assert len(boundaries) == 10
-    assert boundaries[0] == -limit and boundaries[-1] == limit
+    assert boundaries[0] == -boundaries[-1] and boundaries[-1] >= maximum
     assert boundaries[4:6] == [-step / 2, step / 2]
-    np.testing.assert_allclose(
-        np.diff(boundaries), [step] * 3 + [step / 2, step, step / 2] + [step] * 3
-    )
+    np.testing.assert_allclose(np.diff(boundaries), step)
     # Rounded so records carry 0.2, not 0.20000000000000007.
     assert all(value == round(value, 12) for value in boundaries)
 

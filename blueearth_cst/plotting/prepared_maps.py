@@ -1081,12 +1081,7 @@ def _tick_text(value: float, _position: Any = None) -> str:
 
 
 def _thin_crowded_key_ticks(fig: Figure, colorbar: Any) -> None:
-    """Keep every second key tick when neighbouring labels come too close.
-
-    Ticks on every class boundary stay when their labels keep
-    ``KEY_LABEL_GAP_MM`` clear space; otherwise the first, third, ... ticks
-    remain, which keeps both ends and the zero of an even symmetric class set.
-    """
+    """Skip crowded tick labels at a regular stride while retaining both ends."""
     ticks = list(colorbar.get_ticks())
     if len(ticks) < 3:
         return
@@ -1101,9 +1096,21 @@ def _thin_crowded_key_ticks(fig: Figure, colorbar: Any) -> None:
         key=lambda box: box.y0,
     )
     gap = KEY_LABEL_GAP_MM * fig.dpi / 25.4
-    if any(upper.y0 - lower.y1 < gap for lower, upper in zip(boxes, boxes[1:])):
-        colorbar.set_ticks(ticks[::2])
-        colorbar.minorticks_off()
+    if len(boxes) != len(ticks):
+        return
+    intervals = len(ticks) - 1
+    for stride in range(1, intervals + 1):
+        if intervals % stride:
+            continue
+        shown = boxes[::stride]
+        if stride < intervals and any(
+            upper.y0 - lower.y1 < gap for lower, upper in zip(shown, shown[1:])
+        ):
+            continue
+        if stride > 1:
+            colorbar.set_ticks(ticks[::stride])
+            colorbar.minorticks_off()
+        break
 
 
 def _coordinate_formatter(ticks: Sequence[float]) -> FuncFormatter:

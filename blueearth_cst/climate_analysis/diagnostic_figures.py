@@ -24,12 +24,6 @@ from blueearth_cst.climate_analysis.diagnostics import SPI_SCALES, month_order
 from blueearth_cst.plotting import prepared_charts as pc
 from blueearth_cst.plotting.fundamentals import MM as MM
 from blueearth_cst.plotting.fundamentals import MONTH_ABBR as MONTH_ABBR
-from blueearth_cst.plotting.fundamentals import (
-    SYMMETRIC_LIMIT_LADDER,
-    round_up_to_ladder,
-    time_series_grid,
-    time_series_style,
-)
 from blueearth_cst.plotting.fundamentals import add_caption as add_caption
 from blueearth_cst.plotting.fundamentals import blank as blank
 from blueearth_cst.plotting.fundamentals import colourbar as colourbar
@@ -37,6 +31,10 @@ from blueearth_cst.plotting.fundamentals import five_year_ticks as five_year_tic
 from blueearth_cst.plotting.fundamentals import heatmap_frame as heatmap_frame
 from blueearth_cst.plotting.fundamentals import inside_legend as inside_legend
 from blueearth_cst.plotting.fundamentals import new_fig as new_fig
+from blueearth_cst.plotting.fundamentals import (
+    time_series_grid,
+    time_series_style,
+)
 from blueearth_cst.plotting.fundamentals import top_legend as top_legend
 from blueearth_cst.plotting.fundamentals import year_ticks as year_ticks
 from blueearth_cst.plotting.fundamentals import ygrid as ygrid
@@ -373,7 +371,6 @@ def anomaly(v: View) -> Figure:
     outward. Cells beyond the limits take the darkest shades.
     """
     from blueearth_cst.climate_analysis.annual_spatial_render import (
-        anomaly_key_ticks,
         capped_colors,
         class_boundaries,
     )
@@ -386,8 +383,7 @@ def anomaly(v: View) -> Figure:
     )
     values = np.abs(values[np.isfinite(values)])
     typical = float(np.percentile(values, 95)) if values.size else 0.0
-    limit = round_up_to_ladder(typical, SYMMETRIC_LIMIT_LADDER) if typical else 1.0
-    boundaries = class_boundaries(limit)
+    boundaries = class_boundaries(typical)
     base = plt.get_cmap(PRECIP_ANOMALY_COLORMAP)
     cmap = ListedColormap(capped_colors(base)).with_extremes(
         bad=MISSING, under=base(0.0), over=base(1.0)
@@ -429,9 +425,8 @@ def anomaly(v: View) -> Figure:
             ax.tick_params(axis="y", left=False, labelleft=False)
         if len(v.sources) > 1:
             ax.set_title(f"{chr(97 + i)}) {v.labels[s]}")
-    ticks = anomaly_key_ticks(boundaries)
     label = "Precip.\nanomaly\n(mm)"
-    colourbar(fig, mesh, axs[0].tolist(), label, ticks, height)
+    colourbar(fig, mesh, axs[0].tolist(), label, boundaries, height)
     fig.get_layout_engine().set(wspace=0, rect=(0, 0, 1, 1))
     return fig
 

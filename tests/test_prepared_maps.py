@@ -584,24 +584,26 @@ def test_coordinate_ticks_share_one_precision_per_axis(ticks, expected):
     assert [formatter(value) for value in ticks] == expected
 
 
-@pytest.mark.parametrize("height,thinned", [(0.9, False), (0.12, True)])
-def test_crowded_key_keeps_every_second_tick_with_ends_and_zero(height, thinned):
+@pytest.mark.parametrize(
+    "classes,height,stride", [(8, 0.9, 1), (8, 0.34, 2), (9, 0.34, 3)]
+)
+def test_key_ticks_keep_even_spacing_and_both_ends(classes, height, stride):
     import matplotlib.pyplot as plt
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import BoundaryNorm, ListedColormap
 
     from blueearth_cst.plotting.prepared_maps import _thin_crowded_key_ticks
 
-    boundaries = [-600, -450, -300, -150, 0, 150, 300, 450, 600]
+    boundaries = np.linspace(-600, 600, classes + 1)
     fig = plt.figure(figsize=(2, 3))
     cax = fig.add_axes((0.4, 0.05, 0.08, height))
-    mappable = ScalarMappable(BoundaryNorm(boundaries, 8), ListedColormap(["0.5"] * 8))
+    mappable = ScalarMappable(
+        BoundaryNorm(boundaries, classes), ListedColormap(["0.5"] * classes)
+    )
     colorbar = fig.colorbar(mappable, cax=cax, ticks=boundaries)
     try:
         _thin_crowded_key_ticks(fig, colorbar)
-        ticks = list(colorbar.get_ticks())
-        assert ticks == (boundaries[::2] if thinned else boundaries)
-        assert {-600, 0, 600} <= set(ticks)
+        np.testing.assert_array_equal(colorbar.get_ticks(), boundaries[::stride])
     finally:
         plt.close(fig)
 

@@ -145,7 +145,7 @@ These rules apply to every figure family unless a figure-specific decision below
 - **Year labels follow the span.** Label every year for spans of up to 10 years, every second year up
   to 20, and five-year multiples beyond (`fundamentals.five_year_ticks`). A figure never shows a
   single labelled year.
-- **Classed anomaly scales.** Historical annual anomaly maps and monthly precipitation calendars share a white band around zero. The band takes half of each adjacent colour class. With eight coloured classes, the white band spans ±one-eighth of the displayed limit. Label both edges of the white band and both outer limits on the key. Maps round the pooled maximum absolute anomaly outward. Calendars round the 95th percentile of displayed absolute anomalies outward and show values beyond the limits in the darkest shades.
+- **Classed anomaly scales.** Historical annual anomaly maps and monthly precipitation calendars use equal-width classes on a linear scale, with white centred on zero. Round the half-class width upward to cover the pooled maximum absolute anomaly on maps or the 95th percentile of displayed absolute anomalies on calendars. Label the class boundaries regularly across the full key. Calendars show values beyond the limits in the darkest shades.
 - **Sequential map keys.** Colour-bar maps use equal classes on a round step (`map_classes`),
   not equal-area quantile breaks; equal-area remains an explicit per-style option. Steps come from
   1, 1.5, 2, 2.5, 5 × 10ⁿ but carry no decimals unless the range needs them: a step is never finer
@@ -262,8 +262,7 @@ Use one vertical colourbar at the right, aligned with the bottom map frame, with
 The shared preset reserves 16 mm for the key and labels; the bar is 2.3 mm wide and 64% of canvas height.
 Use `style_colourbar` for its typography and outline. Keep identical classes across comparable panels and
 figures. Show supplied major ticks only; disable automatic minor ticks so dense continuous ramps do not
-acquire a gray fringe. A key whose neighbouring tick labels would come closer than 0.6 mm shows every
-second tick, keeping both ends and zero of an even symmetric class set. Prefer outward-rounded
+acquire a gray fringe. If adjacent key labels would come closer than 0.6 mm, try a regular stride through the tick sequence that retains both ends. Prefer outward-rounded
 whole-number limits/steps when the quantity supports them (as for t003 delta maps); retain scientifically
 necessary fractional scales. Round fractional symmetric limits outward with
 `fundamentals.round_up_to_ladder` and `SYMMETRIC_LIMIT_LADDER`, so half-limit ticks are also round. The
@@ -280,15 +279,13 @@ meaning belongs in the caption.
   `prepared_maps.draw_raster_panels` applies the compact spatial-panel style above, preserving
   native cells, geographic aspect, map overlays and unavailable-year notes. Annual pages set
   their five-column, 30-year grouping through the panel preset.
-- Use absolute departures (mm, °C). Symmetric limits take the maximum absolute departure over finite
-  cells intersecting each displayed native frame across all sources and comparison years, rounded
-  outward to the symmetric-limit ladder (557 → ±600, 0.754 → ±0.8), so nothing clips. With the default eight coloured classes, those limits give white bands of ±75 mm/year and ±0.1 °C. Metadata keeps the raw maximum beside the displayed limits and class boundaries. Use a
+- Use absolute departures (mm, °C) over finite cells intersecting each displayed native frame across all sources and comparison years. With the default eight coloured classes and one white class, a pooled maximum of 557 mm/year gives nine 160 mm/year classes over ±720 mm/year. A maximum of 0.754 °C gives nine 0.2 °C classes over ±0.9 °C. Metadata keeps the raw maximum beside the displayed limits and class boundaries. Use a
   three-line key title naming the variable: `Precip.`/`Temp.`, `anomaly`, `(mm/year)`/`(°C)`.
   Precipitation uses the shared precipitation-anomaly palette (brown dry, teal wet); temperature uses
   `climate_maps.temp_crossing_freezing` as the shared cool-negative/warm-positive ramp. Class colours
   sample only `maps.anomaly_colormap_range` (0.08–0.92) of either colormap, so the darkest tones stay
   unused; calendars and SPI keep the full range. Missing cells use the shared map missing colour.
-  With all finite departures zero, display ±1 in the relevant units and disclose the display fallback;
+  With all finite departures zero, choose a display range covering at least ±1 in the relevant units and disclose the fallback;
   with none finite, omit the numerical key. Use concise journal-style captions naming the variable,
   units, dataset, displayed years, reference period and colour interpretation; mention missing estimates
   when present. Retain exact dates, per-cell reference support, completeness/infill, native support,
