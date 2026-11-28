@@ -134,6 +134,7 @@ CONFIGURATION_INPUTS_DIGEST = CAPTURE_DIGESTS[1] if CAPTURE_DIGESTS else configu
 # workflow, which read only the climate catalog. The name is historical: this
 # fed the climate store until the shared-region refactor replaced it with the region rule.
 STORE_DATA_SOURCES = get_config(project_cfg, "catalog", optional=False)  # C-40
+workflow.config["_cst_runtime_catalogs"] = STORE_DATA_SOURCES
 
 # Shared — the model-free basin delineation the climate store extracts against.
 basin_cfg = config["basin"]

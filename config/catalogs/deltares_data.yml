@@ -328,6 +328,28 @@ dtu10mdt_egm96:
     crs: 4326
 eobs:
   data_type: RasterDataset
+  uri: meteo/eobs/{variable}/{variable}_ens_mean_0.1deg_reg_v31.0e.nc
+  driver:
+    name: raster_xarray
+    options:
+      chunks: {latitude: 100, longitude: 100, time: 100}
+      combine: by_coords
+      preprocess: round_latlon
+      join: outer
+  metadata:
+    category: meteo
+    crs: 4326
+    source_version: 31.0e
+    paper_doi: 10.1029/2017JD028200
+    paper_ref: Cornes et al. (2018)
+    extent:
+      bbox: {West: -25, South: 25, East: 45.5, North: 71.5}
+  data_adapter:
+    rename: {rr: precip, tg: temp, tn: temp_min, tx: temp_max, pp: press_msl, qq: kin}
+    unit_add: {time: 86400}
+
+eobs_v22.0e:
+  data_type: RasterDataset
   uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v22.0e.nc
   driver:
     name: raster_xarray
@@ -355,23 +377,7 @@ eobs:
     source_url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
     source_version: 22.0e
     crs: 4326
-eobs_v22.0e:
-  data_type: RasterDataset
-  uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v22.0e.nc
-  driver:
-    name: raster_xarray
-    options: *id015
-  data_adapter:
-    unit_add: *id016
-    rename: *id017
-  metadata:
-    category: meteo
-    paper_doi: 10.1029/2017JD028200
-    paper_ref: Cornes et al (2018)
-    source_license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    source_url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    source_version: 22.0e
-    crs: 4326
+
 eobs_v23.1e:
   data_type: RasterDataset
   uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v23.1e.nc
@@ -481,6 +487,20 @@ eobs_orography_v20.0e:
     crs: 4326
 eobs_orography:
   data_type: RasterDataset
+  uri: meteo/eobs/elev_ens_0.1deg_reg_v31.0e.nc
+  driver:
+    name: raster_xarray
+    options:
+      chunks: {latitude: 100, longitude: 100}
+  metadata:
+    category: topography
+    crs: 4326
+    source_version: 31.0e
+  data_adapter:
+    rename: {elevation: elevtn}
+
+eobs_orography_v22.0e:
+  data_type: RasterDataset
   uri: meteo/eobs/elev_ens_0.1deg_reg_v22.0e.nc
   driver:
     name: raster_xarray
@@ -499,22 +519,7 @@ eobs_orography:
     source_url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
     source_version: 22.0e
     crs: 4326
-eobs_orography_v22.0e:
-  data_type: RasterDataset
-  uri: meteo/eobs/elev_ens_0.1deg_reg_v22.0e.nc
-  driver:
-    name: raster_xarray
-    options: *id018
-  data_adapter:
-    rename: *id019
-  metadata:
-    category: meteo
-    paper_doi: 10.1029/2017JD028200
-    paper_ref: Cornes et al (2018)
-    source_license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    source_url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    source_version: 22.0e
-    crs: 4326
+
 eobs_orography_v23.1e:
   data_type: RasterDataset
   uri: meteo/eobs/elev_ens_0.1deg_reg_v23.1e.nc

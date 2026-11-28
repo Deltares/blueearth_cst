@@ -230,6 +230,7 @@ DEFAULT_HYDROGRAPHY = ADVANCED_SETTINGS["defaults"]["hydrography"]
 DEFAULT_BASIN_INDEX = ADVANCED_SETTINGS["defaults"]["basin_index"]
 
 CLIMATE_STORE_SCRIPT = "blueearth_cst/climate_analysis/extract_historical_climate.py"
+EOBS_STORE_SCRIPT = "blueearth_cst/climate_analysis/extract_eobs_store.py"
 
 REGION_SCRIPT = "blueearth_cst/spatial/delineate_region.py"
 
@@ -265,6 +266,41 @@ def region_geojson_path(project_dir):
     box in its opening block, long before any rule has been built.
     """
     return f"{project_dir}/data/spatial/geoms/region.geojson"
+
+
+def _catalog_freshness(catalogs, names):
+    """Key local-catalog freshness by selected readers instead of archive paths."""
+    from blueearth_cst.experiment.catalog_identity import bindings_from_catalog_files
+
+    bindings = bindings_from_catalog_files(catalogs, names)
+    if bindings is None:
+        return {"catalog": catalogs}, {}
+    return {}, {"catalog_bindings": bindings}
+
+
+def job_catalogs(job):
+    """Read the runtime catalog stack, independent of Snakemake's input list."""
+    if hasattr(job.input, "catalog"):
+        return job.input.catalog
+    return job.config["_cst_runtime_catalogs"]
+
+
+def historical_catalog_sources(recipe, hydrography, *, forcing_required=True):
+    """Names read by the historical extraction routes."""
+    sources = {recipe.precip_source}
+    if forcing_required or recipe.uses_eobs:
+        sources.add(recipe.temp_pet_source)
+        if recipe.pet_source is not None:
+            sources.add(recipe.pet_source)
+        if recipe.is_mixed:
+            sources.add(hydrography)
+            default = normalize_forcing_recipe(recipe.precip_source)
+            if recipe.temp_correction and (
+                recipe.uses_eobs
+                or recipe.extraction_fingerprint != default.extraction_fingerprint
+            ):
+                sources.add(recipe.orography_source)
+    return sources
 
 
 def region_rule(
@@ -313,15 +349,19 @@ def region_rule(
         ``region_geojson``, ``script``, ``inputs``, ``outputs``, ``params``.
     """
     region_geojson = region_geojson_path(project_dir)
+    catalog_inputs, catalog_params = _catalog_freshness(
+        data_sources, (hydrography, basin_index)
+    )
     return RegionRule(
         region_geojson=region_geojson,
         script=REGION_SCRIPT,
-        inputs={"catalog": data_sources},
+        inputs=catalog_inputs,
         outputs={"region_geojson": region_geojson},
         params={
             "model_region": model_region,
             "hydrography": hydrography,
             "basin_index": basin_index,
+            **catalog_params,
         },
     )
 
@@ -373,13 +413,9 @@ def climate_store_rule(
     no ``models/hydrology/wflow/`` on disk and a region change re-extracts through
     Snakemake's params rerun-trigger (design § B1).
 
-    **The input set is exactly the catalog and shared region in both DAGs.** An
-    asymmetric input set re-creates the wf1<->wf3 re-extraction oscillation
-    (design P2(b) / ext1-02). The catalog **file** is the source freshness
-    boundary (ext2-01), while the region declares the extraction extent; both
-    are plain inputs, never ``ancient()``. Data behind an unchanged catalog
-    entry is out of scope — edit the entry, or use ``snakemake --forcerun
-    extract_climate_datasets`` (in wf0, name the generated source rule).
+    The catalog files supply runtime readers. Only the selected entries and the
+    shared region affect freshness. Refresh explicitly if a data file changes
+    behind an unchanged reader and locator.
 
     Parameters
     ----------
@@ -484,7 +520,7 @@ def climate_store_rule(
         # cell the bbox+buffer read happened to include.
         "basin_cells": f"{store_dir}/basin_cells.csv",
     }
-    if forcing_required and recipe.temp_pet_source != clim_source:
+    if forcing_required and recipe.is_mixed:
         # Resolved at parse time from clim_historical, so there are no dynamic
         # outputs. The filename is clim_source-INDEPENDENT (R07 standardises the
         # two pre-R07 spellings on `orography.nc`).
@@ -510,7 +546,7 @@ def climate_store_rule(
             "temp_pet_source": recipe.temp_pet_source,
             "pet": recipe.to_dict()["pet"],
         }
-        if recipe.temp_pet_source != clim_source:
+        if recipe.is_mixed:
             extraction_settings.update(
                 orography_source=recipe.orography_source,
                 temp_correction=recipe.temp_correction,
@@ -522,23 +558,19 @@ def climate_store_rule(
             extraction_settings["orography_source"] = recipe.orography_source
         params["forcing"] = extraction_settings
 
+    catalog_inputs, catalog_params = _catalog_freshness(
+        data_sources,
+        historical_catalog_sources(
+            recipe, hydrography, forcing_required=forcing_required
+        ),
+    )
+    params.update(catalog_params)
     return ClimateStoreRule(
         store_dir=store_dir,
-        script=CLIMATE_STORE_SCRIPT,
-        # Two declared inputs since the shared-region refactor. The catalog is the store's
-        # freshness boundary (ext2-01); the region is the extent it cuts to,
-        # produced once per project by `delineate_region` rather than
-        # re-delineated per store key. `region_rule` owns the path, so the two
-        # helpers cannot disagree about where the polygon lives.
+        script=EOBS_STORE_SCRIPT if recipe.uses_eobs else CLIMATE_STORE_SCRIPT,
         inputs={
-            "catalog": data_sources,
-            "region_geojson": region_rule(
-                project_dir,
-                model_region,
-                data_sources,
-                hydrography=hydrography,
-                basin_index=basin_index,
-            ).region_geojson,
+            **catalog_inputs,
+            "region_geojson": region_geojson_path(project_dir),
         },
         outputs=outputs,
         params=params,

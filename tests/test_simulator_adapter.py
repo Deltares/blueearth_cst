@@ -232,3 +232,36 @@ def test_incompatible_ancillary_grid_refuses_before_preparation():
         IncompatibleForcingError, match="run_id=run_007: ancillary_grid"
     ):
         validate_ancillary_grid("run_007", forcing, shifted, Path("dem.nc"))
+
+
+def test_eobs_ancillary_roundoff_requires_contiguous_covering_cells():
+    lon = 6.549860365 + np.arange(6) * 0.1
+    lat = 51.749860544 - np.arange(6) * 0.1
+    elevation = xr.DataArray(
+        np.ones((6, 6)), dims=("y", "x"), coords={"y": lat, "x": lon}
+    )
+    elevation.raster.set_crs(4326)
+    forcing = elevation.isel(y=slice(1, 5), x=slice(1, 5)).assign_coords(
+        y=lat[1:5].astype("float32"), x=lon[1:5].astype("float32")
+    )
+    artifact = Path("eobs_orography.nc")
+    with pytest.raises(IncompatibleForcingError, match="ancillary_grid"):
+        validate_ancillary_grid("run_007", forcing, elevation, artifact)
+    validate_ancillary_grid(
+        "run_007", forcing, elevation, artifact, allow_eobs_roundoff=True
+    )
+    validate_ancillary_grid(
+        "run_007",
+        forcing,
+        elevation.isel(y=slice(None, None, -1)),
+        artifact,
+        allow_eobs_roundoff=True,
+    )
+    for wrong in (
+        elevation.assign_coords(x=lon + 0.05),
+        elevation.isel(x=slice(3, None)),
+    ):
+        with pytest.raises(IncompatibleForcingError, match="ancillary_grid"):
+            validate_ancillary_grid(
+                "run_007", forcing, wrong, artifact, allow_eobs_roundoff=True
+            )

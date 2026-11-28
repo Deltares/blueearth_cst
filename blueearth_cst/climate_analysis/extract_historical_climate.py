@@ -55,6 +55,7 @@ from blueearth_cst.shared.snake_utils import (
     log_row,
     plural,
 )
+from blueearth_cst.shared.wf3_science import job_catalogs
 from blueearth_cst.spatial.delineate_region import delineate_region, read_region
 
 #: Grid cells kept AROUND the basin bbox when reading a source.
@@ -1218,12 +1219,7 @@ if __name__ == "__main__":
         from blueearth_cst.shared.snake_utils import tee_to_log
 
         with tee_to_log(sm.log[0]):
-            # Two declared inputs. The catalog is the store's
-            # freshness boundary (R07 ext2-01), so an in-place catalog edit
-            # mtime-triggers exactly one re-extraction; the region is the shared
-            # project artifact, delineated once by WF0 rule 0.01, WF1 rule 1.02,
-            # WF2 rule 2.02 or WF3 rule 3.03 rather than re-derived here per key.
-            catalog = sm.input.catalog
+            catalog = job_catalogs(sm)
             region_fn = sm.input.region_geojson
             gdf = read_region(region_fn)
             # Reuse sources are read from the config, never from params, so they

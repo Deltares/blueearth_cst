@@ -10,6 +10,12 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+from blueearth_cst.shared.forcing_sources import (
+    EOBS_ADAPTER_RENAMES,
+    EOBS_VERSION,
+    PRECIP_ONLY_SOURCES,
+)
+
 if TYPE_CHECKING:
     from geopandas import GeoDataFrame
 
@@ -145,9 +151,32 @@ def source_unit_profile(
     new conversion profile or infer units from magnitudes.
     """
     adapter = entry.get("data_adapter", {})
+    if source == "eobs":
+        wanted = {
+            native: name
+            for native, name in EOBS_ADAPTER_RENAMES.items()
+            if name in variables
+        }
+        observed = {
+            native: name
+            for native, name in adapter.get("rename", {}).items()
+            if name in variables
+        }
+        if (
+            set(wanted.values()) != set(variables)
+            or observed != wanted
+            or adapter.get("unit_add") != {"time": 86400}
+            or adapter.get("unit_mult")
+            or entry.get("metadata", {}).get("source_version") != EOBS_VERSION
+        ):
+            raise ValueError(
+                f"UnverifiedForcingUnits: E-OBS {EOBS_VERSION} adapter/version "
+                f"differs from reviewed binding for {list(variables)}"
+            )
+        return f"reviewed-eobs-v{EOBS_VERSION}/1"
     if "pet" not in variables and not departs_from_reviewed_binding(adapter):
         return "reviewed-era5-daily/2"
-    if source in {"chirps", "chirps_global"} and tuple(variables) == ("precip",):
+    if source in PRECIP_ONLY_SOURCES and tuple(variables) == ("precip",):
         if (
             adapter.get("rename") == {"precipitation": "precip"}
             and adapter.get("unit_add") == {"time": 86400}
@@ -188,6 +217,13 @@ def recipe_unit_profiles(
     }
 
 
+def selected_source_entry(catalog: Any, source: str) -> dict[str, Any]:
+    """Describe the active HydroMT source independently of exported variants."""
+    return catalog.get_source(source).model_dump(
+        mode="json", by_alias=True, exclude_none=True
+    )
+
+
 def recipe_unit_interpretation(
     catalogs: str | Path | Sequence[str | Path],
     recipe: ForcingRecipe,
@@ -202,7 +238,20 @@ def recipe_unit_interpretation(
     from blueearth_cst.shared.provenance import file_sha256
 
     paths = [catalogs] if isinstance(catalogs, (str, Path)) else list(catalogs)
-    entries = hydromt.DataCatalog(data_libs=paths).to_dict()
+    catalog = hydromt.DataCatalog(data_libs=paths)
+    entries = (
+        {
+            source: selected_source_entry(catalog, source)
+            for source in (
+                recipe.precip_source,
+                recipe.temp_pet_source,
+                recipe.pet_source,
+            )
+            if source is not None
+        }
+        if recipe.uses_eobs
+        else catalog.to_dict()
+    )
     profiles = recipe_unit_profiles(entries, recipe)
     with xr.open_dataset(climate_nc) as dataset:
         if (
@@ -221,7 +270,10 @@ def recipe_unit_interpretation(
                 "forcing extraction variables differ from the selected recipe"
             )
         for evidence in profiles.values():
-            if evidence["profile"] == "canonical-daily/1":
+            if evidence["profile"] in {
+                "canonical-daily/1",
+                f"reviewed-eobs-v{EOBS_VERSION}/1",
+            }:
                 validate_canonical_units(
                     dataset, evidence["variables"], source=evidence["source"]
                 )

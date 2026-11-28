@@ -11,9 +11,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, cast
 
-#: Historical climate datasets the raw-climate path supports for comparison and
-#: as precipitation forcing. The one list; other modules import it.
-SUPPORTED_CLIMATE_SOURCES: tuple[str, ...] = ("era5", "chirps", "chirps_global")
+from blueearth_cst.shared.forcing_sources import (
+    SUPPORTED_CLIMATE_SOURCES as SUPPORTED_CLIMATE_SOURCES,
+)
 
 
 def resolve_climate_forcing(
@@ -144,7 +144,9 @@ def climate_forcing_summary(
             "era5": "ERA5",
             "chirps": "CHIRPS",
             "chirps_global": "CHIRPS Global",
+            "eobs": "E-OBS",
             "era5_orography": "ERA5 orography",
+            "eobs_orography": "E-OBS orography",
         }.get(name, name)
 
     companion = (
@@ -231,6 +233,16 @@ class ForcingRecipe:
     pet_source: str | None
 
     @property
+    def is_mixed(self) -> bool:
+        """Whether precipitation and companion fields come from different datasets."""
+        return self.precip_source != self.temp_pet_source
+
+    @property
+    def uses_eobs(self) -> bool:
+        """Whether E-OBS supplies a meteorological role."""
+        return "eobs" in (self.precip_source, self.temp_pet_source)
+
+    @property
     def companion_variables(self) -> tuple[str, ...]:
         """Variables required from the companion, including generator extrema."""
         if self.pet_mode == "direct":
@@ -278,7 +290,7 @@ class ForcingRecipe:
             "temp_pet_source": self.temp_pet_source,
             "required_variables": list(self.required_variables),
         }
-        if self.temp_pet_source != self.precip_source:
+        if self.is_mixed:
             result["temp_correction"] = self.temp_correction
             if self.temp_correction:
                 result["orography_source"] = self.orography_source
@@ -403,9 +415,13 @@ def normalize_forcing_recipe(
             raise ValueError(
                 "computed PET forbids pet.source; use pet.mode: direct for supplied PET"
             )
-        method = pet.get("method", "debruin")
+        method = pet.get("method", "makkink" if companion == "eobs" else "debruin")
         if not isinstance(method, str) or method not in {"debruin", "makkink"}:
             raise ValueError("climate.forcing.pet.method must be debruin or makkink")
+        if companion == "eobs" and method == "debruin":
+            raise ValueError(
+                "E-OBS temperature requires Makkink PET because E-OBS lacks kout"
+            )
         pressure = _boolean(
             fields.get("press_correction", True), "climate.forcing.press_correction"
         )

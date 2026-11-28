@@ -9,6 +9,8 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Use E-OBS v31.0e rainfall and temperature with Makkink PET in historical forcing sets. Both standard catalogs include E-OBS. Historical climate extraction and experiment reuse track the selected datasets and reader settings, so adding unrelated catalog entries does not trigger extraction or invalidate reuse.
+
 - Browse saved results from all five workflows with `scripts/view_results.py --project`. The local overview groups related figures and tables into selectable workflow subsections and refreshes annual response explorers for eligible experiments.
 
 - Add a standalone annual climate response explorer for published simulation indicators and basin-average climate projections, adapted from the guided Egypt explorer.

@@ -54,6 +54,7 @@ without blocking available-variable comparisons.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -194,9 +195,9 @@ def validate_wg1(ds: Any) -> list[str]:
     WG-1 units live under the ``units`` (plural) key — asserted only where
     present (the extraction always writes them, but a swap need not).
 
-    The full forcing shape remains ERA5-grounded. Comparison-only CHIRPS
-    stores intentionally report their absent companion variables; selected
-    CHIRPS stores include ERA5 companions. The orography sidecar is not checked.
+    An admitted E-OBS companion carries its own unit labels and omits
+    ``kout``. Comparison-only CHIRPS stores report their absent companion
+    variables. The orography sidecar is outside this check.
     """
     label = "WG-1"
     diffs: list[str] = []
@@ -206,8 +207,26 @@ def validate_wg1(ds: Any) -> list[str]:
     for coord, dtype in (("latitude", "float32"), ("longitude", "float32")):
         if coord in getattr(ds, "coords", {}) and str(ds[coord].dtype) != dtype:
             diffs.append(f"{label}: coord {coord!r} dtype {ds[coord].dtype} != {dtype}")
-    diffs += _check_data_vars(ds, tuple(_WG1_VARS_UNITS), label)
-    for var, units in _WG1_VARS_UNITS.items():
+    expected_units = _WG1_VARS_UNITS
+    raw_profiles = getattr(ds, "attrs", {}).get("forcing_unit_profiles")
+    if raw_profiles is not None:
+        try:
+            profiles = json.loads(raw_profiles)
+            companion = profiles["companion"]["source"]
+        except (TypeError, ValueError, KeyError):
+            diffs.append(f"{label}: invalid forcing unit profiles")
+        else:
+            if companion == "eobs":
+                expected_units = {
+                    "precip": "mm d**-1",
+                    "temp": "degC",
+                    "temp_min": "degC",
+                    "temp_max": "degC",
+                    "kin": "W/m2",
+                    "press_msl": "hPa",
+                }
+    diffs += _check_data_vars(ds, tuple(expected_units), label)
+    for var, units in expected_units.items():
         diffs += _check_var_dtype(ds, var, "float32", label)
         # Units asserted-if-present (under the ``units`` plural key).
         if var in getattr(ds, "data_vars", {}):

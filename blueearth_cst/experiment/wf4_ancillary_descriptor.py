@@ -389,8 +389,8 @@ def resolve_wf4_preparation(
 
     if recipe is not None:
         require_workflow_compatibility(recipe, "simulate_system")
-    nondefault = recipe is not None and recipe != normalize_forcing_recipe(
-        climate_source
+    nondefault = recipe is not None and (
+        recipe.uses_eobs or recipe != normalize_forcing_recipe(climate_source)
     )
 
     from blueearth_cst.climate_analysis.prepare_climate_data_catalog import (

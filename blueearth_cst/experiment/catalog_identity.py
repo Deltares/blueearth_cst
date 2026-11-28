@@ -1,6 +1,10 @@
 """Catalog source identity for admission, without loading data adapters."""
 
+import json
 import os
+from collections.abc import Iterable, Sequence
+from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -48,3 +52,67 @@ def legacy_catalog_input(value: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("legacy catalog lacks its retained root context")
     root = resolved["meta"].get("root")
     return {"document": value["document"], "root": root_identity(root)}
+
+
+def resolved_catalog_bindings(catalog, names: Iterable[str]) -> dict[str, Any]:
+    """Project the entries HydroMT selects, including their effective locators."""
+    from blueearth_cst.shared.forcing_data import selected_source_entry
+
+    bindings = {}
+    for name in sorted({name for name in names if isinstance(name, str)}):
+        try:
+            source = catalog.get_source(name)
+        except KeyError:
+            bindings[name] = None
+            continue
+        entry = selected_source_entry(catalog, name)
+        entry.pop("root", None)
+        entry["uri"] = str(source.full_uri).replace("\\", "/")
+        for key in (
+            "notes",
+            "paper_doi",
+            "paper_ref",
+            "source_license",
+            "source_url",
+            "url",
+            "license",
+            "category",
+            "history",
+            "processing_notes",
+        ):
+            entry.get("metadata", {}).pop(key, None)
+        bindings[name] = entry
+    # Snakemake compares the representation of params, including key order.
+    return json.loads(json.dumps(bindings, sort_keys=True, allow_nan=False))
+
+
+def bindings_from_catalog_documents(documents, names: Iterable[str]) -> dict[str, Any]:
+    """Resolve archived catalogs in their original order and root context."""
+    import hydromt
+
+    catalog = hydromt.DataCatalog()
+    for item in documents:
+        catalog.from_dict(deepcopy(item["document"]), root=item["root"])
+    return resolved_catalog_bindings(catalog, names)
+
+
+@lru_cache(maxsize=8)
+def _load_catalog(signature):
+    import hydromt
+
+    return hydromt.DataCatalog(data_libs=[path for path, _, _ in signature])
+
+
+def bindings_from_catalog_files(
+    catalogs: str | os.PathLike | Sequence[str | os.PathLike], names: Iterable[str]
+) -> dict[str, Any] | None:
+    """Reuse a parsed local stack across rules during DAG construction."""
+    paths = [catalogs] if isinstance(catalogs, (str, os.PathLike)) else catalogs
+    signature = []
+    for value in paths:
+        path = Path(value)
+        if not path.is_file():
+            return None
+        stat = path.stat()
+        signature.append((str(path.resolve()), stat.st_mtime_ns, stat.st_size))
+    return resolved_catalog_bindings(_load_catalog(tuple(signature)), names)

@@ -460,3 +460,192 @@ def test_composition_normalizes_defaults_and_refuses_direct_generation_before_st
         ValueError, match="generate_scenarios does not support direct PET"
     ):
         generation_configuration(direct, path.parents[1])
+
+
+@pytest.mark.parametrize("rainfall", ["era5", "chirps", "chirps_global", "eobs"])
+@pytest.mark.parametrize("companion", ["era5", "eobs"])
+def test_reviewed_eobs_recipe_roles(rainfall, companion):
+    from blueearth_cst.shared.forcing_data import (
+        _DAILY_BINDING,
+        recipe_unit_profiles,
+    )
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.forcing_sources import EOBS_ADAPTER_RENAMES
+
+    entries = {
+        "era5": {"data_adapter": _DAILY_BINDING},
+        **{
+            source: {
+                "data_adapter": {
+                    "rename": {"precipitation": "precip"},
+                    "unit_add": {"time": 86400},
+                }
+            }
+            for source in ("chirps", "chirps_global")
+        },
+        "eobs": {
+            "data_adapter": {
+                "rename": EOBS_ADAPTER_RENAMES,
+                "unit_add": {"time": 86400},
+            },
+            "metadata": {"source_version": "31.0e"},
+        },
+    }
+    settings = {
+        "temp_pet_source": companion,
+        "orography_source": f"{companion}_orography",
+    }
+    recipe = normalize_forcing_recipe(rainfall, settings)
+    evidence = recipe_unit_profiles(entries, recipe)
+    assert evidence["precipitation"]["source"] == rainfall
+    assert evidence["companion"]["source"] == companion
+    assert ("kout" in recipe.companion_variables) is (companion == "era5")
+
+
+@pytest.mark.parametrize("change", ["missing_extrema", "changed_rainfall"])
+def test_eobs_refuses_unreviewed_catalog_arithmetic(change):
+    from blueearth_cst.shared.forcing_data import source_unit_profile
+    from blueearth_cst.shared.forcing_sources import EOBS_ADAPTER_RENAMES
+
+    adapter = {"rename": dict(EOBS_ADAPTER_RENAMES), "unit_add": {"time": 86400}}
+    if change == "missing_extrema":
+        del adapter["rename"]["tx"]
+        variables = ("temp", "temp_min", "temp_max", "press_msl", "kin")
+    else:
+        adapter["unit_mult"] = {"precip": 1000}
+        variables = ("precip",)
+    with pytest.raises(ValueError, match="E-OBS 31.0e"):
+        source_unit_profile(
+            {"data_adapter": adapter, "metadata": {"source_version": "31.0e"}},
+            variables,
+            source="eobs",
+        )
+
+
+def test_eobs_rejects_gabon_and_debruin():
+    from blueearth_cst.climate_analysis.extract_eobs_store import _role_bounds
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+
+    with pytest.raises(ValueError, match="E-OBS coverage"):
+        _role_bounds(normalize_forcing_recipe("eobs"), (9.6, 0.4, 9.7, 0.5))
+    with pytest.raises(ValueError, match="lacks kout"):
+        normalize_forcing_recipe(
+            "era5",
+            {
+                "temp_pet_source": "eobs",
+                "orography_source": "eobs_orography",
+                "pet": {"method": "debruin"},
+            },
+        )
+
+
+def test_eobs_catalog_uses_selected_overlay_entry(tmp_path):
+    from blueearth_cst.climate_analysis.prepare_climate_data_catalog import (
+        generated_forcing_reader,
+    )
+    from blueearth_cst.experiment.wf4_ancillary_descriptor import reader_identity_v2
+    from blueearth_cst.shared.forcing_data import (
+        selected_source_entry,
+        source_unit_profile,
+    )
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.forcing_sources import EOBS_ADAPTER_RENAMES
+
+    catalog = hydromt.DataCatalog()
+    old = {
+        "data_type": "RasterDataset",
+        "driver": {"name": "raster_xarray"},
+        "uri": "older_eobs.nc",
+        "version": "29.0e",
+        "data_adapter": {"rename": {"rr": "precip"}, "unit_add": {"time": 86400}},
+    }
+    catalog.from_dict({"eobs": old}, root=tmp_path)
+    overlay = {
+        **old,
+        "uri": "eobs_v31.0e.nc",
+        "version": None,
+        "data_adapter": {"rename": EOBS_ADAPTER_RENAMES, "unit_add": {"time": 86400}},
+        "metadata": {"source_version": "31.0e"},
+    }
+    catalog.from_dict({"eobs": overlay}, root=tmp_path)
+    entry = selected_source_entry(catalog, "eobs")
+    assert entry["uri"] == "eobs_v31.0e.nc"
+    assert (
+        source_unit_profile(entry, ("precip",), source="eobs")
+        == "reviewed-eobs-v31.0e/1"
+    )
+    recipe = normalize_forcing_recipe("eobs")
+    reader = generated_forcing_reader(entry, "eobs", recipe=recipe)
+    assert set(reader) == {"data_type", "driver", "metadata"}
+    assert "attrs" not in reader["metadata"]
+    reader["metadata"]["cst_unit_interpretation"] = {
+        "revision": "recipe-daily/1",
+        "evidence": "synthetic catalog",
+        "variables": [["precip", "mm/day"]],
+    }
+    reader_identity_v2(reader, elevation=False)
+
+
+def test_eobs_merged_catalog_preserves_preparation_reader(tmp_path):
+    import yaml
+
+    from blueearth_cst.climate_analysis.prepare_climate_data_catalog import (
+        resolve_preparation_payloads,
+    )
+    from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
+    from blueearth_cst.shared.forcing_sources import EOBS_ADAPTER_RENAMES
+
+    elevation_path = tmp_path / "eobs_elevation.nc"
+    xr.Dataset(
+        {"elevation": (("latitude", "longitude"), [[10, 11], [12, 13]])},
+        coords={"latitude": [51.1, 51.0], "longitude": [7.0, 7.1]},
+    ).to_netcdf(elevation_path)
+    elevation = {
+        "uri": elevation_path.name,
+        "driver": {"name": "raster_xarray", "options": {"preprocess": "round_latlon"}},
+        "data_adapter": {"rename": {"elevation": "elevtn"}},
+    }
+    eobs = {
+        "data_type": "RasterDataset",
+        "uri": "eobs_v31.0e.nc",
+        "driver": {"name": "raster_xarray"},
+        "data_adapter": {"rename": EOBS_ADAPTER_RENAMES, "unit_add": {"time": 86400}},
+        "metadata": {"source_version": "31.0e"},
+    }
+    original = tmp_path / "overlay.yml"
+    original.write_text(
+        yaml.safe_dump(
+            {
+                "eobs": eobs,
+                "eobs_orography": {"data_type": "RasterDataset", **elevation},
+            }
+        ),
+        encoding="utf-8",
+    )
+    merged = tmp_path / "base.yml"
+    merged.write_text(
+        yaml.safe_dump(
+            {
+                "eobs": eobs,
+                "eobs_orography": {
+                    "data_type": "RasterDataset",
+                    "variants": [
+                        {**elevation, "uri": "legacy.nc", "version": "29.0e"},
+                        elevation,
+                    ],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    recipe = normalize_forcing_recipe(
+        "eobs", {"temp_pet_source": "eobs", "orography_source": "eobs_orography"}
+    )
+    units = UnitInterpretation(
+        "recipe-daily/1",
+        "synthetic",
+        tuple((name, CANONICAL_UNITS[name]) for name in recipe.required_variables),
+    )
+    assert resolve_preparation_payloads(merged, "eobs", units, recipe=recipe) == (
+        resolve_preparation_payloads(original, "eobs", units, recipe=recipe)
+    )

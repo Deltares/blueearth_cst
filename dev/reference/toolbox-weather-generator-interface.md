@@ -25,7 +25,7 @@ For figure appearance, panel layout and export, see
 
 ## WG-1 — historical climate extraction
 
-The selected historical store supplies the current generator's seven-variable input.
+The selected historical store supplies precipitation, mean and extreme temperatures, sea-level pressure and incoming shortwave radiation. De Bruin PET also requires `kout`. E-OBS temperature selects Makkink and its store carries the six required variables.
 [`extract_historical_climate.py`](../../blueearth_cst/climate_analysis/extract_historical_climate.py)
 produces it. `validate_wg1` in
 [`interchange_contracts.py`](../../blueearth_cst/shared/interchange_contracts.py) checks time, latitude and

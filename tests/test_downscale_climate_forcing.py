@@ -149,6 +149,7 @@ def test_preparation_checks_wrapped_elevation_grid(
         forcing_entry="forcing",
         elevation_entry="elevation",
         pet_method="debruin",
+        allow_eobs_roundoff=False,
     )
     run = SimpleNamespace(
         preparation_context=context,

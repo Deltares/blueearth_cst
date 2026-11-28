@@ -13,6 +13,8 @@ from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
 from blueearth_cst.shared.forcing_data import (
     departs_from_reviewed_binding as _departs_from_reviewed_binding,
 )
+from blueearth_cst.shared.forcing_data import selected_source_entry
+from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 from blueearth_cst.shared.provenance import file_sha256
 
 
@@ -33,10 +35,11 @@ def resolved_unit_interpretation(
     """
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 
+    default_recipe = normalize_forcing_recipe(precip_source)
+    recipe = default_recipe if recipe is None else recipe
     if (
-        recipe is not None
-        and recipe.extraction_fingerprint
-        != normalize_forcing_recipe(precip_source).extraction_fingerprint
+        recipe.uses_eobs
+        or recipe.extraction_fingerprint != default_recipe.extraction_fingerprint
     ):
         from blueearth_cst.shared.forcing_data import recipe_unit_interpretation
 
@@ -47,14 +50,13 @@ def resolved_unit_interpretation(
         else [os.fspath(item) for item in data_libs]
     )
     entries = hydromt.DataCatalog(data_libs=paths).to_dict()
-    hybrid = precip_source in {"chirps", "chirps_global"}
-    selected = entries["era5" if hybrid else precip_source]
+    selected = entries[recipe.temp_pet_source]
     adapter = selected.get("data_adapter", {})
     if _departs_from_reviewed_binding(adapter):
         raise ValueError(
             f"UnverifiedForcingUnits: {precip_source} catalog arithmetic differs from reviewed daily binding"
         )
-    if hybrid:
+    if recipe.is_mixed:
         adapter = entries[precip_source].get("data_adapter", {})
         if (
             adapter.get("rename") != {"precipitation": "precip"}
@@ -92,6 +94,11 @@ def generated_forcing_reader(
 ):
     """Retain the established generated-file reader without a source URI."""
     entry = deepcopy(source_entry)
+    if recipe is not None and recipe.uses_eobs:
+        # The hydrated source includes native reader controls. The generated
+        # file has its own URI, driver, dimensions and variable attributes.
+        entry = {"data_type": entry["data_type"], "metadata": entry.get("metadata", {})}
+        entry["metadata"].pop("attrs", None)
     entry.pop("uri", None)
     entry.pop("root", None)
     entry.pop("data_adapter", None)
@@ -99,11 +106,7 @@ def generated_forcing_reader(
         "name": "raster_xarray",
         "options": {"preprocess": "harmonise_dims", "lock": False},
     }
-    suffix = (
-        " for precipitation and era5"
-        if source_like in ("chirps", "chirps_global")
-        else ""
-    )
+    suffix = " for precipitation and era5" if source_like in PRECIP_ONLY_SOURCES else ""
     entry.setdefault("metadata", {})["processing"] = (
         f"Climate data generated from {source_like}{suffix} using Deltares/weathergenr"
     )
@@ -111,7 +114,11 @@ def generated_forcing_reader(
     if recipe is not None:
         from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 
-        if historical or recipe != normalize_forcing_recipe(source_like):
+        if (
+            historical
+            or recipe.uses_eobs
+            or recipe != normalize_forcing_recipe(source_like)
+        ):
             producer = "Historical extraction" if historical else "Deltares/weathergenr"
             supplied = (
                 f"; supplied PET: {recipe.pet_source}" if recipe.pet_source else ""
@@ -171,12 +178,12 @@ def _resolve_preparation_payloads(
     """
     paths = [data_libs] if isinstance(data_libs, (str, Path)) else list(data_libs)
     catalog = hydromt.DataCatalog(data_libs=paths)
-    source_entry = catalog.to_dict()[source_like]
-    if (
-        recipe.temp_pet_source != source_like
-        if recipe is not None
-        else source_like in {"chirps", "chirps_global"}
-    ):
+    source_entry = (
+        selected_source_entry(catalog, source_like)
+        if recipe is not None and recipe.uses_eobs
+        else catalog.to_dict()[source_like]
+    )
+    if recipe.is_mixed if recipe is not None else source_like in PRECIP_ONLY_SOURCES:
         elevation_entry = chirps_elevation_entry(source_like, oro_path)
         elevation_path = Path(elevation_entry["uri"])
     else:
@@ -191,6 +198,20 @@ def _resolve_preparation_payloads(
             document = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
             if key in document:
                 elevation_entry = document[key]
+        if key == "eobs_orography" and elevation_entry is not None:
+            # The bundled P-drive catalog preserves older explicit versions.
+            # Its default variant carries the complete v31.0e elevation reader.
+            if set(elevation_entry) == {"data_type", "variants"}:
+                defaults = [
+                    item
+                    for item in elevation_entry["variants"]
+                    if "version" not in item
+                ]
+                if len(defaults) == 1:
+                    elevation_entry = {
+                        "data_type": elevation_entry["data_type"],
+                        **defaults[0],
+                    }
         if elevation_entry is None or "variants" in elevation_entry:
             raise ValueError(
                 f"preparation requires an explicit local catalog entry for {key}"
@@ -304,7 +325,11 @@ def prepare_clim_data_catalog(
     """
 
     data_catalog = hydromt.DataCatalog(data_libs=data_libs_like)
-    dc_like = data_catalog.to_dict()[source_like]
+    dc_like = (
+        selected_source_entry(data_catalog, source_like)
+        if recipe is not None and recipe.uses_eobs
+        else data_catalog.to_dict()[source_like]
+    )
 
     climate_data_dict = dict()
 
@@ -323,9 +348,7 @@ def prepare_clim_data_catalog(
 
     # Add local orography for chirps resolution
     needs_sidecar = (
-        recipe.temp_pet_source != source_like
-        if recipe is not None
-        else source_like in ("chirps", "chirps_global")
+        recipe.is_mixed if recipe is not None else source_like in PRECIP_ONLY_SOURCES
     )
     if needs_sidecar:
         # The sidecar lives beside extract_historical.nc under the keyed store

@@ -160,9 +160,15 @@ def require_wf0_completeness(
 
 
 def source_role(source: str) -> str:
-    if source not in {"era5", "chirps", "chirps_global"}:
+    from blueearth_cst.shared.forcing_sources import SOURCE_VARIABLES
+
+    if source not in SOURCE_VARIABLES:
         raise ValueError(f"Historical map source is unsupported: {source!r}")
-    return "temperature-carrier" if source == "era5" else "precipitation-only"
+    return (
+        "temperature-carrier"
+        if "temp" in SOURCE_VARIABLES[source]
+        else "precipitation-only"
+    )
 
 
 def _repo_root() -> Path:
@@ -286,7 +292,7 @@ def _orography_descriptor(catalogs: Sequence[Path], key="era5_orography") -> Any
         or Path(source.full_uri).suffix.lower() not in {".nc", ".netcdf"}
     ):
         raise ValueError(
-            "era5_orography: unqualified concrete local input closure; return source/driver interface gap to G1"
+            f"{key}: unqualified concrete local input closure; return source/driver interface gap to G1"
         )
     return source
 
@@ -294,15 +300,13 @@ def _orography_descriptor(catalogs: Sequence[Path], key="era5_orography") -> Any
 def resolve_source_orography(
     catalogs: Sequence[Path], key="era5_orography"
 ) -> tuple[Path, ...]:
-    """Resolve the qualified static local ERA5 NetCDF descriptor without reading it."""
+    """Resolve a qualified static local NetCDF orography without reading it."""
     source = _orography_descriptor(catalogs, key)
     uris = source.uri_resolver.resolve(
         source.full_uri, variables=["z"], metadata=source.metadata
     )
     if len(uris) != 1 or not Path(uris[0]).is_file():
-        raise ValueError(
-            "era5_orography must resolve to one existing local NetCDF file"
-        )
+        raise ValueError(f"{key} must resolve to one existing local NetCDF file")
     return (Path(uris[0]),)
 
 

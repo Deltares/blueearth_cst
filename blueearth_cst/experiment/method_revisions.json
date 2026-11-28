@@ -309,7 +309,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "09c63c93bf0c3b73fad2e106553624aa9f78efeacd5c91abfd183a9bf0af883a",
+      "closure_sha256": "961164c9a309c9bb2fae616c80291549cf574980308d7ff12f64919e219bec56",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -318,6 +318,10 @@
         {
           "path": "blueearth_cst/experiment/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "blueearth_cst/experiment/catalog_identity.py",
+          "sha256": "9a67d314cb85b8f37cfd52dab083cf0f1be5bf29db17396877e0af647a917f21"
         },
         {
           "path": "blueearth_cst/experiment/collection_index.py",
@@ -337,11 +341,11 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "9e6b3d4569b9d11a164ecb86dab5040b30881db5627e5edd31af4cca8eab23b7"
+          "sha256": "6eb95915d29e387bed504fb0e7adfd9fb95a81f1b610fd7160c9373de4278b32"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
-          "sha256": "9ccb0e1f81fff59d08d5944d67f82e6e557e4818eecfbbdd13ab3a9b22d42010"
+          "sha256": "22ba26b77714210021af83dfed463b6663d3740d6788f3b0e2b0e35617097d1b"
         },
         {
           "path": "blueearth_cst/experiment/prepare_cst_parameters.py",
@@ -369,15 +373,19 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "68edc7c1966a6e3810312ec66ac26fef60e6fe91ac651b45449266032b1f20a7"
+          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "ca23277f7b63cefc238dc26f2213fde8ed7baa63dfa7c010071b931cef962254"
+          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
+        },
+        {
+          "path": "blueearth_cst/shared/forcing_sources.py",
+          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "7a507bc02454cb0adbfd192bffd79e11aff87e6c0376f6cec3af20c5620f6af0"
+          "sha256": "cc69d3eb0e89ac4c33d8b49e86aa2c881786ee80b8a375597f6e33a0685632aa"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -402,12 +410,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Report WF3 R dependency probe failures directly"
+        "reason": "Track selected catalog readers for shared extraction and generation without changing their numerical methods."
       },
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "a6f0cb372d5471ff3017aabe13b1bc776848db102edd99ace08c17d65b36398e",
+      "closure_sha256": "fb920ac380e5f9b614e1e557e916c1ce1c4584d166c7d9ecc0a5b8400b8fc439",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -419,7 +427,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
-          "sha256": "792e0f29789e3208489a12187458bc6686893e1beb47f1fff7f55b5498979ca5"
+          "sha256": "9da0dc4c35c43a3806c8f4d1d79d5f9995edaabe2067fa4fd87543ffb13e0111"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -451,7 +459,7 @@
         },
         {
           "path": "blueearth_cst/experiment/downscale_climate_forcing.py",
-          "sha256": "697d8148ec59a34d7c34794b8bce71b702667469ac5212db68153c002c09a609"
+          "sha256": "29897d660dee65a220c081a4c2dd954e0e4e9242452b4722073cc6273bcdba84"
         },
         {
           "path": "blueearth_cst/experiment/forcing_descriptor.py",
@@ -491,11 +499,11 @@
         },
         {
           "path": "blueearth_cst/experiment/simulator_adapter.py",
-          "sha256": "c329d25ab801724eb2e4cf76b6c8f727b3816306b6cf909bbe3d8362527b354a"
+          "sha256": "56d351d7dd35e9030de710f98ec136afa05e9fca83c2839d31841054175c6b0e"
         },
         {
           "path": "blueearth_cst/experiment/wf4_ancillary_descriptor.py",
-          "sha256": "e93179211fee22641e6366e8b86cdbc08e9c2d6043878bafb5fb7e56659f8b46"
+          "sha256": "8d2eecd80085585928cd5137c1397f414dda40e4805553e1c88e0c1f04c3d7b6"
         },
         {
           "path": "blueearth_cst/experiment/wflow_response_reader.py",
@@ -511,11 +519,15 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "68edc7c1966a6e3810312ec66ac26fef60e6fe91ac651b45449266032b1f20a7"
+          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "ca23277f7b63cefc238dc26f2213fde8ed7baa63dfa7c010071b931cef962254"
+          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
+        },
+        {
+          "path": "blueearth_cst/shared/forcing_sources.py",
+          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
         },
         {
           "path": "blueearth_cst/shared/grid_output.py",
@@ -556,7 +568,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Report WF3 R dependency probe failures directly"
+        "reason": "Resolve the equivalent default E-OBS v31.0e elevation reader from the merged catalog."
       },
       "revision": 1
     }

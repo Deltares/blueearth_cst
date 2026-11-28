@@ -315,119 +315,214 @@ eobs:
   variants:
     - version: 22.0e
       uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v22.0e.nc
+      driver: &eobs_legacy_driver
+        name: raster_xarray
+        options:
+          chunks:
+            latitude: 100
+            longitude: 100
+            time: 100
+          combine: by_coords
+          parallel: true
+          preprocess: round_latlon
+          join: outer
       metadata:
+        category: meteo
+        paper_doi: 10.1029/2017JD028200
+        paper_ref: Cornes et al (2018)
+        url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
+        license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
         extent:
+          bbox: &eobs_legacy_bbox
+            West: -25
+            South: 25.0
+            East: 45.5
+            North: 71.5
           time_range:
-            start: "1950-01-02"
-            end: "2020-07-01"
+            start: '1950-01-02'
+            end: '2020-07-01'
+        crs: 4326
+      data_adapter: &eobs_legacy_adapter
+        rename:
+          pp: press_msl
+          qq: kin
+          rr: precip
+          tg: temp
+        unit_add:
+          time: 86400
     - version: 23.1e
       uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v23.1e.nc
+      driver: *eobs_legacy_driver
       metadata:
+        category: meteo
+        paper_doi: 10.1029/2017JD028200
+        paper_ref: Cornes et al (2018)
+        url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
+        license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
         extent:
+          bbox: *eobs_legacy_bbox
           time_range:
-            start: "1950-01-02"
-            end: "2021-01-01"
+            start: '1950-01-02'
+            end: '2021-01-01'
+        crs: 4326
+      data_adapter: *eobs_legacy_adapter
     - version: 24.0e
       uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v24.0e.nc
+      driver: *eobs_legacy_driver
       metadata:
-        processing_script: meteo/eobs/scripts/v24.0e_fix_qq_dims_and_match_extent.py
-        processing_notes: correct lat/lon dimension for variable qq to match the grid of
-          the other variables
+        category: meteo
+        paper_doi: 10.1029/2017JD028200
+        paper_ref: Cornes et al (2018)
+        url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
+        license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
         extent:
+          bbox: *eobs_legacy_bbox
           time_range:
-            start: "1950-01-02"
-            end: "2021-07-01"
+            start: '1950-01-02'
+            end: '2021-07-01'
+        crs: 4326
+        processing_script: meteo/eobs/scripts/v24.0e_fix_qq_dims_and_match_extent.py
+        processing_notes: correct lat/lon dimension for variable qq to match the grid
+          of the other variables
+      data_adapter: *eobs_legacy_adapter
     - version: 25.0e
       uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v25.0e.nc
+      driver: *eobs_legacy_driver
       metadata:
-        processing_script: v25.0e_fix_qq_dims_and_match_extent.py
-        processing_notes: correct lat/lon dimension for variable qq to match the grid of
-          the other variables
+        category: meteo
+        paper_doi: 10.1029/2017JD028200
+        paper_ref: Cornes et al (2018)
+        url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
+        license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
         extent:
+          bbox: *eobs_legacy_bbox
           time_range:
-            start: "1950-01-02"
-            end: "2022-01-01"
+            start: '1950-01-02'
+            end: '2022-01-01'
+        crs: 4326
+        processing_script: v25.0e_fix_qq_dims_and_match_extent.py
+        processing_notes: correct lat/lon dimension for variable qq to match the grid
+          of the other variables
+      data_adapter: *eobs_legacy_adapter
     - version: 29.0e
       uri: meteo/eobs/*/{variable}_ens_mean_0.1deg_reg_v29.0e.nc
+      driver: *eobs_legacy_driver
       metadata:
-        processing_script: meteo/eobs/scripts/v29.0e_fix_qq_dims_and_match_extent.py
+        category: meteo
+        paper_doi: 10.1029/2017JD028200
+        paper_ref: Cornes et al (2018)
+        url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
+        license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
         extent:
+          bbox: *eobs_legacy_bbox
           time_range:
-            start: "1950-01-01"
-            end: "2024-02-01"
-  driver:
-    name: raster_xarray
-    options:
-      chunks:
-        latitude: 100
-        longitude: 100
-        time: 100
-      combine: by_coords
-      parallel: true
-      preprocess: round_latlon
-      join: outer
-  metadata:
-    category: meteo
-    paper_doi: 10.1029/2017JD028200
-    paper_ref: Cornes et al (2018)
-    url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    extent:
-      bbox:
-        West: -25
-        South: 25.0
-        East: 45.5
-        North: 71.5
-      time_range:
-        start: "1950-01-02"
-        end: "2022-01-01"
-    crs: 4326
-  data_adapter:
-    rename:
-      pp: press_msl
-      qq: kin
-      rr: precip
-      tg: temp
-    unit_add:
-      time: 86400
+            start: '1950-01-01'
+            end: '2024-02-01'
+        crs: 4326
+        processing_script: meteo/eobs/scripts/v29.0e_fix_qq_dims_and_match_extent.py
+      data_adapter: *eobs_legacy_adapter
+    # Default reader for E-OBS v31.0e.
+    - uri: meteo/eobs/{variable}/{variable}_ens_mean_0.1deg_reg_v31.0e.nc
+      driver:
+        name: raster_xarray
+        options:
+          chunks:
+            latitude: 100
+            longitude: 100
+            time: 100
+          combine: by_coords
+          preprocess: round_latlon
+          join: outer
+      metadata:
+        category: meteo
+        crs: 4326
+        source_version: 31.0e
+        paper_doi: 10.1029/2017JD028200
+        paper_ref: Cornes et al. (2018)
+        extent:
+          bbox:
+            West: -25
+            South: 25
+            East: 45.5
+            North: 71.5
+      data_adapter:
+        rename:
+          rr: precip
+          tg: temp
+          tn: temp_min
+          tx: temp_max
+          pp: press_msl
+          qq: kin
+        unit_add:
+          time: 86400
 
 eobs_orography:
   data_type: RasterDataset
   variants:
     - version: 20.0e
       uri: meteo/eobs/elev_ens_0.1deg_reg_v20.0e.nc
+      driver: &eobs_orography_legacy_driver
+        name: raster_xarray
+        options:
+          chunks:
+            latitude: 100
+            longitude: 100
+      metadata: &eobs_orography_legacy_metadata
+        category: meteo
+        paper_doi: 10.1029/2017JD028200
+        paper_ref: Cornes et al (2018)
+        url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
+        license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
+        extent:
+          bbox:
+            West: -25
+            South: 25.0
+            East: 45.5
+            North: 71.5
+        crs: 4326
+      data_adapter: &eobs_orography_legacy_adapter
+        rename:
+          elevation: elevtn
     - version: 22.0e
       uri: meteo/eobs/elev_ens_0.1deg_reg_v22.0e.nc
+      driver: *eobs_orography_legacy_driver
+      metadata: *eobs_orography_legacy_metadata
+      data_adapter: *eobs_orography_legacy_adapter
     - version: 23.1e
       uri: meteo/eobs/elev_ens_0.1deg_reg_v23.1e.nc
+      driver: *eobs_orography_legacy_driver
+      metadata: *eobs_orography_legacy_metadata
+      data_adapter: *eobs_orography_legacy_adapter
     - version: 24.0e
       uri: meteo/eobs/elev_ens_0.1deg_reg_v24.0e.nc
+      driver: *eobs_orography_legacy_driver
+      metadata: *eobs_orography_legacy_metadata
+      data_adapter: *eobs_orography_legacy_adapter
     - version: 25.0e
       uri: meteo/eobs/elev_ens_0.1deg_reg_v25.0e.nc
+      driver: *eobs_orography_legacy_driver
+      metadata: *eobs_orography_legacy_metadata
+      data_adapter: *eobs_orography_legacy_adapter
     - version: 29.0e
       uri: meteo/eobs/elev_ens_0.1deg_reg_v29.0e.nc
-  driver:
-    name: raster_xarray
-    options:
-      chunks:
-        latitude: 100
-        longitude: 100
-  metadata:
-    category: meteo
-    paper_doi: 10.1029/2017JD028200
-    paper_ref: Cornes et al (2018)
-    url: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    license: https://surfobs.climate.copernicus.eu/dataaccess/access_eobs.php#datafiles
-    extent:
-      bbox:
-        West: -25
-        South: 25.0
-        East: 45.5
-        North: 71.5
-    crs: 4326
-  data_adapter:
-    rename:
-      elevation: elevtn
+      driver: *eobs_orography_legacy_driver
+      metadata: *eobs_orography_legacy_metadata
+      data_adapter: *eobs_orography_legacy_adapter
+    # Default reader for E-OBS v31.0e.
+    - uri: meteo/eobs/elev_ens_0.1deg_reg_v31.0e.nc
+      driver:
+        name: raster_xarray
+        options:
+          chunks:
+            latitude: 100
+            longitude: 100
+      metadata:
+        category: topography
+        crs: 4326
+        source_version: 31.0e
+      data_adapter:
+        rename:
+          elevation: elevtn
 
 era5:
   data_type: RasterDataset

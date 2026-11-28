@@ -51,5 +51,6 @@ def test_wf3_region_uses_the_cross_workflow_catalog_path(tmp_path):
     settings = generation_configuration(config, ROOT)
     expected = stage_shared_dependency(project, "project_catalog_0", catalog)
 
-    assert settings["region"].inputs["catalog"] == str(expected)
+    assert settings["region"].inputs == {}
+    assert settings["execution_catalogs"] == str(expected)
     assert settings["catalogs"] == [str(catalog)]

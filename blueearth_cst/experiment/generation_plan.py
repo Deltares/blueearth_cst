@@ -293,6 +293,7 @@ def generation_configuration(config, repository, *, stage=True):
         capacity=cfg.get("unit_id_capacity", (realizations + 1) * (count + 1)),
         template=template,
         catalogs=catalogs,
+        execution_catalogs=shared["data_sources"],
         code=code,
         method=method,
         request=request,

@@ -311,24 +311,12 @@ def test_declarations_are_identical(declarations):
 
 
 @pytest.mark.workflow_contract
-def test_the_single_input_is_the_catalog(declarations):
-    """Exactly one input, keyed ``catalog``, and NOT ancient() — ext2-01.
-
-    An asymmetric or absent input set is what the oscillation needs; the catalog
-    file is the store's declared freshness boundary.
-    """
+def test_region_is_the_shared_extraction_input(declarations):
+    """Local catalog freshness is keyed by the selected reader parameters."""
     for label in ("wf1", "wf3"):
         _workflow, rule = declarations[label]
-        assert list(rule.input.keys()) == ["catalog", "region_geojson"], (
-            f"{label}: {RULE_NAME} inputs are {list(rule.input.keys())}, "
-            "expected exactly ['catalog', 'region_geojson']"
-        )
-        assert len(rule.input) == 2, f"{label}: extra positional inputs"
-        ancient_paths = {str(f) for f in rule.input if getattr(f, "is_ancient", False)}
-        assert not ancient_paths, (
-            f"{label}: the catalog input must be plain, not ancient() — "
-            f"ancient inputs found: {ancient_paths}"
-        )
+        assert list(rule.input.keys()) == ["region_geojson"], label
+        assert "era5" in rule.params.catalog_bindings
 
 
 @pytest.mark.workflow_contract
@@ -556,6 +544,21 @@ def test_named_recipe_store_has_one_contract_in_wf0_and_wf1(tmp_path, executed):
 
 
 @pytest.mark.workflow_contract
+def test_wf0_binds_each_source_extractor_to_its_job(tmp_path):
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"])
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_eobs_scripts")
+    workflow = _parse_workflow("analyze_climate.smk", cfg_path)
+
+    for source, script in (
+        ("era5", "extract_historical_climate.py"),
+        ("eobs", "extract_eobs_store.py"),
+    ):
+        rule = _wf0_rule(workflow, source)
+        assert "{params.extraction_script}" in str(rule.script)
+        assert Path(rule.params.extraction_script).name == script
+
+
+@pytest.mark.workflow_contract
 def test_wf0_rejects_an_unsupported_candidate_source(tmp_path):
     """An unsupported candidate fails at PARSE time, naming the config key.
 
@@ -563,13 +566,13 @@ def test_wf0_rejects_an_unsupported_candidate_source(tmp_path):
     name that does not say which config key put the source there.
     """
 
-    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"])
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "unknown_dataset"])
     cfg_path = write_config(tmp_path, cfg, stem="project_config_bad_source")
 
     with pytest.raises(Exception) as exc:
         _parse_workflow("analyze_climate.smk", cfg_path)
     message = str(exc.value)
-    assert "eobs" in message
+    assert "unknown_dataset" in message
     assert "climate.forcings" in message
 
 
