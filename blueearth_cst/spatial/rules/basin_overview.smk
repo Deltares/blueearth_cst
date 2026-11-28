@@ -1,8 +1,13 @@
 """Shared project basin figures and their published figure inventories."""
 
+from blueearth_cst.shared.plot_spatial_maps import (
+    BASIN_OVERVIEW_RECORD_FILE,
+    DISPLAY_RIVERS_FILE,
+)
+
 BASIN_SPATIAL_DIR = SPATIAL_UNITS.spatial_dir
 BASIN_PLOTS_DIR = f"{BASIN_SPATIAL_DIR}/plots"
-BASIN_OVERVIEW_RECORD = f"{BASIN_SPATIAL_DIR}/_engine/plots/basin_overview.json"
+BASIN_OVERVIEW_RECORD = f"{BASIN_SPATIAL_DIR}/{BASIN_OVERVIEW_RECORD_FILE}"
 THEMATIC_FIGURE_RECORD = f"{BASIN_SPATIAL_DIR}/_engine/plots/thematic_maps.json"
 # The script path is relative to this include under spatial/rules/.
 SPATIAL_PLOT_SCRIPT = "../../shared/plot_spatial_maps.py"
@@ -14,11 +19,31 @@ SPATIAL_OVERLAYS = {
     name: SPATIAL_UNITS.outputs[name]
     for name in ("basins", "subbasins", "rivers", "locations")
 }
+DISPLAY_RIVERS_PATH = f"{BASIN_SPATIAL_DIR}/{DISPLAY_RIVERS_FILE}"
+DISPLAY_RIVERS = [DISPLAY_RIVERS_PATH] if display_river_hydrography is not None else []
+
+
+if DISPLAY_RIVERS:
+    rule prepare_display_rivers:
+        message: PREPARE_DISPLAY_RIVERS.banner()
+        input:
+            region = SPATIAL_UNITS.inputs["region_geojson"],
+            data_catalogs = SPATIAL_UNITS.inputs["data_catalogs"],
+        output:
+            DISPLAY_RIVERS_PATH,
+        params:
+            source = display_river_hydrography,
+            river_uparea_km2 = SPATIAL_UNITS.params["river_uparea_km2"],
+            river_vectorizer_digest = file_sha256(Path(workflow.basedir) / "blueearth_cst/spatial/products.py"),
+        log: PREPARE_DISPLAY_RIVERS.log()
+        benchmark: PREPARE_DISPLAY_RIVERS.benchmark()
+        script: "../prepare_display_rivers.py"
 
 rule plot_basin_map:
     message: PLOT_BASIN_MAP.banner()
     input:
         hydrography = SPATIAL_UNITS.hydrography_nc,
+        display_rivers = DISPLAY_RIVERS,
         **SPATIAL_OVERLAYS,
     output:
         figures = [f"{BASIN_PLOTS_DIR}/{name}" for name in BASIN_OVERVIEW_FILES],

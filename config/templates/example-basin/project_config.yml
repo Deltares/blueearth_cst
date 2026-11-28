@@ -207,6 +207,9 @@ indicators:
 plotting:
   # Place explanatory annotations on Python figures. Options: none | caption | title.
   annotation: none
+  # Override river lines on elevation and thematic maps with a native hydrography catalog entry.
+  # Omit or set null to draw the routing network.
+  #river_hydrography: merit_hydro
 
 
 # -----------------------------------------------------------------------------

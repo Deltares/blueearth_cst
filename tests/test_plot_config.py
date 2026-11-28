@@ -30,6 +30,8 @@ def test_default_annotation():
         {"annotation": True},
         {"annotation": "clean"},
         {"annotations": "title"},
+        {"river_hydrography": ""},
+        {"river_hydrography": True},
     ],
 )
 def test_invalid_plotting_is_refused(block):
@@ -37,14 +39,14 @@ def test_invalid_plotting_is_refused(block):
         resolve_annotation({"plotting": block})
 
 
-def test_annotations_do_not_change_generation_request_or_scientific_projection():
+def test_plotting_does_not_change_generation_request_or_scientific_projection():
     root = Path(__file__).resolve().parents[1]
     config = load_composed_config(root / "test_case/project_config_rapid.yml")
     original = generation_configuration(config, root, stage=False)
     projection = ("project", "basin", "climate", "model", "workflows.build_model")
     original_digest = effective_config_digest(config, {}, projection)
     for mode in ("none", "caption", "title"):
-        config["plotting"] = {"annotation": mode}
+        config["plotting"] = {"annotation": mode, "river_hydrography": "merit_hydro"}
         changed = generation_configuration(config, root, stage=False)
         assert changed["request"] == original["request"]
         assert changed["request_path"] == original["request_path"]

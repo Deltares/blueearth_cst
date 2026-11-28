@@ -75,6 +75,7 @@ from blueearth_cst.shared.plot_config import resolve_annotation
 from blueearth_cst.shared.plot_setup import setup_digest
 from blueearth_cst.shared.plot_spatial_maps import BASIN_OVERVIEW_FILES, spatial_figure_index_paths
 plot_annotation = resolve_annotation(config)
+display_river_hydrography = get_config(get_config(config, "plotting", {}), "river_hydrography")
 plot_setup_digest = setup_digest()
 # The source and comparison rules share these artists and captions.
 diagnostic_figure_code_digest = {
@@ -302,6 +303,8 @@ declare_project_root(project_dir)
 RULES = RuleRegistry(LOG_PARTS_DIR, BENCH_PARTS_DIR)
 LOG_RULES = RULES.log_rules
 DELINEATE_REGION = RULES.logged("0.01", "delineate_region", summary="delineate the basin boundary")
+if display_river_hydrography is not None:
+    PREPARE_DISPLAY_RIVERS = RULES.logged("0.01a", "prepare_display_rivers", summary="trace the map river overlay")
 DELINEATE_SUBBASINS_AND_RIVERS = RULES.logged("0.02", "delineate_subbasins_and_rivers", summary="derive subbasins, rivers, and output locations")
 PLOT_BASIN_MAP = RULES.logged("0.02a", "plot_basin_map", summary="render the basin overview")
 WRITE_SPATIAL_FIGURE_INDEX = RULES.logged("0.02b", "write_spatial_figure_index", summary="write spatial figure titles and captions")
@@ -422,7 +425,7 @@ rule delineate_subbasins_and_rivers:
     script: SPATIAL_UNITS.script
 
 
-# 0.02a–b  Basin overview and figure index, shared with model building.
+# 0.01a / 0.02a–b  Display rivers, basin overview and figure index, shared with model building.
 include: "blueearth_cst/spatial/rules/basin_overview.smk"
 
 # 0.03  extract_climate_datasets — ONE rule per candidate source.

@@ -24,6 +24,7 @@ _X_NAMES, _Y_NAMES = ("longitude", "lon", "x"), ("latitude", "lat", "y")
 #: References follow the catalogs' ``paper_ref``, so a caption and the catalog
 #: cannot credit the same product differently.
 SOURCE_CREDITS = {
+    "merit_hydro": "MERIT Hydro (Yamazaki et al., 2019)",
     "merit_hydro_ihu": "MERIT Hydro IHU (Eilander et al., 2020)",
     "vito": "Copernicus Global Land Cover v2.0.2 (Buchhorn et al., 2020)",
     "globcover": "GlobCover 2009 v2.3 (Arino et al., 2012)",

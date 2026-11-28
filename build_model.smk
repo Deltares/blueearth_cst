@@ -78,6 +78,7 @@ if CAPTURE_RECORD is None:
 from blueearth_cst.shared.plot_config import resolve_annotation
 from blueearth_cst.shared.plot_setup import setup_digest
 plot_annotation = resolve_annotation(config)
+display_river_hydrography = get_config(get_config(config, "plotting", {}), "river_hydrography")
 plot_setup_digest = setup_digest()
 CAPTURE_DIGESTS = captured_projection(CAPTURE_RECORD, config, ADVANCED_SETTINGS)
 # Sorted so the declared input list below does not churn on dict order.
@@ -582,6 +583,8 @@ declare_project_root(project_dir)
 RULES = RuleRegistry(LOG_PARTS_DIR, BENCH_PARTS_DIR)
 LOG_RULES = RULES.log_rules
 DELINEATE_REGION = RULES.logged("1.01", "delineate_region", summary="delineate the basin boundary")
+if display_river_hydrography is not None:
+    PREPARE_DISPLAY_RIVERS = RULES.logged("1.01a", "prepare_display_rivers", summary="trace the map river overlay", enabled=bool(_spatial_plots))
 DELINEATE_SUBBASINS_AND_RIVERS = RULES.logged("1.02", "delineate_subbasins_and_rivers", summary="derive subbasins, rivers, and output locations")
 EXTRACT_CLIMATE_DATASETS = RULES.logged("1.03", "extract_climate_datasets", summary="extract a basin climate grid")
 if MAP_CANDIDATE_STORES:
@@ -1486,7 +1489,7 @@ rule write_run_metadata:
     script:
         "blueearth_cst/shared/write_run_metadata.py"
 
-# 1.11 / 1.11b  Shared basin overview and figure index.
+# 1.01a / 1.11 / 1.11b  Shared display rivers, basin overview and figure index.
 include: "blueearth_cst/spatial/rules/basin_overview.smk"
 
 # 1.11a  plot_thematic_maps — land cover, leaf area and soils.
@@ -1494,6 +1497,7 @@ rule plot_thematic_maps:
     message: PLOT_THEMATIC_MAPS.banner()
     input:
         spatial_maps = f"{spatial_dir}/spatial_maps.nc",
+        display_rivers = DISPLAY_RIVERS,
         **SPATIAL_OVERLAYS,
     output:
         figures = figure_paths(BASIN_PLOTS_DIR, thematic_only=True),

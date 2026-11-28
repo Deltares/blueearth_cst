@@ -99,9 +99,12 @@ def model_workflow():
 
 
 @pytest.mark.workflow_contract
-def test_basin_overview_is_shared_without_the_thematic_stack(tmp_path):
+@pytest.mark.parametrize("river_source", [None, "merit_hydro"])
+def test_basin_overview_is_shared_without_the_thematic_stack(tmp_path, river_source):
     cfg = load_composed_config(CONFIG)
     cfg["project"]["project_dir"] = (tmp_path / "project").as_posix()
+    if river_source is not None:
+        cfg["plotting"] = {"river_hydrography": river_source}
     config_path = write_config(tmp_path, cfg)
     climate = parse_workflow("analyze_climate.smk", config_path)
     model_workflow = parse_workflow("build_model.smk", config_path)
@@ -114,6 +117,19 @@ def test_basin_overview_is_shared_without_the_thematic_stack(tmp_path):
     assert all(not path.endswith("/spatial_maps.nc") for path in overview.input)
     assert set(overview.output.figures) <= set(climate.globals["WF0_TERMINALS"])
     thematic = model_workflow.get_rule("plot_thematic_maps")
+    assert list(overview.input.display_rivers) == list(thematic.input.display_rivers)
+    if river_source is not None:
+        display = climate.get_rule("prepare_display_rivers")
+        model_display = model_workflow.get_rule("prepare_display_rivers")
+        assert list(display.input) == list(model_display.input)
+        assert list(display.params) == list(model_display.params)
+        assert list(overview.input.display_rivers) == list(display.output)
+        assert display.params.source == river_source
+        model_routing = model_workflow.get_rule("delineate_subbasins_and_rivers")
+        assert set(display.output).isdisjoint(model_routing.input)
+        assert model_routing.output.rivers in overview.input
+    else:
+        assert not overview.input.display_rivers
     climate_index = climate.get_rule("write_spatial_figure_index")
     model_index = model_workflow.get_rule("write_spatial_figure_index")
     assert list(climate_index.output) == list(model_index.output)

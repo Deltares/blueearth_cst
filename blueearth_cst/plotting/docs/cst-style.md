@@ -201,6 +201,7 @@ These rules apply to every figure family unless a figure-specific decision below
 | Keys | Side panel, bottom-aligned with frame; colourbar/class title above. |
 | Source credit | Caption, never a figure footnote. |
 
+- Elevation and thematic maps can draw a native-resolution river overlay via [the project configuration](../../../docs/technical-manual/configuration.md#shared-fields). For an alternate overlay, credit the river source in the caption and identify reporting locations as placed on the routing grid. The subbasin map draws the routing network.
 - Fit the map frame within 150 × 95 mm with geographic aspect preserved. Equal geographic frames have
   equal physical plotting areas regardless of keys. Labels, keys and locators extend the canvas,
   without resizing map or typography. Measure after drawing and leave 3 mm outer canvas padding before
