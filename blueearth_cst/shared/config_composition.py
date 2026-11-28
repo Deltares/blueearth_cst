@@ -161,7 +161,7 @@ T1_SHARED_SECTIONS: dict[str, tuple[str, ...]] = {
         "seasons",
     ),
     "model": ("outvars", "name"),
-    "plotting": ("annotation",),
+    "plotting": ("annotation", "river_hydrography"),
     # Observed series, translated into the workflow settings that read them
     # (`internal_workflow_section`); a workflow file declaring one is refused.
     "observations": ("river_discharge", "met_stations"),

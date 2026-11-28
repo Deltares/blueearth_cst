@@ -200,8 +200,8 @@ def test_display_scales_native_singletons_and_out_of_frame_extremes(tmp_path):
     # Displayed limits round outward; the record keeps the raw maximum.
     limit = scales["precip"]["limits"][1]
     assert scales["precip"]["limits"] == [-limit, limit]
-    assert limit == round_up_to_ladder(expected, SYMMETRIC_LIMIT_LADDER) >= expected
-    assert scales["precip"]["class_boundaries"] == class_boundaries(limit)
+    assert limit >= expected
+    assert scales["precip"]["class_boundaries"] == class_boundaries(expected)
     assert len(loaded) == 2
     # Stored footprint must survive singleton latitude AND longitude.
     from blueearth_cst.shared.map_reference import field_edges
@@ -317,10 +317,16 @@ def test_anomaly_key_names_its_variable(tmp_path, monkeypatch):
         # The three-line title fits the panel preset's canvas.
         assert key.get_tightbbox().y1 <= fig.bbox.y1
         labels = [t.get_text() for t in key.get_yticklabels()]
-        assert "0" in labels
         assert not any("." in text and text.endswith("0") for text in labels)
-        # Eight discrete classes, not a continuous ramp.
-        assert fig.axes[0].collections[0].cmap.N == 8
+        mesh = fig.axes[0].collections[0]
+        neutral = float(mesh.norm.boundaries[5])
+        assert neutral > 0
+        np.testing.assert_array_equal(key.get_yticks(), mesh.norm.boundaries)
+        assert mesh.cmap.N == 9
+        np.testing.assert_array_equal(
+            mesh.to_rgba([-neutral / 2, 0, neutral / 2]),
+            np.ones((3, 4)),
+        )
 
     monkeypatch.setattr(
         "blueearth_cst.climate_analysis.annual_spatial_render.save_figure", save
@@ -355,7 +361,7 @@ def test_all_zero_and_all_unavailable_scales(tmp_path):
     }
     _, scales = prepare_display([tmp_path], reference, {}, cfg)
     assert scales["precip"]["all_zero"]
-    assert scales["precip"]["limits"] == [-1, 1]
+    assert scales["precip"]["limits"] == [-1.08, 1.08]
     assert scales["temp"]["status"] == "unavailable"
 
 
@@ -537,13 +543,13 @@ def test_out_of_span_and_partial_years_have_accurate_availability(
 
 
 @pytest.mark.parametrize(
-    "limit,step", [(600.0, 150.0), (0.8, 0.2), (1.2, 0.3), (3.0, 0.75)]
+    "maximum,step", [(557.0, 160.0), (0.754, 0.2), (1.2, 0.32), (3.0, 0.8)]
 )
-def test_anomaly_classes_are_equal_and_put_zero_on_a_boundary(limit, step):
-    boundaries = class_boundaries(limit, 8)
-    assert len(boundaries) == 9
-    assert boundaries[0] == -limit and boundaries[-1] == limit
-    assert boundaries[4] == 0.0 and str(boundaries[4]) == "0.0"
+def test_anomaly_classes_have_equal_steps_and_a_symmetric_neutral_band(maximum, step):
+    boundaries = class_boundaries(maximum, 8)
+    assert len(boundaries) == 10
+    assert boundaries[0] == -boundaries[-1] and boundaries[-1] >= maximum
+    assert boundaries[4:6] == [-step / 2, step / 2]
     np.testing.assert_allclose(np.diff(boundaries), step)
     # Rounded so records carry 0.2, not 0.20000000000000007.
     assert all(value == round(value, 12) for value in boundaries)
@@ -554,9 +560,9 @@ def test_anomaly_colours_skip_the_colormap_ends():
 
     cmap = mpl.colormaps["BrBG"]
     colors = capped_colors(cmap, 8, (0.08, 0.92))
-    assert len(colors) == 8
+    assert len(colors) == 9
     np.testing.assert_allclose(colors[0], cmap(0.08))
     np.testing.assert_allclose(colors[-1], cmap(0.92))
-    # Symmetric sampling keeps the diverging midpoint between the two centre classes.
     np.testing.assert_allclose(colors[3], cmap(0.5 - 0.06))
-    np.testing.assert_allclose(colors[4], cmap(0.5 + 0.06))
+    np.testing.assert_array_equal(colors[4], [1, 1, 1, 1])
+    np.testing.assert_allclose(colors[5], cmap(0.5 + 0.06))

@@ -24,6 +24,7 @@ _X_NAMES, _Y_NAMES = ("longitude", "lon", "x"), ("latitude", "lat", "y")
 #: References follow the catalogs' ``paper_ref``, so a caption and the catalog
 #: cannot credit the same product differently.
 SOURCE_CREDITS = {
+    "merit_hydro": "MERIT Hydro (Yamazaki et al., 2019)",
     "merit_hydro_ihu": "MERIT Hydro IHU (Eilander et al., 2020)",
     "vito": "Copernicus Global Land Cover v2.0.2 (Buchhorn et al., 2020)",
     "globcover": "GlobCover 2009 v2.3 (Arino et al., 2012)",
@@ -79,6 +80,9 @@ def map_caption(
     )
 
 
+_BASIN_TICK_INTERVALS = 6
+
+
 def frame_from_extent(extent: Sequence[float]) -> MapFrame:
     """A geographic frame with rounded ticks and midpoint-latitude aspect."""
     from blueearth_cst.shared.map_reference import geographic_ticks
@@ -86,14 +90,30 @@ def frame_from_extent(extent: Sequence[float]) -> MapFrame:
     west, east, south, north = (float(value) for value in extent)
     return MapFrame(
         (west, east, south, north),
-        geographic_ticks(west, east),
-        geographic_ticks(south, north),
+        geographic_ticks(west, east, intervals=_BASIN_TICK_INTERVALS),
+        geographic_ticks(south, north, intervals=_BASIN_TICK_INTERVALS),
         1 / math.cos(math.radians((south + north) / 2)),
     )
 
 
+def _round_basin_limits(low: float, high: float) -> tuple[float, float]:
+    """Include nearby round endpoints without adding large empty margins."""
+    from blueearth_cst.shared.map_reference import geographic_ticks
+
+    ticks = geographic_ticks(low, high, intervals=_BASIN_TICK_INTERVALS)
+    if len(ticks) < 2:
+        return low, high
+    step = ticks[1] - ticks[0]
+    lower, upper = round(ticks[0] - step, 12), round(ticks[-1] + step, 12)
+    tolerance = 0.05 * (high - low)
+    return (
+        lower if 0 <= low - lower <= tolerance else low,
+        upper if 0 <= upper - high <= tolerance else high,
+    )
+
+
 def basin_frame(basins, within: Sequence[float] | None = None) -> MapFrame:
-    """The basin bounds with spatial-map padding, as every map zooms to them.
+    """The padded basin bounds, widened slightly to nearby round ticks.
 
     ``within`` (west, east, south, north) clips the padded view to a raster's
     outer cell edges, so a grid stored close to the basin fills the frame
@@ -102,6 +122,11 @@ def basin_frame(basins, within: Sequence[float] | None = None) -> MapFrame:
     from blueearth_cst.shared.map_classes import extent_from_layer
 
     west, east, south, north = extent_from_layer(basins)
+    west, east = _round_basin_limits(west, east)
+    south, north = _round_basin_limits(south, north)
+    # Keep padded views within geographic bounds for coastal and polar basins.
+    west, east = max(-180, west), min(180, east)
+    south, north = max(-90, south), min(90, north)
     if within is not None:
         w, e, s, n = (float(value) for value in within)
         clipped = (max(west, w), min(east, e), max(south, s), min(north, n))
