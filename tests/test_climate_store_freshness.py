@@ -89,7 +89,9 @@ def _run(args, snakefile, cfg_path, *, job_stats=None):
         cmd,
         shell=job_stats is None,
         capture_output=True,
-        text=True,
+        # Snakemake writes UTF-8 rule glyphs; a cp1252 default loses all stdout.
+        encoding="utf-8",
+        errors="replace",
         cwd=str(SNAKEDIR),
         env=phase_env(snakefile),
     )
