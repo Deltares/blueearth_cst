@@ -216,10 +216,17 @@ def digest_components(cfg, model, experiment, member):
     )
 
 
-def load_config(path):
-    """Read the YAML and apply defaults; raise on anything required and absent."""
+def load_config(path, *, check_region=True, **overrides):
+    """Read the YAML, apply overrides and defaults; raise on anything absent.
+
+    Command-line overrides (``region``, ``target_root``, ``models``) replace the
+    file's values BEFORE validation, so an override can stand in for a region
+    the file names but this machine lacks. ``check_region=False`` serves callers
+    that only rebuild the digest recipe and never clip a polygon.
+    """
     with open(path, encoding="utf-8") as handle:
         cfg = yaml.safe_load(handle) or {}
+    cfg.update({key: value for key, value in overrides.items() if value})
 
     for key in ("region", "target_root", "models", "scenarios", "members", "variables"):
         if not cfg.get(key):
@@ -231,7 +238,7 @@ def load_config(path):
     cfg.setdefault(
         "store_index", str(_REPO_ROOT / "config/catalogs/cmip6_store_index.json")
     )
-    if not Path(cfg["region"]).is_file():
+    if check_region and not Path(cfg["region"]).is_file():
         raise SystemExit(f"{path}: region not found: {cfg['region']}")
     return cfg
 
@@ -1023,13 +1030,12 @@ def main(argv=None):
     except (AttributeError, ValueError):
         pass  # a stream that cannot be reconfigured is not worth failing over
 
-    cfg = load_config(args.config)
-    if args.region:
-        cfg["region"] = args.region
-    if args.target_root:
-        cfg["target_root"] = args.target_root
-    if args.models:
-        cfg["models"] = args.models
+    cfg = load_config(
+        args.config,
+        region=args.region,
+        target_root=args.target_root,
+        models=args.models,
+    )
 
     jobs, skipped = plan(cfg)
     requested = len(cfg["models"]) * len(cfg["scenarios"]) * len(cfg["members"])

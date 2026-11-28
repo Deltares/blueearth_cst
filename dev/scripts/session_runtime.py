@@ -26,21 +26,55 @@ CONTRACT_FILES = (
 )
 
 
+def _pixi_scopes(contract: dict) -> dict[tuple[str, ...], dict]:
+    """Every table that can hold tasks: root, features and their targets."""
+    scopes = {(): contract}
+    for name, feature in contract.get("feature", {}).items():
+        scopes[("feature", name)] = feature
+    for path, scope in list(scopes.items()):
+        for name, target in scope.get("target", {}).items():
+            scopes[(*path, "target", name)] = target
+    return scopes
+
+
 def _toml_contract(text: str, *, pixi: bool) -> dict:
     """Ignore descriptive task text, retaining every executable/runtime setting."""
     contract = tomllib.loads(text)
     if pixi:
-        scopes = [contract, *contract.get("feature", {}).values()]
-        scopes += [
-            target
-            for scope in list(scopes)
-            for target in scope.get("target", {}).values()
-        ]
-        for scope in scopes:
+        for scope in _pixi_scopes(contract).values():
             for task in scope.get("tasks", {}).values():
                 if isinstance(task, dict):
                     task.pop("description", None)
     return contract
+
+
+def _drop_unshared_tasks(left: dict, right: dict) -> None:
+    """Ignore tasks only one manifest defines; shared task definitions stay strict.
+
+    Borrowers run executables, never the lender's named tasks, so a task added
+    on one side cannot change what a borrowed command runs. A changed command
+    or env under a shared name still refuses.
+    """
+    left_scopes, right_scopes = _pixi_scopes(left), _pixi_scopes(right)
+    for path in left_scopes.keys() | right_scopes.keys():
+        tables = [
+            scopes.get(path, {}).get("tasks", {})
+            for scopes in (left_scopes, right_scopes)
+        ]
+        for name in tables[0].keys() ^ tables[1].keys():
+            for table in tables:
+                table.pop(name, None)
+    # A table emptied above (or declared empty) carries no setting.
+    _prune_empty_tables(left)
+    _prune_empty_tables(right)
+
+
+def _prune_empty_tables(table: dict) -> None:
+    for key, value in list(table.items()):
+        if isinstance(value, dict):
+            _prune_empty_tables(value)
+            if not value:
+                del table[key]
 
 
 def check_compatibility(source: Path, runtime: Path) -> None:
@@ -50,12 +84,15 @@ def check_compatibility(source: Path, runtime: Path) -> None:
         # Git may check out the same contract with LF or CRLF.
         left_text = left.read_text(encoding="utf-8")
         right_text = right.read_text(encoding="utf-8")
-        matches = (
-            _toml_contract(left_text, pixi=relative == "pixi.toml")
-            == _toml_contract(right_text, pixi=relative == "pixi.toml")
-            if relative.endswith(".toml")
-            else left_text == right_text
-        )
+        if relative.endswith(".toml"):
+            pixi = relative == "pixi.toml"
+            left_contract = _toml_contract(left_text, pixi=pixi)
+            right_contract = _toml_contract(right_text, pixi=pixi)
+            if pixi:
+                _drop_unshared_tasks(left_contract, right_contract)
+            matches = left_contract == right_contract
+        else:
+            matches = left_text == right_text
         if not matches:
             raise ValueError(
                 f"Incompatible runtime: {relative} differs. Use this session's "
