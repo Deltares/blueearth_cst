@@ -10,9 +10,7 @@ Use this reference when changing the shared region, spatial products or location
 
 The project region comes from `basin` settings and the project data catalog. Model-free climate
 extraction, projection analysis and spatial products use that region; they must not obtain their
-extent from a built Wflow model. [`delineate_region.py`](../../blueearth_cst/spatial/delineate_region.py)
-owns region creation. Its rule parameters must track the spatial inputs it actually reads, without
-adding unrelated workflow selection or model settings.
+extent from a built Wflow model. [`delineate_region.py`](../../blueearth_cst/spatial/delineate_region.py) owns region creation. The rule tracks the resolved hydrography and basin-index readers independently of catalog archive paths and unrelated entries.
 
 The vector stage produces basins, subbasins, rivers and a location registry. WF1 adds the thematic
 land and soil rasters needed to parameterize Wflow. Keep the shared region and vector producers

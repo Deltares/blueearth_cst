@@ -44,7 +44,7 @@ def test_the_artifact_sits_with_the_other_project_geoms():
     assert spec.outputs == {"region_geojson": spec.region_geojson}
 
 
-def test_the_single_input_is_the_catalog():
+def test_local_catalog_paths_do_not_drive_region_freshness():
     """Model-free: the delineation reads config + catalog, never a built model.
 
     That is the property R07 B1 bought for the climate store, and moving the
@@ -52,12 +52,21 @@ def test_the_single_input_is_the_catalog():
     root, anything under ``hydrology_model/`` — would.
     """
     spec = _spec()
-    assert spec.inputs == {"catalog": "config/catalogs/deltares_data.yml"}
+    assert spec.inputs == {}
 
 
 def test_params_carry_the_region_and_the_catalog_entry_names():
     spec = _spec()
-    assert set(spec.params) == {"model_region", "hydrography", "basin_index"}
+    assert set(spec.params) == {
+        "model_region",
+        "hydrography",
+        "basin_index",
+        "catalog_bindings",
+    }
+    assert set(spec.params["catalog_bindings"]) == {
+        spec.params["hydrography"],
+        spec.params["basin_index"],
+    }
     assert spec.params["model_region"] == (
         "{'subbasin': [9.666, 0.4476], 'uparea': 100}"
     )

@@ -5,7 +5,10 @@ from copy import deepcopy
 from datetime import date, datetime
 from pathlib import Path
 
-from blueearth_cst.experiment.catalog_identity import catalog_input
+from blueearth_cst.experiment.catalog_identity import (
+    bindings_from_catalog_documents,
+    catalog_input,
+)
 from blueearth_cst.experiment.content_identity import content_sha256
 from blueearth_cst.shared.config_composition import (
     capture_configuration_sources,
@@ -45,11 +48,63 @@ def _json_value(value):
     raise ValueError(f"unsupported semantic input value: {type(value).__name__}")
 
 
-def _catalog_value(path):
+def _catalog_value(path, data=None):
     """Capture source semantics and root context without loading HydroMT."""
     original = _ordinary_file(path)
-    raw = parse_yaml_document(original.read_bytes())
+    raw = parse_yaml_document(original.read_bytes() if data is None else data)
     return _json_value(catalog_input(raw, original))
+
+
+def _catalog_source_names(config, *, generate, model, documents):
+    """Enumerate catalog roles before producers resolve their physical inputs."""
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.named_forcings import composed_forcing_ids
+    from blueearth_cst.shared.wf3_science import (
+        DEFAULT_BASIN_INDEX,
+        DEFAULT_HYDROGRAPHY,
+        historical_catalog_sources,
+    )
+
+    climate = config["climate"]
+    selected = normalize_forcing_recipe(climate["selected"], climate.get("forcing"))
+    names = {selected.precip_source, selected.orography_source}
+    sources = (config.get("basin") or {}).get("sources") or {}
+    hydrography = sources.get("hydrography", DEFAULT_HYDROGRAPHY)
+    definitions = climate.get("forcings") or {}
+
+    def recipe(name):
+        forcing = definitions[name]
+        return normalize_forcing_recipe(forcing["selected"], forcing.get("forcing"))
+
+    if generate or model is not None:
+        names.update((hydrography, sources.get("basin_index", DEFAULT_BASIN_INDEX)))
+    if generate:
+        default = climate.get("default_forcing")
+        active = recipe(default) if default in definitions else selected
+        names.update(historical_catalog_sources(active, hydrography))
+    if model is not None:
+        from blueearth_cst.spatial.config import parse_spatial_config
+
+        spatial = parse_spatial_config(config["basin"], model)
+        names.update(vars(spatial.sources).values())
+        for name in composed_forcing_ids(climate, model) or (None,):
+            active = selected if name is None else recipe(name)
+            names.update(historical_catalog_sources(active, hydrography))
+            names.add(active.orography_source)
+
+        def references(value):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if isinstance(child, str) and key.endswith("_fn"):
+                        yield child
+                    else:
+                        yield from references(child)
+            elif isinstance(value, list):
+                for child in value:
+                    yield from references(child)
+
+        names.update(references(documents))
+    return {name for name in names if isinstance(name, str)}
 
 
 def _local_inputs(basin):
@@ -211,10 +266,12 @@ def capture_request(
         captures.append((role, source.original_path, source.data))
     catalogs = config["project"]["catalog"]
     catalogs = [catalogs] if isinstance(catalogs, str) else list(catalogs)
-    semantic_catalogs = [_catalog_value(item) for item in catalogs]
+    semantic_catalogs = []
     for index, locator in enumerate(catalogs):
         original = _ordinary_file(locator)
-        captures.append((f"catalog_{index}", original, original.read_bytes()))
+        data = original.read_bytes()
+        semantic_catalogs.append(_catalog_value(original, data))
+        captures.append((f"catalog_{index}", original, data))
     from blueearth_cst.shared.generation_config import generation_method
 
     delta = need_generation and generation_method(config) == "delta_change"
@@ -233,6 +290,8 @@ def capture_request(
         else None
     )
     model_request = None
+    model_settings = None
+    documents = {}
     if execute_model:
         model_settings = config["workflows"]["build_model"]
         # Evaluation and named retention consume historical responses; neither
@@ -255,7 +314,6 @@ def capture_request(
         engine = model_settings.get("engine") or {}
         if set(engine) - {"build_config", "waterbodies_config"}:
             raise ValueError("unclassified build_model.engine fields")
-        documents = {}
         for key, role, default in (
             ("build_config", "build_template", "config/defaults/wflow_build_model.yml"),
             (
@@ -345,11 +403,22 @@ def capture_request(
             "manifest": None,
             "delta": delta_request(config, root),
         }
+    catalog_names = _catalog_source_names(
+        config,
+        generate=need_generation and not delta,
+        model=model_settings,
+        documents=documents,
+    )
     request = {
-        "schema_version": "experiment-request/2",
+        "schema_version": "experiment-request/3",
         "generation": generated,
         "selection": selection,
-        "input_catalogs": semantic_catalogs,
+        "input_catalogs": {
+            "archive_count": len(semantic_catalogs),
+            "bindings": bindings_from_catalog_documents(
+                semantic_catalogs, catalog_names
+            ),
+        },
         "simulation": {
             "climate_source": config["climate"]["selected"],
             "model_root": confined_path(

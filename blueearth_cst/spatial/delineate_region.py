@@ -29,6 +29,7 @@ from blueearth_cst.shared.snake_utils import (
     DEFAULT_HYDROGRAPHY,
     log_row,
 )
+from blueearth_cst.shared.wf3_science import job_catalogs
 
 
 def delineate_region(
@@ -170,7 +171,7 @@ if __name__ == "__main__":
         with tee_to_log(sm.log[0]):
             delineate_region(
                 sm.params.model_region,
-                sm.input.catalog,
+                job_catalogs(sm),
                 hydrography=sm.params.hydrography,
                 basin_index=sm.params.basin_index,
                 region_out=sm.output.region_geojson,

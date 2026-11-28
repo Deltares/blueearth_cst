@@ -311,24 +311,12 @@ def test_declarations_are_identical(declarations):
 
 
 @pytest.mark.workflow_contract
-def test_the_single_input_is_the_catalog(declarations):
-    """Exactly one input, keyed ``catalog``, and NOT ancient() — ext2-01.
-
-    An asymmetric or absent input set is what the oscillation needs; the catalog
-    file is the store's declared freshness boundary.
-    """
+def test_region_is_the_shared_extraction_input(declarations):
+    """Local catalog freshness is keyed by the selected reader parameters."""
     for label in ("wf1", "wf3"):
         _workflow, rule = declarations[label]
-        assert list(rule.input.keys()) == ["catalog", "region_geojson"], (
-            f"{label}: {RULE_NAME} inputs are {list(rule.input.keys())}, "
-            "expected exactly ['catalog', 'region_geojson']"
-        )
-        assert len(rule.input) == 2, f"{label}: extra positional inputs"
-        ancient_paths = {str(f) for f in rule.input if getattr(f, "is_ancient", False)}
-        assert not ancient_paths, (
-            f"{label}: the catalog input must be plain, not ancient() — "
-            f"ancient inputs found: {ancient_paths}"
-        )
+        assert list(rule.input.keys()) == ["region_geojson"], label
+        assert "era5" in rule.params.catalog_bindings
 
 
 @pytest.mark.workflow_contract

@@ -112,6 +112,7 @@ stamp_new(Path(project_dir))
 # documentary. Warns, never raises; test_case/ is the one exemption.
 warn_if_project_dir_in_repo(project_dir, workflow.basedir)
 DATA_SOURCES = get_config(project_cfg, "catalog", optional=False)  # C-40
+workflow.config["_cst_runtime_catalogs"] = DATA_SOURCES
 
 # Shared — multi-workflow scientific knobs
 basin_cfg = config["basin"]
@@ -1143,8 +1144,8 @@ if COMPARE_FORCINGS:
 #
 # DO NOT add a workflow-local input or param here: an asymmetric input set
 # re-creates the wf1<->wf3 re-extraction oscillation (design P2(b), ext1-02) and
-# is forbidden. The catalog input is deliberately PLAIN, not ancient(): it is
-# the store's freshness boundary (ext2-01).
+# is forbidden. Resolved catalog bindings keep the extraction inputs consistent
+# across workflows.
 rule extract_climate_datasets:
     message: EXTRACT_CLIMATE_DATASETS.banner()
     input:

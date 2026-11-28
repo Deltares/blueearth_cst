@@ -28,7 +28,7 @@ def case(tmp_path, monkeypatch):
     )
     catalog = tmp_path / "catalog.yml"
     yaml_document = {
-        "elevation": {
+        "era5_orography": {
             "data_type": "RasterDataset",
             "uri": str(tmp_path / "elevation.tif"),
             "driver": "rasterio",
@@ -146,11 +146,11 @@ def test_explicit_collection_catalog_changes_guarded_without_generation(case, ch
     before, _ = project_request(case)
     document = yaml.safe_load(case[1].read_bytes())
     if change == "uri":
-        document["elevation"]["uri"] = str(case[1].parent / "different.tif")
+        document["era5_orography"]["uri"] = str(case[1].parent / "different.tif")
     elif change == "unit":
-        document["elevation"]["data_adapter"]["unit_mult"]["elevtn"] = 1000
+        document["era5_orography"]["data_adapter"]["unit_mult"]["elevtn"] = 1000
     else:
-        document["elevation"]["driver"] = {
+        document["era5_orography"]["driver"] = {
             "name": "rasterio",
             "options": {"preprocess": "round"},
         }
@@ -163,7 +163,9 @@ def test_explicit_collection_catalog_changes_guarded_without_generation(case, ch
 def test_catalog_comments_and_mapping_order_compatible_but_archived(case):
     before, original_sources = project_request(case)
     document = yaml.safe_load(case[1].read_bytes())
-    document["elevation"] = dict(reversed(list(document["elevation"].items())))
+    entry = document["era5_orography"]
+    document["era5_orography"] = dict(reversed(list(entry.items())))
+    document["unused"] = {**entry, "uri": "unused.tif"}
     case[1].write_text(
         "# explanatory comment\n" + yaml.safe_dump(document, sort_keys=False),
         encoding="utf-8",
@@ -173,9 +175,31 @@ def test_catalog_comments_and_mapping_order_compatible_but_archived(case):
     assert original_sources != changed_sources
 
 
+def test_merging_catalogs_preserves_compatible_request(case):
+    from blueearth_cst.experiment.reservation import compare_request
+
+    base = yaml.safe_load(case[1].read_bytes())
+    unused = {**base["era5_orography"], "uri": "unused.tif"}
+    overlay = case[1].with_name("overlay.yml")
+    overlay.write_text(yaml.safe_dump({"unused": unused}), encoding="utf-8")
+    project = yaml.safe_load(case[0].read_bytes())
+    project["project"]["catalog"] = [str(case[1]), str(overlay)]
+    case[0].write_text(yaml.safe_dump(project), encoding="utf-8")
+    before, _ = project_request(case)
+
+    case[1].write_text(yaml.safe_dump({**base, "unused": unused}), encoding="utf-8")
+    project["project"]["catalog"] = [str(case[1])]
+    case[0].write_text(yaml.safe_dump(project), encoding="utf-8")
+    after, _ = project_request(case)
+
+    assert before["input_catalogs"]["archive_count"] == 2
+    assert after["input_catalogs"]["archive_count"] == 1
+    compare_request(before, after)
+
+
 def test_catalog_relative_anchor_is_scientific(case):
     document = yaml.safe_load(case[1].read_bytes())
-    document["elevation"]["uri"] = "elevation.tif"
+    document["era5_orography"]["uri"] = "elevation.tif"
     case[1].write_text(yaml.safe_dump(document), encoding="utf-8")
     before, _ = project_request(case)
     other = case[1].parent / "another"
@@ -195,15 +219,11 @@ def test_unchanged_catalog_bytes_still_resolve_current_roots(case):
     fallback = case[1].parent / "fallback"
     fallback.mkdir()
     document["meta"] = {"roots": [str(preferred), str(fallback)]}
-    document["elevation"]["uri"] = "elevation.tif"
+    document["era5_orography"]["uri"] = "elevation.tif"
     case[1].write_text(yaml.safe_dump(document), encoding="utf-8")
     before, _ = project_request(case)
     preferred.mkdir()
     after, _ = project_request(case)
-    assert (
-        before["input_catalogs"][0]["document"]
-        == after["input_catalogs"][0]["document"]
-    )
     assert before["input_catalogs"] != after["input_catalogs"]
 
 
@@ -214,15 +234,16 @@ def test_legacy_catalog_request_comparison_preserves_records(case, change):
     current, _ = project_request(case)
     retained = deepcopy(current)
     retained["schema_version"] = "experiment-request/1"
-    for catalog in retained["input_catalogs"]:
-        root = catalog.pop("root")
-        catalog["resolved_sources"] = {"meta": {"root": root}, "elevation": {}}
+    catalog = request_module._catalog_value(case[1])
+    root = catalog.pop("root")
+    catalog["resolved_sources"] = {"meta": {"root": root}}
+    retained["input_catalogs"] = [catalog]
     original = deepcopy(retained)
     validate_request(retained, case[0].parent / "project")
     if change == "root":
-        current["input_catalogs"][0]["root"] += "/different"
+        current["input_catalogs"]["bindings"]["era5_orography"]["uri"] += "/different"
     elif change == "document":
-        current["input_catalogs"][0]["document"]["elevation"]["uri"] = "different.tif"
+        current["input_catalogs"]["bindings"]["era5_orography"]["uri"] = "different.tif"
     if change is None:
         compare_request(retained, current)
     else:

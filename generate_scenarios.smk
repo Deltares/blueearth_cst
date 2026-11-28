@@ -26,6 +26,7 @@ if not SOURCE_ONLY and not V2_MODE:
 GENERATION = generation_configuration(
     config, workflow.basedir, stage=bool(os.environ.get("CST_GENERATION_OWNED"))
 )
+workflow.config["_cst_runtime_catalogs"] = GENERATION["execution_catalogs"]
 project_dir = GENERATION["project_dir"]
 REGION = GENERATION["region"]
 CLIMATE_STORE = GENERATION["store"]

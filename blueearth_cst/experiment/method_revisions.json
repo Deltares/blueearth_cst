@@ -309,7 +309,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "ddedc5799312a68a961e1df5464aeb650aab83aac41d19740258781031d986c5",
+      "closure_sha256": "961164c9a309c9bb2fae616c80291549cf574980308d7ff12f64919e219bec56",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -318,6 +318,10 @@
         {
           "path": "blueearth_cst/experiment/__init__.py",
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "blueearth_cst/experiment/catalog_identity.py",
+          "sha256": "9a67d314cb85b8f37cfd52dab083cf0f1be5bf29db17396877e0af647a917f21"
         },
         {
           "path": "blueearth_cst/experiment/collection_index.py",
@@ -337,7 +341,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "9e6b3d4569b9d11a164ecb86dab5040b30881db5627e5edd31af4cca8eab23b7"
+          "sha256": "6eb95915d29e387bed504fb0e7adfd9fb95a81f1b610fd7160c9373de4278b32"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -381,7 +385,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "c3f3539c9d7f4de17080ed9d984e6f7f39954b3bcf73d0bdc5c3eb3c3e9d075e"
+          "sha256": "cc69d3eb0e89ac4c33d8b49e86aa2c881786ee80b8a375597f6e33a0685632aa"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -406,7 +410,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Qualify the active E-OBS v31.0e catalog binding without altering prior source methods."
+        "reason": "Track selected catalog readers for shared extraction and generation without changing their numerical methods."
       },
       "revision": 1
     },

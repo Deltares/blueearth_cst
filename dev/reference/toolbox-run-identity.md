@@ -122,11 +122,7 @@ invocation; preview is advisory. Without a pin, admission continues the family's
 publication, and indicators-only never allocates. Exact legacy names are admitted unchanged.
 
 [`reservation_request.py`][reservation-request] captures the experiment request before producers run:
-selection mode (`project-generation`, `explicit-manifest` or `delta-generation`), catalogs with their root
-context, the generation request (including the generator method revision) and the simulation request.
-Catalog root selection is explicit `meta.root`, the first existing `meta.roots` candidate, or the catalog
-directory. The capture does not load HydroMT or validate every adapter and unit conversion; the workflow
-using those inputs performs those checks.
+selection mode (`project-generation`, `explicit-manifest` or `delta-generation`), the resolved catalog readers relevant to those operations, the generation request and the simulation request. `experiment-request/3` compares ordered catalog inputs through the entries HydroMT selects and their effective dataset locators. Full YAML copies still carry integrity checks in the archive. Older requests are compared by projecting their retained catalog documents and original roots onto the current request's selected names. The retained records and their digests remain unchanged.
 
 Delta-generation reservations capture the scenario-generation YAML. The stochastic generator template and basin input files apply to stochastic generation, and basin input files also apply when model construction is enabled.
 

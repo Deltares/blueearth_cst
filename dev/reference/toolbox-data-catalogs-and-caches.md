@@ -64,10 +64,7 @@ climate window, and `snake_utils.validate_historical_window` enforces `constrain
 `climate_store_rule` in the same module is the single producer
 contract, declared by WF1 and WF3 and generated per candidate source by WF0, so whichever workflow runs
 first extracts and the others reuse the store. The directory name is a cache key from source and window;
-changing either creates a new store and strands the old one. Inputs are exactly the catalog file and the
-shared region: editing either reruns extraction, while data changed behind an unchanged catalog entry needs
-`--forcerun`. [`test_climate_store_contract.py`](../../tests/test_climate_store_contract.py) and
-[`test_climate_store_freshness.py`](../../tests/test_climate_store_freshness.py) pin these rules.
+changing either creates a new store and strands the old one. Local-catalog freshness follows the resolved readers for the selected recipe and the shared region. Unused entries, YAML comments, key order and archive paths do not reschedule extraction. Replacing unversioned data behind an unchanged reader and locator needs an explicit `--forcerun`. Snakemake may schedule a one-time refresh for an older store that lacks the new parameters in its recorded job metadata. [`test_climate_store_contract.py`](../../tests/test_climate_store_contract.py) and [`test_climate_store_freshness.py`](../../tests/test_climate_store_freshness.py) cover the shared rules.
 
 **WF2 projection caches** — `data/climate/projections/<clim_project>/`. `raw/` holds remote slices from
 [`fetch_gcm_raw.py`](../../blueearth_cst/projections/fetch_gcm_raw.py), the only WF2 module that opens the

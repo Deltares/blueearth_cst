@@ -24,7 +24,10 @@ from typing import Any
 
 import yaml
 
-from blueearth_cst.experiment.catalog_identity import legacy_catalog_input
+from blueearth_cst.experiment.catalog_identity import (
+    bindings_from_catalog_documents,
+    legacy_catalog_input,
+)
 from blueearth_cst.experiment.content_identity import (
     atomic_record,
     canonical_json_bytes,
@@ -234,6 +237,7 @@ def validate_request(request: dict, project_root: Path | str) -> dict:
     if request["schema_version"] not in (
         "experiment-request/1",
         "experiment-request/2",
+        "experiment-request/3",
     ):
         raise ValueError("unsupported reservation request")
     delta_mode = (
@@ -267,7 +271,18 @@ def validate_request(request: dict, project_root: Path | str) -> dict:
     if selection["manifest"] is not None:
         _ref(selection["manifest"], root)
     catalogs = request["input_catalogs"]
-    if type(catalogs) is not list or any(type(item) is not dict for item in catalogs):
+    if request["schema_version"] == "experiment-request/3":
+        _fields(catalogs, {"archive_count", "bindings"}, "catalog input")
+        _integer(catalogs["archive_count"], "catalog archive count", minimum=0)
+        bindings = catalogs["bindings"]
+        if type(bindings) is not dict or any(
+            not name or (value is not None and type(value) is not dict)
+            for name, value in bindings.items()
+        ):
+            raise ValueError(
+                "catalog bindings must map source names to resolved entries"
+            )
+    elif type(catalogs) is not list or any(type(item) is not dict for item in catalogs):
         raise ValueError("input_catalogs must contain semantic catalog documents")
     if request["schema_version"] == "experiment-request/2":
         for catalog in catalogs:
@@ -435,6 +450,39 @@ def validate_request(request: dict, project_root: Path | str) -> dict:
 
 def compare_request(retained: Any, requested: Any) -> None:
     """Refuse the first changed scientific field, preserving JSON types."""
+
+    versions = ("experiment-request/1", "experiment-request/2", "experiment-request/3")
+    if (
+        isinstance(retained, dict)
+        and isinstance(requested, dict)
+        and retained.get("schema_version") in versions
+        and requested.get("schema_version") in versions
+        and "experiment-request/3"
+        in (retained["schema_version"], requested["schema_version"])
+    ):
+        modern = (
+            requested
+            if requested["schema_version"] == "experiment-request/3"
+            else retained
+        )
+        names = modern["input_catalogs"]["bindings"]
+
+        def binding_view(request: dict) -> dict:
+            version = request["schema_version"]
+            catalogs = request["input_catalogs"]
+            if version == "experiment-request/3":
+                bindings = catalogs["bindings"]
+            else:
+                if version == "experiment-request/1":
+                    catalogs = [legacy_catalog_input(item) for item in catalogs]
+                bindings = bindings_from_catalog_documents(catalogs, names)
+            return {
+                **request,
+                "schema_version": "experiment-request/3",
+                "input_catalogs": bindings,
+            }
+
+        retained, requested = binding_view(retained), binding_view(requested)
 
     # V2 keeps source YAML and root context, leaving adapter validation to the
     # workflow that consumes the catalog. Compare legacy records through that
@@ -1161,7 +1209,13 @@ def _hit(failpoint: Callable[[str], None] | None, boundary: str) -> None:
 
 def _source_roles(request: dict) -> set[str]:
     required = {"project", "simulate_system"}
-    required.update(f"catalog_{i}" for i in range(len(request["input_catalogs"])))
+    catalogs = request["input_catalogs"]
+    count = (
+        catalogs["archive_count"]
+        if request["schema_version"] == "experiment-request/3"
+        else len(catalogs)
+    )
+    required.update(f"catalog_{i}" for i in range(count))
     generation = request["generation"]
     if generation is not None:
         required.update({"generate_scenarios", "generator_template"})

@@ -887,7 +887,7 @@ def test_request_schema_is_closed_and_never_coerces_types(
     assert not root.exists()
 
 
-@pytest.mark.parametrize("version", ["experiment-request/3", None, [], {}])
+@pytest.mark.parametrize("version", ["experiment-request/4", None, [], {}])
 def test_request_rejects_invalid_schema_versions(api, prepared, version):
     root, request, _ = prepared
     request["schema_version"] = version

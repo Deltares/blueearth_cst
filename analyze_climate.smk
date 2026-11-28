@@ -97,6 +97,7 @@ stamp_new(Path(project_dir))
 # Warns, never raises; test_case/ is the one exemption.
 warn_if_project_dir_in_repo(project_dir, workflow.basedir)
 DATA_SOURCES = get_config(project_cfg, "catalog", optional=False)  # C-40
+workflow.config["_cst_runtime_catalogs"] = DATA_SOURCES
 
 basin_cfg = config["basin"]
 spatial_cfg = parse_spatial_config(basin_cfg, my_cfg)

@@ -21,6 +21,7 @@ from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 from blueearth_cst.shared.forcing_sources import EOBS_EXTENT, EOBS_RADIATION_EXTENT
 from blueearth_cst.shared.provenance import file_sha256
 from blueearth_cst.shared.snake_utils import tee_to_log
+from blueearth_cst.shared.wf3_science import job_catalogs
 
 
 def _role_bounds(recipe, bbox):
@@ -49,7 +50,7 @@ def extract_eobs_store(sm):
     region = read_region(region_path)
     bbox = tuple(float(bound) for bound in region.total_bounds)
     extent = _role_bounds(recipe, bbox)
-    sources = hydromt.DataCatalog(data_libs=sm.input.catalog)
+    sources = hydromt.DataCatalog(data_libs=job_catalogs(sm))
     catalog = hydromt.DataCatalog()
     for source in dict.fromkeys(
         (

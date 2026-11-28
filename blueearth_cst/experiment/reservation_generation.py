@@ -113,12 +113,9 @@ def select_reserved_plan_owned(config, repository, root, name):
             current_request["settings"]["weathergen_config"] = plan["request"][
                 "settings"
             ]["weathergen_config"]
-            if len(current_request["source"]["catalogs"]) == len(
+            current_request["source"]["catalogs"] = deepcopy(
                 plan["request"]["source"]["catalogs"]
-            ):
-                current_request["source"]["catalogs"] = deepcopy(
-                    plan["request"]["source"]["catalogs"]
-                )
+            )
         compare_request(plan["request"], current_request)
         compare_request(
             plan["candidate_identity_digests"], candidate["identity_digests"]
