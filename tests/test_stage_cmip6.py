@@ -835,3 +835,25 @@ def test_the_heartbeat_is_flushed_so_it_lands_while_the_stall_is_happening():
     console.write("16:25:09 - fetch - fetching x\n")  # dropped, nothing to flush
     console.write("16:25:09 - fetch - WARNING - collected, not printed\n")
     assert sink.flushes == 1
+
+
+def test_region_override_replaces_a_missing_config_region(tmp_path):
+    """`--region` must rescue a config whose own polygon is absent here.
+
+    The shipped config names the untracked `test_case/test_local` region, so
+    validating the file before applying the override refused every staging run
+    on a checkout without that fixture, including the documented bundle refresh.
+    """
+    import yaml
+
+    config = tmp_path / "stage.yml"
+    document = yaml.safe_load(sc.CONFIG_DEFAULT.read_text(encoding="utf-8"))
+    document["region"] = str(tmp_path / "missing.geojson")
+    config.write_text(yaml.safe_dump(document), encoding="utf-8")
+    region = _standalone_region(tmp_path)
+
+    with pytest.raises(SystemExit, match="region not found"):
+        sc.load_config(config)
+    cfg = sc.load_config(config, region=str(region), target_root=None)
+    assert cfg["region"] == str(region)
+    assert cfg["target_root"] == document["target_root"]
