@@ -144,6 +144,10 @@ pixi run test-e2e-local
   file's SHA-256 plus rapid config/catalog hashes; any added or changed byte needs a new seal. The
   first local run must match its freshly delineated polygon to the slices' digest, not substitute
   an old region.
+- Seal and verify also recompute each slice's raw digest from the current WF2 recipe (catalog
+  entry, store pins, buffer and variables). A WF2 recipe change therefore needs restaged slices,
+  not only a reseal: run `stage_cmip6.py --region <fresh-run region.geojson> --target-root <dir>`,
+  copy the four files into `<bundle>/cmip6/raw`, then seal.
 - Bundles sealed before the move to `dev/scripts/staging/` need a fresh seal. You can reseal the existing source files in place.
 - Unit tests cannot establish remote availability or every upstream format change. Neither E2E gate
   writes under `test_case/`; both use fresh roots. Live `test-e2e` invokes `scripts/run_workflows.py`

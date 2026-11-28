@@ -25,3 +25,14 @@ def test_sealed_bundle_rejects_modified_or_added_source(tmp_path, monkeypatch):
     (source.parent / "unexpected.nc").write_bytes(b"new")
     with pytest.raises(ValueError, match="inventory"):
         local_e2e_bundle.verify_bundle(tmp_path)
+
+
+def test_raw_names_are_the_staged_series_keys():
+    """The recipe check maps each file to its series; names must agree with staging."""
+    from dev.scripts.staging import stage_cmip6
+
+    assert local_e2e_bundle.RAW_NAMES == tuple(
+        stage_cmip6.series_key("cmip6", model, experiment, local_e2e_bundle.RAW_MEMBER)
+        + ".nc"
+        for model, experiment in local_e2e_bundle.RAW_SERIES
+    )

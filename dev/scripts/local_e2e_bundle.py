@@ -3,7 +3,9 @@
 Stage the hydromt mirror with ``dev/scripts/staging/stage_data.py --config dev/scripts/local_e2e_data.yml``
 and copy the four pinned CMIP6 raw slices into ``<bundle>/cmip6/raw`` first.
 ``seal`` checks coverage and writes the file inventory; ``verify`` refuses missing,
-changed, or unexpected files and changed catalog/config contracts.
+changed, or unexpected files and changed catalog/config contracts. Both recompute
+each CMIP6 slice's raw digest from the current WF2 recipe, so a slice WF2 would
+refuse as a cache miss fails here instead of minutes into the E2E run.
 """
 
 from __future__ import annotations
@@ -18,10 +20,15 @@ import xarray as xr
 
 REPO = Path(__file__).resolve().parents[2]
 MANIFEST = "bundle.json"
-RAW_NAMES = tuple(
-    f"cmip6_{model}_{experiment}_r1i1p1f1.nc"
-    for model in ("INM_INM-CM4-8", "NOAA-GFDL_GFDL-ESM4")
+RAW_MEMBER = "r1i1p1f1"
+RAW_SERIES = tuple(
+    (model, experiment)
+    for model in ("INM/INM-CM4-8", "NOAA-GFDL/GFDL-ESM4")
     for experiment in ("historical", "ssp245")
+)
+RAW_NAMES = tuple(
+    f"cmip6_{model.replace('/', '_')}_{experiment}_{RAW_MEMBER}.nc"
+    for model, experiment in RAW_SERIES
 )
 ERA5_VARIABLES = {"tp", "t2m", "tmin", "tmax", "ssrd", "tisr", "msl"}
 
@@ -141,8 +148,14 @@ def _check_sources(bundle: Path) -> str:
                 f"pinned raster family {rel} has {found}, expected {count}"
             )
 
+    from blueearth_cst.projections import series_identity
+    from dev.scripts.staging import stage_cmip6
+
+    # The recipe WF2 checks a cached slice against: catalog entry, pins,
+    # buffer and variables from the staging config, polygon from the slice.
+    recipe = stage_cmip6.load_config(stage_cmip6.CONFIG_DEFAULT, check_region=False)
     fingerprints = set()
-    for name in RAW_NAMES:
+    for (model, experiment), name in zip(RAW_SERIES, RAW_NAMES, strict=True):
         with xr.open_dataset(raw / name) as data:
             if set(data.data_vars) != {"precip", "temp"}:
                 raise ValueError(f"CMIP6 variables differ: {name}")
@@ -154,6 +167,15 @@ def _check_sources(bundle: Path) -> str:
                 raise ValueError(f"CMIP6 acquisition window is incomplete: {name}")
             if not data.attrs.get("cst_raw_digest"):
                 raise ValueError(f"CMIP6 raw digest absent: {name}")
+            expected = series_identity.raw_digest(
+                stage_cmip6.digest_components(recipe, model, experiment, RAW_MEMBER),
+                data.attrs.get("cst_region_fingerprint", ""),
+            )
+            if data.attrs["cst_raw_digest"] != expected:
+                raise ValueError(
+                    f"CMIP6 raw slice no longer matches the WF2 recipe: {name}; "
+                    "restage it with dev/scripts/staging/stage_cmip6.py and reseal"
+                )
             if not data.attrs.get("cst_calendar"):
                 raise ValueError(f"CMIP6 source calendar absent: {name}")
             fingerprints.add(data.attrs.get("cst_region_fingerprint"))
