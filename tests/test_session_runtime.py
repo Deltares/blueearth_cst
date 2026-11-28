@@ -102,6 +102,19 @@ def test_runtime_settings_remain_strict(roots, table, before, after):
         runtime.check_compatibility(source, owner)
 
 
+@pytest.mark.parametrize("scope", ["tasks", "target.win-64.tasks", "feature.dev.tasks"])
+def test_task_added_on_one_side_is_compatible(roots, scope):
+    """A lender-only task (the `job` alias) cannot change a borrowed command."""
+    source, owner = roots
+    shared = '[tasks.check]\ncmd = "python check.py"\n'
+    (source / "pixi.toml").write_text(shared, encoding="utf-8")
+    (owner / "pixi.toml").write_text(
+        shared + f'[{scope}.job]\ncmd = "python job.py"\n', encoding="utf-8"
+    )
+    runtime.check_compatibility(source, owner)
+    runtime.check_compatibility(owner, source)
+
+
 def test_julia_task_description_is_not_exempt(roots):
     source, owner = roots
     (source / "Project.toml").write_text(
