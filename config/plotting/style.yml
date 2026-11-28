@@ -78,7 +78,7 @@ maps:
   scale_bar_segments: 4
   # Annual anomaly maps: equal classes between the symmetric limits, coloured from
   # this share of the diverging colormap so the darkest tones stay unused.
-  anomaly_classes: 8  # coloured classes, plus an equal-width white class spanning zero
+  anomaly_classes: 8  # annual-map coloured classes, plus an equal-width white class
   anomaly_colormap_range: [0.08, 0.92]
 evaluation:
   observed_dash: [0, [3, 1.6]]

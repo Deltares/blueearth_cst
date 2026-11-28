@@ -18,6 +18,44 @@ from blueearth_cst.climate_analysis.diagnostic_tables import compute, write_tabl
 from blueearth_cst.climate_analysis.table_files import FILES
 
 
+@pytest.mark.parametrize(
+    "typical,bands,step", [(129, 5, 60), (151, 7, 50), (751, 9, 200), (0, 5, 0.4)]
+)
+def test_monthly_anomaly_uses_round_equal_width_bands(typical, bands, step):
+    import matplotlib.pyplot as plt
+
+    from blueearth_cst.climate_analysis.diagnostic_figures import View, anomaly
+
+    years = np.array([2000, 2001])
+    grid = pd.DataFrame(typical, index=np.arange(1, 13), columns=years)
+    view = View(
+        sources=["chirps"],
+        labels={"chirps": "CHIRPS"},
+        styles={},
+        results={"chirps": {"anomaly": grid}},
+        years=years,
+        m0=1,
+        reference=(2000, 2001),
+        wet_mm=1,
+        agreement=pd.DataFrame(),
+        common_years=years,
+    )
+    fig = anomaly(view)
+    try:
+        mesh = fig.axes[0].collections[0]
+        boundaries = mesh.norm.boundaries
+        assert mesh.cmap.N == len(boundaries) - 1 == bands
+        assert boundaries[-1] >= typical
+        np.testing.assert_allclose(boundaries, -boundaries[::-1])
+        np.testing.assert_allclose(np.diff(boundaries), step)
+        np.testing.assert_array_equal(fig.axes[-1].get_yticks(), boundaries)
+        np.testing.assert_array_equal(
+            mesh.to_rgba([-step / 4, 0, step / 4]), np.ones((3, 4))
+        )
+    finally:
+        plt.close(fig)
+
+
 def test_short_record_acf_confidence_limits_fit_inside_axes():
     import matplotlib.pyplot as plt
 

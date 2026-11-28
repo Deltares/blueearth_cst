@@ -32,6 +32,7 @@ from blueearth_cst.plotting.fundamentals import heatmap_frame as heatmap_frame
 from blueearth_cst.plotting.fundamentals import inside_legend as inside_legend
 from blueearth_cst.plotting.fundamentals import new_fig as new_fig
 from blueearth_cst.plotting.fundamentals import (
+    round_up_to_ladder,
     time_series_grid,
     time_series_style,
 )
@@ -363,6 +364,22 @@ def _stack(v: View):
     return fig, axs, height
 
 
+def _monthly_anomaly_boundaries(typical: float) -> np.ndarray:
+    """Prefer fewer bands when their round limits add at most half a band."""
+    target = typical or 1.0
+    ladder = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
+    candidates = []
+    for count in (5, 7, 9):
+        half_step = round_up_to_ladder(target / count, ladder)
+        limit = count * half_step
+        candidates.append((limit, count, half_step))
+        if limit <= target + half_step:
+            break
+    else:
+        _, count, half_step = min(candidates)
+    return np.arange(-count, count + 1, 2) * half_step
+
+
 def anomaly(v: View) -> Figure:
     """Absolute monthly departures on a classed, zero-centred shared scale.
 
@@ -370,10 +387,7 @@ def anomaly(v: View) -> Figure:
     limits cover the 95th percentile of displayed absolute anomalies, rounded
     outward. Cells beyond the limits take the darkest shades.
     """
-    from blueearth_cst.climate_analysis.annual_spatial_render import (
-        capped_colors,
-        class_boundaries,
-    )
+    from blueearth_cst.climate_analysis.annual_spatial_render import capped_colors
 
     values = np.concatenate(
         [
@@ -383,9 +397,9 @@ def anomaly(v: View) -> Figure:
     )
     values = np.abs(values[np.isfinite(values)])
     typical = float(np.percentile(values, 95)) if values.size else 0.0
-    boundaries = class_boundaries(typical)
+    boundaries = _monthly_anomaly_boundaries(typical)
     base = plt.get_cmap(PRECIP_ANOMALY_COLORMAP)
-    cmap = ListedColormap(capped_colors(base)).with_extremes(
+    cmap = ListedColormap(capped_colors(base, len(boundaries) - 2)).with_extremes(
         bad=MISSING, under=base(0.0), over=base(1.0)
     )
     # Out-of-range cells take the cmap's under/over colours (darkest ends).
