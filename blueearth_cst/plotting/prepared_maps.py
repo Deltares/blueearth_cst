@@ -475,11 +475,19 @@ def _draw_overlays(
                         Normal(),
                     ]
                 )
+    locations = [
+        feature
+        for feature in overlays.get("locations", [])
+        if feature["geometry"]["type"] == "Point"
+    ]
+    outlet_count = sum(
+        (feature.get("properties") or {}).get("location_role") == "automatic_outlet"
+        for feature in locations
+    )
+    outlet_number = 0
     labels = []
-    for feature in overlays.get("locations", []):
+    for feature in locations:
         geometry = feature["geometry"]
-        if geometry["type"] != "Point":
-            continue
         x, y = geometry["coordinates"][:2]
         ax.plot(
             x,
@@ -491,7 +499,12 @@ def _draw_overlays(
             ms=maps["location_size"] * scale,
             zorder=5,
         )
-        label = location_label(feature.get("properties") or {})
+        properties = feature.get("properties") or {}
+        if properties.get("location_role") == "automatic_outlet":
+            outlet_number += 1
+            label = "outlet" if outlet_count == 1 else f"outlet {outlet_number:02d}"
+        else:
+            label = location_label(properties)
         if label:
             labels.append((x, y, label))
     return labels

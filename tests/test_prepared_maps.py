@@ -365,6 +365,35 @@ def test_locations_prefer_names_with_id_fallback(name):
         plt.close(fig)
 
 
+@pytest.mark.parametrize(
+    "outlet_count,expected", [(1, ["outlet"]), (2, ["outlet 01", "outlet 02"])]
+)
+def test_map_labels_automatic_outlets(outlet_count, expected):
+    import matplotlib.pyplot as plt
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+
+    outlets = [
+        _feature(
+            Point(index + 1.5, 0.5),
+            station_name=f"auto_{index + 1:02d}",
+            location_role="automatic_outlet",
+        )
+        for index in range(outlet_count)
+    ]
+    station = _feature(Point(0.5, 0.5), station_name="auto_01", location_role="control")
+    raster = RasterMap(
+        np.full((1, 1), 15.0), np.array([0.0, 4.0]), np.array([0.0, 1.0])
+    )
+    fig = draw_raster_map(raster, _FRAME, _scale(), {"locations": [station, *outlets]})
+    try:
+        labels = [artist.get_text() for artist in fig.axes[0].texts]
+        assert [label for label in labels if label.startswith("outlet")] == expected
+        assert "auto 01" in labels
+    finally:
+        plt.close(fig)
+
+
 def _scale(extend="both"):
     from blueearth_cst.plotting.prepared_maps import MapScale
 

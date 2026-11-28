@@ -229,6 +229,7 @@ These rules apply to every figure family unless a figure-specific decision below
   marker, label or inset, then a river, then the basin outline or a divide. `prepared_maps.LABEL_*`
   constants hold the offsets and weights. Map labels show underscores as spaces; data, tables and
   captions keep the identifier.
+- Label a single automatic outlet `outlet`. For multiple automatic outlets in the same map overlay, number them in location order as `outlet 01`, `outlet 02`, and so on. Supplied station names keep their usual map formatting.
 - Map captions use `map_frames.map_caption`: quantity and units, period, native grid spacing when the
   field records it, then the product credit, e.g. "Mean annual precipitation (mm/year) for 1991–2020
   on the native 0.25° grid from ERA5 (Hersbach et al., 2019)." Add only material map-specific notes
