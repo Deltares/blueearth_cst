@@ -116,6 +116,9 @@ each trial. See [case creation](../guide/new-case.md).
 | `model.name` | Folder under `models/hydrology/` that model building creates or runs and hydrological simulation uses; default `wflow` |
 | `model.outvars` | Saved model variables; declarations must use supported Wflow display names |
 | `plotting.annotation` | `none` (default), `caption` or `title` on ordinary PNG paths |
+| `plotting.river_hydrography` | Optional catalog source for river lines on elevation and thematic maps. Omit or set `null` to draw the routing network. |
+
+Set `plotting.river_hydrography: merit_hydro` in the project YAML to draw rivers from native 3″ MERIT Hydro while routing follows `basin.sources.hydrography`. The catalog entry must supply `flwdir` and `uparea` in km². The overlay applies the project's `basin.delineation.river_uparea_km2` threshold at the source resolution. The subbasin map, reporting locations, and model routing continue to use the project routing grid. The alternate overlay can therefore sit apart from some reporting locations on the elevation and thematic maps.
 
 The climate window must span at least the 16 years set by `constraints.min_historical_years` in
 `config/advanced_settings.yml`. Extraction uses the available overlap, warns on narrowing, and refuses no

@@ -4,8 +4,9 @@ type: todo-item
 sequence: 24
 status: backlog
 created: 2026-11-16
-updated: 2026-11-23
+updated: 2026-11-28
 branch: feat/t024
+area: pipeline
 ---
 
 > [!note] Overview

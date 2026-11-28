@@ -3,9 +3,9 @@ title: Validate waterbody overlays on basin maps
 type: todo-item
 sequence: 28
 status: blocked
-area: plotting
+area: figures
 created: 2026-08-09
-updated: '2026-11-06'
+updated: 2026-11-28
 ---
 
 > [!note] Overview

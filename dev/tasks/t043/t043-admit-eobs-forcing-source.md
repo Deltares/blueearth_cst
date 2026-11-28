@@ -2,11 +2,12 @@
 title: Admit E-OBS as a precipitation and temperature/PET forcing source
 type: todo-item
 sequence: 43
-status: backlog
-area: climate
+status: active
+area: data
 queue:
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
+branch: feat/t043
 ---
 
 > [!note] Overview
@@ -22,3 +23,8 @@ Next: Read [brief.md](brief.md) and write the design checkpoint note.
 
 - [ ] Confirm the design checkpoint in the brief.
 - [ ] Implement, verify and land per the brief.
+
+## Work location
+
+- Session: `session-3`, branch `feat/t043` from `main` at `ea652324`.
+- Next action: write `design.md` beside the brief and stop for acceptance.

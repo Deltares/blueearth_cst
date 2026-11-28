@@ -269,8 +269,8 @@ def field_edges(field: xr.DataArray) -> tuple[np.ndarray, np.ndarray]:
     )
 
 
-def geographic_ticks(low: float, high: float) -> list[float]:
-    target = (high - low) / 4
+def geographic_ticks(low: float, high: float, *, intervals: int = 4) -> list[float]:
+    target = (high - low) / intervals
     if not math.isfinite(target) or target <= 0:
         raise ValueError("Geographic tick span must be positive and finite")
     power = 10 ** math.floor(math.log10(target))

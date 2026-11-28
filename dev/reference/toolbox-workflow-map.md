@@ -147,6 +147,8 @@ separate from diagnostic tables and display-reference preparation. A display-onl
 rerun that numerical producer. WF1 retains `historical/default/run/output.csv` so export and evaluation can
 consume the historical simulation without rerunning it.
 
+The historical source and comparison figure rules track their shared artists and captions. The basin overview and thematic figure rules track the shared map renderer and frame helper. These code digests belong to the figure rules so a change schedules the affected figures for redraw.
+
 [`cross_workflow_leaves.py`](../../blueearth_cst/shared/cross_workflow_leaves.py) names the static
 WF1 model leaves that WF4 simulation consumes. WF2 and WF3 build their own DAGs without WF1 leaves.
 WF4 also reads a validated scenario collection; its typed reader checks content beyond the static

@@ -7,20 +7,19 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                              | Area     | Status        |
 | ------ | ------------------------ | ----------------------------------------------------------------- | -------- | ------------- |
-|        | [t043][]                 | Admit E-OBS as a precipitation and temperature/PET forcing source | climate  | backlog (0/2) |
+|        | [t043][]                 | Admit E-OBS as a precipitation and temperature/PET forcing source | data     | active (0/2)  |
 |        | [t036][]                 | Check live documentation against current workflows                | docs     | active (0/1)  |
-|        | [t024][]                 | Generate run reports with Jinja2                                  |          | backlog (0/1) |
-|        | [t007][]                 | Review repository publication checks                              | platform | backlog (0/1) |
-|        | [t001][]                 | Align workflow and processing-step names                          | workflow | backlog (0/1) |
+|        | [t024][]                 | Generate run reports with Jinja2                                  | pipeline | backlog (0/1) |
+|        | [t007][]                 | Review repository publication checks                              | tooling  | backlog (0/1) |
+|        | [t001][]                 | Align workflow and processing-step names                          | pipeline | backlog (0/1) |
 |        | [t029][]                 | Provide a sample dataset bundle                                   | data     | backlog (0/1) |
-|        | [t028][]                 | Validate waterbody overlays on basin maps                         | plotting | blocked (0/1) |
-|        | [t027][]                 | Verify Docker and Linux end-to-end runs                           | platform | blocked (0/1) |
-|        | [t026][]                 | Verify WF4 member log attribution                                 | wf4      | blocked (0/1) |
-|        | [t035][]                 | Evaluate extracting shared plotting code                          | plotting | someday       |
+|        | [t028][]                 | Validate waterbody overlays on basin maps                         | figures  | blocked (0/1) |
+|        | [t026][]                 | Verify WF4 member log attribution                                 | pipeline | blocked (0/1) |
+|        | [t035][]                 | Evaluate extracting shared plotting code                          | code     | someday       |
+|        | [t033][]                 | Evaluate bounded forcing windows for WF4                          | code     | someday       |
+|        | [t032][]                 | Clarify names for generation input snapshots                      | pipeline | someday       |
+|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                       | code     | someday       |
 |        | [t034][]                 | Review scientific explanations and contributor guidance           | docs     | someday       |
-|        | [t033][]                 | Evaluate bounded forcing windows for WF4                          | wf4      | someday       |
-|        | [t032][]                 | Clarify names for generation input snapshots                      | wf3      | someday       |
-|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                       | runtime  | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication                      | docs     | someday       |
 
 [t043]: tasks/t043/t043-admit-eobs-forcing-source.md
@@ -30,11 +29,10 @@ cssclasses: [todo-board]
 [t001]: tasks/t001/t001-align-workflow-and-processing-step-names.md
 [t029]: tasks/t029/t029-provide-a-sample-dataset-bundle.md
 [t028]: tasks/t028/t028-validate-waterbody-overlays-on-basin-maps.md
-[t027]: tasks/t027/t027-verify-docker-and-linux-end-to-end-runs.md
 [t026]: tasks/t026/t026-verify-wf4-member-log-attribution.md
 [t035]: tasks/t035/t035-evaluate-extracting-shared-plotting-code.md
-[t034]: tasks/t034/t034-review-scientific-explanations-and-contributor-guidance.md
 [t033]: tasks/t033/t033-evaluate-bounded-forcing-windows-for-wf4.md
 [t032]: tasks/t032/t032-clarify-names-for-generation-input-snapshots.md
 [t031]: tasks/t031/t031-evaluate-a-julia-sysimage-for-wflow-startup.md
+[t034]: tasks/t034/t034-review-scientific-explanations-and-contributor-guidance.md
 [t030]: tasks/t030/t030-recheck-example-notebooks-before-publication.md

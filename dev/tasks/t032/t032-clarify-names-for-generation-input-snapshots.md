@@ -3,9 +3,9 @@ title: Clarify names for generation input snapshots
 type: todo-item
 sequence: 32
 status: someday
-area: wf3
+area: pipeline
 created: 2026-09-25
-updated: '2026-11-06'
+updated: 2026-11-28
 ---
 
 > [!note] Overview

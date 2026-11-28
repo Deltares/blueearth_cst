@@ -98,6 +98,8 @@ SPATIAL_DIRNAME = "data/spatial"
 #: The thematic raster stack this family draws.
 SPATIAL_MAPS_FILENAME = "spatial_maps.nc"
 HYDROGRAPHY_FILENAME = "hydrography.nc"
+DISPLAY_RIVERS_FILE = "_engine/plots/display_rivers.geojson"
+BASIN_OVERVIEW_RECORD_FILE = "_engine/plots/basin_overview.json"
 BASIN_OVERVIEW_FILES = ("elevation_basin.png", "subbasins.png")
 #: Vector layers drawn over every figure, mapped to the template's arguments.
 #: The same four ``elevation_basin`` uses, for the same reason: the overlay is what
@@ -664,22 +666,16 @@ def _outer_boundary(basins):
     return basins.dissolve()
 
 
-def _basin_mask(maps):
-    """Cells inside the delineated basin, as a boolean array, or ``None``.
-
-    Built from the subbasin identifiers rather than from the basin polygon: it
-    is on the same grid, so there is no rasterisation step that could disagree
-    with the raster it masks by half a cell.
-    """
+def _basin_mask(maps, variable=BASIN_MASK_VARIABLE):
+    """Select positive basin identifiers on their own raster grid."""
     import numpy as np
 
     from blueearth_cst.shared.map_classes import _mask_nodata
 
-    if BASIN_MASK_VARIABLE not in maps:
+    if variable not in maps:
         return None
-    layer = _mask_nodata(maps[BASIN_MASK_VARIABLE])
-    values = np.asarray(layer.values, dtype="float64")
-    return np.isfinite(values) & (values > 0)
+    ids = _mask_nodata(maps[variable])
+    return np.isfinite(ids) & (ids > 0)
 
 
 def prepare_layer(maps, figure, basin_mask=None):
@@ -757,11 +753,24 @@ def _caption_lead(title, style):
     return f"{title} ({unit})"
 
 
-def _spatial_caption(lead, layer, note=None):
+def _spatial_caption(lead, layer, note=None, *, river_hydrography=None):
     """The shared one-sentence map caption for a spatial layer."""
     from blueearth_cst.shared.map_frames import map_caption
 
-    return map_caption(lead, layer.attrs.get("source"), [note] if note else [])
+    notes = [note] if note else []
+    if river_hydrography:
+        notes.append(
+            map_caption(
+                "River lines",
+                river_hydrography,
+                ["Reporting locations follow the routing grid"],
+            )
+        )
+    return map_caption(lead, layer.attrs.get("source"), notes)
+
+
+def _display_river_source(display_rivers):
+    return None if display_rivers is None else str(display_rivers["source"].iloc[0])
 
 
 def _unit_break(label):
@@ -853,7 +862,7 @@ def spatial_locator(extent):
     )
 
 
-def _spatial_context(maps, layers, basin_mask):
+def _spatial_context(layers, basin_mask):
     """What every map of the set shares: frame, overlays, locator, basin mask."""
     import numpy as np
 
@@ -878,13 +887,7 @@ def _spatial_context(maps, layers, basin_mask):
             }
         ),
         "locator": spatial_locator(frame.extent),
-        "inside": (
-            None
-            if basin_mask is None
-            else np.asarray(
-                as_lat_lon(maps[BASIN_MASK_VARIABLE].copy(data=basin_mask)).values
-            )
-        ),
+        "inside": None if basin_mask is None else np.asarray(as_lat_lon(basin_mask)),
     }
 
 
@@ -940,7 +943,7 @@ def _export_map(
 
 
 def plot_elevation_basin(
-    spatial_dir, plot_dir=None, annotation="none", *, records=None
+    spatial_dir, plot_dir=None, annotation="none", *, records=None, display_rivers=None
 ):
     """``elevation_basin.png`` on the map template: hillshaded elevation classes.
 
@@ -961,10 +964,15 @@ def plot_elevation_basin(
     spatial_dir = Path(spatial_dir)
     plot_dir = Path(plot_dir) if plot_dir is not None else spatial_dir / PLOTS_DIRNAME
     maps, layers = load_spatial_map_layers(spatial_dir, HYDROGRAPHY_FILENAME)
+    if display_rivers is not None:
+        layers["rivers"] = display_rivers
     elevation = xr.decode_cf(maps[[SPATIAL_ELEVATION_VARIABLE]])[
         SPATIAL_ELEVATION_VARIABLE
     ]
-    context = _spatial_context(maps, layers, _basin_mask(maps))
+    # Elevation covers the outlined parent basin, including cells that do not
+    # reach a selected subbasin outlet on the routing grid.
+    mask_variable = "basin_id" if "basin_id" in maps else BASIN_MASK_VARIABLE
+    context = _spatial_context(layers, _basin_mask(maps, mask_variable))
     maps.close()
     figure = SpatialFigure("elevation", "elevation_basin", ELEVATION_STYLE)
     scale = _key_for(figure, elevation)
@@ -987,12 +995,17 @@ def plot_elevation_basin(
             context["overlay"],
             locator=context["locator"],
         )
+    river_source = _display_river_source(display_rivers)
     record = {
         "title": "Basin elevation and drainage network",
         "caption": _spatial_caption(
-            "Basin elevation (m a.s.l.) over hillshaded relief", elevation
+            "Basin elevation (m a.s.l.) over hillshaded relief",
+            elevation,
+            river_hydrography=river_source,
         ),
     }
+    if river_source is not None:
+        record["river_hydrography"] = river_source
     return _export_map(
         fig, plot_dir, "elevation_basin", record, annotation, records=records
     )
@@ -1013,6 +1026,7 @@ def plot_spatial_maps(
     annotation="none",
     maps_filename=SPATIAL_MAPS_FILENAME,
     records=None,
+    display_rivers=None,
 ):
     """Render the family into ``<spatial_dir>/plots``, returning what it wrote.
 
@@ -1039,6 +1053,7 @@ def plot_spatial_maps(
     from blueearth_cst.shared.map_classes import check_geographic_inputs
     from blueearth_cst.shared.map_frames import (
         as_lat_lon,
+        features,
         grid_edges,
     )
     from blueearth_cst.shared.plot_preset import CST_PRESET
@@ -1064,7 +1079,13 @@ def plot_spatial_maps(
 
     maps, layers = load_spatial_map_layers(spatial_dir, maps_filename)
     basin_mask = _basin_mask(maps)
-    context = _spatial_context(maps, layers, basin_mask)
+    context = _spatial_context(layers, basin_mask)
+    display_overlay = (
+        {**context["overlay"], "rivers": features(display_rivers)}
+        if display_rivers is not None
+        else context["overlay"]
+    )
+    river_source = _display_river_source(display_rivers)
 
     written = []
     for figure in selected:
@@ -1085,10 +1106,14 @@ def plot_spatial_maps(
                 f"{figure.stem}: {figure.variable} within the basin: {reason}; rendering the map"
             )
 
+        # Keep the routing network on the subbasin overview.
+        overview = figure.stem == "subbasins"
         check_geographic_inputs(
             layer,
             {
-                "rivers": layers.get("rivers"),
+                "rivers": layers["rivers"]
+                if overview or display_rivers is None
+                else display_rivers,
                 "basin": context["outline"],
                 "subbasins": layers.get("subbasins"),
             },
@@ -1102,7 +1127,6 @@ def plot_spatial_maps(
         # The template (plotting/docs/cst-style.md, Spatial map template): no title,
         # the source credited in the caption, the key in the side panel. The
         # subbasin overview carries no key; only the elevation map has a locator.
-        overview = figure.stem == "subbasins"
         raster = RasterMap(
             np.asarray(as_lat_lon(layer).values, dtype=float),
             *grid_edges(layer),
@@ -1115,7 +1139,7 @@ def plot_spatial_maps(
                 raster,
                 context["frame"],
                 key,
-                context["overlay"],
+                context["overlay"] if overview else display_overlay,
                 show_key=not overview,
             )
         unkeyed = (
@@ -1133,7 +1157,10 @@ def plot_spatial_maps(
         record = {
             "title": FIGURE_TITLES[figure.stem],
             "caption": _spatial_caption(
-                _caption_lead(FIGURE_TITLES[figure.stem], figure.style), layer, note
+                _caption_lead(FIGURE_TITLES[figure.stem], figure.style),
+                layer,
+                note,
+                river_hydrography=None if overview else river_source,
             ),
         }
         written += _export_map(
@@ -1160,8 +1187,22 @@ def plot_spatial_maps_from_project(project_dir, plot_dir=None, **kwargs):
 
 def plot_spatial_figure_set(spatial_dir, plot_dir=None, **kwargs):
     """Render the complete spatial figure set for the manual command."""
+    spatial_dir = Path(spatial_dir)
+    if "display_rivers" not in kwargs:
+        manifest = spatial_dir / BASIN_OVERVIEW_RECORD_FILE
+        if manifest.is_file():
+            record = json.loads(manifest.read_text(encoding="utf-8"))
+            if record.get("elevation_basin.png", {}).get("river_hydrography"):
+                import geopandas as gpd
+
+                kwargs["display_rivers"] = gpd.read_file(
+                    spatial_dir / DISPLAY_RIVERS_FILE
+                )
     plot_elevation_basin(
-        spatial_dir, plot_dir=plot_dir, annotation=kwargs.get("annotation", "none")
+        spatial_dir,
+        plot_dir=plot_dir,
+        annotation=kwargs.get("annotation", "none"),
+        display_rivers=kwargs.get("display_rivers"),
     )
     return plot_spatial_maps(spatial_dir, plot_dir=plot_dir, **kwargs)
 
@@ -1181,9 +1222,17 @@ if __name__ == "__main__":
             else:
                 records = {}
                 annotation = sm.params.annotation
+                display_rivers = None
+                if sm.input.display_rivers:
+                    import geopandas as gpd
+
+                    display_rivers = gpd.read_file(sm.input.display_rivers[0])
                 if sm.rule == "plot_basin_map":
                     plot_elevation_basin(
-                        spatial_dir, annotation=annotation, records=records
+                        spatial_dir,
+                        annotation=annotation,
+                        records=records,
+                        display_rivers=display_rivers,
                     )
                     plot_spatial_maps(
                         spatial_dir,
@@ -1202,6 +1251,7 @@ if __name__ == "__main__":
                         ],
                         annotation=annotation,
                         records=records,
+                        display_rivers=display_rivers,
                     )
                 manifest = Path(sm.output.records)
                 manifest.parent.mkdir(parents=True, exist_ok=True)

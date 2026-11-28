@@ -145,11 +145,7 @@ These rules apply to every figure family unless a figure-specific decision below
 - **Year labels follow the span.** Label every year for spans of up to 10 years, every second year up
   to 20, and five-year multiples beyond (`fundamentals.five_year_ticks`). A figure never shows a
   single labelled year.
-- **Classed anomaly scales.** Signed-anomaly maps and heatmaps use the same classed, zero-centred
-  scale: `plot_preset.ANOMALY_MAP_CLASSES` equal classes over a round symmetric limit
-  (`round_up_to_ladder` on `SYMMETRIC_LIMIT_LADDER`), coloured over `ANOMALY_MAP_COLORMAP_RANGE`.
-  Maps take the limit from the pooled maximum; heatmaps from the 95th percentile of displayed
-  |anomaly|, with values beyond it drawn in the darkest end colours and the caption saying so.
+- **Classed anomaly scales.** Historical annual anomaly maps and monthly precipitation calendars use equal-width classes on a linear scale, with white centred on zero. Round the half-class width upward to cover the pooled maximum absolute anomaly on maps or the 95th percentile of displayed absolute anomalies on calendars. For calendars, try five, seven, then nine classes and keep the first whose percentile reaches at least 75% of the rounded positive limit. Otherwise use the tightest range. Label the class boundaries regularly across the full key. Calendars show values beyond the limits in the darkest shades.
 - **Sequential map keys.** Colour-bar maps use equal classes on a round step (`map_classes`),
   not equal-area quantile breaks; equal-area remains an explicit per-style option. Steps come from
   1, 1.5, 2, 2.5, 5 × 10ⁿ but carry no decimals unless the range needs them: a step is never finer
@@ -177,7 +173,7 @@ These rules apply to every figure family unless a figure-specific decision below
   colourbar title: `Precip.`, `anomaly`, `(mm)`. Comparison datasets sit side by side on a
   180 × 80 mm canvas, months across and years down, with year labels on the first panel only.
   Use the full layout width and zero extra inter-panel spacing, retaining preset padding and text sizes.
-  Omit cell borders and a monthly-percentile companion. Missing cells stay gray. Remove unavailable
+  Draw faint grid lines at month and year cell boundaries. Omit the monthly-percentile companion. Missing cells stay gray. Remove unavailable
   legend rows and explain missing values in captions.
 - SPI heatmaps use boundaries `-3, -2, -1, 1, 2, 3`, no zero tick, and a colourbar 80% of the
   plotting-area height. `diagnostic_figures.spi` sets canvas height to 0.8 times its standard stack
@@ -193,22 +189,26 @@ These rules apply to every figure family unless a figure-specific decision below
 
 | Element | Treatment |
 |---|---|
-| Coordinates | Aspect `1/cos(mid-latitude)`; signed ticks; `Longitude (°)` / `Latitude (°)`. |
+| Coordinates | Aspect `1/cos(mid-latitude)`, signed round ticks, and `Longitude (°)` / `Latitude (°)` labels. |
 | Frame | Same colour token as the key outline (`colors.axis`). |
 | Rivers | Darker blue by stream order, width and shade stepped, thin reaches first, white halo. |
 | Basin/divides | Black basin outline over dashed divides, thin white halo; shared divide edges drawn once. |
 | Locations | Purple diamonds; bold names with thin white halo, placed clear of frame, marks and linework. |
 | Long names | Underscores shown as spaces; split near middle at `maps.location_label_wrap` characters. |
-| Furniture | Latitude-corrected km scale bar; no north arrow; locator only on the elevation map. |
+| Distance scale | Segmented bar in the clearest inside corner, with distance in kilometres or metres and length corrected for midpoint latitude. |
 | Side panel | At least `SIDE_PANEL_MM` (34 mm) beyond the frame, reserved whenever it holds a key or locator, so those maps share one canvas width (a map with neither, such as the subbasin overview, is cropped to its frame); key and legend title lines wrap at `maps.key_title_wrap` (14) characters, keeping explicit line breaks. |
 | Locator | Elevation map only; square, in the side panel above any key, never inside the map frame. The basin mark is reserved: a city label tries right then left of its point, else is dropped. |
 | Keys | Side panel, bottom-aligned with frame; colourbar/class title above. |
 | Source credit | Caption, never a figure footnote. |
 
+- Elevation and thematic maps can draw a native-resolution river overlay via [the project configuration](../../../docs/technical-manual/configuration.md#shared-fields). For an alternate overlay, credit the river source in the caption and identify reporting locations as placed on the routing grid. The subbasin map draws the routing network.
+- Elevation uses the parent-basin footprint. Cells can have valid elevation and lie inside the outline even when they drain outside the selected subbasin outlets.
 - Fit the map frame within 150 × 95 mm with geographic aspect preserved. Equal geographic frames have
   equal physical plotting areas regardless of keys. Labels, keys and locators extend the canvas,
-  without resizing map or typography. Measure after drawing; leave 3 mm outer canvas padding before
+  without resizing map or typography. Measure after drawing and leave 3 mm outer canvas padding before
   adapter-specific cropping.
+- Basin-focused views use padded bounds. Include nearby round endpoints when they add at most 5% of the padded span per edge, within valid geographic limits and any supplied raster extent. Thin coordinate ticks when their labels crowd at the final map size.
+- Measure the distance scale at its rendered size and compare all four corners. Prefer clearance from insets, reporting-location markers and labels, linework, and basin or raster fill. Equal scores prefer bottom left, top left, bottom right, then top right. Use a light backing when the scale has to occupy mapped content.
 - List only classes present in the drawn area and covering at least 0.1% of the basin. Draw smaller
   classes and name them in the caption. Reduce text if a legend exceeds frame height; warn if still
   too tall. Put colourbar units on a separate title line. Use `fundamentals.style_colourbar`, shared
@@ -265,8 +265,7 @@ Use one vertical colourbar at the right, aligned with the bottom map frame, with
 The shared preset reserves 16 mm for the key and labels; the bar is 2.3 mm wide and 64% of canvas height.
 Use `style_colourbar` for its typography and outline. Keep identical classes across comparable panels and
 figures. Show supplied major ticks only; disable automatic minor ticks so dense continuous ramps do not
-acquire a gray fringe. A key whose neighbouring tick labels would come closer than 0.6 mm shows every
-second tick, keeping both ends and zero of an even symmetric class set. Prefer outward-rounded
+acquire a gray fringe. If adjacent key labels would come closer than 0.6 mm, try a regular stride through the tick sequence that retains both ends. Prefer outward-rounded
 whole-number limits/steps when the quantity supports them (as for t003 delta maps); retain scientifically
 necessary fractional scales. Round fractional symmetric limits outward with
 `fundamentals.round_up_to_ladder` and `SYMMETRIC_LIMIT_LADDER`, so half-limit ticks are also round. The
@@ -283,18 +282,13 @@ meaning belongs in the caption.
   `prepared_maps.draw_raster_panels` applies the compact spatial-panel style above, preserving
   native cells, geographic aspect, map overlays and unavailable-year notes. Annual pages set
   their five-column, 30-year grouping through the panel preset.
-- Use absolute departures (mm, °C). Symmetric limits take the maximum absolute departure over finite
-  cells intersecting each displayed native frame across all sources and comparison years, rounded
-  outward to the symmetric-limit ladder (557 → ±600, 0.754 → ±0.8), so nothing clips. The key has
-  `maps.anomaly_classes` (8) equal discrete classes between the limits (±600 mm/year → 150 mm/year
-  classes; ±0.8 °C → 0.2 °C), zero on a class boundary and a tick on every boundary, thinned per the
-  panel key rule. Metadata keeps the raw maximum beside the displayed limits and class boundaries. Use a
+- Use absolute departures (mm, °C) over finite cells intersecting each displayed native frame across all sources and comparison years. With the default eight coloured classes and one white class, a pooled maximum of 557 mm/year gives nine 160 mm/year classes over ±720 mm/year. A maximum of 0.754 °C gives nine 0.2 °C classes over ±0.9 °C. Metadata keeps the raw maximum beside the displayed limits and class boundaries. Use a
   three-line key title naming the variable: `Precip.`/`Temp.`, `anomaly`, `(mm/year)`/`(°C)`.
   Precipitation uses the shared precipitation-anomaly palette (brown dry, teal wet); temperature uses
   `climate_maps.temp_crossing_freezing` as the shared cool-negative/warm-positive ramp. Class colours
   sample only `maps.anomaly_colormap_range` (0.08–0.92) of either colormap, so the darkest tones stay
   unused; calendars and SPI keep the full range. Missing cells use the shared map missing colour.
-  With all finite departures zero, display ±1 in the relevant units and disclose the display fallback;
+  With all finite departures zero, choose a display range covering at least ±1 in the relevant units and disclose the fallback;
   with none finite, omit the numerical key. Use concise journal-style captions naming the variable,
   units, dataset, displayed years, reference period and colour interpretation; mention missing estimates
   when present. Retain exact dates, per-cell reference support, completeness/infill, native support,

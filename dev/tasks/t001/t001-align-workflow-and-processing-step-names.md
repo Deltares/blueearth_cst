@@ -3,9 +3,9 @@ title: Align workflow and processing-step names
 type: todo-item
 sequence: 1
 status: backlog
-area: workflow
+area: pipeline
 created: 2026-11-01
-updated: 2026-11-01
+updated: 2026-11-28
 ---
 
 > [!note] Overview

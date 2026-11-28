@@ -481,6 +481,110 @@ def test_paginated_panels_share_one_pointed_key():
             plt.close(fig)
 
 
+def test_narrow_geographic_map_keeps_scale_inside_and_tick_labels_clear():
+    import matplotlib.pyplot as plt
+    from matplotlib.offsetbox import AnchoredOffsetbox
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+    from blueearth_cst.shared.map_frames import frame_from_extent
+
+    frame = frame_from_extent((-179.12345, -179.12335, 45, 45.00065))
+    fig = draw_raster_map(
+        _raster([10, 20, 30, 10]), frame, _classes(), {}, show_key=False
+    )
+    try:
+        ax = fig.axes[0]
+        renderer = fig.canvas.get_renderer()
+        (scale,) = ax.findobj(AnchoredOffsetbox)
+        scale_box = scale.get_window_extent(renderer)
+        assert ax.bbox.contains(*scale_box.p0)
+        assert ax.bbox.contains(*scale_box.p1)
+        assert ax.get_xlim() == frame.extent[:2]
+        assert ax.get_ylim() == frame.extent[2:]
+        labels = ax.get_xticklabels()
+        assert 0 < len(labels) < len(frame.longitude_ticks)
+        for left, right in zip(labels, labels[1:], strict=False):
+            assert (
+                left.get_window_extent(renderer).x1
+                < right.get_window_extent(renderer).x0
+            )
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize(
+    "top,right", [(False, False), (True, False), (False, True), (True, True)]
+)
+def test_distance_scale_uses_the_clear_corner(top, right):
+    import matplotlib.pyplot as plt
+    from matplotlib.offsetbox import AnchoredOffsetbox
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+
+    edges = np.arange(11, dtype=float)
+    frame = MapFrame((0, 10, 0, 10), (), (), 1)
+    inside = np.ones((10, 10), dtype=bool)
+    rows = slice(5, None) if top else slice(None, 5)
+    cols = slice(5, None) if right else slice(None, 5)
+    inside[rows, cols] = False
+    # A descending latitude axis must preserve the free corner.
+    raster = RasterMap(np.full((10, 10), 10), edges, edges[::-1], inside=inside[::-1])
+    fig = draw_raster_map(raster, frame, _classes(), {}, show_key=False)
+    try:
+        ax = fig.axes[0]
+        (scale,) = ax.findobj(AnchoredOffsetbox)
+        extent = scale.get_window_extent(fig.canvas.get_renderer())
+        assert ax.bbox.contains(*extent.p0) and ax.bbox.contains(*extent.p1)
+        assert (extent.x0 > ax.bbox.x0 + ax.bbox.width / 2) == right
+        assert (extent.y0 > ax.bbox.y0 + ax.bbox.height / 2) == top
+        assert not scale.patch.get_visible()
+    finally:
+        plt.close(fig)
+
+
+def test_distance_scale_avoids_a_reporting_location_on_a_filled_map():
+    import matplotlib.pyplot as plt
+    from matplotlib.offsetbox import AnchoredOffsetbox
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+
+    overlays = {
+        "locations": [
+            {
+                "geometry": {"type": "Point", "coordinates": [0.3, 0.05]},
+                "properties": {"station_name": "Outlet"},
+            }
+        ],
+    }
+    fig = draw_raster_map(
+        _raster([10, 20, 30, 10]), _FRAME, _classes(), overlays, show_key=False
+    )
+    try:
+        ax = fig.axes[0]
+        renderer = fig.canvas.get_renderer()
+        (scale,) = ax.findobj(AnchoredOffsetbox)
+        extent = scale.get_window_extent(renderer)
+        assert extent.y0 > ax.bbox.y0 + ax.bbox.height / 2
+        assert not extent.overlaps(ax.texts[0].get_window_extent(renderer))
+        assert scale.patch.get_visible()
+    finally:
+        plt.close(fig)
+
+
+def test_basin_frame_rounds_nearby_limits_within_raster_bounds():
+    import geopandas as gpd
+
+    from blueearth_cst.shared.map_frames import basin_frame
+
+    # Proportional padding brings the longitude range just shy of [-10.5, -8.5].
+    basin = gpd.GeoSeries([box(-10.4, 7, -8.6, 8.8)], crs="EPSG:4326")
+    frame = basin_frame(basin)
+    assert frame.extent[:2] == (-10.5, -8.5)
+    assert tuple(frame.longitude_ticks) == (-10.5, -10, -9.5, -9, -8.5)
+    within = (-10.48, -8.55, 6.8, 9)
+    assert basin_frame(basin, within=within).extent[:2] == within[:2]
+
+
 @pytest.mark.parametrize(
     "value,text",
     [(0.0, "0"), (-0.0, "0"), (0.4, "0.4"), (-600.0, "−600"), (2.5e-1, "0.25")],
@@ -499,6 +603,7 @@ def test_key_ticks_carry_no_padded_zeros(value, text):
         ([-0.5, 0.0, 0.25], ["−0.50", "0.00", "0.25"]),
         ([10.0, 11.0], ["10", "11"]),
         ([0.1 + 0.2, 0.4], ["0.3", "0.4"]),
+        ([179.00005, 179.0001], ["179.00005", "179.00010"]),
     ],
 )
 def test_coordinate_ticks_share_one_precision_per_axis(ticks, expected):
@@ -508,24 +613,26 @@ def test_coordinate_ticks_share_one_precision_per_axis(ticks, expected):
     assert [formatter(value) for value in ticks] == expected
 
 
-@pytest.mark.parametrize("height,thinned", [(0.9, False), (0.12, True)])
-def test_crowded_key_keeps_every_second_tick_with_ends_and_zero(height, thinned):
+@pytest.mark.parametrize(
+    "classes,height,stride", [(8, 0.9, 1), (8, 0.34, 2), (9, 0.34, 3)]
+)
+def test_key_ticks_keep_even_spacing_and_both_ends(classes, height, stride):
     import matplotlib.pyplot as plt
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import BoundaryNorm, ListedColormap
 
     from blueearth_cst.plotting.prepared_maps import _thin_crowded_key_ticks
 
-    boundaries = [-600, -450, -300, -150, 0, 150, 300, 450, 600]
+    boundaries = np.linspace(-600, 600, classes + 1)
     fig = plt.figure(figsize=(2, 3))
     cax = fig.add_axes((0.4, 0.05, 0.08, height))
-    mappable = ScalarMappable(BoundaryNorm(boundaries, 8), ListedColormap(["0.5"] * 8))
+    mappable = ScalarMappable(
+        BoundaryNorm(boundaries, classes), ListedColormap(["0.5"] * classes)
+    )
     colorbar = fig.colorbar(mappable, cax=cax, ticks=boundaries)
     try:
         _thin_crowded_key_ticks(fig, colorbar)
-        ticks = list(colorbar.get_ticks())
-        assert ticks == (boundaries[::2] if thinned else boundaries)
-        assert {-600, 0, 600} <= set(ticks)
+        np.testing.assert_array_equal(colorbar.get_ticks(), boundaries[::stride])
     finally:
         plt.close(fig)
 

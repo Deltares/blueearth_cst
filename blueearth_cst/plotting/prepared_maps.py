@@ -19,6 +19,8 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.colors import BoundaryNorm, ListedColormap, to_rgba
 from matplotlib.figure import Figure
+from matplotlib.font_manager import FontProperties
+from matplotlib.offsetbox import AnchoredOffsetbox, DrawingArea, TextArea, VPacker
 from matplotlib.patches import Patch, PathPatch, Rectangle
 from matplotlib.path import Path
 from matplotlib.patheffects import Normal, Stroke
@@ -101,7 +103,7 @@ LABEL_RIVER_PENALTY = 4.0
 LABEL_OUTLINE_PENALTY = 2.0
 LABEL_ORDER_PENALTY = 0.01
 #: Legend-hidden artist labels that tag overlay linework for label placement.
-_RIVER_TAG, _OUTLINE_TAG = "_cst_river", "_cst_outline"
+_RIVER_TAG, _OUTLINE_TAG, _LOCATION_TAG = "_cst_river", "_cst_outline", "_cst_location"
 
 
 def _map_figure(frame: "MapFrame") -> tuple[Figure, Axes]:
@@ -498,6 +500,7 @@ def _draw_overlays(
             mew=0.6 * scale,
             ms=maps["location_size"] * scale,
             zorder=5,
+            label=_LOCATION_TAG,
         )
         properties = feature.get("properties") or {}
         if properties.get("location_role") == "automatic_outlet":
@@ -519,48 +522,142 @@ def _nice_length(target_km: float) -> float:
     return 10 ** (exponent - 1) * 5
 
 
-def _draw_scale_bar(ax: Axes, frame: MapFrame) -> None:
-    """Alternating kilometre segments in the lower left, latitude-corrected."""
-    maps = active().maps
+def _raster_coverage(raster: RasterMap, bounds: Bbox) -> float:
+    """Fraction of a data-coordinate box covered by visible raster cells."""
+    x, y = np.asarray(raster.longitude_edges), np.asarray(raster.latitude_edges)
+    widths = np.minimum(np.maximum(x[:-1], x[1:]), bounds.x1) - np.maximum(
+        np.minimum(x[:-1], x[1:]), bounds.x0
+    )
+    heights = np.minimum(np.maximum(y[:-1], y[1:]), bounds.y1) - np.maximum(
+        np.minimum(y[:-1], y[1:]), bounds.y0
+    )
+    cols, rows = widths > 0, heights > 0
+    if raster.inside is None:
+        area = heights[rows].sum() * widths[cols].sum()
+    else:
+        area = (
+            heights[rows] @ np.asarray(raster.inside)[np.ix_(rows, cols)] @ widths[cols]
+        )
+    return float(area / (bounds.width * bounds.height))
+
+
+def _draw_scale_bar(
+    ax: Axes,
+    frame: MapFrame,
+    raster: RasterMap,
+    overlays: Mapping[str, Sequence[Mapping[str, Any]]],
+) -> None:
+    """Choose an in-frame corner using the scale's rendered footprint."""
     preset = active()
+    renderer = ax.figure.canvas.get_renderer()
+    pixels_per_point = renderer.points_to_pixels(1)
     west, east, south, north = frame.extent
     km_per_degree = KM_PER_DEGREE * math.cos(math.radians((south + north) / 2))
-    length_km = _nice_length(0.25 * (east - west) * km_per_degree)
-    segments = maps["scale_bar_segments"]
-    length = length_km / km_per_degree
-    x0 = west + 0.04 * (east - west)
-    y0 = south + 0.05 * (north - south)
-    height = 0.012 * (north - south)
+    width_km = (east - west) * km_per_degree
+    length_km = _nice_length(0.25 * width_km)
+    distance = f"{length_km:g} km" if length_km >= 1 else f"{length_km * 1000:g} m"
+    fontsize = preset.fonts["tick"]
+    text_width, _, _ = renderer.get_text_width_height_descent(
+        distance, FontProperties(size=fontsize), ismath=False
+    )
+    width_pt = ax.bbox.width / pixels_per_point
+    height_pt = ax.bbox.height / pixels_per_point
+    # Shrink the lettering and padding only for unusually narrow or short maps.
+    sizing = min(
+        1.0,
+        width_pt / (text_width / pixels_per_point + 2 * fontsize),
+        height_pt / (3 * fontsize + 5),
+    )
+    fontsize *= sizing
+    segments = preset.maps["scale_bar_segments"]
+    segment_width = width_pt * (length_km / width_km) / segments
+    height = 3 * sizing
+    bar = DrawingArea(segment_width * segments, height)
     ink = preset.colors["ink"]
     for index in range(segments):
-        ax.add_patch(
+        bar.add_artist(
             Rectangle(
-                (x0 + index * length / segments, y0),
-                length / segments,
+                (index * segment_width, 0),
+                segment_width,
                 height,
                 facecolor=ink if index % 2 == 0 else "white",
                 edgecolor=ink,
                 linewidth=0.5,
-                zorder=6,
             )
         )
-    halo = [
-        Stroke(linewidth=maps["scale_bar_halo_width"], foreground=maps["halo"]),
-        Normal(),
+    label = TextArea(
+        distance,
+        textprops={
+            "size": fontsize,
+            "color": ink,
+            "path_effects": [
+                Stroke(
+                    linewidth=preset.maps["scale_bar_halo_width"],
+                    foreground=preset.maps["halo"],
+                ),
+                Normal(),
+            ],
+        },
+    )
+    content = VPacker(children=[label, bar], align="center", pad=0, sep=2 * sizing)
+    marker_boxes = [
+        line.get_window_extent(renderer)
+        for line in ax.lines
+        if line.get_label() == _LOCATION_TAG
     ]
-    for step in (0, segments // 2, segments):
-        value = length_km * step / segments
-        ax.text(
-            x0 + length * step / segments,
-            y0 + height + 0.01 * (north - south),
-            f"{value:g} km" if step == segments else f"{value:g}",
-            ha="center",
-            va="bottom",
-            fontsize=preset.fonts["tick"],
-            color=ink,
-            zorder=6,
-            path_effects=halo,
+    label_boxes = [text.get_window_extent(renderer) for text in ax.texts]
+    inset_boxes = [child.get_window_extent(renderer) for child in ax.child_axes]
+    line_paths = [
+        line.get_transform().transform_path(line.get_path())
+        for line in ax.lines
+        if line.get_label() in (_RIVER_TAG, _OUTLINE_TAG)
+    ]
+    basin_paths = [
+        path
+        for feature in overlays.get("basins", ())
+        for path in _polygon_paths(feature["geometry"])
+    ]
+    options = []
+    for corner in ("lower left", "upper left", "lower right", "upper right"):
+        scale = AnchoredOffsetbox(
+            loc=corner,
+            child=content,
+            bbox_to_anchor=(0, 0, 1, 1),
+            bbox_transform=ax.transAxes,
+            prop={"size": fontsize},
+            pad=0.25,
+            borderpad=0.4,
+            frameon=False,
         )
+        scale.set_figure(ax.figure)
+        footprint = scale.get_window_extent(renderer).padded(0.5 * pixels_per_point)
+        if not (
+            ax.bbox.contains(footprint.x0, footprint.y0)
+            and ax.bbox.contains(footprint.x1, footprint.y1)
+        ):
+            continue
+        bounds = footprint.transformed(ax.transData.inverted())
+        score = (
+            sum(footprint.overlaps(box) for box in inset_boxes),
+            sum(footprint.overlaps(box) for box in marker_boxes),
+            sum(footprint.overlaps(box) for box in label_boxes),
+            sum(path.intersects_bbox(footprint, filled=False) for path in line_paths),
+            any(path.intersects_bbox(bounds) for path in basin_paths),
+            round(_raster_coverage(raster, bounds), 6),
+        )
+        options.append((score, scale))
+    if not options:
+        warnings.warn(
+            "Map frame is too small for a readable distance scale", stacklevel=2
+        )
+        return
+    score, scale = min(options, key=lambda option: option[0])
+    if any(score):
+        scale.patch.set_visible(True)
+        scale.patch.set_facecolor(preset.maps["halo"])
+        scale.patch.set_edgecolor("none")
+        scale.patch.set_alpha(0.85)
+    ax.add_artist(scale)
 
 
 def _place_point_labels(
@@ -695,8 +792,8 @@ def _in_map_corner(
 ) -> tuple[float, float]:
     """Lower-left of the in-map corner box covering the least basin and locations.
 
-    The lower-left corner is the scale bar's, so it is never offered. Ties keep
-    the upper left.
+    The lower-left corner stays available for the distance scale. Ties keep the
+    upper left.
     """
     west, east, south, north = frame.extent
     points = [
@@ -917,7 +1014,7 @@ def _class_shares(
     codes = np.asarray(classes.codes, dtype=float)
     index = np.full(values.shape, len(codes), dtype=float)
     for position, code in enumerate(codes):
-        index[np.ma.filled(values, np.nan) == code] = position
+        index[(values == code).filled(False)] = position
     index = np.ma.array(index, mask=np.ma.getmaskarray(values))
     inside = np.ones(values.shape, bool) if raster.inside is None else raster.inside
     drawn = index[inside & _in_frame(raster, frame) & ~index.mask].astype(int)
@@ -997,12 +1094,7 @@ def _tick_text(value: float, _position: Any = None) -> str:
 
 
 def _thin_crowded_key_ticks(fig: Figure, colorbar: Any) -> None:
-    """Keep every second key tick when neighbouring labels come too close.
-
-    Ticks on every class boundary stay when their labels keep
-    ``KEY_LABEL_GAP_MM`` clear space; otherwise the first, third, ... ticks
-    remain, which keeps both ends and the zero of an even symmetric class set.
-    """
+    """Skip crowded tick labels at a regular stride while retaining both ends."""
     ticks = list(colorbar.get_ticks())
     if len(ticks) < 3:
         return
@@ -1017,18 +1109,32 @@ def _thin_crowded_key_ticks(fig: Figure, colorbar: Any) -> None:
         key=lambda box: box.y0,
     )
     gap = KEY_LABEL_GAP_MM * fig.dpi / 25.4
-    if any(upper.y0 - lower.y1 < gap for lower, upper in zip(boxes, boxes[1:])):
-        colorbar.set_ticks(ticks[::2])
-        colorbar.minorticks_off()
+    if len(boxes) != len(ticks):
+        return
+    intervals = len(ticks) - 1
+    for stride in range(1, intervals + 1):
+        if intervals % stride:
+            continue
+        shown = boxes[::stride]
+        if stride < intervals and any(
+            upper.y0 - lower.y1 < gap for lower, upper in zip(shown, shown[1:])
+        ):
+            continue
+        if stride > 1:
+            colorbar.set_ticks(ticks[::stride])
+            colorbar.minorticks_off()
+        break
 
 
 def _coordinate_formatter(ticks: Sequence[float]) -> FuncFormatter:
     """One axis's coordinate labels share the decimals its finest tick needs."""
-    texts = [f"{round(float(value), 10):g}" for value in ticks]
-    decimals = max(
-        (len(text.split(".")[1]) for text in texts if "." in text and "e" not in text),
-        default=0,
-    )
+    texts = [
+        np.format_float_positional(
+            float(value), precision=12, fractional=True, trim="-"
+        )
+        for value in ticks
+    ]
+    decimals = max((len(text.partition(".")[2]) for text in texts), default=0)
 
     def text(value: float, _position: Any = None) -> str:
         label = f"{value:.{decimals}f}"
@@ -1037,6 +1143,39 @@ def _coordinate_formatter(ticks: Sequence[float]) -> FuncFormatter:
         return label.replace("-", "−")
 
     return FuncFormatter(text)
+
+
+def _thin_coordinate_ticks(ax: Axes) -> None:
+    """Thin equally spaced labels when the rendered axes leave too little room."""
+    ax.apply_aspect()
+    renderer = ax.figure.canvas.get_renderer()
+    gap = renderer.points_to_pixels(2)
+    for axis, horizontal in ((ax.xaxis, True), (ax.yaxis, False)):
+        ticks = axis.get_majorticklocs()
+        labels = axis.get_majorticklabels()
+        if len(labels) != len(ticks):
+            continue
+        boxes = [label.get_window_extent(renderer) for label in labels]
+        stride = 1
+        while stride < len(ticks):
+            pairs = zip(boxes[::stride], boxes[stride::stride], strict=False)
+            if all(
+                (
+                    first.x1 + gap <= second.x0
+                    if horizontal
+                    else first.y1 + gap <= second.y0
+                )
+                for first, second in pairs
+            ):
+                break
+            stride *= 2
+        if stride > 1:
+            middle = len(ticks) // 2
+            visible = (
+                ticks[::stride] if stride < len(ticks) else ticks[middle : middle + 1]
+            )
+            axis.set_ticks(visible)
+            axis.set_major_formatter(_coordinate_formatter(visible))
 
 
 def missing_shown(raster: RasterMap, frame: MapFrame) -> bool:
@@ -1073,7 +1212,9 @@ def draw_raster_map(
     any are drawn; cells outside ``inside`` stay white. The side panel stacks
     the optional ``locator`` at the top and the key at the bottom;
     ``locator_in_map`` instead places it inside the map's clearest corner (the
-    overview maps' exception). Geographic grids use the supplied ticks/aspect.
+    overview maps' exception). Geographic grids use the supplied aspect and thin
+    the supplied ticks where labels would overlap. The distance scale uses the
+    clearest corner inside the frame.
     ``colorbar_title`` defaults to the scale's units; ``show_key=False`` omits
     the key. A scale's colourbar extensions follow ``key_extend`` over
     ``key_rasters`` (default: this raster), so a key shared by several maps
@@ -1206,7 +1347,7 @@ def draw_raster_map(
     ax.xaxis.set_major_formatter(_coordinate_formatter(frame.longitude_ticks))
     ax.yaxis.set_major_formatter(_coordinate_formatter(frame.latitude_ticks))
     ax.grid(color="#777777", alpha=0.15, linewidth=0.4)
-    _draw_scale_bar(ax, frame)
+    _thin_coordinate_ticks(ax)
 
     # --- side panel: locator on top, key on the frame's bottom ---------------
     top = 1.0
@@ -1264,6 +1405,7 @@ def draw_raster_map(
             ax, [_swatch(missing_color, MISSING_LABEL)], None, active().fonts["tick"]
         )
     _place_point_labels(fig, ax, labels)
+    _draw_scale_bar(ax, frame, raster, overlays)
     if owns_canvas:
         # Reserved wherever the panel holds something, so keyed maps share one
         # canvas width; a map with no key or locator (subbasin overview) is

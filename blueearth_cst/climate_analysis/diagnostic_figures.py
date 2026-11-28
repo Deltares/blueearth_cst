@@ -24,12 +24,6 @@ from blueearth_cst.climate_analysis.diagnostics import SPI_SCALES, month_order
 from blueearth_cst.plotting import prepared_charts as pc
 from blueearth_cst.plotting.fundamentals import MM as MM
 from blueearth_cst.plotting.fundamentals import MONTH_ABBR as MONTH_ABBR
-from blueearth_cst.plotting.fundamentals import (
-    SYMMETRIC_LIMIT_LADDER,
-    round_up_to_ladder,
-    time_series_grid,
-    time_series_style,
-)
 from blueearth_cst.plotting.fundamentals import add_caption as add_caption
 from blueearth_cst.plotting.fundamentals import blank as blank
 from blueearth_cst.plotting.fundamentals import colourbar as colourbar
@@ -37,6 +31,11 @@ from blueearth_cst.plotting.fundamentals import five_year_ticks as five_year_tic
 from blueearth_cst.plotting.fundamentals import heatmap_frame as heatmap_frame
 from blueearth_cst.plotting.fundamentals import inside_legend as inside_legend
 from blueearth_cst.plotting.fundamentals import new_fig as new_fig
+from blueearth_cst.plotting.fundamentals import (
+    round_up_to_ladder,
+    time_series_grid,
+    time_series_style,
+)
 from blueearth_cst.plotting.fundamentals import top_legend as top_legend
 from blueearth_cst.plotting.fundamentals import year_ticks as year_ticks
 from blueearth_cst.plotting.fundamentals import ygrid as ygrid
@@ -46,10 +45,6 @@ from blueearth_cst.shared.plot_colors import (
     DEFAULT_COLOR_CYCLE,
     NEUTRAL_COLORS,
     PRECIP_ANOMALY_COLORMAP,
-)
-from blueearth_cst.shared.plot_preset import (
-    ANOMALY_MAP_CLASSES,
-    ANOMALY_MAP_COLORMAP_RANGE,
 )
 from blueearth_cst.shared.plot_preset import AXIS as AXIS
 from blueearth_cst.shared.plot_preset import BAND_ALPHA as BAND_ALPHA
@@ -369,13 +364,31 @@ def _stack(v: View):
     return fig, axs, height
 
 
+def _monthly_anomaly_boundaries(typical: float) -> np.ndarray:
+    """Prefer fewer bands when the target uses at least 75% of the scale."""
+    target = typical or 1.0
+    ladder = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 10)
+    candidates = []
+    for count in (5, 7, 9):
+        half_step = round_up_to_ladder(target / count, ladder)
+        limit = count * half_step
+        candidates.append((limit, count, half_step))
+        if target >= 0.75 * limit:
+            break
+    else:
+        _, count, half_step = min(candidates)
+    return np.arange(-count, count + 1, 2) * half_step
+
+
 def anomaly(v: View) -> Figure:
     """Absolute monthly departures on a classed, zero-centred shared scale.
 
-    Matches the anomaly maps: equal classes over a round symmetric limit. The
-    limit covers the 95th percentile of displayed |anomaly| so a few extreme
-    months do not wash out the rest; beyond it the key extends.
+    A white band spans zero, as in the annual anomaly maps. The symmetric
+    limits cover the 95th percentile of displayed absolute anomalies, rounded
+    outward. Cells beyond the limits take the darkest shades.
     """
+    from blueearth_cst.climate_analysis.annual_spatial_render import capped_colors
+
     values = np.concatenate(
         [
             v.results[s]["anomaly"].reindex(columns=v.years).to_numpy().ravel()
@@ -384,15 +397,13 @@ def anomaly(v: View) -> Figure:
     )
     values = np.abs(values[np.isfinite(values)])
     typical = float(np.percentile(values, 95)) if values.size else 0.0
-    limit = round_up_to_ladder(typical, SYMMETRIC_LIMIT_LADDER) if typical else 1.0
-    boundaries = np.linspace(-limit, limit, ANOMALY_MAP_CLASSES + 1)
+    boundaries = _monthly_anomaly_boundaries(typical)
     base = plt.get_cmap(PRECIP_ANOMALY_COLORMAP)
-    low, high = ANOMALY_MAP_COLORMAP_RANGE
-    cmap = ListedColormap(
-        base(np.linspace(low, high, ANOMALY_MAP_CLASSES))
-    ).with_extremes(bad=MISSING, under=base(0.0), over=base(1.0))
+    cmap = ListedColormap(capped_colors(base, len(boundaries) - 2)).with_extremes(
+        bad=MISSING, under=base(0.0), over=base(1.0)
+    )
     # Out-of-range cells take the cmap's under/over colours (darkest ends).
-    norm = BoundaryNorm(boundaries, ANOMALY_MAP_CLASSES)
+    norm = BoundaryNorm(boundaries, cmap.N)
     count = len(v.sources)
     height = H_SINGLE
     fig, axs = new_fig(
@@ -415,7 +426,9 @@ def anomaly(v: View) -> Figure:
             grid.T,
             cmap=cmap,
             norm=norm,
-            edgecolors="none",
+            edgecolors=GRID,
+            linewidth=0.2,
+            antialiased=True,
             rasterized=True,
         )
         ax.set_xlim(0.5, 12.5)
@@ -428,9 +441,8 @@ def anomaly(v: View) -> Figure:
             ax.tick_params(axis="y", left=False, labelleft=False)
         if len(v.sources) > 1:
             ax.set_title(f"{chr(97 + i)}) {v.labels[s]}")
-    ticks = boundaries[::2]
     label = "Precip.\nanomaly\n(mm)"
-    colourbar(fig, mesh, axs[0].tolist(), label, ticks, height)
+    colourbar(fig, mesh, axs[0].tolist(), label, boundaries, height)
     fig.get_layout_engine().set(wspace=0, rect=(0, 0, 1, 1))
     return fig
 
