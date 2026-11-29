@@ -6,7 +6,7 @@ Use this reference before changing what identifies a scenario collection, a WF4 
 
 ## Reuse policy
 
-Prepared data are reused by what can change their values, not by what produced them. The historical climate store and CMIP6 raw slices follow this policy; the WF3 content digest still carries its earlier keys (see the [caches reference](toolbox-data-catalogs-and-caches.md#project-caches)).
+Prepared data are reused by what can change their values, not by what produced them. The historical climate store, CMIP6 raw slices, the WF3 historical-store content digest and the WF0 map fields follow this policy.
 
 - **Keys** are the resolved HydroMT bindings of the sources actually read (not their raw YAML, which resolves to other data under another root), scientific settings, the producer's hand-bumped method revision and named key numerical packages.
 - **Provenance only:** code bytes, full lock files, catalog file bytes and roots as text, region polygons, model resolution, trial paths, timestamps and label attributes are recorded but never decide reuse.
@@ -21,6 +21,10 @@ Prepared data are reused by what can change their values, not by what produced t
 | Historical climate store (`climate-store-record/3`) | `historical-extraction` revision, source, forcing requirement, extraction fingerprint and the resolved bindings of the sources read | output cells on the stored axes; window | region polygon, code bytes, catalog text |
 | CMIP6 raw slice (`cst_raw_digest`, schema 7) | catalog entry, entry identity, members, store pins, acquisition window, `buffer_cells`, variable spec, schema | request's native cells inside the recorded cells (`cst_native_cells`) | region polygon and bounds |
 | WF2 series (`cst_series_digest`) | raw components, region polygon by content, `kernel_hash` of the reducer | none: exact | catalog text |
+| WF3 collection sources (`generation-sources-identity/4`) | basin cells by bytes; the historical store by `netcdf-content/2`: dimensions and every variable's dtype, raw values and attributes, and the global attributes except the region labels | none: exact | region labels (`region_bbox`, `region_geojson_sha256`, `region_source`), container bytes |
+| WF0 map fields and reference (`annual_climatology.nc`, `map_reference.json`) | map `POLICIES` (the hand-bumped revision), settings, content of every input file (store, basin cells, sidecar, catalog DEM), root-free resolved bindings of the catalog entries read (temperature unit evidence, DEM), `KEY_PACKAGES` versions | none: exact | code bytes, qualified environment, catalog file bytes, data root |
+
+`netcdf-content/2` is scoped to the WF3 historical store; WF1 model netCDFs keep `netcdf-content/1`, which hashes every attribute. Readers dispatch on the stored version, and `select_generation_plan` matches a ready `generation-sources-identity/3` collection under its own `/1` scheme (building that candidate only when the project holds one), as a bound reservation does under its plan's version, so existing collections stay reusable; new collections and automatic seeds change once. The map bindings omit the data root because every file read through a catalog is also hashed by content; the store's bindings keep the locator. Map code edits recompute the fields through the rule's declared `preparation_code` and `reference_code` inputs, not through the identity; bump `POLICIES` when a change alters prepared values.
 
 ## Four identities
 
