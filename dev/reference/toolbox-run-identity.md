@@ -6,7 +6,7 @@ Use this reference before changing what identifies a scenario collection, a WF4 
 
 ## Reuse policy
 
-Prepared data are reused by what can change their values, not by what produced them. The historical climate store follows this policy; CMIP6 raw slices and the WF3 content digest still carry their earlier keys (see the [caches reference](toolbox-data-catalogs-and-caches.md#project-caches)).
+Prepared data are reused by what can change their values, not by what produced them. The historical climate store and CMIP6 raw slices follow this policy; the WF3 content digest still carries its earlier keys (see the [caches reference](toolbox-data-catalogs-and-caches.md#project-caches)).
 
 - **Keys** are the resolved HydroMT bindings of the sources actually read (not their raw YAML, which resolves to other data under another root), scientific settings, the producer's hand-bumped method revision and named key numerical packages.
 - **Provenance only:** code bytes, full lock files, catalog file bytes and roots as text, region polygons, model resolution, trial paths, timestamps and label attributes are recorded but never decide reuse.
@@ -15,6 +15,12 @@ Prepared data are reused by what can change their values, not by what produced t
 - **Admission by contract:** gridded data pass their data class's contract in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before use. A contract cannot show that two methods are equivalent, so toolbox-made artifacts also carry a method revision. No route yet admits data of unknown lineage.
 - **Cache first:** an expensive producer that Snakemake reschedules validates its existing output and its reuse sources for coverage and returns after local slicing, without opening a source. Snakemake's rerun triggers keep their defaults.
 - **Exact where cheap:** WF2 series area weights, basin masks and station mappings stay exact.
+
+| Artifact | Keys | Coverage | Provenance only |
+|---|---|---|---|
+| Historical climate store (`climate-store-record/3`) | `historical-extraction` revision, source, forcing requirement, extraction fingerprint and the resolved bindings of the sources read | output cells on the stored axes; window | region polygon, code bytes, catalog text |
+| CMIP6 raw slice (`cst_raw_digest`, schema 7) | catalog entry, entry identity, members, store pins, acquisition window, `buffer_cells`, variable spec, schema | request's native cells inside the recorded cells (`cst_native_cells`) | region polygon and bounds |
+| WF2 series (`cst_series_digest`) | raw components, region polygon by content, `kernel_hash` of the reducer | none: exact | catalog text |
 
 ## Four identities
 

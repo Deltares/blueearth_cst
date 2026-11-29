@@ -279,7 +279,7 @@ Sources are only read.
 - Datasets are compared as the catalogs resolve them, including their data location, so reuse works between trials whose catalogs point at the same data.
 - Stores without an extraction record, or extracted with another extraction method revision, are never reused. Stores written before extraction records named a method revision are extracted again once, except ERA5 stores, whose values the change left unchanged; those are reused.
 - The datasets are not read again while a covering store exists, even when a file was replaced at the same location. To read them again, delete the store's folder under `data/climate/historical/`.
-- A CMIP6 raw slice is reused when its recorded hash matches.
+- A CMIP6 raw slice is reused when it was downloaded for the same model, scenario, member, store version, variables and buffer, and its grid cells include the cells the basin needs. The basin outline need not match: the slice is cut to the basin's cells, so the result equals a fresh download, and the basin averages are recalculated for the current basin. The same check runs within one trial before anything is downloaded, so a basin change within the stored cells downloads nothing. Slices downloaded before this rule are reused only for the basin outline they were downloaded for.
 
 Each decision is logged by the extraction or fetch rule; reuse changes no rerun decision and no run's record
 of inputs.
