@@ -314,6 +314,13 @@ def test_local_input_mode_refuses_a_cmip_cache_miss(tmp_path, monkeypatch):
     monkeypatch.setattr(series_identity, "region_fingerprint", lambda _path: "region")
     monkeypatch.setattr(series_identity, "raw_digest", lambda *_args: "digest")
     monkeypatch.setattr(series_identity, "cache_hit", lambda *_args, **_kw: False)
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    # The region box is read before any stored slice is considered.
+    gpd.GeoDataFrame(geometry=[box(9, 0, 10, 1)], crs=4326).to_file(
+        tmp_path / "region.geojson"
+    )
     with pytest.raises(RuntimeError, match="instead of fetching remotely"):
         fetch_raw_slice(
             region_path=tmp_path / "region.geojson",
@@ -653,9 +660,20 @@ def _attrs(components, **overrides):
         bbox=[9.0, 0.25, 9.5, 0.75],
         region_fp="regionfp",
         buffer=2,
+        cells={"y": {"dim": "lat"}, "x": {"dim": "lon"}},
     )
     kwargs.update(overrides)
     return raw_slice_attrs(components, **kwargs)
+
+
+def test_the_stored_cells_are_recorded_beside_the_polygon(components):
+    """The digest names what was acquired; the cells and polygon ride as attrs."""
+    attrs = _attrs(components)
+    assert json.loads(attrs["cst_native_cells"]) == {
+        "y": {"dim": "lat"},
+        "x": {"dim": "lon"},
+    }
+    assert attrs["cst_region_fingerprint"] == "regionfp"
 
 
 def test_a_raw_slice_never_claims_a_REDUCED_identity(components):

@@ -16,14 +16,13 @@ def generation_interpretation(
     """Resolve only WF3-consumed units; refuse changed extraction arithmetic."""
     import hydromt
 
-    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.forcing_recipe import (
+        is_default_extraction,
+        normalize_forcing_recipe,
+    )
 
-    default_recipe = normalize_forcing_recipe(climate)
-    recipe = default_recipe if recipe is None else recipe
-    if (
-        recipe.uses_eobs
-        or recipe.extraction_fingerprint != default_recipe.extraction_fingerprint
-    ):
+    recipe = normalize_forcing_recipe(climate) if recipe is None else recipe
+    if recipe.uses_eobs or not is_default_extraction(recipe):
         from blueearth_cst.shared.forcing_data import recipe_unit_interpretation
 
         return recipe_unit_interpretation(catalogs, recipe, climate_nc)

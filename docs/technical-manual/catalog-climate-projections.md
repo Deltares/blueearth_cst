@@ -38,6 +38,42 @@ Both files must describe the same crawl of the archive; they are generated toget
 edited by hand. See
 [projection analysis](workflow-analyze-projections.md) for selection and calculation details.
 
+## User projection catalogs {#user-projections}
+
+`projections_catalog` can instead name your own HydroMT catalog of processed projections, such as
+bias-adjusted or downscaled monthly data. Every basin slice read from it is checked before projection
+analysis uses it, and a failed check stops the run and names it. The catalog needs:
+
+- one entry per model and experiment, keyed `<ensemble>_<model>_<experiment>_{member}`, where
+  `<ensemble>` is the projection settings' `ensemble`, `<experiment>` is `historical` or a scenario
+  name, and `placeholders: {member: [...]}` lists the members;
+- monthly mean values covering the basin, with each variable renamed to the configured source name
+  (`precip`, `temp`, …) by `data_adapter.rename`;
+- values in the configured units: either the file's `units` attribute already names them (for example
+  `mm/day`, `mm d-1`, `degC`), or `data_adapter.unit_mult`/`unit_add` converts them, in which case the
+  conversion is trusted;
+- `metadata.calendar` naming the files' CF calendar (`standard`, `noleap`, `360_day`, …).
+
+```yaml
+isimip_MPI-M/MPI-ESM1-2-HR_ssp370_{member}:
+  data_type: RasterDataset
+  uri: /data/isimip3b/MPI-ESM1-2-HR_ssp370_{variable}.nc
+  driver: {name: raster_xarray}
+  data_adapter:
+    rename: {pr: precip, tas: temp}
+    unit_mult: {precip: 86400}      # kg m-2 s-1 to mm/day
+    unit_add: {temp: -273.15}       # K to degC
+  metadata: {crs: 4326, calendar: proleptic_gregorian}
+  placeholders: {member: [r1i1p1f1]}
+```
+
+The checks require the requested variables, the units above, the declared calendar, monthly steps
+inside the experiment's acquisition years, grid cells that contain the basin, a value for every month
+in the basin's cells and plausible values. A precipitation flux left unconverted under a flux label
+fails; one mislabelled as mm/day is not detected. A product shorter than the analysis periods passes
+here and is reported unavailable for the affected periods by projection analysis. No
+`cmip6_store_index.json` is needed beside a user catalog.
+
 ## Available models
 
 Paste one of these lines into `project_config_analyze_projections.yml` and trim it as needed. Each list holds the catalog models that have `historical` plus every listed SSP (crawl of 2026-07-29); models missing a historical run or a listed SSP are left out, as is `THU/CIESM`, which [projection analysis excludes](workflow-analyze-projections.md). `tests/test_cmip6_model_list_doc.py` fails when a catalog regeneration changes these lists.

@@ -36,6 +36,7 @@ from blueearth_cst.shared.map_preparation import (  # noqa: F401 -- compatible i
     fields_digest,
     file_digest,
     json_digest,
+    key_package_versions,
     preparation_identity,
     publish_source_fields,
     read_source_fields,
@@ -139,7 +140,10 @@ def historical_map_reference_rule(
     )
     completeness = resolve_map_completeness(climate.get("map_reference"))
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
-    from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
+    from blueearth_cst.shared.forcing_sources import (
+        PRECIP_ONLY_SOURCES,
+        is_catalog_source,
+    )
 
     specs = []
     for name in names:
@@ -158,6 +162,9 @@ def historical_map_reference_rule(
             enforce_min_years=name == selected,
             forcing_required=name == selected or name not in PRECIP_ONLY_SOURCES,
             forcing=recipe.settings(),
+            prepared_store_dir=(
+                climate.get("prepared_store_dir") if name == selected else None
+            ),
         )
         specs.append(
             SourceMapSpec(
@@ -173,7 +180,9 @@ def historical_map_reference_rule(
                 and recipe.pet_mode == "computed"
                 else (),
                 recipe
-                if recipe.uses_eobs or recipe != normalize_forcing_recipe(name)
+                if recipe.uses_eobs
+                or is_catalog_source(name)
+                or recipe != normalize_forcing_recipe(name)
                 else None,
             )
         )
@@ -403,8 +412,7 @@ def current_reference_identity(
             {"role": role, "sha256": file_digest(path)}
             for role, path in sorted(shared_inputs.items())
         ],
-        "code": _code_identity(REFERENCE_FILES),
-        "environment": environment_identity(),
+        "key_packages": key_package_versions(environment_identity()),
         "source_preparations": {
             source: {
                 "preparation_identity": identity,
@@ -564,7 +572,10 @@ def build_reference(
                 source: entry["preparation_identity"]["inputs"]
                 for source, entry in identity["source_preparations"].items()
             },
-            "environment": identity["environment"],
+            # Recorded, never compared: the declared reference_code and lock
+            # inputs make Snakemake rebuild the reference after an edit.
+            "code": _code_identity(REFERENCE_FILES),
+            "environment": environment_identity(),
         },
     }
     record["reference_id"] = json_digest(record)
@@ -662,7 +673,7 @@ def validate_reference(
         }
     if canonical_json(actual) != canonical_json(expected):
         raise ValueError(
-            "Historical reference is stale: current inputs/code/environment/settings differ"
+            "Historical reference is stale: current inputs/bindings/packages/settings differ"
         )
     provenance = record["provenance"]
     expected_provenance = {
@@ -672,9 +683,11 @@ def validate_reference(
             source: entry["preparation_identity"]["inputs"]
             for source, entry in entries.items()
         },
-        "environment": expected["environment"],
     }
-    if canonical_json(provenance) != canonical_json(expected_provenance):
+    if set(provenance) != {*expected_provenance, "code", "environment"} or (
+        canonical_json({key: provenance[key] for key in expected_provenance})
+        != canonical_json(expected_provenance)
+    ):
         raise ValueError("Historical reference has inconsistent provenance")
     variable_keys = set(scale_record("precip", None, None)) | {
         "finite_pool_count",

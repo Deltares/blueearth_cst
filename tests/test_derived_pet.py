@@ -143,7 +143,8 @@ def transported(tmp_path):
             "options": {"preprocess": register_pet_preprocess()},
         },
         "data_adapter": entry["data_adapter"],
-        "metadata": {"crs": 4326},
+        # A local catalog is a user catalog: its calendar is declared.
+        "metadata": {"crs": 4326, "calendar": "proleptic_gregorian"},
         "placeholders": {"member": ["r1i1p1f1"]},
     }
     catalog = tmp_path / "catalog.yml"
@@ -151,7 +152,9 @@ def transported(tmp_path):
         yaml.safe_dump({"cmip6_TEST/MODEL_historical_{member}": spec}), encoding="utf-8"
     )
     region = tmp_path / "region.geojson"
-    gpd.GeoDataFrame(geometry=[box(-1, -1, 1, 61)], crs=4326).to_file(
+    # Inside both cells' edges (lon -0.5..1.5, lat -30..90): a user product
+    # must contain the region.
+    gpd.GeoDataFrame(geometry=[box(-0.25, -1, 1.25, 61)], crs=4326).to_file(
         region, driver="GeoJSON"
     )
     raw = tmp_path / "raw.nc"
@@ -333,10 +336,10 @@ def test_raw_identity_excludes_method_and_reporting_but_not_source_contract():
         "pet_input_contract": INPUT_CONTRACT,
     }
     changed = {**first, "derived_pet": {"method": "debruin"}}
-    assert raw_digest(first, "region") == raw_digest(changed, "region")
+    assert raw_digest(first) == raw_digest(changed)
     assert series_digest(first, "region") != series_digest(changed, "region")
     changed = {**first, "pet_input_contract": "changed admission"}
-    assert raw_digest(first, "region") != raw_digest(changed, "region")
+    assert raw_digest(first) != raw_digest(changed)
 
 
 def test_output_selection_invalidates_series_even_when_pet_inputs_are_unchanged():
@@ -355,7 +358,7 @@ def test_output_selection_invalidates_series_even_when_pet_inputs_are_unchanged(
         "variable_spec": source_names(with_temperature),
         "derived_pet": derived_pet_identity(with_temperature),
     }
-    assert raw_digest(first, "region") == raw_digest(changed, "region")
+    assert raw_digest(first) == raw_digest(changed)
     assert series_digest(first, "region") != series_digest(changed, "region")
     assert derived_pet_identity(threshold_only) == derived_pet_identity(base)
 

@@ -1,12 +1,43 @@
 # Run identity, reuse, reservations and batching
 
-Last updated: 2026-11-17
+Last updated: 2026-11-29
 
-Use this reference before changing what identifies a scenario collection, a WF4 simulation or an indicator
-set, before editing code inside a producer's pinned closure, and when changing experiment reservation or
-WF4 batch sizing. The [saved-results guide](../../docs/technical-manual/saved-results.md) explains
-saved products and reuse to users; the [architecture reference](toolbox-architecture.md) owns workflow
-boundaries. The modules named below own exact schemas and fields.
+Use this reference before changing what identifies a scenario collection, a WF4 simulation, an indicator set or a reusable historical climate store, before editing code inside a producer's pinned closure, and when changing experiment reservation or WF4 batch sizing. The [saved-results guide](../../docs/technical-manual/saved-results.md) explains saved products and reuse to users; the [architecture reference](toolbox-architecture.md) owns workflow boundaries. The modules named below own exact schemas and fields.
+
+## Reuse policy
+
+Prepared data are reused by what can change their values, not by what produced them. The historical climate store, CMIP6 raw slices, the WF3 historical-store content digest and the WF0 map fields follow this policy.
+
+- **Keys** are the resolved HydroMT bindings of the sources actually read (not their raw YAML, which resolves to other data under another root), scientific settings, the producer's hand-bumped method revision and named key numerical packages.
+- **Provenance only:** code bytes, full lock files, catalog file bytes and roots as text, region polygons, model resolution, trial paths, timestamps and label attributes are recorded but never decide reuse.
+- **Coverage, not equality:** a cached artifact serves every request whose input footprint it contains, in space on the source's own axes and in time. Consumer selections (basin masks, cell weights, station mappings, region labels) are derived from the current polygon at each use.
+- **Slice equals fresh:** every value a consumer reads from a slice equals a fresh extraction of the smaller request. Where an operation depends on the box read, such as DEM averaging, the footprint is defined per output cell so that it cannot.
+- **Admission by contract:** gridded data pass their data class's contract in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before use. A contract cannot show that two methods are equivalent, so toolbox-made artifacts also carry a method revision. Data of unknown lineage enter only through the [external routes](#external-data-routes), by contract alone.
+- **Cache first:** an expensive producer that Snakemake reschedules validates its existing output and its reuse sources for coverage and returns after local slicing, without opening a source. Snakemake's rerun triggers keep their defaults.
+- **Exact where cheap:** WF2 series area weights, basin masks and station mappings stay exact.
+
+| Artifact | Keys | Coverage | Provenance only |
+|---|---|---|---|
+| Historical climate store (`climate-store-record/3`) | `historical-extraction` revision, source, forcing requirement, extraction fingerprint and the resolved bindings of the sources read | output cells on the stored axes; window | region polygon, code bytes, catalog text |
+| CMIP6 raw slice (`cst_raw_digest`, schema 7) | catalog entry, entry identity, members, store pins, acquisition window, `buffer_cells`, variable spec, schema | request's native cells inside the recorded cells (`cst_native_cells`) | region polygon and bounds |
+| WF2 series (`cst_series_digest`) | raw components, region polygon by content, `kernel_hash` of the reducer | none: exact | catalog text |
+| WF3 collection sources (`generation-sources-identity/4`) | basin cells by bytes; the historical store by `netcdf-content/2`: dimensions and every variable's dtype, raw values and attributes, and the global attributes except the region labels | none: exact | region labels (`region_bbox`, `region_geojson_sha256`, `region_source`), container bytes |
+| WF0 map fields and reference (`annual_climatology.nc`, `map_reference.json`) | map `POLICIES` (the hand-bumped revision), settings, content of every input file (store, basin cells, sidecar, catalog DEM), root-free resolved bindings of the catalog entries read (temperature unit evidence, DEM), `KEY_PACKAGES` versions | none: exact | code bytes, qualified environment, catalog file bytes, data root |
+
+`netcdf-content/2` is scoped to the WF3 historical store; WF1 model netCDFs keep `netcdf-content/1`, which hashes every attribute. Readers dispatch on the stored version, and `select_generation_plan` matches a ready `generation-sources-identity/3` collection under its own `/1` scheme (building that candidate only when the project holds one), as a bound reservation does under its plan's version, so existing collections stay reusable; new collections and automatic seeds change once. The map bindings omit the data root because every file read through a catalog is also hashed by content; the store's bindings keep the locator. Map code edits recompute the fields through the rule's declared `preparation_code` and `reference_code` inputs, not through the identity; bump `POLICIES` when a change alters prepared values.
+
+## External data routes
+
+Four routes admit independently processed data. Each runs a contract, labels the result external, and gives the external data no toolbox method revision.
+
+| Route | Key | Contract | Record | Reuse |
+|---|---|---|---|---|
+| Historical precipitation from a project-catalog entry | `climate.forcings.<name>.precip_source` naming an entry with `metadata.time_label: interval_end` (`config_composition.catalog_sources`) | canonical daily profile in `forcing_data`, then `admit_historical` | `historical-extraction` record (the toolbox extracts and regrids companions) with `external.catalog_sources`; the entry's binding adds `external_files` (size, modification time) | as any store; an edited entry changes the parse-time binding; an edited file changes the job-time record only, so a rerun of the job, or a sibling, extracts again |
+| Prepared store | `climate.forcings.<name>.prepared_store_dir` | `admit_prepared_store`: `admit_historical` without catalog entries, plus unit labels | `method = EXTERNAL_METHOD`, empty bindings, `external` with file checksums | never: method and bindings differ from every toolbox request; its store key carries `_prepared_<path digest>` |
+| User projection catalog | `projections_catalog` other than the toolbox's (`fetch_gcm_raw.is_user_catalog`) | `admit_projection_raw` on every fresh slice, plus declared `metadata.calendar`, a monthly step and region containment | the usual raw-slice digest | as any raw slice |
+| Change-factor file | `delta_change.factors_path` | `delta_factors.admit_change_factors`; the dry-reference policy in `member_factors` | `external_factors` (path, checksum, capped months) in place of `wf2` | as any delta set, keyed on the file's checksum |
+
+A prepared store is detected by its key, not its contents: a store that carries a schema-2 record with unknown code (the t043 shape) is refused through reuse and admitted only as a prepared store. A user projection catalog is detected by path, so staging and end-to-end local catalogs take the same admission. The contracts check data validity, not equivalence with a toolbox method.
 
 ## Four identities
 
@@ -85,6 +116,7 @@ re-record churn down, so justify one by "not part of the method":
   [`simulation_code.py`][simulation-code].
 - **Indicators:** `_indicator_code_inventory` in [`indicator_plan.py`][indicator-plan] over every installed
   set.
+- **Historical extraction:** `HISTORICAL_CODE_ENTRIES` (both store writers) and `HISTORICAL_INVENTORY_EXCLUDED` in `method_revisions.py`. The revision keys the store record (`climate-store-record/3`) instead of code bytes, so a no-numerical-change edit keeps every store reusable and a bump makes every store re-extract once. Schema-2 stores carry code bytes; only those listed in `HISTORICAL_EQUIVALENT_CODES` in `data_reuse.py`, for the routes a revision left unchanged, are admitted under a revision. Rule construction, console helpers and the identity helpers are excluded: the writers receive resolved settings as rule params.
 
 [`test_module_import_direction.py`](../../tests/test_module_import_direction.py) keeps the console tier out
 of all closures, and [`test_weather_plot_identity.py`](../../tests/test_weather_plot_identity.py) keeps

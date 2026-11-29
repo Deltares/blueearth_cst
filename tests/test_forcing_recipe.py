@@ -97,10 +97,24 @@ def test_invalid_scientific_settings_fail_instead_of_being_ignored(forcing, fiel
         normalize_forcing_recipe("era5", forcing)
 
 
-@pytest.mark.parametrize("source", ["era5_daily_zarr", "new_precip", "", None, []])
-def test_no_additional_precipitation_products(source):
+@pytest.mark.parametrize("source", ["", None, [], "a/b.nc"])
+def test_precipitation_products_are_catalog_entry_names(source):
     with pytest.raises(ValueError, match="climate.forcings precip_source"):
         normalize_forcing_recipe(source)
+
+
+@pytest.mark.parametrize("source", ["era5_daily_zarr", "new_precip"])
+def test_composition_admits_only_declared_catalog_sources(source):
+    """A product beyond the built-in datasets needs its catalog declaration."""
+    from blueearth_cst.shared.forcing_recipe import resolve_climate_forcing
+
+    climate = {"sources": [source]}
+    with pytest.raises(ValueError, match="unsupported climate dataset"):
+        resolve_climate_forcing(climate, required=True, catalog_sources=frozenset())
+    _, recipe = resolve_climate_forcing(
+        climate, required=True, catalog_sources={source}
+    )
+    assert recipe.precip_source == source and recipe.temp_pet_source == "era5"
 
 
 def test_alternate_companion_requires_explicit_elevation_even_without_correction():

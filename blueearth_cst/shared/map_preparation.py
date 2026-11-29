@@ -47,6 +47,11 @@ PREPARATION_FILES = (
 )
 # Environment narrowing is a separate scientific compatibility decision.
 LOCK_FILES = ("pixi.lock", "Manifest.toml")
+# Numerical packages whose versions key prepared fields. Code bytes and the full
+# qualified environment are provenance: ``POLICIES`` is the hand-bumped method
+# revision, and the declared ``preparation_code`` inputs make Snakemake recompute
+# the fields after any code edit.
+KEY_PACKAGES = ("hydromt", "libgdal-core", "numpy", "pandas", "rasterio", "xarray")
 VARIABLES = ("precip", "temp", "pet")
 SCIENTIFIC_ATTRS = (
     "units",
@@ -160,13 +165,11 @@ def require_wf0_completeness(
 
 
 def source_role(source: str) -> str:
-    from blueearth_cst.shared.forcing_sources import SOURCE_VARIABLES
+    from blueearth_cst.shared.forcing_sources import source_variables
 
-    if source not in SOURCE_VARIABLES:
-        raise ValueError(f"Historical map source is unsupported: {source!r}")
     return (
         "temperature-carrier"
-        if "temp" in SOURCE_VARIABLES[source]
+        if "temp" in source_variables(source)
         else "precipitation-only"
     )
 
@@ -266,6 +269,58 @@ def environment_identity() -> dict[str, Any]:
         "packages": packages,
         "locks": _code_identity(LOCK_FILES),
     }
+
+
+def key_package_versions(environment: Mapping[str, Any]) -> dict[str, str]:
+    """Versions of ``KEY_PACKAGES`` from a qualified map environment."""
+    packages = environment["packages"]
+    missing = sorted(set(KEY_PACKAGES) - set(packages))
+    if missing:
+        raise ValueError(f"Map environment lacks key packages: {missing}")
+    return {name: packages[name]["version"] for name in KEY_PACKAGES}
+
+
+def preparation_provenance() -> dict[str, Any]:
+    """Code bytes and the qualified environment, recorded but never compared."""
+    return {
+        "code": _code_identity(PREPARATION_FILES),
+        "environment": environment_identity(),
+    }
+
+
+def catalog_entries_read(spec: SourceMapSpec) -> list[str]:
+    """Catalog entries preparation reads: temperature unit evidence and the DEM.
+
+    Mirrors ``diagnostic_tables.verified_temperature`` (the temperature entry's
+    ``unit_add``) and ``plot_climate_source.load_source_orography`` (the DEM when
+    no sidecar is declared). Nothing is read without catalogs.
+    """
+    if not spec.catalogs:
+        return []
+    names = set()
+    if source_role(spec.source) == "temperature-carrier":
+        names.add(spec.recipe.temp_pet_source if spec.recipe else spec.source)
+    if spec.orography_inputs:
+        names.add(spec.recipe.orography_source if spec.recipe else "era5_orography")
+    return sorted(names)
+
+
+def catalog_bindings(spec: SourceMapSpec) -> dict[str, Any]:
+    """Root-free resolved bindings of the entries preparation reads.
+
+    Root-free because every file read through a catalog (the DEM) is also hashed
+    by content in ``inputs``: a data-root move between identical files keeps the
+    identity, while a different file changes it. Other entries are not keys.
+    """
+    from blueearth_cst.experiment.catalog_identity import bindings_from_catalog_files
+
+    names = catalog_entries_read(spec)
+    if not names:
+        return {}
+    bindings = bindings_from_catalog_files(spec.catalogs, names, locators=False)
+    if bindings is None:
+        raise FileNotFoundError(f"{spec.source}: a declared data catalog is missing")
+    return bindings
 
 
 def _orography_descriptor(catalogs: Sequence[Path], key="era5_orography") -> Any:
@@ -466,13 +521,9 @@ def preparation_identity(
             key: POLICIES[key]
             for key in ("preparation", "units_availability", "source_pet")
         },
-        "catalogs": [
-            {"role": f"catalog:{i}", "name": path.name, "sha256": file_digest(path)}
-            for i, path in enumerate(spec.catalogs)
-        ],
+        "catalog_bindings": catalog_bindings(spec),
         "inputs": _input_identity(spec),
-        "code": _code_identity(PREPARATION_FILES),
-        "environment": environment_identity(),
+        "key_packages": key_package_versions(environment_identity()),
     }
 
 
@@ -575,6 +626,7 @@ def seal_fields(fields: xr.Dataset, expected: Mapping[str, Any]) -> dict[str, An
         map_preparation_identity=canonical_json(expected),
         map_preparation_id=entry["preparation_id"],
         map_fields_digest=entry["fields_digest"],
+        map_preparation_provenance=canonical_json(preparation_provenance()),
     )
     return entry
 

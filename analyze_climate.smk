@@ -239,6 +239,9 @@ CLIMATE_STORES = {
         basin_index=basin_index,
         enforce_min_years=(source in _FORCING_STORE_SOURCES),
         forcing=climate_cfg.get("forcing") if source == clim_source else None,
+        prepared_store_dir=(
+            climate_cfg.get("prepared_store_dir") if source == clim_source else None
+        ),
         forcing_required=(
             source in _FORCING_STORE_SOURCES or source not in PRECIP_ONLY_SOURCES
         ),
@@ -465,7 +468,7 @@ for _source in CANDIDATE_SOURCES:
             **_spec.params,
             **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
         output:
-            **_spec.outputs,
+            **_spec.rule_outputs,
         log:
             EXTRACT_CLIMATE_DATASETS.log(_source),
         benchmark:

@@ -152,7 +152,8 @@ def _check_sources(bundle: Path) -> str:
     from dev.scripts.staging import stage_cmip6
 
     # The recipe WF2 checks a cached slice against: catalog entry, pins,
-    # buffer and variables from the staging config, polygon from the slice.
+    # buffer and variables from the staging config. Schema-6 slices hashed the
+    # polygon too, recorded on the slice; WF2 adopts them for that polygon.
     recipe = stage_cmip6.load_config(stage_cmip6.CONFIG_DEFAULT, check_region=False)
     fingerprints = set()
     for (model, experiment), name in zip(RAW_SERIES, RAW_NAMES, strict=True):
@@ -167,9 +168,16 @@ def _check_sources(bundle: Path) -> str:
                 raise ValueError(f"CMIP6 acquisition window is incomplete: {name}")
             if not data.attrs.get("cst_raw_digest"):
                 raise ValueError(f"CMIP6 raw digest absent: {name}")
-            expected = series_identity.raw_digest(
-                stage_cmip6.digest_components(recipe, model, experiment, RAW_MEMBER),
-                data.attrs.get("cst_region_fingerprint", ""),
+            components = stage_cmip6.digest_components(
+                recipe, model, experiment, RAW_MEMBER
+            )
+            expected = (
+                series_identity.legacy_raw_digest(
+                    components, data.attrs.get("cst_region_fingerprint", "")
+                )
+                if data.attrs.get("cst_schema_version")
+                == series_identity.LEGACY_RAW_SCHEMA
+                else series_identity.raw_digest(components)
             )
             if data.attrs["cst_raw_digest"] != expected:
                 raise ValueError(

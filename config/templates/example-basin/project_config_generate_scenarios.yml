@@ -100,6 +100,10 @@ stochastic:
 #  name: delta-cmip6
   # Select WF2 future periods by label. Input: list of analyze_projections future_periods names; default all.
 #  future_periods: [mid]
+  # Or take monthly change factors from your own netCDF instead of WF2; it names its
+  # members and periods and replaces future_periods and scale_pet.
+  # Use a change-factor file. Input: netCDF path; format in the delta-change guide.
+#  factors_path: data/change_factors.nc
   # Handle months whose reference precipitation is below WF2's threshold. Input: mapping.
 #  dry_reference:
     # Refuse such months or cap their ratio. Options: refuse | cap.

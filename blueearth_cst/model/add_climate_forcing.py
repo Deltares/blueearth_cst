@@ -49,7 +49,7 @@ from blueearth_cst.climate_analysis.prepare_climate_data_catalog import (
 from blueearth_cst.shared.climate_window import require_min_years, store_time_bounds
 from blueearth_cst.shared.forcing_data import validate_daily_fields
 from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
-from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
+from blueearth_cst.shared.forcing_sources import is_catalog_source, is_precip_only
 from blueearth_cst.shared.progress import DaskFrameRelay
 from blueearth_cst.shared.setup_time_horizon import prep_hydromt_update_forcing_config
 
@@ -235,7 +235,9 @@ def add_climate_forcing(
     dem_forcing_fn = None
     recipe = (
         normalize_forcing_recipe(clim_source, forcing)
-        if forcing is not None or clim_source == "eobs"
+        if forcing is not None
+        or clim_source == "eobs"
+        or is_catalog_source(clim_source)
         else None
     )
     if recipe is not None and recipe.pet_mode == "direct":
@@ -266,11 +268,7 @@ def add_climate_forcing(
         )
         # `prepare_clim_data_catalog` keys each entry on the file stem.
         store_source = Path(climate_nc).stem
-        if (
-            recipe.is_mixed
-            if recipe is not None
-            else clim_source in PRECIP_ONLY_SOURCES
-        ):
+        if recipe.is_mixed if recipe is not None else is_precip_only(clim_source):
             dem_forcing_fn = f"{clim_source}_orography"
         data_catalog = [*_as_list(data_catalog), store_catalog]
 

@@ -8,17 +8,19 @@ driven by a YAML file and writing wherever you point it, with no project and no
 Snakemake run.
 
 **The slices are WF2-cache-compatible.** Each file is stamped with the same
-``cst_raw_digest`` the pipeline computes, so dropping one into a project's
-``data/climate/projections/<clim_project>/raw/`` makes WF2 treat it as a cache
-hit and skip the download. That is the point of the tool: WF2's raw cache is
-project-scoped, so every new project on the same basin re-pays the remote open,
-measured at **1142 s per source** (``fetch_gcm_raw`` docstring). Stage once
-here, reuse everywhere.
+``cst_raw_digest`` and native-cell record (``cst_native_cells``) the pipeline
+writes, so a slice placed in a project's
+``data/climate/projections/<clim_project>/raw/`` (or a project named by
+``reuse_data_from``) serves WF2's fetch without a download. That is the point
+of the tool: every new project on the same basin would otherwise re-pay the
+remote open, measured at **1142 s per source** (``fetch_gcm_raw`` docstring).
+Stage once here, reuse everywhere.
 
-For that to work the REGION must be the same polygon the project uses — the
-digest covers it (``series_identity.region_fingerprint``). A different polygon
-is a different slice by design, and its file will simply be re-fetched by the
-project rather than silently accepted.
+The digest does not cover the region. A project's region whose native cells
+lie inside the staged cells is served by cutting the slice to them; a larger
+region is fetched. Stage a generous REGION for that reason. Re-staging a
+smaller region into the same ``target_root`` cuts the staged slices in place,
+so the larger cells are then lost.
 
 Why this is not a `stage_data.py` dataset type
 ----------------------------------------------

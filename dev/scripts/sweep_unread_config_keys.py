@@ -167,11 +167,12 @@ ALLOWANCES = (
         name="user-chosen named forcing recipe identifiers",
         reason=(
             "keys under climate.forcings are names the user picks (the starter "
-            "shows era5 and chirps, and a commented eobs_rain example); "
+            "shows era5 and chirps, and commented eobs_rain, radar and t043_store "
+            "examples); "
             "shared/named_forcings.py iterates the map and validates each name "
             "rather than reading a fixed key"
         ),
-        line_patterns=(r"^(era5|chirps|eobs_rain)$",),
+        line_patterns=(r"^(era5|chirps|eobs_rain|radar|t043_store)$",),
     ),
     Allowance(
         name="user-chosen projection labels and variable entries",

@@ -42,6 +42,7 @@ CPU seconds cover this process only, including its threads, not child processes.
 import contextlib
 import json
 import os
+from pathlib import Path
 from time import perf_counter, process_time
 
 # MUST precede any import that transitively imports gcsfs (hydromt does). gcsfs
@@ -60,8 +61,8 @@ os.environ.setdefault("GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT", "false")
 
 import numpy as np
 
-from blueearth_cst.projections import grid_weights, series_identity
-from blueearth_cst.shared.snake_utils import log_row, tee_to_log
+from blueearth_cst.projections import grid_weights, native_cells, series_identity
+from blueearth_cst.shared.snake_utils import listed, log_row, tee_to_log
 
 
 def _log_timing(stage: str, started: tuple[float, float]) -> None:
@@ -470,15 +471,13 @@ def bbox_index_slice(centers, low, high, buffer, axis="axis", source=""):
             "rather than clipped to the edge, which would silently drop the part "
             "of the region that wrapped."
         )
-    ladder = np.arange(edges.size, dtype="float64")
-    ascending = edges[-1] > edges[0]
-    positions = np.interp(
-        [low, high],
-        edges if ascending else edges[::-1],
-        ladder if ascending else ladder[::-1],
+    # Shared with `native_cells.request_selection`, which places a later
+    # request on a stored slice's recorded ladder with the same arithmetic.
+    start, end = native_cells.index_bounds(
+        native_cells.ladder_positions(edges, low, high), buffer
     )
-    first = max(int(np.round(positions.min() - buffer)), 0)
-    last = max(int(np.round(positions.max() + buffer)), 0)
+    first = max(int(np.round(start)), 0)
+    last = max(int(np.round(end)), 0)
     return slice(first, last)
 
 
@@ -544,6 +543,60 @@ def stale_units(dataset, variable_units):
         for name, units in variable_units.items()
         if name in dataset and dataset[name].attrs.get("units") != units
     }
+
+
+#: The generated CMIP6 catalog. Any other ``projections_catalog`` holds data
+#: the toolbox did not crawl, so each fresh slice of it is admitted by contract.
+TOOLBOX_CATALOG = (
+    Path(__file__).resolve().parents[2] / "config" / "catalogs" / "cmip6_data.yml"
+)
+
+
+def is_user_catalog(catalog_path) -> bool:
+    """Whether ``catalog_path`` is a user catalog rather than the generated one."""
+    return Path(catalog_path).resolve() != TOOLBOX_CATALOG
+
+
+def label_user_units(data, entry_spec, variable_units) -> None:
+    """Label a user product's values in the configured units where they are.
+
+    A variable the catalog adapter converts (``unit_mult``/``unit_add``) takes
+    the configured label, as the generated catalog's do. Otherwise its source
+    label must already name the configured unit, in any accepted spelling;
+    a different label is kept, so ``admit_projection_raw`` refuses it.
+    """
+    from blueearth_cst.shared.forcing_data import _UNIT_LABELS
+
+    adapter = entry_spec.get("data_adapter") or {}
+    converted = set(adapter.get("unit_mult") or {}) | set(adapter.get("unit_add") or {})
+    for name, label in variable_units.items():
+        if name not in data:
+            continue
+        spellings = next(
+            (group for group in _UNIT_LABELS.values() if label in group), {label}
+        )
+        if name in converted or data[name].attrs.get("units") in spellings:
+            data[name].attrs["units"] = label
+
+
+def region_outside_cells(data, bbox) -> str | None:
+    """A coverage failure when ``bbox`` reaches past a slice's outer cell edges."""
+    west, south, east, north = (float(value) for value in bbox)
+    for dim, low, high in (
+        (data.raster.x_dim, west, east),
+        (data.raster.y_dim, south, north),
+    ):
+        centres = np.sort(np.asarray(data[dim].values, dtype=float))
+        if centres.size < 2:
+            return f"coverage: the product holds one {dim} cell around the region"
+        first = centres[0] - (centres[1] - centres[0]) / 2
+        last = centres[-1] + (centres[-1] - centres[-2]) / 2
+        if low < first or high > last:
+            return (
+                f"coverage: the region spans {dim} {low:g}..{high:g}, the product's "
+                f"cells {first:g}..{last:g}"
+            )
+    return None
 
 
 def check_time_axis(entry, index, driver_index, acquisition_window):
@@ -634,11 +687,16 @@ def raw_slice_attrs(
     bbox,
     region_fp,
     buffer,
+    cells,
 ):
     """The ``cst_*`` block stamped on a raw slice -- the seam with the reduce stage.
 
     ``series_identity.assert_raw_identity`` reads these back, which is what lets
-    the reduce stage make ZERO remote calls. One key here is DIAGNOSTIC rather
+    the reduce stage make ZERO remote calls. ``cst_raw_digest`` names what was
+    acquired; ``cst_native_cells`` (``native_cells.slice_record``) the cells
+    stored, which decide whether the slice serves another region; and
+    ``cst_region_fingerprint`` the polygon the slice was cut for, which the
+    consumers check. One key here is DIAGNOSTIC rather
     than part of the seam -- ``cst_entry_identity_digest`` exists so a digest
     mismatch can name the component that moved -- and two keys are deliberately
     ABSENT:
@@ -660,6 +718,7 @@ def raw_slice_attrs(
         "cst_region_bounds": ", ".join(f"{b:.9g}" for b in bbox),
         "cst_region_fingerprint": region_fp,
         "cst_buffer_cells": buffer,
+        native_cells.CELLS_ATTR: native_cells.dump_record(cells),
         "cst_members": member,
         "cst_source_paths": json.dumps(components.get("pins", {}), sort_keys=True),
         "cst_crs": str((entry_meta.get("metadata", {}) or {}).get("crs", "")),
@@ -754,8 +813,14 @@ def read_variable_slices(
     buffer,
     window,
     admit_pet=False,
+    full_axes=None,
 ):
-    """Read differing versions through HydroMT, checking compatibility before merge."""
+    """Read differing versions through HydroMT, checking compatibility before merge.
+
+    ``full_axes``, when given, is a dict that receives the unclipped ``y`` and
+    ``x`` axes when the reads took the irregular-grid clip, so the caller can
+    record the stored cells' true edges (``native_cells.slice_record``).
+    """
     import hydromt
     import xarray as xr
     from hydromt.error import NoDataException
@@ -958,10 +1023,142 @@ def read_variable_slices(
         started = perf_counter(), process_time()
         merged = merged.load()
         _log_timing("merged load", started)
+        if full_axes is not None and irregular_grid is not None:
+            full_axes.update(y=irregular_grid[3], x=irregular_grid[4])
         return merged, next(iter(calendars.values()))
     finally:
         for data in owners:
             data.close()
+
+
+#: netCDF encoding keys tied to the stored array shape, dropped from a cut.
+_SHAPE_ENCODING = ("chunksizes", "original_shape", "contiguous", "preferred_chunks")
+
+
+def covering_slice(
+    path,
+    *,
+    expected_raw_digest,
+    components,
+    region_fp,
+    bbox,
+    buffer,
+    variables,
+    variable_units,
+    acquisition_window,
+):
+    """A stored slice cut to the request's cells, or ``(None, reason)``.
+
+    Returns ``(dataset, note)`` when ``path`` serves the request. ``note`` is
+    empty when the slice is already exactly this request's slice (keep it as
+    it is) and otherwise says what was done to it in memory: cut to the
+    request's cells, re-stamped for this region, adopted from schema 6 or
+    unit labels corrected. The caller writes it atomically. A slice serves
+    when:
+
+    * its ``cst_raw_digest`` equals ``expected_raw_digest`` (schema
+      :data:`series_identity.SCHEMA_VERSION`), or it is a schema-6 slice whose
+      digest :func:`series_identity.legacy_raw_digest` reproduces with the
+      polygon it records and that polygon is the current one; such a slice's
+      read path is unknown, so it is recorded as not cuttable;
+    * it passes ``data_admission.admit_projection_raw`` for this request, whose
+      coverage check places the request's cells on the recorded ladder.
+
+    Reads local files only.
+    """
+    import xarray as xr
+
+    from blueearth_cst.shared.data_admission import admit_projection_raw
+
+    if not os.path.isfile(path):
+        return None, ""
+    attrs = series_identity.read_series_attrs(path)
+    if not attrs:
+        return None, "unreadable"
+    schema = attrs.get("cst_schema_version")
+    legacy = False
+    if schema == series_identity.SCHEMA_VERSION:
+        if attrs.get("cst_raw_digest") != expected_raw_digest:
+            return None, "acquired under other settings"
+    elif schema == series_identity.LEGACY_RAW_SCHEMA:
+        recorded = attrs.get("cst_region_fingerprint", "")
+        if attrs.get("cst_raw_digest") != series_identity.legacy_raw_digest(
+            components, recorded
+        ):
+            return None, f"schema-{schema} slice acquired under other settings"
+        if recorded != region_fp:
+            return None, f"schema-{schema} slice cut for another region"
+        legacy = True
+    else:
+        return None, f"schema {schema!r}"
+
+    # A truncated or locked candidate (a sibling trial still writing) falls
+    # through to the next one, as the attribute read above does.
+    try:
+        with xr.open_dataset(path) as stored:
+            data = stored.load()
+    except (OSError, ValueError, RuntimeError):
+        return None, "unreadable"
+    notes = []
+    stale = stale_units(data, variable_units)
+    for name, units in stale.items():
+        data[name].attrs["units"] = units
+    if stale:
+        notes.append(f"unit labels corrected for {sorted(stale)}")
+    if legacy:
+        y_dim = next(name for name in ("lat", "latitude", "y") if name in data.dims)
+        x_dim = next(name for name in ("lon", "longitude", "x") if name in data.dims)
+        data.attrs.update(
+            {
+                "cst_schema_version": series_identity.SCHEMA_VERSION,
+                "cst_raw_digest": expected_raw_digest,
+                native_cells.CELLS_ATTR: native_cells.dump_record(
+                    native_cells.slice_record(data, y_dim, x_dim, regular=False)
+                ),
+            }
+        )
+        notes.append(f"adopted from schema {series_identity.LEGACY_RAW_SCHEMA}")
+
+    failures = admit_projection_raw(
+        data,
+        variables=variables,
+        units=variable_units,
+        window=tuple(acquisition_window),
+        bbox=bbox,
+        buffer=buffer,
+        region_fingerprint=region_fp,
+    )
+    if failures:
+        data.close()
+        # Bounded: the full list is in the admission call's return, and one
+        # named failure is what the row needs to say why.
+        return None, listed(failures, limit=1)
+
+    selection = native_cells.request_selection(data, bbox, buffer, region_fp)
+    whole = all(
+        part.start == 0 and part.stop == data.sizes[dim]
+        for dim, part in selection.items()
+    )
+    record = native_cells.read_record(data.attrs)
+    served = data if whole else data.isel(selection)
+    if not whole:
+        record = native_cells.cut_record(record, data, selection)
+        for variable in served.variables.values():
+            for key in _SHAPE_ENCODING:
+                variable.encoding.pop(key, None)
+        notes.append("cut to the region's cells")
+    region_attrs = {
+        "cst_region_bounds": ", ".join(f"{b:.9g}" for b in bbox),
+        "cst_region_fingerprint": region_fp,
+        native_cells.CELLS_ATTR: native_cells.dump_record(record),
+    }
+    if any(served.attrs.get(key) != value for key, value in region_attrs.items()):
+        if whole and not legacy:
+            notes.append("re-stamped for this region")
+    # `isel` shares the attrs mapping with its source; the served slice gets
+    # its own.
+    served.attrs = {**data.attrs, **region_attrs}
+    return served, "; ".join(notes)
 
 
 def fetch_raw_slice(
@@ -989,12 +1186,13 @@ def fetch_raw_slice(
     drift from the other.
 
     Writes `raw_nc_out` atomically, stamped with `cst_raw_digest`, and returns
-    without touching the network when a valid slice is already there.
+    without touching the network when a stored slice serves the request
+    (:func:`covering_slice`).
 
     Args:
-        region_path: polygon whose bounds clip the store. Part of the cache
-            identity via `series_identity.region_fingerprint`, so a different
-            polygon is a different slice.
+        region_path: polygon whose bounds clip the store. Not part of the
+            acquisition identity: its fingerprint is stamped on the slice
+            (`cst_region_fingerprint`) beside the stored native cells.
         raw_nc_out: destination netCDF.
         catalog_path: hydromt data catalog (the generated cmip6 one).
         catalog_entry: entry name, `{member}` placeholder still in it.
@@ -1007,8 +1205,9 @@ def fetch_raw_slice(
         components: raw digest components -- `series_identity.raw_components`,
             carrying NO reducer hash. A caller that adds one makes a formula
             edit re-download, which is what the stage-A split exists to avoid.
-        reuse_candidates: the same slice path in other projects; one carrying
-            the expected digest is copied instead of fetched.
+        reuse_candidates: other slices of this series, in the order tried
+            after `raw_nc_out` (`data_reuse.raw_slice_candidates`); one that
+            serves the request is cut to its cells instead of fetched.
     """
     # Report the switch above rather than enforce it. `setdefault` is correct:
     # it fixes the UNSET case, which is what the 57.7 s vs >836 s benchmark
@@ -1029,69 +1228,62 @@ def fetch_raw_slice(
     # formula edit re-downloads and the split buys nothing.
 
     cache_started = perf_counter(), process_time()
+    # The region is read before any slice is opened: its box decides which
+    # native cells the request selects, and its fingerprint is what a slice
+    # cut for it carries. Neither is part of the acquisition identity.
+    import geopandas as gpd
+
     region_fp = series_identity.region_fingerprint(region_path)
-    expected_raw_digest = series_identity.raw_digest(components, region_fp)
+    bbox = list(gpd.read_file(region_path).geometry.bounds.values[0])
+    expected_raw_digest = series_identity.raw_digest(components)
 
-    def matches(path):
-        return series_identity.cache_hit(
-            [path], expected_raw_digest, digest_attr="cst_raw_digest"
+    # --- cache first: no remote open while a stored slice serves the request
+    # Own slice, then the project's other slices of this series, then the
+    # reuse sources' (`data_reuse.raw_slice_candidates`). A candidate serves
+    # when its acquisition identity matches, it passes the projection
+    # contract and its recorded native cells contain the request's; it is
+    # then cut to those cells, so the slice equals a fresh read of this region.
+    for candidate in [raw_nc_out, *reuse_candidates]:
+        served, note = covering_slice(
+            candidate,
+            expected_raw_digest=expected_raw_digest,
+            components=components,
+            region_fp=region_fp,
+            bbox=bbox,
+            buffer=buffer,
+            variables=variables,
+            variable_units=variable_units,
+            acquisition_window=acquisition_window,
         )
-
-    # A sibling project's slice with the same digest is the same slice; copied,
-    # it takes the cache-hit path below. See blueearth_cst/shared/data_reuse.py.
-    if reuse_candidates and not matches(raw_nc_out):
-        from blueearth_cst.shared.data_reuse import adopt_matching_file, project_label
-
-        adopted = adopt_matching_file(reuse_candidates, raw_nc_out, matches)
-        if adopted is not None:
+        if served is None:
+            if note:
+                log_row(
+                    f"Not reusing {os.path.basename(str(candidate))}: {note}",
+                    module="fetch",
+                )
+            continue
+        own = os.path.abspath(str(candidate)) == os.path.abspath(str(raw_nc_out))
+        if own and not note:
             log_row(
-                f"Copied matching slice from {project_label(adopted)}", module="fetch"
-            )
-
-    # --- revalidation before touching the network (D9's argument, one layer up)
-    if series_identity.cache_hit(
-        [raw_nc_out], expected_raw_digest, digest_attr="cst_raw_digest"
-    ):
-        # `raw cache_hit <entry> (<path>)` said one identity three times: the
-        # file's basename IS the resolved entry name with `/` sanitized to `_`
-        # (`series_identity.series_key`), so the name and the path restated each
-        # other, and `cache_hit` restated the outcome in implementation
-        # vocabulary. The basename alone carries all of it -- and it is the
-        # spelling the `Wrote raw` row already uses, so the two outcomes of this
-        # rule now read as a pair.
-        #
-        # "already staged" rather than "already fetched": the file being present
-        # is not what earns this row. `cache_hit` compares the DIGEST, so a
-        # slice on disk whose recipe has moved is not skipped -- it re-fetches
-        # and reports through the `Fetching` row below.
-        log_row(
-            f"Reusing cached basin slice → {os.path.basename(raw_nc_out)}",
-            module="fetch",
-        )
-        # S8-08(a): a slice cached BEFORE the units fix still claims the
-        # pre-conversion units. Repair it in place rather than leaving the two
-        # tiers disagreeing -- `scalar/` is stamped on every reduce, so
-        # skipping this would make `raw/` the only artifact still lying about
-        # its own values, and only on projects old enough to have a cache.
-        #
-        # Safe against the identity: `units` is a VARIABLE attribute and the
-        # digest covers neither it nor the values. Paid once per stale file;
-        # a slice already carrying the right units takes the fast path.
-        import xarray as _xr
-
-        with _xr.open_dataset(raw_nc_out) as _cached:
-            stale = stale_units(_cached, variable_units)
-            repaired = _cached.load() if stale else None
-        if stale:
-            for name, units in stale.items():
-                repaired[name].attrs["units"] = units
-            series_identity.write_netcdf_atomic(repaired, raw_nc_out)
-            repaired.close()
-            log_row(
-                f"Corrected cached unit labels for {sorted(stale)}",
+                f"Reusing cached basin slice → {os.path.basename(raw_nc_out)}",
                 module="fetch",
             )
-        os.utime(raw_nc_out, None)
+            os.utime(raw_nc_out, None)
+        else:
+            os.makedirs(os.path.dirname(raw_nc_out) or ".", exist_ok=True)
+            series_identity.write_netcdf_atomic(served, raw_nc_out)
+            if own:
+                where = "the cached slice"
+            else:
+                from blueearth_cst.shared.data_reuse import project_label
+
+                where = f"a slice of {project_label(candidate)}"
+            log_row(
+                f"Basin slice taken from {where} ({note}) → "
+                f"{os.path.basename(raw_nc_out)}",
+                module="fetch",
+            )
+        served.close()
         _log_timing("cache validation and reuse", cache_started)
         return
 
@@ -1142,17 +1334,7 @@ def fetch_raw_slice(
     # before entry, so an import that lands after entry must keep landing after
     # entry, or hydromt's StreamHandler binds to the real stdout and bypasses
     # the log file.
-    import geopandas as gpd
     import hydromt
-
-    # The region is read here too, not before the cache check: `bbox` is
-    # consumed only by the read below and by the attrs at the end, both on this
-    # path, so a cache hit now opens the polygon once (inside
-    # `region_fingerprint`) instead of twice. Deliberately NOT folded into
-    # `region_fingerprint` -- that function is a cache-identity contract
-    # (design D9), not a place to hang a bounds helper.
-    geom = gpd.read_file(region_path)
-    bbox = list(geom.geometry.bounds.values[0])
 
     # The generated catalog expands placeholders at generation time, so the
     # member is part of the entry NAME (get_stats_climate_proj.py:236). Use the
@@ -1280,6 +1462,9 @@ def fetch_raw_slice(
     # cleanly and still stages. The duplicate-axis face of the same ambiguity
     # is caught by `check_time_axis` below, which carries its own message.
     split_calendar = None
+    # The unclipped axes, kept when the irregular-grid clip ran, so the stored
+    # cells' boundary edges are the full grid's midpoints (`native_cells`).
+    full_axes = {}
     read_started = perf_counter(), process_time()
     if split_pins:
         data, split_calendar = read_variable_slices(
@@ -1292,6 +1477,7 @@ def fetch_raw_slice(
             buffer,
             acquisition_window,
             admit_pet=bool(components.get("pet_input_contract")),
+            full_axes=full_axes,
         )
     else:
         with explaining_ambiguous_versions(entry, ambiguous):
@@ -1324,6 +1510,10 @@ def fetch_raw_slice(
                         entry,
                         time_range=acquisition_window,
                         variables=variables,
+                    )
+                    full_axes.update(
+                        y=data[data.raster.y_dim].values,
+                        x=data[data.raster.x_dim].values,
                     )
                     data = clip_to_bbox(
                         data,
@@ -1393,23 +1583,40 @@ def fetch_raw_slice(
         calendar_var,
         pins_for_member,
     )
+    user_catalog = is_user_catalog(catalog_path)
     started = perf_counter(), process_time()
-    store_calendar = split_calendar or (
-        series_identity.read_store_calendar(store_uri)
-        if store_uri
-        else series_identity.CALENDAR_UNKNOWN
-    )
+    if user_catalog:
+        # A user product declares its calendar; the read path cannot recover it.
+        store_calendar = str(
+            (entry_spec.get("metadata") or {}).get("calendar") or ""
+        ).strip()
+    else:
+        store_calendar = split_calendar or (
+            series_identity.read_store_calendar(store_uri)
+            if store_uri
+            else series_identity.CALENDAR_UNKNOWN
+        )
     _log_timing("calendar lookup", started)
     log_row(
-        f"Source calendar: {store_calendar}; calendar check: {calendar_var or 'no pin'}",
+        f"Source calendar: {store_calendar or 'not declared'}; calendar check: "
+        f"{'catalog metadata' if user_catalog else calendar_var or 'no pin'}",
         module="fetch",
     )
 
     first, last = (str(index[0]), str(index[-1])) if index is not None else ("", "")
-    for _name, _units in variable_units.items():
-        if _name in data:
-            data[_name].attrs["units"] = _units
+    if user_catalog:
+        label_user_units(data, entry_spec, variable_units)
+    else:
+        for _name, _units in variable_units.items():
+            if _name in data:
+                data[_name].attrs["units"] = _units
 
+    cells = native_cells.slice_record(
+        data,
+        data.raster.y_dim,
+        data.raster.x_dim,
+        (full_axes["y"], full_axes["x"]) if full_axes else None,
+    )
     data.attrs.update(
         raw_slice_attrs(
             components,
@@ -1422,6 +1629,7 @@ def fetch_raw_slice(
             bbox,
             region_fp,
             buffer,
+            cells,
         )
     )
     if chosen:
@@ -1434,6 +1642,43 @@ def fetch_raw_slice(
     # way the merge resolved it; `cst_source_paths` above carries the real
     # per-variable provenance (R9 P2 F4).
     series_identity.drop_inherited_single_source_attrs(data)
+
+    if user_catalog:
+        from blueearth_cst.projections.calendar_weights import SUPPORTED_CALENDARS
+        from blueearth_cst.shared.data_admission import admit_projection_raw
+
+        failures = admit_projection_raw(
+            data,
+            variables=variables,
+            units=variable_units,
+            window=tuple(acquisition_window),
+            bbox=bbox,
+            buffer=buffer,
+            region_fingerprint=region_fp,
+        )
+        # A fresh slice records its own cells, so containment is checked here
+        # against the region itself: a product clipped at its edge is short.
+        outside = region_outside_cells(data, bbox)
+        if outside:
+            failures.append(outside)
+        if store_calendar and store_calendar not in SUPPORTED_CALENDARS:
+            failures.append(f"time: calendar {store_calendar!r} is not supported")
+        # The reducer averages monthly values; it does not aggregate days.
+        if index is not None and len(index) > 1:
+            step = float(np.median(np.diff(index.values) / np.timedelta64(1, "D")))
+            if step < 28:
+                failures.append(
+                    f"time: median step {step:g} days; supply monthly means"
+                )
+        if failures:
+            raise ValueError(
+                f"{entry}: user projection catalog {catalog_path} fails projection "
+                "admission: " + "; ".join(failures)
+            )
+        log_row(
+            f"External data: user projection {entry} admitted by contract",
+            module="fetch",
+        )
 
     started = perf_counter(), process_time()
     series_identity.write_netcdf_atomic(data, raw_nc_out)

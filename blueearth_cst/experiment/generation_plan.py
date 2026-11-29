@@ -10,14 +10,16 @@ import xarray as xr
 
 from blueearth_cst.experiment.collection_index import (
     allocate_collection_name,
+    collection_marker_paths,
     default_stochastic_name,
     find_ready_marker,
     validate_collection_name,
 )
 from blueearth_cst.experiment.content_identity import (
     COLLECTION_INTENT,
-    NETCDF_CONTENT_SCHEME,
+    SOURCE_CONTENT_SCHEMES,
     SOURCE_IDENTITY_V3,
+    SOURCE_IDENTITY_V4,
     atomic_record,
     automatic_seed_v2,
     canonical_json_bytes,
@@ -218,6 +220,7 @@ def generation_configuration(config, repository, *, stage=True):
         clim_source=climate["selected"],
         historical_window=climate["window"],
         forcing=recipe.settings(),
+        prepared_store_dir=climate.get("prepared_store_dir"),
     )
     _, historical_end = window_year_pair(climate["window"], "climate.window")
     region = region_rule(**shared)
@@ -402,8 +405,18 @@ def _generation_input(project_root: Path, role: str, original: Path) -> Path:
     return snapshot_generation_input(project_root, original)[0]
 
 
-def build_candidate_intent(settings: dict) -> dict:
-    """Freeze a v2 WF3 scientific intent from project-owned source snapshots."""
+def build_candidate_intent(
+    settings: dict, source_identity: str = SOURCE_IDENTITY_V4
+) -> dict:
+    """Freeze a v2 WF3 scientific intent from project-owned source snapshots.
+
+    ``source_identity`` selects the source projection and with it the content
+    scheme of the historical climate store; only matching an existing /3
+    collection passes ``SOURCE_IDENTITY_V3``.
+    """
+    if source_identity not in SOURCE_CONTENT_SCHEMES:
+        raise ValueError(f"cannot build a {source_identity} candidate")
+    content_scheme = SOURCE_CONTENT_SCHEMES[source_identity]
     project_root = Path(settings["project_dir"]).resolve()
     store = Path(settings["store"].store_dir)
     source_paths = {
@@ -420,8 +433,8 @@ def build_candidate_intent(settings: dict) -> dict:
         metadata = {}
         if role == "historical_climate":
             metadata = {
-                "content_scheme": NETCDF_CONTENT_SCHEME,
-                "content_sha256": netcdf_content_sha256(pinned),
+                "content_scheme": content_scheme,
+                "content_sha256": netcdf_content_sha256(pinned, content_scheme),
             }
         sources.append(
             {
@@ -492,7 +505,7 @@ def build_candidate_intent(settings: dict) -> dict:
                 generator[section][key] = {"present": False, "value": None}
     selected = [
         scientific_source_entry(
-            item["role"], item["file"], item["metadata"], SOURCE_IDENTITY_V3
+            item["role"], item["file"], item["metadata"], source_identity
         )
         for item in sources
         if item["role"] in {"basin_cells", "historical_climate"}
@@ -574,7 +587,7 @@ def build_candidate_intent(settings: dict) -> dict:
             "water_year_start": material["water_year_start"],
         },
         "source_inventory": {
-            "schema_version": SOURCE_IDENTITY_V3,
+            "schema_version": source_identity,
             "sources": selected,
             "interpretation": source_inventory["interpretation"],
         },
@@ -752,14 +765,54 @@ def build_reuse_plan(settings: dict, candidate: dict, marker_path: Path) -> dict
     return plan
 
 
+def source_identity_version(intent: object) -> object:
+    """The source-identity version an intent's projection records, or None."""
+    projections = (
+        intent.get("identity_projections") if isinstance(intent, dict) else None
+    )
+    inventory = (
+        projections.get("source_inventory") if isinstance(projections, dict) else None
+    )
+    return inventory.get("schema_version") if isinstance(inventory, dict) else None
+
+
+def _legacy_ready_collection(
+    settings: dict, project_root: Path
+) -> tuple[dict, Path] | None:
+    """A ready /3 collection matching this request under its own content scheme.
+
+    A /3 collection hashed its store under ``netcdf-content/1``, so the current
+    /4 candidate never equals it. The /3 candidate is built, which hashes the
+    store once more, only when the project holds a ready /3 collection.
+    """
+    if not any(
+        source_identity_version(
+            read_canonical_json(path.with_name("collection_intent.json"))
+        )
+        == SOURCE_IDENTITY_V3
+        for path in collection_marker_paths(project_root)
+        if path.with_name("collection_intent.json").is_file()
+    ):
+        return None
+    legacy = build_candidate_intent(settings, SOURCE_IDENTITY_V3)
+    marker = find_ready_marker(project_root, legacy["collection_id"])
+    return None if marker is None else (legacy, marker)
+
+
 def select_generation_plan(settings: dict, candidate: dict) -> dict:
     """Choose ready reuse by identity, or create under a free name.
 
     Reuse never depends on the name: the same content under another configured
     name reuses the existing set. A new set never adopts an existing folder.
+    A ready /3 collection is matched under its own scheme; its plan then carries
+    the /3 candidate (``plan["candidate_intent"]``).
     """
     project_root = Path(settings["project_dir"]).resolve()
     marker = find_ready_marker(project_root, candidate["collection_id"])
+    if marker is None and source_identity_version(candidate) == SOURCE_IDENTITY_V4:
+        legacy = _legacy_ready_collection(settings, project_root)
+        if legacy is not None:
+            candidate, marker = legacy
     if marker is not None:
         return build_reuse_plan(settings, candidate, marker)
     segment = identity_segment(candidate["collection_id"], "collection_id")

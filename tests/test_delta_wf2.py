@@ -54,7 +54,7 @@ def _raw(path, start, years, *, warming, wetting, dry_cell=False, dry_value=0.05
 
 def wf2_project(tmp_path, monkeypatch, *, dry_cell=False, dry_value=0.05):
     """A project root holding WF2 products for one member and one window."""
-    monkeypatch.setattr(series_identity, "assert_raw_identity", lambda *a: None)
+    monkeypatch.setattr(series_identity, "assert_raw_identity", lambda *a, **k: None)
     monkeypatch.setattr(series_identity, "assert_raw_coverage", lambda *a: None)
     project = tmp_path / "project"
     ensemble = project / "data/climate/projections/cmip6"

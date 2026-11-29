@@ -52,9 +52,11 @@ class DeltaGeneration:
         if self.settings["schema_version"] == "delta-change/3":
             from blueearth_cst.experiment.delta_wf2 import ensemble_dir
 
-            grids = ensemble_dir(root, self.settings["projections"])
-            ready = any(
-                (grids / name).is_file()
+            # The producer compares the historical input only; a factor file
+            # is rechecked above against the digest captured with the request.
+            expected = expected[:1]
+            ready = "factors_path" in self.settings or any(
+                (ensemble_dir(root, self.settings["projections"]) / name).is_file()
                 for name in (
                     "_engine/gridded_changes_inventory.json",
                     "analysis/gridded_changes/inventory.json",
@@ -176,6 +178,9 @@ def historical_binding(config: dict, settings: dict) -> dict:
         }
         resolved, recipe = resolve_climate_forcing(public, required=True, notices=False)
         climate = {**climate, "selected": resolved["selected"]}
+        climate.pop("prepared_store_dir", None)
+        if "prepared_store_dir" in resolved:
+            climate["prepared_store_dir"] = resolved["prepared_store_dir"]
     store = climate_store_rule(
         project_dir=project["project_dir"],
         model_region=basin["region"],
@@ -185,6 +190,7 @@ def historical_binding(config: dict, settings: dict) -> dict:
         clim_source=climate["selected"],
         historical_window=climate["window"],
         forcing=recipe.settings(),
+        prepared_store_dir=climate.get("prepared_store_dir"),
     )
     return {
         "path": Path(store.store_dir) / "extract_historical.nc",
@@ -235,7 +241,17 @@ def capture_delta(
     settings = config["workflows"]["generate_scenarios"]["delta_change"]
     refuse_retired_schema(settings)
     historical, pending = None, False
-    if settings["schema_version"] == "delta-change/3":
+    if settings["schema_version"] == "delta-change/3" and "factors_path" in settings:
+        # A change-factor file replaces the projection-analysis products.
+        historical = historical_binding(config, settings)
+        derived = "path" not in settings.get("historical_override", {})
+        if not historical["path"].is_file() and not (derived and historical_producer):
+            raise ValueError(f"historical record missing: {historical['path']}")
+        pending = not historical["path"].is_file()
+        paths = ([] if pending else [historical["path"]]) + [
+            Path(settings["factors_path"])
+        ]
+    elif settings["schema_version"] == "delta-change/3":
         projections = settings["projections"]
         if wf2_ensemble is not None and wf2_ensemble != projections["ensemble"]:
             raise ValueError(

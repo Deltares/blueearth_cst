@@ -42,6 +42,13 @@ if TYPE_CHECKING:
 
 def _report_delta_preparation(settings: dict) -> None:
     """Show the generation diagnostics once, on the owning CLI."""
+    external = settings.get("external_factors")
+    if external is not None:
+        log_row(
+            f"External data: change factors {external['path']} "
+            f"(sha256 {external['sha256'][:12]}), admitted by contract",
+            module="delta",
+        )
     for entry in settings["windows"]:
         names = listed(entry["names"]) or entry["window_id"]
         members = plural(entry["members"], "member")
@@ -58,7 +65,9 @@ def _report_delta_preparation(settings: dict) -> None:
             f"Window {entry['window_id']} ({names}): {members}{excluded}",
             module="delta",
         )
-    capped = settings["wf2"]["capped"]
+    from blueearth_cst.experiment.delta_scenarios import capped_months
+
+    capped = capped_months(settings)
     if capped:
         entries = [
             f"{item['model']}/{item['scenario']}/{item['member']} {item['window_id']} "
@@ -134,7 +143,8 @@ def _plan_quietly(config: dict) -> tuple[dict, dict, dict]:
         settings = generation_configuration(config, REPO_ROOT)
         candidate = build_candidate_intent(settings)
         plan = select_generation_plan(settings, candidate)
-    return settings, candidate, plan
+    # A ready /3 collection is matched under its own candidate.
+    return settings, plan["candidate_intent"], plan
 
 
 def _command(config_path: Path, cores: int, extra: list[str]) -> list[str]:

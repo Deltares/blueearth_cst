@@ -334,10 +334,13 @@ baseline_indicator_sources = {
     source.set_id: source.sha256 for source in baseline_indicator_selection.sets
 }
 RECIPES = (
-    {None: {"selected": clim_source, "forcing": climate_cfg.get("forcing")}}
+    {None: {"selected": clim_source, "forcing": climate_cfg.get("forcing"),
+            "prepared_store_dir": climate_cfg.get("prepared_store_dir")}}
     if FORCING_IDS is None
     else {key: {"selected": climate_cfg["forcings"][key]["selected"],
-                "forcing": climate_cfg["forcings"][key].get("forcing")} for key in FORCING_IDS}
+                "forcing": climate_cfg["forcings"][key].get("forcing"),
+                "prepared_store_dir": climate_cfg["forcings"][key].get("prepared_store_dir")}
+          for key in FORCING_IDS}
 )
 
 
@@ -369,11 +372,13 @@ CLIMATE_STORE = climate_store_rule(
     hydrography=basin_hydrography,
     basin_index=basin_index,
     forcing=climate_cfg.get("forcing"),
+    prepared_store_dir=climate_cfg.get("prepared_store_dir"),
 )
 store_dir = CLIMATE_STORE.store_dir
 RECIPE_STORES = {
     key: CLIMATE_STORE
-    if (recipe["selected"], recipe["forcing"]) == (clim_source, climate_cfg.get("forcing"))
+    if (recipe["selected"], recipe["forcing"], recipe.get("prepared_store_dir"))
+    == (clim_source, climate_cfg.get("forcing"), climate_cfg.get("prepared_store_dir"))
     else climate_store_rule(
         project_dir=project_dir,
         model_region=model_region,
@@ -383,6 +388,7 @@ RECIPE_STORES = {
         hydrography=basin_hydrography,
         basin_index=basin_index,
         forcing=recipe["forcing"],
+        prepared_store_dir=recipe.get("prepared_store_dir"),
     )
     for key, recipe in RECIPES.items()
 }
@@ -1156,7 +1162,7 @@ rule extract_climate_datasets:
     params:
         **CLIMATE_STORE.params,
     output:
-        **CLIMATE_STORE.outputs,
+        **CLIMATE_STORE.rule_outputs,
     log:
         EXTRACT_CLIMATE_DATASETS.log(),
     benchmark:
@@ -1177,7 +1183,7 @@ for _store_dir, (_key, _spec) in EXTRA_RECIPE_STORES.items():
         params:
             **_spec.params,
             **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
-        output: **_spec.outputs,
+        output: **_spec.rule_outputs,
         log: EXTRACT_CLIMATE_DATASETS.log(_key),
         benchmark: EXTRACT_CLIMATE_DATASETS.benchmark(_key),
         script: "{params.extraction_script}" if _MULTIPLE_EXTRACTION_SCRIPTS else CLIMATE_STORE_SCRIPT
@@ -1527,7 +1533,7 @@ for _source, _spec in MAP_CANDIDATE_STORES.items():
         name: EXTRACT_MAP_CANDIDATES.job_name(_source)
         message: EXTRACT_MAP_CANDIDATES.banner(part=_source)
         input: **_spec.inputs,
-        output: **_spec.outputs,
+        output: **_spec.rule_outputs,
         params: **_spec.params,
         log: EXTRACT_MAP_CANDIDATES.log(_source),
         benchmark: EXTRACT_MAP_CANDIDATES.benchmark(_source),

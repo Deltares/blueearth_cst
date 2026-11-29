@@ -13,8 +13,7 @@ from blueearth_cst.climate_analysis.extract_historical_climate import (
     _extract_recipe_fields,
     _normalize_precip_units,
     _stamp_catalog_metadata,
-    read_region,
-    write_basin_cell_mask,
+    run_store_job,
 )
 from blueearth_cst.shared.forcing_data import validate_canonical_units
 from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
@@ -40,14 +39,13 @@ def _role_bounds(recipe, bbox):
 
 
 @_bounded_hdf5_chunk_cache
-def extract_eobs_store(sm):
-    """Extract, validate and write the named rule outputs."""
+def extract_eobs_store(sm, region, climate_nc, oro_nc=None):
+    """Extract and validate the E-OBS recipe store into the given paths."""
     params = sm.params
     recipe = normalize_forcing_recipe(
         params.clim_source, getattr(params, "forcing", None)
     )
     region_path = Path(sm.input.region_geojson)
-    region = read_region(region_path)
     bbox = tuple(float(bound) for bound in region.total_bounds)
     extent = _role_bounds(recipe, bbox)
     sources = hydromt.DataCatalog(data_libs=job_catalogs(sm))
@@ -66,7 +64,7 @@ def extract_eobs_store(sm):
         if source is not None:
             catalog.add_source(source, sources.get_source(source))
     start, end = params.starttime, params.endtime
-    output = Path(sm.output.climate_nc)
+    output = Path(climate_nc)
     with dask.config.set(scheduler="synchronous"):
         try:
             dataset = _extract_recipe_fields(
@@ -75,7 +73,7 @@ def extract_eobs_store(sm):
                 bbox=bbox,
                 requested=(start, end),
                 hydrography=params.hydrography,
-                oro_out=getattr(sm.output, "oro_nc", None),
+                oro_out=oro_nc,
                 domain=region,
             )
         except (KeyError, OSError, ValueError) as error:
@@ -121,9 +119,8 @@ def extract_eobs_store(sm):
             )
         finally:
             dataset.close()
-    write_basin_cell_mask(output, region, sm.output.basin_cells)
 
 
 if __name__ == "__main__":
     with tee_to_log(snakemake.log[0]):  # noqa: F821
-        extract_eobs_store(snakemake)  # noqa: F821
+        run_store_job(snakemake, extract_eobs_store)  # noqa: F821

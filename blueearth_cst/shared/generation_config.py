@@ -68,6 +68,15 @@ def internal_delta_settings(settings: dict[str, Any]) -> dict[str, Any]:
         if key not in {"future_periods", "scale_pet"}
     }
     result["schema_version"] = _CURRENT_DELTA_SCHEMA
+    if "factors_path" in settings:
+        # A change-factor file names its own windows and supplies no PET ratio.
+        for key in ("future_periods", "scale_pet"):
+            if key in settings:
+                raise ValueError(
+                    f"delta_change.{key} selects projection-analysis products; "
+                    "it cannot combine with factors_path"
+                )
+        return result
     projections: dict[str, Any] = {"ensemble": PROJECTIONS_ENSEMBLE}
     if "future_periods" in settings:
         projections["future_windows"] = settings["future_periods"]

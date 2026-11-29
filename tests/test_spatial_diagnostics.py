@@ -34,7 +34,7 @@ def _raw(path, start, years, temp, precip):
 
 
 def test_member_grids_publish_monthly_reference_and_future(tmp_path, monkeypatch):
-    monkeypatch.setattr(series_identity, "assert_raw_identity", lambda *a: None)
+    monkeypatch.setattr(series_identity, "assert_raw_identity", lambda *a, **k: None)
     monkeypatch.setattr(series_identity, "assert_raw_coverage", lambda *a: None)
     hist, fut = tmp_path / "hist.nc", tmp_path / "fut.nc"
     _raw(hist, "1980-01-01", 35, 10.0, 2.0)

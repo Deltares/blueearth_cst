@@ -102,6 +102,28 @@ def test_model_identity_excludes_forcing_but_includes_physics(historical_model):
     )
 
 
+def test_model_inputs_keep_the_full_netcdf_content_scheme(historical_model):
+    """WF1 model netCDFs stay on netcdf-content/1, region labels included."""
+    import netCDF4
+
+    from blueearth_cst.experiment.content_identity import (
+        NETCDF_CONTENT_SCHEME,
+        netcdf_content_sha256,
+    )
+
+    model, toml, registry = historical_model
+    static = model / "staticmaps.nc"
+    _, identity = execution_inputs(toml, registry)
+    assert identity["model"]["input"]["path_static"] == {
+        "content_sha256": netcdf_content_sha256(static, NETCDF_CONTENT_SCHEME)
+    }
+    with netCDF4.Dataset(static, "a") as dataset:
+        dataset.setncattr("region_bbox", [0.0, 0.0, 1.0, 1.0])
+    assert (
+        execution_inputs(toml, registry)[1]["model_sha256"] != identity["model_sha256"]
+    )
+
+
 @pytest.mark.parametrize(
     "binding",
     [

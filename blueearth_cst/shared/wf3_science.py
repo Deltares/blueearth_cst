@@ -6,10 +6,13 @@ The generation code inventory includes this whole file. Keep WF4-only code in
 cannot change a collection identity.
 """
 
+import hashlib
+import os
 import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 from blueearth_cst.shared.advanced_settings import (
     _MONTH_ABBREVS,
@@ -17,7 +20,10 @@ from blueearth_cst.shared.advanced_settings import (
     _month_abbrev,
     _nonnegative_int,
 )
-from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+from blueearth_cst.shared.forcing_recipe import (
+    is_default_extraction,
+    normalize_forcing_recipe,
+)
 
 DEFAULT_SEED = ADVANCED_SETTINGS["defaults"]["seed"]
 
@@ -294,10 +300,8 @@ def historical_catalog_sources(recipe, hydrography, *, forcing_required=True):
             sources.add(recipe.pet_source)
         if recipe.is_mixed:
             sources.add(hydrography)
-            default = normalize_forcing_recipe(recipe.precip_source)
             if recipe.temp_correction and (
-                recipe.uses_eobs
-                or recipe.extraction_fingerprint != default.extraction_fingerprint
+                recipe.uses_eobs or not is_default_extraction(recipe)
             ):
                 sources.add(recipe.orography_source)
     return sources
@@ -385,6 +389,19 @@ class ClimateStoreRule:
     outputs: Mapping
     params: Mapping
 
+    @property
+    def rule_outputs(self) -> dict:
+        """``outputs`` flagged ``update()`` for the producer's ``output:``.
+
+        Snakemake deletes a scheduled job's outputs before it runs unless they
+        are flagged, and the job first checks its existing store for coverage
+        (``extract_historical_climate.run_store_job``). Consumers declare the
+        plain paths in ``outputs``; the flag belongs to the producer only.
+        """
+        from snakemake.ioflags import update
+
+        return {name: update(path) for name, path in self.outputs.items()}
+
 
 def climate_store_rule(
     project_dir,
@@ -397,6 +414,7 @@ def climate_store_rule(
     enforce_min_years=True,
     forcing_required=True,
     forcing=None,
+    prepared_store_dir=None,
 ) -> ClimateStoreRule:
     """Build the one producer contract for ``data/climate/historical/<key>/``
     (R07 B1).
@@ -410,12 +428,15 @@ def climate_store_rule(
     model-independent region specification + data catalog. wf1's `wf1_raw/`
     store and its `staticmaps.nc`-derived bbox are retired: the extent is now a
     pure function of ``shared.basin`` + the catalog, so a climate-only run needs
-    no ``models/hydrology/wflow/`` on disk and a region change re-extracts through
-    Snakemake's params rerun-trigger (design § B1).
+    no ``models/hydrology/wflow/`` on disk and a region change reschedules the
+    store job (design § B1). Its outputs are flagged ``update()``
+    (``rule_outputs``), so the job first slices a store whose cells already
+    cover the region and extracts only otherwise.
 
     The catalog files supply runtime readers. Only the selected entries and the
-    shared region affect freshness. Refresh explicitly if a data file changes
-    behind an unchanged reader and locator.
+    shared region affect freshness. A data file replaced behind an unchanged
+    reader and locator is not re-read, even under ``--forcerun``; delete the
+    store to re-read it.
 
     Parameters
     ----------
@@ -457,6 +478,12 @@ def climate_store_rule(
         wf0's extra comparison candidates. Like ``enforce_min_years``, the
         default is omitted from params so selected-store declarations remain
         unchanged; promotion therefore re-extracts the full forcing store.
+    prepared_store_dir : str, optional
+        ``climate.forcings.<name>.prepared_store_dir``: an existing store
+        directory of unknown lineage. The job admits it by contract over the
+        current region and window and slices it into a store of its own
+        (``<key>_prepared_<path digest>``), recorded as external; no catalog
+        source is read. Omitted from params when unset.
 
     Returns
     -------
@@ -477,6 +504,11 @@ def climate_store_rule(
             "mapping with 'start'/'end' years, got "
             f"{type(historical_window).__name__}"
         )
+    # Refuse unrecorded extraction code before any job is scheduled: the job
+    # checks the pin too, and a failed job loses the store it kept.
+    from blueearth_cst.experiment.method_revisions import HISTORICAL, method_revision
+
+    method_revision(HISTORICAL)
     # Through the one parser (R14 `C-70`), so the store key is derived from the
     # same bounds every other reader sees. The KEY IS UNCHANGED by the retype:
     # every shipped config's v1 ISO endpoints were whole-year aligned, so
@@ -496,12 +528,15 @@ def climate_store_rule(
     # same dir and reuse the extraction.
     store_key = f"{clim_source}_{slugify_window(starttime, endtime)}"
     recipe = normalize_forcing_recipe(clim_source, forcing)
-    default_recipe = normalize_forcing_recipe(clim_source)
-    changed_extraction = forcing_required and (
-        recipe.extraction_fingerprint != default_recipe.extraction_fingerprint
-    )
+    changed_extraction = forcing_required and not is_default_extraction(recipe)
     if changed_extraction:
         store_key += f"_{recipe.extraction_fingerprint[:12]}"
+    if prepared_store_dir is not None:
+        # Its own folder, so a toolbox store of the recipe is never replaced
+        # by external data; keyed on the location, which is all parse time has.
+        prepared_store_dir = os.fspath(Path(prepared_store_dir).resolve())
+        location = hashlib.sha256(prepared_store_dir.encode("utf-8")).hexdigest()
+        store_key += f"_prepared_{location[:12]}"
     # R9 P2 commit 2: the store moves under `data/climate/`, and the KEY IS
     # RETAINED. `<clim_source>_<window>` is a cache key, not multi-window
     # support (R9 design Finding 3): two experiments sharing a source and a
@@ -557,6 +592,8 @@ def climate_store_rule(
             # in its scientific projection/attributes.
             extraction_settings["orography_source"] = recipe.orography_source
         params["forcing"] = extraction_settings
+    if prepared_store_dir is not None:
+        params["prepared_store_dir"] = prepared_store_dir
 
     catalog_inputs, catalog_params = _catalog_freshness(
         data_sources,

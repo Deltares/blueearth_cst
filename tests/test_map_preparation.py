@@ -16,6 +16,18 @@ from blueearth_cst.shared import map_preparation as mp
 from blueearth_cst.shared import map_reference as mr
 
 
+def _qualified(versions=None):
+    """A qualified map environment; ``versions`` overrides package versions."""
+    versions = versions or {}
+    return {
+        "packages": {
+            name: {"version": versions.get(name, "1.0"), "build": "fixture"}
+            for name in (*mp.KEY_PACKAGES, "matplotlib-base")
+        },
+        "locks": [],
+    }
+
+
 def test_direct_diagnostics_keep_supplied_pet_and_masked_outside_domain(
     tmp_path, monkeypatch
 ):
@@ -24,7 +36,7 @@ def test_direct_diagnostics_keep_supplied_pet_and_masked_outside_domain(
     )
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 
-    monkeypatch.setattr(mp, "environment_identity", lambda: {"fixture": "qualified"})
+    monkeypatch.setattr(mp, "environment_identity", _qualified)
     raw = xr.Dataset(
         {
             name: (("time", "latitude", "longitude"), np.full((365, 2, 2), value))
@@ -60,8 +72,8 @@ def test_direct_diagnostics_keep_supplied_pet_and_masked_outside_domain(
 def prepared(tmp_path, monkeypatch):
     from blueearth_cst.climate_analysis.prepare_source_map_fields import run
 
-    monkeypatch.setattr(mp, "environment_identity", lambda: {"fixture": "qualified"})
-    monkeypatch.setattr(mr, "environment_identity", lambda: {"fixture": "qualified"})
+    monkeypatch.setattr(mp, "environment_identity", _qualified)
+    monkeypatch.setattr(mr, "environment_identity", _qualified)
     climate = tmp_path / "chirps/extract_historical.nc"
     climate.parent.mkdir()
     raw = xr.Dataset(
@@ -93,22 +105,19 @@ def prepared(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("changed", "scientific"),
+    "changed",
     [
-        ("shared/map_reference.py", False),
-        ("plotting/prepared_maps.py", False),
-        ("plotting/export.py", False),
-        ("climate_analysis/climate_figures.py", False),
-        ("climate_analysis/diagnostic_maps.py", True),
-        ("climate_analysis/source_capabilities.py", True),
-        ("climate_analysis/plot_climate_source.py", True),
-        ("shared/climate_parity.py", True),
-        ("shared/yaml_documents.py", True),
+        "shared/map_reference.py",
+        "plotting/prepared_maps.py",
+        "climate_analysis/diagnostic_maps.py",
+        "climate_analysis/plot_climate_source.py",
+        "shared/climate_parity.py",
     ],
 )
-def test_source_edits_preserve_only_compatible_preparations(
-    prepared, monkeypatch, changed, scientific
+def test_code_edits_are_provenance_and_rerun_through_declared_inputs(
+    prepared, monkeypatch, changed
 ):
+    """Code bytes never gate a read; the rule's declared inputs recompute."""
     spec, policy = prepared
     before = mp.preparation_identity(spec, 1, policy)
     path = mp.source_fields_path(spec)
@@ -123,16 +132,125 @@ def test_source_edits_preserve_only_compatible_preparations(
         return original(source)
 
     monkeypatch.setattr(mp, "code_digest", edited_digest)
-    after = mp.preparation_identity(spec, 1, policy)
-    if scientific:
-        assert after != before
-        with pytest.raises(ValueError, match="stale preparation"):
-            mp.read_source_fields(spec, 1, policy)
-    else:
-        assert after == before
-        fields, _ = mp.read_source_fields(spec, 1, policy)
-        np.testing.assert_array_equal(fields.precip.values, np.full((2, 2), 730.0))
+    assert mp.preparation_identity(spec, 1, policy) == before
+    fields, _ = mp.read_source_fields(spec, 1, policy)
+    np.testing.assert_array_equal(fields.precip.values, np.full((2, 2), 730.0))
     assert path.read_bytes() == saved
+    declared = mp.source_map_inputs(spec)["preparation_code"]
+    for item in mp.PREPARATION_FILES:
+        assert (mp._repo_root() / item).as_posix() in declared
+
+
+def test_package_versions_key_fields_and_the_environment_is_recorded(
+    prepared, monkeypatch
+):
+    spec, policy = prepared
+    with xr.open_dataset(mp.source_fields_path(spec)) as opened:
+        recorded = opened.attrs["map_preparation_provenance"]
+    assert '"environment"' in recorded and '"code"' in recorded
+    monkeypatch.setattr(
+        mp, "environment_identity", lambda: _qualified({"matplotlib-base": "9.9"})
+    )
+    mp.read_source_fields(spec, 1, policy)
+    monkeypatch.setattr(
+        mp, "environment_identity", lambda: _qualified({"xarray": "9.9"})
+    )
+    with pytest.raises(ValueError, match="stale preparation"):
+        mp.read_source_fields(spec, 1, policy)
+
+
+def _write_catalog(path, root, *, temp_offset=-273.15, other_uri="chirps/{year}.nc"):
+    driver = "  data_type: RasterDataset\n  driver: {name: raster_xarray}\n"
+    path.write_text(
+        f"meta:\n  root: {Path(root).as_posix()}\n"
+        f"era5:\n{driver}  uri: meteo/era5.zarr\n"
+        f"  data_adapter:\n    unit_add: {{temp: {temp_offset}}}\n"
+        f"era5_orography:\n{driver}  uri: era5_orography.nc\n"
+        f"chirps:\n{driver}  uri: {other_uri}\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+@pytest.fixture
+def catalog_spec(tmp_path, monkeypatch):
+    """A temperature carrier whose catalog DEM is read through the catalog."""
+    monkeypatch.setattr(mp, "environment_identity", _qualified)
+    climate = tmp_path / "era5/extract_historical.nc"
+    climate.parent.mkdir()
+    raw = xr.Dataset(
+        {
+            name: (("time", "latitude", "longitude"), np.full((365, 2, 2), value))
+            for name, value in (("precip", 2.0), ("temp", 20.0))
+        },
+        coords={
+            "time": pd.date_range("2001-01-01", periods=365),
+            "latitude": [1.5, 1.0],
+            "longitude": [2.0, 2.5],
+        },
+    )
+    raw.raster.set_crs(4326)
+    raw.to_netcdf(climate)
+    cells = climate.parent / "basin_cells.csv"
+    cells.write_text("latitude,longitude\n1.5,2.0\n", encoding="utf-8")
+    data = tmp_path / "data_a"
+    data.mkdir()
+    dem = xr.Dataset(
+        {"z": (("latitude", "longitude"), np.full((2, 2), 100.0))},
+        coords={"latitude": [1.5, 1.0], "longitude": [2.0, 2.5]},
+    )
+    dem.raster.set_crs(4326)
+    dem.to_netcdf(data / "era5_orography.nc")
+    catalog = _write_catalog(tmp_path / "catalog.yml", data)
+
+    def spec(catalogs=(catalog,)):
+        return SourceMapSpec(
+            "era5",
+            climate,
+            cells,
+            catalogs,
+            ("2001-01-01", "2001-12-31"),
+            orography_inputs=mp.resolve_source_orography(catalogs),
+        )
+
+    return tmp_path, catalog, spec
+
+
+def test_map_identity_keys_on_the_bindings_of_the_entries_read(catalog_spec):
+    import shutil
+
+    from blueearth_cst.experiment.catalog_identity import bindings_from_catalog_files
+
+    tmp_path, catalog, spec = catalog_spec
+    policy = mp.resolve_map_completeness()
+    before = mp.preparation_identity(spec(), 1, policy)
+    assert sorted(before["catalog_bindings"]) == ["era5", "era5_orography"]
+    assert "catalogs" not in before
+
+    # An entry preparation does not read is not a key.
+    _write_catalog(catalog, tmp_path / "data_a", other_uri="other/{year}.nc")
+    assert mp.preparation_identity(spec(), 1, policy) == before
+
+    # A data-root move between identical files keeps the identity, although the
+    # resolved locators (the historical store's binding) differ.
+    shutil.copytree(tmp_path / "data_a", tmp_path / "data_b")
+    moved = _write_catalog(tmp_path / "moved.yml", tmp_path / "data_b")
+    assert mp.preparation_identity(spec((moved,)), 1, policy) == before
+    assert bindings_from_catalog_files([moved], ["era5"]) != (
+        bindings_from_catalog_files([catalog], ["era5"])
+    )
+
+    # A different file behind the same entry changes it.
+    with xr.open_dataset(tmp_path / "data_b/era5_orography.nc") as opened:
+        changed_dem = opened.load()
+    (changed_dem.z + 1).to_dataset(name="z").to_netcdf(
+        tmp_path / "data_b/era5_orography.nc"
+    )
+    assert mp.preparation_identity(spec((moved,)), 1, policy) != before
+
+    # So does a changed binding of a read entry.
+    _write_catalog(catalog, tmp_path / "data_a", temp_offset=-273.0)
+    assert mp.preparation_identity(spec(), 1, policy) != before
 
 
 @pytest.mark.parametrize("selected", ["chirps", None])
@@ -158,25 +276,6 @@ def test_display_reference_reuses_fields_without_scientific_execution(
         mp.read_source_fields(spec, 1, policy)[0].precip_valid_years, np.ones((2, 2))
     )
     assert target.read_bytes() == before
-
-
-def test_checkout_line_endings_preserve_prepared_fields(prepared, monkeypatch):
-    spec, policy = prepared
-    source = mp._repo_root() / "blueearth_cst/shared/forcing_data.py"
-    read_bytes = Path.read_bytes
-    source_bytes = read_bytes(source).replace(b"\r\n", b"\n")
-    changed = source_bytes.replace(b"\n", b"\r\n")
-
-    def checkout_bytes(path):
-        return changed if path == source else read_bytes(path)
-
-    monkeypatch.setattr(Path, "read_bytes", checkout_bytes)
-    fields, _ = mp.read_source_fields(spec, 1, policy)
-    np.testing.assert_array_equal(fields.precip.values, np.full((2, 2), 730.0))
-
-    changed += b"\r\n# scientific code edit\r\n"
-    with pytest.raises(ValueError, match="stale preparation"):
-        mp.read_source_fields(spec, 1, policy)
 
 
 def test_code_identity_keeps_lock_file_bytes_exact(tmp_path):

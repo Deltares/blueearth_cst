@@ -377,16 +377,35 @@ def identity_segment(value: Any, field: str) -> str:
     return short_digest(_digest(value, field))
 
 
-#: Content-digest scheme for netCDF sources; stored beside the digest so a
-#: future change to what is hashed is a new scheme, not a silent redefinition.
+#: Content-digest schemes for netCDF sources; stored beside the digest so a
+#: change to what is hashed is a new scheme, not a silent redefinition. /1
+#: hashes every attribute and stays the scheme of WF1 model inputs. /2, for the
+#: WF3 historical climate store only, leaves out the region labels each store
+#: request stamps (a covering store is re-stamped when it serves another region),
+#: so a relabelled store holding the same values keys the same collection.
 NETCDF_CONTENT_SCHEME = "netcdf-content/1"
+HISTORICAL_CONTENT_SCHEME = "netcdf-content/2"
+REGION_LABEL_ATTRIBUTES = ("region_bbox", "region_geojson_sha256", "region_source")
+_EXCLUDED_GLOBAL_ATTRIBUTES = {
+    NETCDF_CONTENT_SCHEME: (),
+    HISTORICAL_CONTENT_SCHEME: REGION_LABEL_ATTRIBUTES,
+}
 
 #: Source-identity projection versions. /2 hashed every scientific source by
 #: file bytes; /3 hashes the historical-climate netCDF by content, because HDF5
 #: stamps write times into object headers and a re-extraction of identical data
-#: never reproduces the bytes. /2 stays readable for existing collections.
+#: never reproduces the bytes; /4 hashes it under ``netcdf-content/2``. New
+#: collections record /4; /2 and /3 stay readable, and the WF3 planner still
+#: matches ready /3 collections under their own scheme.
 SOURCE_IDENTITY_V2 = "generation-sources-identity/2"
 SOURCE_IDENTITY_V3 = "generation-sources-identity/3"
+SOURCE_IDENTITY_V4 = "generation-sources-identity/4"
+SOURCE_IDENTITY_VERSIONS = (SOURCE_IDENTITY_V2, SOURCE_IDENTITY_V3, SOURCE_IDENTITY_V4)
+#: The content scheme each version requires of a content-hashed role.
+SOURCE_CONTENT_SCHEMES = {
+    SOURCE_IDENTITY_V3: NETCDF_CONTENT_SCHEME,
+    SOURCE_IDENTITY_V4: HISTORICAL_CONTENT_SCHEME,
+}
 
 _CONTENT_HASHED_ROLES = ("historical_climate",)
 
@@ -412,17 +431,21 @@ def _array_sha256(array: Any) -> str:
     return hashlib.sha256(array.tobytes(order="C")).hexdigest()
 
 
-def netcdf_content_sha256(path: Path) -> str:
+def netcdf_content_sha256(path: Path, scheme: str = NETCDF_CONTENT_SCHEME) -> str:
     """Digest a netCDF file's stored content, independent of container bytes.
 
     Covers dimensions, every variable's name, dimensions, stored dtype, raw
     (undecoded) values and attributes, and the global attributes -- the
-    ``netcdf-content/1`` scheme. Leaves out what the writer, not the data,
+    ``netcdf-content/1`` scheme. ``netcdf-content/2`` leaves out the global
+    ``REGION_LABEL_ATTRIBUTES``. Both leave out what the writer, not the data,
     decides: HDF5 object timestamps, chunking, compression and object order.
-    Reads one variable at a time.
+    The scheme enters the digest. Reads one variable at a time.
     """
     import netCDF4
 
+    if scheme not in _EXCLUDED_GLOBAL_ATTRIBUTES:
+        raise ValueError(f"unsupported netCDF content scheme: {scheme}")
+    excluded = _EXCLUDED_GLOBAL_ATTRIBUTES[scheme]
     with netCDF4.Dataset(path) as dataset:
         dataset.set_auto_maskandscale(False)
         variables = []
@@ -442,7 +465,7 @@ def netcdf_content_sha256(path: Path) -> str:
             )
         return content_sha256(
             {
-                "scheme": NETCDF_CONTENT_SCHEME,
+                "scheme": scheme,
                 "dimensions": {
                     name: len(dimension)
                     for name, dimension in sorted(dataset.dimensions.items())
@@ -451,6 +474,7 @@ def netcdf_content_sha256(path: Path) -> str:
                 "attributes": {
                     key: _attribute_digest_value(dataset.getncattr(key))
                     for key in sorted(dataset.ncattrs())
+                    if key not in excluded
                 },
             }
         )
@@ -461,18 +485,20 @@ def scientific_source_entry(
 ) -> dict[str, Any]:
     """One source's entry in the collection identity and the automatic seed.
 
-    Under /3 a content-hashed role contributes its stored content digest;
-    every other source, and every source under /2, its file bytes.
+    Under /3 and /4 a content-hashed role contributes its stored content digest,
+    under the scheme the version requires; every other source, and every source
+    under /2, its file bytes.
     """
-    if version == SOURCE_IDENTITY_V3 and role in _CONTENT_HASHED_ROLES:
-        if metadata.get("content_scheme") != NETCDF_CONTENT_SCHEME:
-            raise ValueError(f"{role} lacks a {NETCDF_CONTENT_SCHEME} digest")
+    if version not in SOURCE_IDENTITY_VERSIONS:
+        raise ValueError(f"unsupported source identity version: {version}")
+    scheme = SOURCE_CONTENT_SCHEMES.get(version)
+    if scheme is not None and role in _CONTENT_HASHED_ROLES:
+        if metadata.get("content_scheme") != scheme:
+            raise ValueError(f"{role} lacks a {scheme} digest")
         return {
             "role": role,
             "content_sha256": _digest(metadata["content_sha256"], role),
         }
-    if version not in (SOURCE_IDENTITY_V2, SOURCE_IDENTITY_V3):
-        raise ValueError(f"unsupported source identity version: {version}")
     return {"role": role, "sha256": file["sha256"], "size_bytes": file["size_bytes"]}
 
 

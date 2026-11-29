@@ -8,7 +8,10 @@ import numpy as np
 import xarray as xr
 
 from blueearth_cst.experiment.content_identity import read_canonical_json
-from blueearth_cst.experiment.delta_scenarios import read_delta_collection
+from blueearth_cst.experiment.delta_scenarios import (
+    capped_months,
+    read_delta_collection,
+)
 from blueearth_cst.shared.workflow_config_snapshot import resolve_file_reference
 
 
@@ -454,10 +457,9 @@ def _window_view(project: Path, marker: dict, settings: dict, window: dict):
         future_period={"start": future[0], "end": future[1]},
     )
     names = ", ".join(window["names"]) or window_id
-    note = f" WF2 window {window_id} ({names})."
-    capped = [
-        c for c in settings["wf2"].get("capped", []) if c["window_id"] == window_id
-    ]
+    source = "Factor-file" if "external_factors" in settings else "WF2"
+    note = f" {source} window {window_id} ({names})."
+    capped = [c for c in capped_months(settings) if c["window_id"] == window_id]
     if capped:
         change = settings["dry_reference"]["max_change"]
         note += (

@@ -94,6 +94,18 @@ climate:
     #   press_correction: true
     #   pet: {mode: computed, method: debruin}   # ERA5: debruin | makkink. E-OBS: makkink.
 
+    # Your own daily precipitation product: name its project.catalog entry (listed
+    # first, with metadata.time_label: interval_end and mm/day values).
+    # radar:
+    #   precip_source: radar_qpe
+
+    # A store prepared elsewhere (another trial's data/climate/historical/<store>/)
+    # can supply a set's data instead of the catalog; it is checked, not trusted.
+    # t043_store:
+    #   precip_source: era5
+    #   # Use an existing store directory. Input: folder holding extract_historical.nc.
+    #   prepared_store_dir: ../t043/outputs/data/climate/historical/era5_20000101_20161231
+
   # Drives scenario generation; default for build_model and simulate_system. Choose it
   # after reviewing analyze_climate, which (like analyze_projections) runs without it.
   # Name the default forcing set. Input: a climate.forcings name.

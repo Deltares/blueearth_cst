@@ -47,10 +47,10 @@ are always relative to the project file. Supported schema numbers are integers 2
 
 | Declaring file | File fields resolved by schema 3 |
 |---|---|
-| Project | `project.project_dir`, `project.catalog`, `project.reuse_data_from`, `basin.output_locations`, file-valued region entries, `observations` paths |
+| Project | `project.project_dir`, `project.catalog`, `project.reuse_data_from`, `basin.output_locations`, file-valued region entries, `observations` paths, `climate.forcings.<name>.prepared_store_dir` |
 | model building | `hydromt.build_config_path`, `hydromt.waterbodies_config_path` |
 | projection analysis | `projections_catalog` |
-| scenario generation | `generator_config_path` |
+| scenario generation | `generator_config_path`, `delta_change.historical_override.path`, `delta_change.factors_path` |
 | hydrological simulation | `scenario_collection.manifest_path`, `indicators.custom_sets.<id>` |
 
 ### Path forms
@@ -151,6 +151,8 @@ Discharge is daily mean m³/s over midnight-to-midnight UTC days, one column per
 historical forcing comparison and Budyko screening read them. Discharge evaluation needs
 `river discharge` in `model.outvars`. Unknown entries and keys are refused.
 
+Every trial reads the observation files as given. Copying a project or changing its region or model grid leaves the files unchanged, along with their station IDs, units and time labels. Everything that depends on the grid is recalculated for the current trial: rain gauges are sampled in the native cells that contain them and checked against the current basin, and gauge points are snapped to the current river network. Discharge columns are `wflow_id` values, which delineation assigns. If a region or resolution change renumbers the locations, the discharge file is refused, and the error names the missing and unexpected IDs; rename its columns to match the new `data/spatial/location_registry.csv` ([IDs](input-formats.md)).
+
 ### Historical forcing sets {#historical-forcing-recipe}
 
 `climate.forcings` names one or more forcing sets; each body lists its datasets (keys below). Historical
@@ -192,7 +194,7 @@ set through `simulate_system.historical_forcing`.
 
 | Key | Default and allowed meaning |
 |---|---|
-| `precip_source` | Required precipitation dataset. Choose `era5`, `chirps`, `chirps_global` or `eobs`. |
+| `precip_source` | Required precipitation dataset. Choose `era5`, `chirps`, `chirps_global` or `eobs`, or a [catalog source](#catalog-sources). |
 | `temp_source` | Defaults to `era5`. Choose `eobs` to use E-OBS temperature, extrema, pressure and incoming shortwave radiation. |
 | `orography_source` | Defaults to `era5_orography` for ERA5. Specify `eobs_orography` for an E-OBS companion. |
 | `temp_correction` | `true`; boolean controlling lapse correction at extraction and model preparation |
@@ -200,6 +202,7 @@ set through `simulate_system.historical_forcing`.
 | `pet.mode` | `computed` or `direct` |
 | `pet.method` | Computed mode only. ERA5 defaults to `debruin` and also supports `makkink`. E-OBS supports `makkink` only. |
 | `pet.source` | Required catalog entry for supplied reference PET in direct mode; forbidden in computed mode |
+| `prepared_store_dir` | Optional folder of an existing store that supplies the set's data; see [prepared stores](#prepared-stores) |
 
 #### Direct PET
 
@@ -240,6 +243,53 @@ enforced one-day interval contract. No additional conversion profile or new data
 Controlled fixtures establish the mechanism; real alternative companions and independent PET products require
 separate source qualification.
 
+#### Catalog sources {#catalog-sources}
+
+A project's own daily precipitation product, such as a radar or gauge-merged analysis, can be a set's
+`precip_source`. Add its entry to a catalog in `project.catalog` under a name of its own and declare it:
+
+```yaml
+radar_qpe:
+  data_type: RasterDataset
+  driver: {name: raster_xarray}
+  uri: D:/data/radar_qpe/radar_qpe_{year}.nc
+  metadata: {crs: 4326, time_label: interval_end}
+  data_adapter: {rename: {rain: precip}}
+```
+
+`time_label: interval_end` declares daily totals labelled at the end of each day; the toolbox reads no other
+entry as a catalog source and refuses an undeclared name. Precipitation must already be in mm/day:
+`unit_add` and `unit_mult` must be identity, and the label is checked. Temperature, PET inputs and the
+lapse-correction elevation come from the set's `temp_source` (ERA5 by default), regridded onto the entry's
+grid. A missing `precip`, another unit label, conversion arithmetic, a sub-daily axis, dates outside the
+window or a grid that misses the basin stops extraction and names the check; a shorter record is narrowed and
+meets the forcing-record floor like any dataset. The store's record lists the entry under
+`external.catalog_sources`, with the size and modification time of its files. An edited entry reschedules
+extraction; an edited file does not, but when the store job runs again (`--forcerun`, or another trial
+reusing the store) it extracts again instead of slicing the kept store. Delete the store to force that.
+
+List the project catalog first in `project.catalog`. Catalogs later in the list replace entries of the same
+name, and extraction rebuilds the stack with the last catalog's data root, so an entry with a relative `uri`
+in a catalog listed after the toolbox catalogs is resolved against the wrong folder; an absolute `uri` avoids
+this. Catalog sources are used as model forcing only: historical climate analysis compares built-in datasets
+and refuses a case that declares one.
+
+#### Prepared stores {#prepared-stores}
+
+`prepared_store_dir` names a folder holding `extract_historical.nc` (and `orography.nc` when the set
+regrids a companion), such as another trial's `data/climate/historical/<store>/`. The set's other keys
+still state what the store must contain. No catalog dataset is read: the store is checked over the
+current basin and climate window, cut to the basin's cells and written to a folder of its own beside the
+toolbox stores. The checks require the set's variables, a daily axis covering the window, the grid cells
+around the basin, finite values over the basin and plausible values. Unit labels must be canonical, or
+those the reviewed ERA5 conversion leaves (K, Pa, J m**-2) on converted values; values left in those
+units fail the plausibility check. A precipitation scale error under a mm/day label is not detected.
+
+A failed check stops the run and names it. The store's record marks it as external data with its file
+checksum. It never counts as a toolbox extraction, so [data reuse](#data-reuse) does not offer it to
+other trials or forcing sets. Model building reads it like any store of its forcing set; a non-default
+set's store must carry that set's extraction attributes.
+
 #### Extraction record {#extraction-identity}
 
 The extraction record contains sources, required variables and corrections performed during extraction.
@@ -274,13 +324,12 @@ python scripts/run_workflows.py --config showcase/project_config.yml --reuse-dat
 
 Sources are only read.
 
-- A historical climate store is reused when its extraction record names the same extraction code, source,
-  forcing set, hydrography entry, region geometry and catalog entries, and its data cover the requested
-  window; the requested window is then sliced from it and has the content of a fresh extraction.
-- Catalog entries are compared without the catalog root, but the shipped P-drive and local-mirror catalogs
-  describe ERA5 and CHIRPS differently, so reuse works between trials that use the same catalog.
-- Stores without an extraction record, or extracted by other extraction code, are never reused.
-- A CMIP6 raw slice is reused when its recorded hash matches.
+- A historical climate store is reused when it was extracted with the same extraction method revision, from the same datasets as the current catalogs resolve them and for the same forcing set, and it holds the grid cells around the basin and the dates of the climate window. The basin outline need not match: the cells are cut from the store, and the cells the basin touches are recalculated from the current basin. The result equals a fresh extraction.
+- The same check runs within one trial before any dataset is read. After a toolbox update that does not change extraction results, or a basin change that stays within the stored cells, the existing store is cut down instead. A larger basin, an earlier or later window, or another dataset reads the datasets again.
+- Datasets are compared as the catalogs resolve them, including their data location, so reuse works between trials whose catalogs point at the same data.
+- Stores without an extraction record, or extracted with another extraction method revision, are never reused. Stores written before extraction records named a method revision are extracted again once, except ERA5 stores, whose values the change left unchanged; those are reused.
+- The datasets are not read again while a covering store exists, even when a file was replaced at the same location. To read them again, delete the store's folder under `data/climate/historical/`.
+- A CMIP6 raw slice is reused when it was downloaded for the same model, scenario, member, store version, variables and buffer, and its grid cells include the cells the basin needs. The basin outline need not match: the slice is cut to the basin's cells, so the result equals a fresh download, and the basin averages are recalculated for the current basin. The same check runs within one trial before anything is downloaded, so a basin change within the stored cells downloads nothing. Slices downloaded before this rule are reused only for the basin outline they were downloaded for.
 
 Each decision is logged by the extraction or fetch rule; reuse changes no rerun decision and no run's record
 of inputs.
