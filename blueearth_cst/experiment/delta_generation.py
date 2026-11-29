@@ -53,7 +53,7 @@ class DeltaGeneration:
             from blueearth_cst.experiment.delta_wf2 import ensemble_dir
 
             # The producer compares the historical input only; a factor file
-            # is rechecked above against its admitted digest.
+            # is rechecked above against the digest captured with the request.
             expected = expected[:1]
             ready = "factors_path" in self.settings or any(
                 (ensemble_dir(root, self.settings["projections"]) / name).is_file()

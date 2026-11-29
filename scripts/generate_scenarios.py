@@ -42,6 +42,13 @@ if TYPE_CHECKING:
 
 def _report_delta_preparation(settings: dict) -> None:
     """Show the generation diagnostics once, on the owning CLI."""
+    external = settings.get("external_factors")
+    if external is not None:
+        log_row(
+            f"External data: change factors {external['path']} "
+            f"(sha256 {external['sha256'][:12]}), admitted by contract",
+            module="delta",
+        )
     for entry in settings["windows"]:
         names = listed(entry["names"]) or entry["window_id"]
         members = plural(entry["members"], "member")

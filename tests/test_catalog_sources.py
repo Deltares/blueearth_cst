@@ -189,7 +189,7 @@ def test_a_changed_entry_file_or_adapter_is_not_reused(tmp_path, catalog, reads)
             {"time": pd.date_range("2000-01-01", "2000-01-12", freq="12h")},
             "expected unique, contiguous daily midnight dates",
         ),
-        ({"west": 20.0}, "radar_qpe|No data|coverage|domain"),
+        ({"west": 20.0}, "No data left after bbox clipping"),
     ],
     ids=[
         "missing-variable",

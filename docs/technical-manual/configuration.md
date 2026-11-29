@@ -262,8 +262,9 @@ lapse-correction elevation come from the set's `temp_source` (ERA5 by default), 
 grid. A missing `precip`, another unit label, conversion arithmetic, a sub-daily axis, dates outside the
 window or a grid that misses the basin stops extraction and names the check; a shorter record is narrowed and
 meets the forcing-record floor like any dataset. The store's record lists the entry under
-`external.catalog_sources`, with the size and modification time of its files, so an edited file or entry is
-extracted again instead of reused.
+`external.catalog_sources`, with the size and modification time of its files. An edited entry reschedules
+extraction; an edited file does not, but when the store job runs again (`--forcerun`, or another trial
+reusing the store) it extracts again instead of slicing the kept store. Delete the store to force that.
 
 List the project catalog first in `project.catalog`. Catalogs later in the list replace entries of the same
 name, and extraction rebuilds the stack with the last catalog's data root, so an entry with a relative `uri`
