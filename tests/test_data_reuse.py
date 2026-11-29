@@ -59,8 +59,8 @@ def _record(catalog: Path, start="1995", end="2014", **overrides):
 
 def _dataset(start: str, end: str) -> xr.Dataset:
     time = pd.date_range(start, end, freq="D")
-    lat = np.array([0.475, 0.425, 0.375], dtype="float32")
-    lon = np.array([9.675, 9.725, 9.775, 9.825], dtype="float32")
+    lat = np.arange(0.575, 0.2, -0.05).astype("float32")
+    lon = np.arange(9.575, 9.97, 0.05).astype("float32")
     rng = np.random.default_rng(7)
     full = pd.date_range("1990-01-01", "2020-12-31", freq="D")
     values = rng.random((full.size, lat.size, lon.size), dtype="float32")
@@ -100,6 +100,31 @@ def _store(project: Path, name: str, ds, record, region_file) -> Path:
     if record is not None:
         data_reuse.write_store_record(store, record)
     return store
+
+
+def _find(sources, record, region=REGION, start="1995", end="2014"):
+    """First covering store of the sources' stores, its slice start, reasons."""
+    reasons = []
+    candidates = [
+        store
+        for source in sources
+        if (source / data_reuse.HISTORICAL_STORE_DIR).is_dir()
+        for store in sorted((source / data_reuse.HISTORICAL_STORE_DIR).iterdir())
+    ]
+    hit = next(
+        data_reuse.covering_stores(
+            candidates,
+            record,
+            bbox=tuple(region.total_bounds),
+            buffer=1,
+            starttime=f"{start}-01-01T00:00:00",
+            endtime=f"{end}-12-31T00:00:00",
+            reasons=reasons,
+        ),
+        None,
+    )
+    found, slice_start = (None, None) if hit is None else hit[:2]
+    return found, slice_start, reasons
 
 
 @pytest.fixture
@@ -209,59 +234,65 @@ def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
             source, name, _dataset(first, f"{end or 2020}-12-31"), record, region_file
         )
 
-    found, slice_start, reasons = data_reuse.find_covering_store(
-        [source],
-        _record(catalog),
-        starttime="1995-01-01T00:00:00",
-        endtime="2014-12-31T00:00:00",
-    )
+    found, slice_start, reasons = _find([source], _record(catalog))
 
     assert found == source / "data/climate/historical/era5_wide"
     # The store's own one-day offset (interval-end labels) carries over.
     assert slice_start == pd.Timestamp("1995-01-02")
     assert reasons == [
-        "v2/era5_19850101_20201231: source starts 1991-01-02",
-        "v2/era5_19910101_20201231_code: differs in method",
-        "v2/era5_19910101_20201231_dem: differs in bindings",
-        "v2/era5_19910101_20201231_old: no extraction record",
-        "v2/era5_20000101_20101231: holds 2000-01-02..2010-12-31",
+        "v2/outputs/era5_19850101_20201231: source starts 1991-01-02",
+        "v2/outputs/era5_19910101_20201231_code: differs in method",
+        "v2/outputs/era5_19910101_20201231_dem: differs in bindings",
+        "v2/outputs/era5_19910101_20201231_old: no extraction record",
+        "v2/outputs/era5_20000101_20101231: holds 2000-01-02..2010-12-31",
     ]
 
 
-def test_no_store_matches_another_region_or_its_own_folder(tmp_path, region_file):
+def test_a_store_for_another_region_serves_when_it_holds_the_cells(
+    tmp_path, region_file
+):
     catalog = _catalog(tmp_path / "catalog.yml", "x")
-    record = _record(catalog)
     source = tmp_path / "v2" / "outputs"
-    shifted = gpd.GeoDataFrame(geometry=[box(9.6, 0.35, 9.86, 0.48)], crs=4326)
-    moved = dict(
-        _record(catalog, "1991", "2020"),
-        region_geometry_sha256=data_reuse.region_geometry_sha256(shifted),
-    )
+    shifted = gpd.GeoDataFrame(geometry=[box(9.6, 0.3, 9.9, 0.5)], crs=4326)
     _store(
         source,
         "era5_19910101_20201231",
         _dataset("1991-01-02", "2020-12-31"),
-        moved,
-        region_file,
-    )
-    own = _store(
-        source,
-        "era5_19950101_20141231",
-        _dataset("1995-01-02", "2014-12-31"),
-        record,
+        dict(
+            _record(catalog, "1991", "2020"),
+            region_geometry_sha256=data_reuse.region_geometry_sha256(shifted),
+        ),
         region_file,
     )
 
-    found, slice_start, reasons = data_reuse.find_covering_store(
-        [source],
-        record,
-        starttime="1995-01-01T00:00:00",
-        endtime="2014-12-31T00:00:00",
-        exclude=own,
-    )
+    found, _, reasons = _find([source], _record(catalog))
+    assert found == source / "data/climate/historical/era5_19910101_20201231"
 
-    assert found is None and slice_start is None
-    assert reasons == ["v2/era5_19910101_20201231: differs in region_geometry_sha256"]
+    beyond = gpd.GeoDataFrame(geometry=[box(9.5, 0.35, 9.86, 0.48)], crs=4326)
+    found, _, reasons = _find([source], _record(catalog), region=beyond)
+    assert found is None
+    assert reasons == [
+        "v2/outputs/era5_19910101_20201231: does not hold the output cells"
+    ]
+
+
+def test_candidates_are_own_store_then_project_then_sources(tmp_path, region_file):
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    record = _record(catalog)
+    project, sibling = tmp_path / "trial" / "outputs", tmp_path / "v2" / "outputs"
+    data = _dataset("1995-01-02", "2014-12-31")
+    own = _store(project, "era5_19950101_20141231", data, record, region_file)
+    other = _store(project, "era5_19900101_20201231", data, record, region_file)
+    _store(project, "chirps_19950101_20141231", data, record, region_file)
+    remote = _store(sibling, "era5_19950101_20141231", data, record, region_file)
+
+    assert data_reuse.candidate_stores(own, [sibling, own.parent], "era5") == [
+        own.resolve(),
+        other.resolve(),
+        remote.resolve(),
+    ]
+    absent = project / data_reuse.HISTORICAL_STORE_DIR / "era5_new"
+    assert data_reuse.candidate_stores(absent, [], "era5")[0] == other.resolve()
 
 
 @pytest.mark.parametrize("time_units", [None, "days since 1950-01-02"])
@@ -336,12 +367,7 @@ def test_interval_end_store_slices_like_a_fresh_yearly_file_read(tmp_path, regio
         time_units="days since 1995-01-02",
     )
 
-    found, slice_start, _ = data_reuse.find_covering_store(
-        [source],
-        _record(catalog),
-        starttime="1995-01-01T00:00:00",
-        endtime="2014-12-31T00:00:00",
-    )
+    found, slice_start, _ = _find([source], _record(catalog))
     sliced = target / "extract_historical.nc"
     write_reused_store(
         found,
@@ -372,14 +398,9 @@ def test_a_schema_2_record_is_never_matched(tmp_path, region_file):
         old,
         region_file,
     )
-    found, _, reasons = data_reuse.find_covering_store(
-        [source],
-        _record(catalog),
-        starttime="1995-01-01T00:00:00",
-        endtime="2014-12-31T00:00:00",
-    )
+    found, _, reasons = _find([source], _record(catalog))
     assert found is None
-    assert reasons == ["v2/era5_19910101_20201231: differs in schema, method"]
+    assert reasons == ["v2/outputs/era5_19910101_20201231: differs in schema, method"]
 
 
 def test_raw_slice_is_adopted_only_when_it_matches(tmp_path):

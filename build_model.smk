@@ -1156,7 +1156,7 @@ rule extract_climate_datasets:
     params:
         **CLIMATE_STORE.params,
     output:
-        **CLIMATE_STORE.outputs,
+        **CLIMATE_STORE.rule_outputs,
     log:
         EXTRACT_CLIMATE_DATASETS.log(),
     benchmark:
@@ -1177,7 +1177,7 @@ for _store_dir, (_key, _spec) in EXTRA_RECIPE_STORES.items():
         params:
             **_spec.params,
             **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
-        output: **_spec.outputs,
+        output: **_spec.rule_outputs,
         log: EXTRACT_CLIMATE_DATASETS.log(_key),
         benchmark: EXTRACT_CLIMATE_DATASETS.benchmark(_key),
         script: "{params.extraction_script}" if _MULTIPLE_EXTRACTION_SCRIPTS else CLIMATE_STORE_SCRIPT
@@ -1527,7 +1527,7 @@ for _source, _spec in MAP_CANDIDATE_STORES.items():
         name: EXTRACT_MAP_CANDIDATES.job_name(_source)
         message: EXTRACT_MAP_CANDIDATES.banner(part=_source)
         input: **_spec.inputs,
-        output: **_spec.outputs,
+        output: **_spec.rule_outputs,
         params: **_spec.params,
         log: EXTRACT_MAP_CANDIDATES.log(_source),
         benchmark: EXTRACT_MAP_CANDIDATES.benchmark(_source),

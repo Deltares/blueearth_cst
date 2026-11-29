@@ -465,7 +465,7 @@ for _source in CANDIDATE_SOURCES:
             **_spec.params,
             **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
         output:
-            **_spec.outputs,
+            **_spec.rule_outputs,
         log:
             EXTRACT_CLIMATE_DATASETS.log(_source),
         benchmark:

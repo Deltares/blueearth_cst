@@ -544,6 +544,51 @@ def test_named_recipe_store_has_one_contract_in_wf0_and_wf1(tmp_path, executed):
 
 
 @pytest.mark.workflow_contract
+@pytest.mark.parametrize("executed", [["era5", "chirps"], ["era5"]])
+def test_every_store_producer_keeps_its_outputs_for_the_job(tmp_path, executed):
+    """Each store rule flags all outputs ``update()``; no consumer input is.
+
+    Without the flag Snakemake deletes a scheduled store before the job can
+    check it for coverage, so every rerun would read the sources again. The
+    two cases declare the CHIRPS folder as a recipe store and as a map
+    candidate, so every declaration site is reached.
+    """
+    from snakemake.io import is_flagged
+
+    cfg = load_composed_config(CONFIG_FN)
+    climate = cfg["climate"]
+    climate.pop("selected")
+    climate.pop("forcing", None)
+    climate["sources"] = ["era5", "chirps"]
+    climate["forcings"] = {
+        "era5": {"precip_source": "era5"},
+        "chirps": {"precip_source": "chirps", "temp_source": "era5"},
+    }
+    climate["default_forcing"] = "era5"
+    cfg["workflows"]["build_model"]["historical_forcings"] = executed
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_store_flags")
+
+    producers = 0
+    for snakefile in (
+        "analyze_climate.smk",
+        "build_model.smk",
+        "generate_scenarios.smk",
+    ):
+        workflow = _parse_workflow(snakefile, cfg_path)
+        for rule in workflow.rules:
+            stores = [
+                p for p in rule.output if str(p).endswith("/extract_historical.nc")
+            ]
+            if stores:
+                producers += 1
+                assert all(is_flagged(path, "update") for path in rule.output), (
+                    rule.name
+                )
+            assert not any(is_flagged(path, "update") for path in rule.input), rule.name
+    assert producers >= 5
+
+
+@pytest.mark.workflow_contract
 def test_wf0_binds_each_source_extractor_to_its_job(tmp_path):
     cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"])
     cfg_path = write_config(tmp_path, cfg, stem="project_config_eobs_scripts")

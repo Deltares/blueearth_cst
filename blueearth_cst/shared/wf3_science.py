@@ -385,6 +385,19 @@ class ClimateStoreRule:
     outputs: Mapping
     params: Mapping
 
+    @property
+    def rule_outputs(self) -> dict:
+        """``outputs`` flagged ``update()`` for the producer's ``output:``.
+
+        Snakemake deletes a scheduled job's outputs before it runs unless they
+        are flagged, and the job first checks its existing store for coverage
+        (``extract_historical_climate.run_store_job``). Consumers declare the
+        plain paths in ``outputs``; the flag belongs to the producer only.
+        """
+        from snakemake.ioflags import update
+
+        return {name: update(path) for name, path in self.outputs.items()}
+
 
 def climate_store_rule(
     project_dir,
@@ -410,8 +423,10 @@ def climate_store_rule(
     model-independent region specification + data catalog. wf1's `wf1_raw/`
     store and its `staticmaps.nc`-derived bbox are retired: the extent is now a
     pure function of ``shared.basin`` + the catalog, so a climate-only run needs
-    no ``models/hydrology/wflow/`` on disk and a region change re-extracts through
-    Snakemake's params rerun-trigger (design § B1).
+    no ``models/hydrology/wflow/`` on disk and a region change reschedules the
+    store job (design § B1). Its outputs are flagged ``update()``
+    (``rule_outputs``), so the job first slices a store whose cells already
+    cover the region and extracts only otherwise.
 
     The catalog files supply runtime readers. Only the selected entries and the
     shared region affect freshness. Refresh explicitly if a data file changes

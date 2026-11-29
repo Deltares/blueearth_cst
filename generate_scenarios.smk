@@ -160,7 +160,7 @@ rule extract_climate_datasets:
     params:
         **CLIMATE_STORE.params,
     output:
-        **CLIMATE_STORE.outputs,
+        **CLIMATE_STORE.rule_outputs,
     log:
         EXTRACT_CLIMATE_DATASETS.log(),
     benchmark:

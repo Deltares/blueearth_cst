@@ -1,19 +1,22 @@
-"""Reuse extracted climate data from other project folders.
+"""Find stored climate data that can serve a request instead of a source read.
 
-A development convenience: a new trial of a project can take its historical
-climate store and its CMIP6 raw slices from a sibling trial that already holds
-matching data, instead of reading the catalog sources again. Sources are other
-projects' ``project_dir`` folders, named by ``project.reuse_data_from`` and by
-the ``CST_REUSE_DATA_FROM`` environment variable that ``run_workflows.py
---reuse-data-from`` sets. They are only ever read.
+A historical store job first looks for a store that already holds what it
+needs: its own existing store, the project's other stores of the source, and
+the stores of sibling trials named by ``project.reuse_data_from`` and the
+``CST_REUSE_DATA_FROM`` environment variable that ``run_workflows.py
+--reuse-data-from`` sets. Sibling trials are only ever read. CMIP6 raw slices
+are adopted from sibling trials the same way.
 
-Matching is strict and fails closed. A historical store is reused only when its
-extraction record (:data:`RECORD_RELPATH`, written beside every new extraction)
-names the same ``historical-extraction`` method revision, source, forcing
-recipe, region geometry and resolved catalog bindings of the sources read, and
-its stored time axis covers the requested window. Stores without a current
-record, including every ``climate-store-record/2`` store, are never reused. A CMIP6 raw
-slice is reused only when its ``cst_raw_digest`` equals the expected one.
+Matching fails closed. A historical store serves a request only when its
+extraction record (:data:`RECORD_RELPATH`, written beside every store) names
+the same ``historical-extraction`` method revision, source, forcing recipe and
+resolved catalog bindings of the sources read; its stored axes hold the
+request's output cells (the region box plus the buffer cells, selected as
+HydroMT's read would); and its time axis covers the window. The region polygon
+is not a key: the job re-stamps region attributes and rewrites the basin mask
+from the current polygon. Stores without a current record, including every
+``climate-store-record/2`` store, are never reused. A CMIP6 raw slice is reused
+only when its ``cst_raw_digest`` equals the expected one.
 
 Reuse never enters a Snakemake rule's ``params`` or declared outputs, so
 setting or clearing a source changes no rerun decision and no run identity.
@@ -40,8 +43,9 @@ RECORD_RELPATH = "_engine/extraction_record.json"
 
 RECORD_SCHEMA = "climate-store-record/3"
 
-#: Record fields that must be equal for a store to be reused. The window is
-#: matched against the stored time axis instead. Records of earlier schemas
+#: Record fields that must be equal for a store to be reused. The region is
+#: not one: a store serves every request whose output cells it holds, and the
+#: window is matched against the stored time axis. Records of earlier schemas
 #: never match: no revision can be assigned to the code that wrote them.
 MATCH_FIELDS = (
     "schema",
@@ -50,7 +54,6 @@ MATCH_FIELDS = (
     "forcing_required",
     "extraction_fingerprint",
     "bindings",
-    "region_geometry_sha256",
 )
 
 HISTORICAL_STORE_DIR = Path("data") / "climate" / "historical"
@@ -229,80 +232,100 @@ def _read_record(store_dir: Path) -> dict[str, Any] | None:
         return None
 
 
-def _stored_time_bounds(climate_nc: Path):
-    import xarray as xr
-
-    with xr.open_dataset(climate_nc) as ds:
-        if "time" not in ds.coords or ds.sizes.get("time", 0) == 0:
-            return None
-        return pd.Timestamp(ds["time"].values[0]), pd.Timestamp(ds["time"].values[-1])
-
-
 #: Days between a store's requested start and its first label: 0 for a source
 #: labelled at the interval start, 1 for era5's yearly files, which label a day
 #: at its end and put 1 January in the previous year's file.
 _START_OFFSETS = (pd.Timedelta(0), pd.Timedelta(days=1))
 
 
-def find_covering_store(
-    sources: Sequence[Path],
+def candidate_stores(
+    store_dir: str | os.PathLike, sources: Sequence[Path], clim_source: str
+) -> list[Path]:
+    """Stores that might serve a request, in the order they are tried.
+
+    The job's own store first (Snakemake keeps it, as its outputs are flagged
+    ``update()``), then this project's other stores of the source (other
+    windows or forcing sets), then those of each reuse source.
+    """
+    own = Path(store_dir).resolve()
+    found = [own] if (own / "extract_historical.nc").is_file() else []
+    for root in (own.parent, *(Path(s) / HISTORICAL_STORE_DIR for s in sources)):
+        if not root.is_dir():
+            continue
+        for path in sorted(root.iterdir()):
+            resolved = path.resolve()
+            if (
+                path.is_dir()
+                and path.name.startswith(f"{clim_source}_")
+                and resolved != own
+                and resolved not in found
+            ):
+                found.append(resolved)
+    return found
+
+
+def covering_stores(
+    candidates: Sequence[Path],
     record: Mapping[str, Any],
     *,
+    bbox,
+    buffer: int,
     starttime: str,
     endtime: str,
-    exclude: str | os.PathLike | None = None,
-) -> tuple[Path | None, pd.Timestamp | None, list[str]]:
-    """First source store whose record matches and whose data covers the window.
+    reasons: list[str],
+    needs_sidecar: bool = False,
+):
+    """Yield ``(store, slice_start, cells)`` for each candidate serving a request.
 
-    Returns the store directory, the first label to slice from, and one short
-    reason per source store considered and rejected. The slice starts where a
-    fresh extraction of the request would: the requested start plus the
-    store's own offset from its requested start, which is how the source labels
-    a window starting on 1 January. A store with any other offset was clipped
-    by its source and is not used.
+    A candidate serves when its record matches on :data:`MATCH_FIELDS`, its
+    stored axes hold the request's output cells (``output_cell_slices``) and
+    its time axis covers the window. The slice starts where a fresh extraction
+    of the request would: the requested start plus the store's own offset from
+    its requested start, which is how the source labels a window starting on
+    1 January; a store with any other offset was clipped by its source and is
+    not used. One short reason per rejected candidate is appended to
+    ``reasons``.
     """
-    excluded = Path(exclude).resolve() if exclude is not None else None
+    import xarray as xr
+
     want_start = pd.Timestamp(starttime).normalize()
     want_end = pd.Timestamp(endtime).normalize()
-    reasons: list[str] = []
-    for source in sources:
-        root = source / HISTORICAL_STORE_DIR
-        if not root.is_dir():
-            reasons.append(f"{source.name}: no historical stores")
+    for store in candidates:
+        label = f"{project_label(store)}/{store.name}"
+        candidate = _read_record(store)
+        if candidate is None:
+            reasons.append(f"{label}: no extraction record")
             continue
-        for store in sorted(path for path in root.iterdir() if path.is_dir()):
-            if excluded is not None and store.resolve() == excluded:
-                continue
-            if not store.name.startswith(f"{record['clim_source']}_"):
-                continue
-            label = f"{source.parent.name}/{store.name}"
-            candidate = _read_record(store)
-            if candidate is None:
-                reasons.append(f"{label}: no extraction record")
-                continue
-            differing = [f for f in MATCH_FIELDS if candidate.get(f) != record.get(f)]
-            if differing:
-                reasons.append(f"{label}: differs in {', '.join(differing)}")
-                continue
-            climate_nc = store / "extract_historical.nc"
-            if not climate_nc.is_file():
-                reasons.append(f"{label}: extract missing")
-                continue
-            bounds = _stored_time_bounds(climate_nc)
-            if bounds is None:
-                reasons.append(f"{label}: no time axis")
-                continue
-            have_start, have_end = (bound.normalize() for bound in bounds)
-            offset = have_start - pd.Timestamp(candidate["window"]["start"]).normalize()
-            if offset not in _START_OFFSETS:
-                reasons.append(f"{label}: source starts {have_start.date()}")
-                continue
-            slice_start = want_start + offset
-            if have_start > slice_start or have_end < want_end:
-                reasons.append(f"{label}: holds {have_start.date()}..{have_end.date()}")
-                continue
-            return store, slice_start, reasons
-    return None, None, reasons
+        differing = [f for f in MATCH_FIELDS if candidate.get(f) != record.get(f)]
+        if differing:
+            reasons.append(f"{label}: differs in {', '.join(differing)}")
+            continue
+        climate_nc = store / "extract_historical.nc"
+        if not climate_nc.is_file():
+            reasons.append(f"{label}: extract missing")
+            continue
+        if needs_sidecar and not (store / "orography.nc").is_file():
+            reasons.append(f"{label}: lacks orography.nc")
+            continue
+        with xr.open_dataset(climate_nc) as stored:
+            rows, columns, reason = output_cell_slices(stored, bbox, buffer)
+            times = pd.DatetimeIndex(stored["time"].values)
+        if reason is not None:
+            reasons.append(f"{label}: {reason}")
+            continue
+        if times.empty:
+            reasons.append(f"{label}: no time axis")
+            continue
+        have_start, have_end = times[0].normalize(), times[-1].normalize()
+        offset = have_start - pd.Timestamp(candidate["window"]["start"]).normalize()
+        if offset not in _START_OFFSETS:
+            reasons.append(f"{label}: source starts {have_start.date()}")
+            continue
+        slice_start = want_start + offset
+        if have_start > slice_start or have_end < want_end:
+            reasons.append(f"{label}: holds {have_start.date()}..{have_end.date()}")
+            continue
+        yield store, slice_start, (rows, columns)
 
 
 def project_label(path: str | os.PathLike) -> str:

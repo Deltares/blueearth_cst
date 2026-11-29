@@ -83,10 +83,8 @@ def _write(ds, path: Path) -> str:
     return path.name
 
 
-@pytest.fixture(scope="module")
-def sources(tmp_path_factory):
-    """A catalog of synthetic sources for every extraction route."""
-    root = tmp_path_factory.mktemp("sources")
+def build_sources(root: Path) -> Path:
+    """Write synthetic sources for every extraction route; return the catalog."""
     era5_lat, era5_lon = _axes(0.25, 7, 14, 47, 54, dtype="float32")
     chirps_lat, chirps_lon = _axes(0.05, 8, 13, 48, 53, offset=4.3e-7)
     eobs_lat, eobs_lon = _axes(0.1, 8, 13, 48, 53)
@@ -151,6 +149,12 @@ def sources(tmp_path_factory):
     return catalog
 
 
+@pytest.fixture(scope="module")
+def sources(tmp_path_factory):
+    """A catalog of synthetic sources for every extraction route."""
+    return build_sources(tmp_path_factory.mktemp("sources"))
+
+
 def _region(tmp_path: Path, name: str, bbox) -> Path:
     path = tmp_path / f"{name}.geojson"
     gpd.GeoDataFrame(geometry=[box(*bbox)], crs=4326).to_file(path)
@@ -182,11 +186,6 @@ def _extract_eobs(catalog, region_file, store, clim_source, forcing):
     from blueearth_cst.climate_analysis.extract_eobs_store import extract_eobs_store
 
     store.mkdir(parents=True)
-    outputs = {
-        "climate_nc": str(store / "extract_historical.nc"),
-        "basin_cells": str(store / "basin_cells.csv"),
-        "oro_nc": str(store / "orography.nc"),
-    }
     extract_eobs_store(
         SimpleNamespace(
             params=SimpleNamespace(
@@ -200,8 +199,10 @@ def _extract_eobs(catalog, region_file, store, clim_source, forcing):
             input=SimpleNamespace(
                 region_geojson=str(region_file), catalog=str(catalog)
             ),
-            output=SimpleNamespace(**outputs),
-        )
+        ),
+        gpd.read_file(region_file),
+        store / "extract_historical.nc",
+        store / "orography.nc",
     )
 
 

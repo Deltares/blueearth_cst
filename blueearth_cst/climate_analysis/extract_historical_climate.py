@@ -52,7 +52,6 @@ from blueearth_cst.shared.snake_utils import (
     DEFAULT_HYDROGRAPHY,
     listed,
     log_row,
-    plural,
 )
 from blueearth_cst.shared.wf3_science import job_catalogs
 from blueearth_cst.spatial.delineate_region import delineate_region, read_region
@@ -1099,7 +1098,7 @@ def write_reused_store(
     """Write the requested cells and window of a covering store as this store.
 
     ``slice_start`` is the first label a fresh extraction of the request would
-    carry (``data_reuse.find_covering_store``); it defaults to ``starttime``.
+    carry (``data_reuse.covering_stores``); it defaults to ``starttime``.
     ``cells`` are the ``(rows, columns)`` slices of the request's output cells
     (``data_reuse.output_cell_slices``); None keeps every cell. The orography
     sidecar is sliced to the same cells. The slice keeps the stored values,
@@ -1175,10 +1174,10 @@ def historical_store_record(sm, region):
     )
 
 
-def admit_written_store(sm, region) -> None:
-    """Refuse a written store that fails the historical admission contract.
+def admission_failures(sm, region, climate_nc, window=None) -> list[str]:
+    """Named historical-admission failures of a store written for this job.
 
-    Shared by both store writers and applied to reused slices too; see
+    Shared by both store writers and applied to reused slices; see
     ``blueearth_cst/shared/data_admission.py``.
     """
     from blueearth_cst.shared.data_admission import admit_historical, catalog_entries
@@ -1193,18 +1192,14 @@ def admit_written_store(sm, region) -> None:
         else (recipe.precip_source,)
     )
     entries = catalog_entries(job_catalogs(sm), roles)
-    with xr.open_dataset(sm.output.climate_nc) as ds:
-        failures = admit_historical(
+    with xr.open_dataset(climate_nc) as ds:
+        return admit_historical(
             ds,
             recipe=recipe,
             forcing_required=forcing_required,
             entries=entries,
             domain=region,
-        )
-    if failures:
-        raise ValueError(
-            f"{sm.params.clim_source} store fails historical admission: "
-            + "; ".join(failures)
+            window=window,
         )
 
 
@@ -1220,63 +1215,152 @@ def write_historical_store_record(sm, record) -> None:
     )
 
 
-def _reuse_historical_store(sm, gdf, recipe_record) -> bool:
-    """Slice a covering store from a reuse source; report the decision."""
+def _part(path) -> Path:
+    """A sibling path a job writes before publishing it over ``path``."""
+    path = Path(path)
+    return path.with_name(f".{path.name}.part")
+
+
+def _slice_covering_store(sm, region, record, parts) -> bool:
+    """Write a covering store's slice to ``parts``; report the decision.
+
+    Candidates are this job's own store, the project's other stores and those
+    of the reuse sources (``data_reuse.candidate_stores``). The first whose
+    record, output cells and window serve the request and whose slice passes
+    admission over the current region is used. Opens no catalog source.
+    """
     from blueearth_cst.shared import data_reuse
 
-    sources = data_reuse.reuse_sources(sm.config)
-    if not sources:
-        return False
-    store_dir = Path(sm.output.climate_nc).parent
-    if recipe_record is None:
+    clim_source = sm.params.clim_source
+    if record is None:
         log_row(
-            "Data reuse skipped: the catalog is not a YAML file, so the store "
+            "Store reuse skipped: the catalog is not a YAML file, so the store "
             "cannot be matched",
             module="extract",
             level="WARNING",
         )
         return False
-    found, slice_start, reasons = data_reuse.find_covering_store(
-        sources,
-        recipe_record,
-        starttime=sm.params.starttime,
-        endtime=sm.params.endtime,
-        exclude=store_dir,
-    )
-    if found is None:
+    store_dir = Path(sm.output.climate_nc).parent
+    sources = data_reuse.reuse_sources(getattr(sm, "config", None))
+    candidates = data_reuse.candidate_stores(store_dir, sources, clim_source)
+    reasons: list[str] = []
+    window = (sm.params.starttime, sm.params.endtime)
+    bbox = tuple(region.total_bounds)
+    for store, slice_start, cells in data_reuse.covering_stores(
+        candidates,
+        record,
+        bbox=bbox,
+        buffer=BUFFER_CELLS,
+        starttime=window[0],
+        endtime=window[1],
+        reasons=reasons,
+        needs_sidecar="oro_nc" in parts,
+    ):
+        label = f"{data_reuse.project_label(store)}/{store.name}"
+        write_reused_store(
+            store,
+            parts["climate_nc"],
+            starttime=window[0],
+            endtime=window[1],
+            clim_source=clim_source,
+            bbox=bbox,
+            region_sha256=file_sha256(sm.input.region_geojson),
+            region_source=sm.input.region_geojson,
+            slice_start=slice_start,
+            cells=cells,
+            oro_out=parts.get("oro_nc"),
+            enforce_min_years=getattr(sm.params, "enforce_min_years", True),
+        )
+        failures = admission_failures(
+            sm, region, parts["climate_nc"], window=(slice_start, window[1])
+        )
+        if failures:
+            reasons.append(f"{label}: {'; '.join(failures)}")
+            continue
         log_row(
-            f"No reusable {sm.params.clim_source} store in "
-            f"{plural(len(sources), 'source')}; extracting. Rejected: "
-            f"{listed(reasons, limit=3) if reasons else 'none found'}",
+            f"Reusing {label} for {window[0][:10]}..{window[1][:10]}",
             module="extract",
         )
-        return False
-    if getattr(sm.output, "oro_nc", None) and not (found / "orography.nc").is_file():
-        log_row(
-            f"{found.name} lacks orography.nc; extracting instead",
-            module="extract",
-            level="WARNING",
-        )
-        return False
+        return True
     log_row(
-        f"Reusing {data_reuse.project_label(found)}/{found.name} "
-        f"for {sm.params.starttime[:10]}..{sm.params.endtime[:10]}",
+        f"No covering {clim_source} store; extracting. Rejected: "
+        f"{listed(reasons, limit=3) if reasons else 'none found'}",
         module="extract",
     )
-    write_reused_store(
-        found,
-        sm.output.climate_nc,
+    return False
+
+
+def run_store_job(sm, extract) -> None:
+    """Publish this job's store from a covering store, else by extraction.
+
+    The single job body of both store writers. ``extract(sm, region,
+    climate_nc, oro_nc)`` reads the catalog sources into the given paths; it
+    runs only when no candidate serves the request, so a rerun after a script
+    edit or a region change inside the stored cells opens no source. Every
+    store file is written beside its target and replaced into place, so the
+    store Snakemake kept (``update()``) stays intact until its replacement is
+    complete and admitted; every output, including the mask rewritten from the
+    current region, gets a new mtime. The record is removed before the
+    replacement and written last, so it never describes other contents.
+    """
+    from blueearth_cst.shared import data_reuse
+
+    region = read_region(sm.input.region_geojson)
+    record = historical_store_record(sm, region)
+    outputs = {"climate_nc": sm.output.climate_nc}
+    if getattr(sm.output, "oro_nc", None):
+        outputs["oro_nc"] = sm.output.oro_nc
+    parts = {name: _part(path) for name, path in outputs.items()}
+    try:
+        if not _slice_covering_store(sm, region, record, parts):
+            extract(sm, region, parts["climate_nc"], parts.get("oro_nc"))
+            failures = admission_failures(sm, region, parts["climate_nc"])
+            if failures:
+                raise ValueError(
+                    f"{sm.params.clim_source} store fails historical admission: "
+                    + "; ".join(failures)
+                )
+        record_path = Path(sm.output.climate_nc).parent / data_reuse.RECORD_RELPATH
+        record_path.unlink(missing_ok=True)
+        for name, path in outputs.items():
+            os.replace(parts[name], path)
+    finally:
+        for part in parts.values():
+            part.unlink(missing_ok=True)
+    # Which of the stored cells the CURRENT region touches. Written here rather
+    # than derived by the consumer because this is the only place holding both
+    # the grid and the region polygon, and because R has no geometry library in
+    # this env (no sf/terra/sp).
+    write_basin_cell_mask(sm.output.climate_nc, region, sm.output.basin_cells)
+    write_historical_store_record(sm, record)
+
+
+def _extract_from_sources(sm, region, climate_nc, oro_nc) -> None:
+    """The default writer's extraction: ``prep_historical_climate``."""
+    prep_historical_climate(
+        region_fn=None,
+        fn_out=climate_nc,
+        data_libs=job_catalogs(sm),
+        clim_source=sm.params.clim_source,
         starttime=sm.params.starttime,
         endtime=sm.params.endtime,
-        clim_source=sm.params.clim_source,
-        bbox=tuple(gdf.total_bounds),
+        bbox=tuple(region.total_bounds),
+        # Absent outside the chirps/chirps_global branch, where the spec
+        # declares no oro_nc output.
+        oro_out=oro_nc,
+        # Already in the store spec's params for the delineation edge; the
+        # chirps branch reads its DEM from the same entry.
+        hydrography=sm.params.hydrography,
         region_sha256=file_sha256(sm.input.region_geojson),
         region_source=sm.input.region_geojson,
-        slice_start=slice_start,
-        oro_out=getattr(sm.output, "oro_nc", None),
+        # Absent everywhere except wf0's extra `candidate_sources`.
+        # `climate_store_rule` omits the param entirely when the floor is
+        # enforced, so every pre-existing declaration keeps its params.
         enforce_min_years=getattr(sm.params, "enforce_min_years", True),
+        forcing_required=getattr(sm.params, "forcing_required", True),
+        forcing=getattr(sm.params, "forcing", None),
+        required_domain=region,
     )
-    return True
 
 
 if __name__ == "__main__":
@@ -1285,45 +1369,7 @@ if __name__ == "__main__":
         from blueearth_cst.shared.snake_utils import tee_to_log
 
         with tee_to_log(sm.log[0]):
-            catalog = job_catalogs(sm)
-            region_fn = sm.input.region_geojson
-            gdf = read_region(region_fn)
-            record = historical_store_record(sm, gdf)
-            if not _reuse_historical_store(sm, gdf, record):
-                prep_historical_climate(
-                    region_fn=None,
-                    fn_out=sm.output.climate_nc,
-                    data_libs=catalog,
-                    clim_source=sm.params.clim_source,
-                    starttime=sm.params.starttime,
-                    endtime=sm.params.endtime,
-                    bbox=tuple(gdf.total_bounds),
-                    # Absent outside the chirps/chirps_global branch, where the spec
-                    # declares no oro_nc output.
-                    oro_out=getattr(sm.output, "oro_nc", None),
-                    # Already in the store spec's params for the delineation edge;
-                    # the chirps branch reads its DEM from the same entry.
-                    hydrography=sm.params.hydrography,
-                    region_sha256=file_sha256(region_fn),
-                    region_source=region_fn,
-                    # Absent everywhere except wf0's extra `candidate_sources`.
-                    # `climate_store_rule` omits the param entirely when the floor
-                    # is enforced, so every pre-existing declaration -- and every
-                    # store already on disk -- keeps its params byte-identical.
-                    enforce_min_years=getattr(sm.params, "enforce_min_years", True),
-                    forcing_required=getattr(sm.params, "forcing_required", True),
-                    forcing=getattr(sm.params, "forcing", None),
-                    required_domain=gdf,
-                )
-            admit_written_store(sm, gdf)
-            # Which of the extracted cells the basin actually touches. Written
-            # HERE rather than derived by the consumer because this is the only
-            # place holding both the grid and the region polygon, and because R
-            # has no geometry library in this env (no sf/terra/sp) -- so a
-            # consumer-side mask would need a new dependency to do what one CSV
-            # answers.
-            write_basin_cell_mask(sm.output.climate_nc, gdf, sm.output.basin_cells)
-            write_historical_store_record(sm, record)
+            run_store_job(sm, _extract_from_sources)
     else:
         # Standalone demo (no Snakemake). Point the paths and the region at your
         # own project before running; the shape mirrors the rule above.
