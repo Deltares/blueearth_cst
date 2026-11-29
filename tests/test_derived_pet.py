@@ -143,7 +143,8 @@ def transported(tmp_path):
             "options": {"preprocess": register_pet_preprocess()},
         },
         "data_adapter": entry["data_adapter"],
-        "metadata": {"crs": 4326},
+        # A local catalog is a user catalog: its calendar is declared.
+        "metadata": {"crs": 4326, "calendar": "proleptic_gregorian"},
         "placeholders": {"member": ["r1i1p1f1"]},
     }
     catalog = tmp_path / "catalog.yml"
@@ -151,7 +152,9 @@ def transported(tmp_path):
         yaml.safe_dump({"cmip6_TEST/MODEL_historical_{member}": spec}), encoding="utf-8"
     )
     region = tmp_path / "region.geojson"
-    gpd.GeoDataFrame(geometry=[box(-1, -1, 1, 61)], crs=4326).to_file(
+    # Inside both cells' edges (lon -0.5..1.5, lat -30..90): a user product
+    # must contain the region.
+    gpd.GeoDataFrame(geometry=[box(-0.25, -1, 1.25, 61)], crs=4326).to_file(
         region, driver="GeoJSON"
     )
     raw = tmp_path / "raw.nc"
