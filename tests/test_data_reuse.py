@@ -21,15 +21,21 @@ from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 REGION = gpd.GeoDataFrame(geometry=[box(9.66, 0.35, 9.86, 0.48)], crs=4326)
 
 
+METHOD = {"producer": "historical-extraction", "revision": 1}
+
+
 def _catalog(path: Path, root: str, *, version: str = "v1") -> Path:
+    driver = "  driver: {name: raster_xarray}\n"
     path.write_text(
         f"meta:\n  root: {root}\n"
-        "era5:\n  data_type: RasterDataset\n"
+        f"era5:\n  data_type: RasterDataset\n{driver}"
         f"  uri: meteo/era5_daily.zarr\n  metadata:\n    version: {version}\n"
-        "era5_orography:\n  data_type: RasterDataset\n  uri: meteo/era5_orography.nc\n"
-        "merit_hydro_ihu:\n  data_type: RasterDataset\n  uri: topography/merit/{variable}.tif\n"
-        "chirps:\n  alias: chirps_v2\n"
-        "chirps_v2:\n  data_type: RasterDataset\n  uri: meteo/chirps/{year}.nc\n",
+        f"era5_orography:\n  data_type: RasterDataset\n{driver}"
+        "  uri: meteo/era5_orography.nc\n"
+        "merit_hydro_ihu:\n  data_type: RasterDataset\n  driver: {name: rasterio}\n"
+        "  uri: topography/merit/{variable}.tif\n"
+        f"chirps:\n  data_type: RasterDataset\n{driver}"
+        "  uri: meteo/chirps/{year}.nc\n",
         encoding="utf-8",
     )
     return path
@@ -45,7 +51,7 @@ def _record(catalog: Path, start="1995", end="2014", **overrides):
         region=REGION,
         starttime=f"{start}-01-01T00:00:00",
         endtime=f"{end}-12-31T00:00:00",
-        code="code-v1",
+        method=METHOD,
     )
     record.update(overrides)
     return record
@@ -115,29 +121,63 @@ def test_sources_come_from_config_then_environment(tmp_path, monkeypatch):
     assert data_reuse.reuse_sources({"project": {}}) == []
 
 
-def test_dataset_identity_ignores_the_catalog_root(tmp_path):
+def test_record_keys_on_the_resolved_bindings_of_the_sources_read(tmp_path):
     pdrive = _catalog(tmp_path / "pdrive.yml", "p:/wflow_global/hydromt")
     local = _catalog(tmp_path / "local.yml", "d:/mirror/hydromt")
-    changed = _catalog(tmp_path / "changed.yml", "d:/mirror/hydromt", version="v2")
-    names = ["era5", "chirps"]
-    identity = data_reuse.catalog_dataset_identity(str(pdrive), names)
-    assert identity == data_reuse.catalog_dataset_identity(str(local), names)
+    changed = _catalog(
+        tmp_path / "changed.yml", "p:/wflow_global/hydromt", version="v2"
+    )
+    record = _record(pdrive)
+    # Native ERA5 reads only era5; the DEM and orography are not keys.
+    assert set(record["bindings"]) == {"era5"}
+    assert record["method"] == METHOD and "code" not in record
+    # The same YAML under another root resolves to other data.
+    assert _record(local)["bindings"] != record["bindings"]
+    assert _record(changed)["bindings"] != record["bindings"]
     assert (
-        identity["era5"]
-        != data_reuse.catalog_dataset_identity(str(changed), names)["era5"]
+        data_reuse.store_record(
+            catalogs="deltares_data",
+            clim_source="era5",
+            forcing_required=True,
+            recipe=normalize_forcing_recipe("era5"),
+            hydrography="merit_hydro_ihu",
+            region=REGION,
+            starttime="1995-01-01T00:00:00",
+            endtime="2014-12-31T00:00:00",
+            method=METHOD,
+        )
+        is None
     )
-    assert data_reuse.catalog_dataset_identity("deltares_data", names) is None
 
 
-def test_alias_target_change_changes_identity(tmp_path):
-    base = _catalog(tmp_path / "base.yml", "x")
-    overlay = tmp_path / "overlay.yml"
-    overlay.write_text(
-        "chirps_v2:\n  uri: meteo/chirps_v3/{year}.nc\n", encoding="utf-8"
+@pytest.mark.parametrize(
+    ("source", "forcing", "required", "expected"),
+    [
+        ("era5", None, True, {"era5"}),
+        ("chirps", None, False, {"chirps"}),
+        ("chirps", None, True, {"chirps", "era5", "era5_orography", "merit_hydro_ihu"}),
+        (
+            "eobs",
+            {"temp_pet_source": "era5", "orography_source": "era5_orography"},
+            True,
+            {"eobs", "era5", "era5_orography", "merit_hydro_ihu"},
+        ),
+        (
+            "era5",
+            {"pet": {"mode": "direct", "source": "pet_source"}},
+            True,
+            {"era5", "pet_source"},
+        ),
+    ],
+)
+def test_extraction_sources_follow_the_route(source, forcing, required, expected):
+    recipe = normalize_forcing_recipe(source, forcing)
+    assert (
+        data_reuse.extraction_sources(
+            recipe, "merit_hydro_ihu", forcing_required=required
+        )
+        == expected
     )
-    before = data_reuse.catalog_dataset_identity(str(base), ["chirps"])
-    after = data_reuse.catalog_dataset_identity([str(base), str(overlay)], ["chirps"])
-    assert before["chirps"] != after["chirps"]
 
 
 def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
@@ -151,14 +191,14 @@ def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
             "1991",
             "2020",
             "1991-01-02",
-            {"hydrography": "x"},
+            {"bindings": {"era5": None}},
         ),
         (
             "era5_19910101_20201231_code",
             "1991",
             "2020",
             "1991-01-02",
-            {"code": "code-v0"},
+            {"method": dict(METHOD, revision=0)},
         ),
         ("era5_19850101_20201231", "1985", "2020", "1991-01-02", {}),
         ("era5_wide", "1991", "2020", "1991-01-02", {}),
@@ -181,8 +221,8 @@ def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
     assert slice_start == pd.Timestamp("1995-01-02")
     assert reasons == [
         "v2/era5_19850101_20201231: source starts 1991-01-02",
-        "v2/era5_19910101_20201231_code: differs in code",
-        "v2/era5_19910101_20201231_dem: differs in hydrography",
+        "v2/era5_19910101_20201231_code: differs in method",
+        "v2/era5_19910101_20201231_dem: differs in bindings",
         "v2/era5_19910101_20201231_old: no extraction record",
         "v2/era5_20000101_20101231: holds 2000-01-02..2010-12-31",
     ]
@@ -319,12 +359,27 @@ def test_interval_end_store_slices_like_a_fresh_yearly_file_read(tmp_path, regio
     assert netcdf_content_sha256(sliced) == netcdf_content_sha256(fresh)
 
 
-def test_extraction_code_identity_is_stable_and_covers_this_module():
-    from blueearth_cst.climate_analysis import extract_historical_climate as module
-
-    first = module.extraction_code_identity()
-    assert first == module.extraction_code_identity()
-    assert len(first) == 64
+def test_a_schema_2_record_is_never_matched(tmp_path, region_file):
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    source = tmp_path / "v2" / "outputs"
+    old = dict(_record(catalog, "1991", "2020"), schema="climate-store-record/2")
+    old.pop("method")
+    old["code"] = "18d24a1f"
+    _store(
+        source,
+        "era5_19910101_20201231",
+        _dataset("1991-01-02", "2020-12-31"),
+        old,
+        region_file,
+    )
+    found, _, reasons = data_reuse.find_covering_store(
+        [source],
+        _record(catalog),
+        starttime="1995-01-01T00:00:00",
+        endtime="2014-12-31T00:00:00",
+    )
+    assert found is None
+    assert reasons == ["v2/era5_19910101_20201231: differs in schema, method"]
 
 
 def test_raw_slice_is_adopted_only_when_it_matches(tmp_path):

@@ -9,10 +9,10 @@ the ``CST_REUSE_DATA_FROM`` environment variable that ``run_workflows.py
 
 Matching is strict and fails closed. A historical store is reused only when its
 extraction record (:data:`RECORD_RELPATH`, written beside every new extraction)
-names the same extraction code, source, forcing recipe, hydrography entry,
-region geometry and catalog entries (compared without their root), and its
-stored time axis covers the requested window. Stores extracted before records
-existed, or by other extraction code, are never reused. A CMIP6 raw
+names the same ``historical-extraction`` method revision, source, forcing
+recipe, region geometry and resolved catalog bindings of the sources read, and
+its stored time axis covers the requested window. Stores without a current
+record, including every ``climate-store-record/2`` store, are never reused. A CMIP6 raw
 slice is reused only when its ``cst_raw_digest`` equals the expected one.
 
 Reuse never enters a Snakemake rule's ``params`` or declared outputs, so
@@ -25,12 +25,11 @@ import hashlib
 import json
 import os
 import shutil
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
-import yaml
 
 #: Environment variable the all-workflow runner sets for ``--reuse-data-from``;
 #: ``os.pathsep``-separated project directories.
@@ -39,19 +38,19 @@ REUSE_ENV = "CST_REUSE_DATA_FROM"
 #: Extraction record beside ``extract_historical.nc``, relative to the store.
 RECORD_RELPATH = "_engine/extraction_record.json"
 
-RECORD_SCHEMA = "climate-store-record/2"
+RECORD_SCHEMA = "climate-store-record/3"
 
 #: Record fields that must be equal for a store to be reused. The window is
-#: matched against the stored time axis instead.
+#: matched against the stored time axis instead. Records of earlier schemas
+#: never match: no revision can be assigned to the code that wrote them.
 MATCH_FIELDS = (
     "schema",
-    "code",
+    "method",
     "clim_source",
     "forcing_required",
     "extraction_fingerprint",
-    "hydrography",
+    "bindings",
     "region_geometry_sha256",
-    "datasets",
 )
 
 HISTORICAL_STORE_DIR = Path("data") / "climate" / "historical"
@@ -93,48 +92,34 @@ def region_geometry_sha256(region) -> str:
     return digest.hexdigest()
 
 
-def _canonical_sha256(value: Any) -> str:
-    text = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def extraction_sources(recipe, hydrography: str, *, forcing_required: bool = True):
+    """Catalog entries the extraction route for ``recipe`` reads.
 
-
-def catalog_dataset_identity(
-    catalogs: str | os.PathLike | Sequence[str | os.PathLike],
-    names: Iterable[str],
-) -> dict[str, str | None] | None:
-    """Root-free identity of the named catalog entries.
-
-    Each entry is hashed as written in its YAML, after later catalogs override
-    earlier ones, with the catalog ``meta`` block (and so its root) left out.
-    Entry paths are relative to the root, so the same dataset under a P-drive
-    root and a local mirror has the same identity. An alias also hashes its
-    target. Returns None when a catalog is not a readable YAML file, such as a
-    predefined catalog name, which disables reuse.
+    Mirrors the three routes of ``extract_historical_climate``: the recipe
+    route (any E-OBS role, or a non-default forcing set), the default
+    precipitation-only route (CHIRPS with ERA5 fields lapse-corrected against
+    the hydrography DEM and ERA5 orography) and the native single-source route.
+    Only these entries can change a stored value, so only they key the record.
     """
-    paths = [catalogs] if isinstance(catalogs, (str, os.PathLike)) else catalogs
-    entries: dict[str, Any] = {}
-    for item in paths:
-        path = Path(item)
-        if not path.is_file():
-            return None
-        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        for key, value in document.items():
-            if key != "meta":
-                entries[key] = value
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 
-    def resolved(name: str, seen: frozenset[str] = frozenset()) -> Any:
-        entry = entries.get(name)
-        if isinstance(entry, Mapping) and isinstance(entry.get("alias"), str):
-            target = entry["alias"]
-            if target not in seen:
-                return {"entry": entry, "alias": resolved(target, seen | {name})}
-        return entry
-
-    identity: dict[str, str | None] = {}
-    for name in sorted(set(names)):
-        entry = resolved(name)
-        identity[name] = None if entry is None else _canonical_sha256(entry)
-    return identity
+    default = normalize_forcing_recipe(recipe.precip_source)
+    changed = forcing_required and (
+        recipe.extraction_fingerprint != default.extraction_fingerprint
+    )
+    if recipe.uses_eobs or changed:
+        names = {recipe.precip_source, recipe.temp_pet_source}
+        if recipe.pet_mode == "direct":
+            names.add(recipe.pet_source)
+        if recipe.is_mixed:
+            names.add(hydrography)
+            if recipe.temp_correction:
+                names.add(recipe.orography_source)
+        return names
+    if recipe.precip_source in PRECIP_ONLY_SOURCES and forcing_required:
+        return {recipe.precip_source, "era5", "era5_orography", hydrography}
+    return {recipe.precip_source}
 
 
 def store_record(
@@ -147,40 +132,45 @@ def store_record(
     region,
     starttime: str,
     endtime: str,
-    code: str,
+    method: Mapping[str, Any],
 ) -> dict[str, Any] | None:
     """The extraction record of one historical store, or None if unrecordable.
 
-    ``recipe`` is the normalized forcing recipe; every catalog entry the
-    extraction may read is identified, so a changed companion, orography or
-    PET entry also prevents reuse. ``code`` identifies the extraction code, so
-    a store written before a code change is not handed to a later trial.
+    ``recipe`` is the normalized forcing recipe. ``bindings`` are the entries
+    HydroMT selects for the sources the extraction reads, with their effective
+    locators (``catalog_identity.bindings_from_catalog_files``), so a changed
+    companion, orography or PET entry, or the same YAML under another root,
+    prevents reuse. ``method`` is the ``historical-extraction`` method
+    revision; code bytes are not recorded. Returns None when a catalog is not
+    a readable YAML file, such as a predefined catalog name.
     """
-    names = {clim_source, "era5", "era5_orography", hydrography}
-    names.update(
-        name
-        for name in (
-            recipe.precip_source,
-            recipe.temp_pet_source,
-            recipe.orography_source,
-            recipe.pet_source,
-        )
-        if name
-    )
-    datasets = catalog_dataset_identity(catalogs, names)
-    if datasets is None:
+    from blueearth_cst.experiment.catalog_identity import bindings_from_catalog_files
+
+    names = extraction_sources(recipe, hydrography, forcing_required=forcing_required)
+    bindings = bindings_from_catalog_files(catalogs, names)
+    if bindings is None:
         return None
     return {
         "schema": RECORD_SCHEMA,
-        "code": code,
+        "method": dict(method),
         "clim_source": clim_source,
         "forcing_required": bool(forcing_required),
         "extraction_fingerprint": recipe.extraction_fingerprint,
+        "recipe": recipe.to_dict(),
         "hydrography": hydrography,
+        "bindings": bindings,
         "region_geometry_sha256": region_geometry_sha256(region),
-        "datasets": datasets,
         "window": {"start": starttime, "end": endtime},
     }
+
+
+def stored_box(climate_nc: str | os.PathLike) -> list[float]:
+    """Cell bounds ``[west, south, east, north]`` of a store's native axes."""
+    import hydromt  # noqa: F401 -- registers the raster accessor
+    import xarray as xr
+
+    with xr.open_dataset(climate_nc) as ds:
+        return [float(value) for value in ds.raster.bounds]
 
 
 def write_store_record(store_dir: str | os.PathLike, record: Mapping[str, Any]) -> Path:

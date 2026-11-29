@@ -50,6 +50,72 @@
       },
       "revision": 1
     },
+    "historical-extraction": {
+      "closure_sha256": "f55fd0e2ecb1482b24620b6fef64cc79a4d2dd06689bb5cf92ff3b30d713a4d7",
+      "files": [
+        {
+          "path": "blueearth_cst/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "blueearth_cst/climate_analysis/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "blueearth_cst/climate_analysis/extract_eobs_store.py",
+          "sha256": "e3068f36f0319434559592d49a6c6436fb980c35d03373070f5fc4e9a84d1d81"
+        },
+        {
+          "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
+          "sha256": "3a178b4acff02cffe87cd051ddcc1de68a247607bbb93279fc3e9cd6c95ef133"
+        },
+        {
+          "path": "blueearth_cst/experiment/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "blueearth_cst/experiment/forcing_descriptor.py",
+          "sha256": "55f40376b5306f1167a5cc09247ecb211050f4d684947aeaf5f99e0b2b56f385"
+        },
+        {
+          "path": "blueearth_cst/shared/__init__.py",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "blueearth_cst/shared/climate_window.py",
+          "sha256": "723db076b074b33a98a217e7427f9978e9181dd2c7e16096d5f51564f99c641f"
+        },
+        {
+          "path": "blueearth_cst/shared/data_reuse.py",
+          "sha256": "e581e4062eb7906dac702e11532f5bfd7fd7bdd1135f0234b95438ac5f753d43"
+        },
+        {
+          "path": "blueearth_cst/shared/forcing_data.py",
+          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
+        },
+        {
+          "path": "blueearth_cst/shared/forcing_recipe.py",
+          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
+        },
+        {
+          "path": "blueearth_cst/shared/forcing_sources.py",
+          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
+        },
+        {
+          "path": "blueearth_cst/spatial/__init__.py",
+          "sha256": "4ac3287de55e9a8cbf05b19bb1d0ae40951f2f0be2b0b485b43528496beccaaa"
+        },
+        {
+          "path": "blueearth_cst/spatial/delineate_region.py",
+          "sha256": "49a6bd03014dc639659cbf92a3413a1a019b60163e0130a5f4394b22058c3dfe"
+        }
+      ],
+      "last_record": {
+        "kind": "no-numerical-change",
+        "reason": "Initial revision: both store writers as on main d2bf5835; the store record keys on this revision instead of code bytes"
+      },
+      "revision": 1
+    },
     "indicator-set": {
       "closure_sha256": "40d42327a08d3ca47f14a2ed8bd0acf3931db4c672881297275b95b28a6acbae",
       "files": [

@@ -13,8 +13,10 @@ from blueearth_cst.climate_analysis.extract_historical_climate import (
     _extract_recipe_fields,
     _normalize_precip_units,
     _stamp_catalog_metadata,
+    historical_store_record,
     read_region,
     write_basin_cell_mask,
+    write_historical_store_record,
 )
 from blueearth_cst.shared.forcing_data import validate_canonical_units
 from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
@@ -125,5 +127,8 @@ def extract_eobs_store(sm):
 
 
 if __name__ == "__main__":
-    with tee_to_log(snakemake.log[0]):  # noqa: F821
-        extract_eobs_store(snakemake)  # noqa: F821
+    sm = snakemake  # noqa: F821
+    with tee_to_log(sm.log[0]):
+        record = historical_store_record(sm, read_region(sm.input.region_geojson))
+        extract_eobs_store(sm)
+        write_historical_store_record(sm, record)

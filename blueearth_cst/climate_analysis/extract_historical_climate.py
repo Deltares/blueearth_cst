@@ -1119,38 +1119,40 @@ def write_reused_store(
         shutil.copyfile(store_dir / "orography.nc", oro_out)
 
 
-#: Imported modules that cannot change a stored byte, the same judgement as
-#: ``GENERATION_INVENTORY_EXCLUDED`` in ``experiment/generation_plan.py``.
-_CODE_IDENTITY_EXCLUDED = (
-    "blueearth_cst/shared/advanced_settings.py",
-    "blueearth_cst/shared/config_composition.py",
-    "blueearth_cst/shared/invocation_history.py",
-    "blueearth_cst/shared/provenance.py",
-    "blueearth_cst/shared/run_log_core.py",
-    "blueearth_cst/shared/windows_job.py",
-    "blueearth_cst/shared/workflow_archive_launch.py",
-    "blueearth_cst/shared/workflow_config_snapshot.py",
-)
+def historical_store_record(sm, region):
+    """The extraction record a store written by this job carries, or None.
 
-
-def extraction_code_identity() -> str:
-    """sha256 of this script's repository import closure, for the store record.
-
-    A store written by other extraction code is not reused, because Snakemake's
-    own code check covers only the project that wrote it.
+    Shared by both store writers. Reuse sources are read from the config,
+    never from params, so they change no rerun decision; see
+    ``blueearth_cst/shared/data_reuse.py``.
     """
-    import blueearth_cst
-    from blueearth_cst.experiment.content_identity import (
-        content_sha256,
-        repository_code_inventory,
+    from blueearth_cst.experiment.method_revisions import HISTORICAL, method_revision
+    from blueearth_cst.shared import data_reuse
+
+    return data_reuse.store_record(
+        catalogs=job_catalogs(sm),
+        clim_source=sm.params.clim_source,
+        forcing_required=getattr(sm.params, "forcing_required", True),
+        recipe=normalize_forcing_recipe(
+            sm.params.clim_source, getattr(sm.params, "forcing", None)
+        ),
+        hydrography=sm.params.hydrography,
+        region=region,
+        starttime=sm.params.starttime,
+        endtime=sm.params.endtime,
+        method=method_revision(HISTORICAL),
     )
 
-    # From the package, not ``__file__``: Snakemake runs a ``script:`` from a
-    # temporary copy under ``.snakemake/scripts/``.
-    repo = Path(blueearth_cst.__file__).resolve().parents[1]
-    entry = "blueearth_cst/climate_analysis/extract_historical_climate.py"
-    return content_sha256(
-        repository_code_inventory(repo, [entry], _CODE_IDENTITY_EXCLUDED)
+
+def write_historical_store_record(sm, record) -> None:
+    """Write ``record`` with the written store's native-axis box, if any."""
+    if record is None:
+        return
+    from blueearth_cst.shared import data_reuse
+
+    climate_nc = Path(sm.output.climate_nc)
+    data_reuse.write_store_record(
+        climate_nc.parent, {**record, "box": data_reuse.stored_box(climate_nc)}
     )
 
 
@@ -1222,24 +1224,7 @@ if __name__ == "__main__":
             catalog = job_catalogs(sm)
             region_fn = sm.input.region_geojson
             gdf = read_region(region_fn)
-            # Reuse sources are read from the config, never from params, so they
-            # change no rerun decision; the record lets later trials reuse this
-            # store. See blueearth_cst/shared/data_reuse.py.
-            from blueearth_cst.shared import data_reuse
-
-            record = data_reuse.store_record(
-                catalogs=catalog,
-                clim_source=sm.params.clim_source,
-                forcing_required=getattr(sm.params, "forcing_required", True),
-                recipe=normalize_forcing_recipe(
-                    sm.params.clim_source, getattr(sm.params, "forcing", None)
-                ),
-                hydrography=sm.params.hydrography,
-                region=gdf,
-                starttime=sm.params.starttime,
-                endtime=sm.params.endtime,
-                code=extraction_code_identity(),
-            )
+            record = historical_store_record(sm, gdf)
             if not _reuse_historical_store(sm, gdf, record):
                 prep_historical_climate(
                     region_fn=None,
@@ -1273,8 +1258,7 @@ if __name__ == "__main__":
             # consumer-side mask would need a new dependency to do what one CSV
             # answers.
             write_basin_cell_mask(sm.output.climate_nc, gdf, sm.output.basin_cells)
-            if record is not None:
-                data_reuse.write_store_record(Path(sm.output.climate_nc).parent, record)
+            write_historical_store_record(sm, record)
     else:
         # Standalone demo (no Snakemake). Point the paths and the region at your
         # own project before running; the shape mirrors the rule above.

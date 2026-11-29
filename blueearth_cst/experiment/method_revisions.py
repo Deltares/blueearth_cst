@@ -31,7 +31,8 @@ STOCHASTIC = "stochastic-collection"
 DELTA = "delta-collection"
 SIMULATION = "wf4-simulation"
 INDICATORS = "indicator-set"
-PRODUCERS = (STOCHASTIC, DELTA, SIMULATION, INDICATORS)
+HISTORICAL = "historical-extraction"
+PRODUCERS = (STOCHASTIC, DELTA, SIMULATION, INDICATORS, HISTORICAL)
 RECORD_KINDS = ("bump", "no-numerical-change")
 RECORD_COMMAND = "python dev/scripts/record_method_pins.py"
 
@@ -53,6 +54,26 @@ DELTA_INVENTORY_EXCLUDED = (
     "blueearth_cst/shared/workflow_config_snapshot.py",
     # The guard itself: it reaches every producer's closure lazily.
     "blueearth_cst/experiment/method_revisions.py",
+)
+
+# Both writers of the historical climate store; imports are followed. Beyond
+# the delta exclusions, traversal stops at code that cannot change a stored
+# value: console rows and rule construction (the extraction receives resolved
+# settings as rule params), WF1 spatial-configuration parsing (reached only
+# through the ``spatial`` package initializer), the progress bar, and the
+# identity helpers that key the store record without reading data.
+HISTORICAL_CODE_ENTRIES = (
+    "blueearth_cst/climate_analysis/extract_historical_climate.py",
+    "blueearth_cst/climate_analysis/extract_eobs_store.py",
+)
+HISTORICAL_INVENTORY_EXCLUDED = (
+    *DELTA_INVENTORY_EXCLUDED,
+    "blueearth_cst/shared/snake_utils.py",
+    "blueearth_cst/shared/wf3_science.py",
+    "blueearth_cst/shared/progress.py",
+    "blueearth_cst/spatial/config.py",
+    "blueearth_cst/experiment/catalog_identity.py",
+    "blueearth_cst/experiment/content_identity.py",
 )
 
 
@@ -85,6 +106,10 @@ def producer_closure(producer: str, repo: Path = REPO_ROOT) -> list[dict[str, st
         from blueearth_cst.indicators.loader import available_sets
 
         return _indicator_code_inventory(available_sets())
+    if producer == HISTORICAL:
+        return repository_code_inventory(
+            repo, HISTORICAL_CODE_ENTRIES, HISTORICAL_INVENTORY_EXCLUDED
+        )
     raise ValueError(f"unknown producer {producer!r}; expected one of {PRODUCERS}")
 
 
