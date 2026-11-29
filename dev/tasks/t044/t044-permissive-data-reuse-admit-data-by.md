@@ -18,9 +18,19 @@ updated: 2026-11-29
 
 ## Progress
 
-- [ ] Phase 0: policy and contracts in toolbox-run-identity.md and configuration.md; external review
-- [ ] Phase 1: historical stores (revision, snapped-box coverage, mask rule, eobs_rain edge fix, catalog-route user data)
-- [ ] Phase 2: CMIP6 raw slices and series keys
-- [ ] Phase 3: WF3 content hash and map reference keys
-- [ ] Phase 4: Snakemake rerun triggers without code
-- [ ] Phase 5: delta-change factor contract and audit
+The plan was revised after the external review (GPT-6.2-astra, high, verdict "redesign"). The rerun-trigger change was dropped in favour of cache-first producer jobs; phases follow [design revision 2](design.md) §8.
+
+- [x] Phase 0: design and external review; policy text in the owner references (landed with Phase 1 docs)
+- [x] Phase 1: historical stores — `historical-extraction` revision 2, record `/3` with resolved bindings, shared `admit_historical`, per-output-cell footprints, `update()` outputs with cache-first store jobs, adoption of equivalent `/2` ERA5 stores
+- [x] Phase 2: CMIP6 raw slices — identity without the polygon, native-axis containment (Gaussian grids), cache-first fetch, consumers and staging moved
+- [x] Phase 3: WF3 `netcdf-content/2` without region labels; WF0 map reference on resolved bindings
+- [x] Phase 4: external routes — `prepared_store_dir`, user projection catalog, `delta_change.factors_path`, declared project-catalog precipitation source
+- [x] Phase 5: observations acceptance tests across trials and region changes; WF1 forcing audit
+- [ ] Land on `main` after `test-fast` and `test-contract` on the rebased candidate
+
+Follow-ups: [t045](../t045/) user datasets in WF0 and as companions; [t046](../t046/) catalog URI re-rooting; [t047](../t047/) coarse-grid outlet placement; [t048](../t048/) WF1 cascade after value-neutral store reruns.
+
+## Work location
+
+- Session `session-1`, branch `chore/t044`, rebased onto `main` at `5ec44412` (25 commits).
+- Accepted limits: a failed store job deletes its kept store (Snakemake cleanup); every pre-t044 store except equivalent native ERA5 `/2` stores re-extracts once; WF2 series re-reduce once (schema 7); plausibility guards `HISTORICAL_BOUNDS` are provisional sanity bounds; refresh a store by deleting its folder.
