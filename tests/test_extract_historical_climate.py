@@ -25,9 +25,13 @@ from blueearth_cst.shared.snake_utils import MIN_HISTORICAL_YEARS
 class _FakeRasterAccessor:
     """Mimics ds.raster on an xarray-like dataset."""
 
+    #: The output cells' bounds; inputs after the precipitation read use them.
+    BOUNDS = (9.5, 0.25, 10.0, 0.5)
+
     def __init__(self, vars_, box=None):
         self.vars = list(vars_)
         self.box = box if box is not None else object()
+        self.bounds = self.BOUNDS
 
     def reproject_like(self, *_args, **_kwargs):
         return _FakeDataset(["dummy"])

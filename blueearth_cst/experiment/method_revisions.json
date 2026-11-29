@@ -51,7 +51,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "46744ba0da914d3676ae1af2f151ff646db731888d3646337755c39722ceba34",
+      "closure_sha256": "41e0f6fda6603e9a8e7a817a67f384873032e6362d66c348db6c6b9450c6e58f",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -67,7 +67,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "927456145a76cedd224ff825056f2fdb34c1fb545976f809a5da19b9760fca5a"
+          "sha256": "db1e69fdf855d92b770e09e8dc572eb1ca5428db218d59917f0b5bffdb3b28ca"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -91,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "e581e4062eb7906dac702e11532f5bfd7fd7bdd1135f0234b95438ac5f753d43"
+          "sha256": "e9984859f68ce693a8270e36bdf51eed5f9e5188b31f03e686a300c05f482f0d"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -115,10 +115,10 @@
         }
       ],
       "last_record": {
-        "kind": "no-numerical-change",
-        "reason": "Both writers apply the shared historical admission contract to the written store; produced values unchanged"
+        "kind": "bump",
+        "reason": "Read companions, supplied PET and the averaged DEM over the footprint of whole output cells instead of the region box; edge-cell elevation and lapse-corrected temperature (CHIRPS, mixed) and edge-cell PET (direct) can change"
       },
-      "revision": 1
+      "revision": 2
     },
     "indicator-set": {
       "closure_sha256": "40d42327a08d3ca47f14a2ed8bd0acf3931db4c672881297275b95b28a6acbae",

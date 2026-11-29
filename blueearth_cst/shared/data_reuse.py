@@ -173,6 +173,43 @@ def stored_box(climate_nc: str | os.PathLike) -> list[float]:
         return [float(value) for value in ds.raster.bounds]
 
 
+#: A box edge closer than this fraction of a cell to a cell centre makes the
+#: cell selection depend on floating-point detail (HydroMT rounds there, to
+#: even); such a request is extracted rather than sliced.
+_CENTRE_TOLERANCE = 1e-3
+
+
+def output_cell_slices(dataset, bbox, buffer: int):
+    """Row and column slices of ``dataset`` a fresh read of ``bbox`` would keep.
+
+    Mirrors HydroMT's ``clip_bbox(bbox, buffer=buffer)``, which defines a
+    store's output cells when it is read from its source: fractional cell
+    indices of the box, widened by ``buffer`` cells and rounded. Returns
+    ``(rows, columns, None)``, or ``(None, None, reason)`` when the store does
+    not hold all those cells or an edge sits on a cell centre.
+    """
+    import numpy as np
+
+    west, south, east, north = (float(value) for value in bbox)
+    cols, rows = ~dataset.raster.transform * (
+        np.array([west, east]),
+        np.array([south, north]),
+    )
+    edges = (
+        cols.min() - buffer,
+        rows.min() - buffer,
+        cols.max() + buffer,
+        rows.max() + buffer,
+    )
+    if any(abs(edge - np.floor(edge) - 0.5) < _CENTRE_TOLERANCE for edge in edges):
+        return None, None, "a box edge lies on a cell centre"
+    c0, r0, c1, r1 = (int(np.round(edge)) for edge in edges)
+    width, height = dataset.raster.width, dataset.raster.height
+    if c0 < 0 or r0 < 0 or c1 > width or r1 > height:
+        return None, None, "does not hold the output cells"
+    return slice(r0, r1), slice(c0, c1), None
+
+
 def write_store_record(store_dir: str | os.PathLike, record: Mapping[str, Any]) -> Path:
     """Write ``record`` atomically under ``store_dir``."""
     path = Path(store_dir) / RECORD_RELPATH

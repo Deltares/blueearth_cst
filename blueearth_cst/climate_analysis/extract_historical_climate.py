@@ -18,7 +18,6 @@ which cannot be separated from the data they describe.
 """
 
 import os
-import shutil
 from collections.abc import Mapping
 from functools import wraps
 from os.path import join
@@ -71,6 +70,13 @@ from blueearth_cst.spatial.delineate_region import delineate_region, read_region
 #: the ring would dilute the series driving the stress test. That is why the
 #: extraction also writes ``basin_cells.csv`` -- see ``write_basin_cell_mask``.
 BUFFER_CELLS = 1
+
+#: DEM cells read beyond the whole output cells before averaging the DEM onto
+#: them. HydroMT's clip rounds to the nearest cell edge, so one extra cell
+#: guarantees every output cell is averaged over its complete area. Reading
+#: the DEM around the region box instead left edge cells partly covered, so
+#: their elevation, and the lapse-corrected temperature, depended on the box.
+_DEM_BUFFER_CELLS = 1
 
 #: The grid coordinate spelling EVERY store carries, whatever its source calls
 #: them. WG-1 pins the store's dims as ``(time, latitude, longitude)``, and
@@ -533,12 +539,12 @@ def _extract_recipe_fields(
     entries = catalog.to_dict()
     profiles = recipe_unit_profiles(entries, recipe)
 
-    def read(source, variables):
+    def read(source, variables, footprint=bbox):
         ds = _read_source(
             catalog,
             source,
             requested=requested,
-            bbox=bbox,
+            bbox=footprint,
             time_range=requested,
             buffer=BUFFER_CELLS,
             variables=list(variables),
@@ -554,14 +560,22 @@ def _extract_recipe_fields(
             validate_canonical_units(ds, variables, source=source)
         return ds
 
+    # The precipitation read defines the output cells. Every other input is
+    # read over the footprint those whole cells need, never over the region
+    # box, so each stored value is independent of the box that was read and a
+    # store sliced from a larger extraction equals a fresh smaller one.
     if recipe.precip_source == recipe.temp_pet_source:
         ds = read(recipe.precip_source, ("precip",) + recipe.companion_variables)
         companion = None
     else:
         ds = read(recipe.precip_source, ("precip",))
-        companion = read(recipe.temp_pet_source, recipe.companion_variables)
+        companion = read(
+            recipe.temp_pet_source, recipe.companion_variables, ds.raster.bounds
+        )
     supplied_pet = (
-        read(recipe.pet_source, ("pet",)) if recipe.pet_mode == "direct" else None
+        read(recipe.pet_source, ("pet",), ds.raster.bounds)
+        if recipe.pet_mode == "direct"
+        else None
     )
     fields = [part for part in (ds, companion, supplied_pet) if part is not None]
     start = max(pd.Timestamp(part.time.values[0]) for part in fields)
@@ -579,7 +593,10 @@ def _extract_recipe_fields(
     if companion is not None:
         companion = companion.sel(time=slice(start, end))
         dem = catalog.get_rasterdataset(
-            hydrography, bbox=bbox, buffer=BUFFER_CELLS, variables=["elevtn"]
+            hydrography,
+            bbox=ds.raster.bounds,
+            buffer=_DEM_BUFFER_CELLS,
+            variables=["elevtn"],
         ).raster.reproject_like(ds, method="average")
         source_dem = None
         if recipe.temp_correction:
@@ -785,11 +802,12 @@ def prep_historical_climate(
         ds = _normalize_grid_names(ds)
         if forcing_required:
             # Get clim
+            # Over the output cells' footprint, as in `_extract_recipe_fields`.
             ds_clim = _read_source(
                 data_catalog,
                 "era5",
                 requested=(starttime, endtime),
-                bbox=bbox,
+                bbox=ds.raster.bounds,
                 time_range=(starttime, endtime),
                 buffer=BUFFER_CELLS,
                 variables=[
@@ -843,9 +861,9 @@ def prep_historical_climate(
             )
             dem = data_catalog.get_rasterdataset(
                 hydrography,
-                bbox=bbox,
+                bbox=ds.raster.bounds,
                 time_range=(starttime, endtime),
-                buffer=BUFFER_CELLS,
+                buffer=_DEM_BUFFER_CELLS,
                 variables=["elevtn"],
             )
             dem = dem.raster.reproject_like(ds, method="average")
@@ -1074,22 +1092,26 @@ def write_reused_store(
     region_sha256,
     region_source,
     slice_start=None,
+    cells=None,
     oro_out=None,
     enforce_min_years=True,
 ):
-    """Write the requested window of a matching store as this project's store.
+    """Write the requested cells and window of a covering store as this store.
 
     ``slice_start`` is the first label a fresh extraction of the request would
     carry (``data_reuse.find_covering_store``); it defaults to ``starttime``.
-    The slice keeps the stored values, variable attributes and catalog
-    attributes, takes this project's region attributes, and is written with a
-    fresh extraction's encoding, so its content digest equals a fresh
-    extraction's whenever the two read the same source files.
+    ``cells`` are the ``(rows, columns)`` slices of the request's output cells
+    (``data_reuse.output_cell_slices``); None keeps every cell. The orography
+    sidecar is sliced to the same cells. The slice keeps the stored values,
+    variable attributes and catalog attributes, takes this project's region
+    attributes, and is written with a fresh extraction's encoding, so its
+    content digest equals a fresh extraction's whenever the two read the same
+    source files.
     """
     store_dir = Path(store_dir)
     with xr.open_dataset(store_dir / "extract_historical.nc") as stored:
         first = starttime if slice_start is None else slice_start
-        ds = stored.sel(time=slice(first, endtime))
+        ds = _select_cells(stored, cells).sel(time=slice(first, endtime))
         _check_window_coverage(
             ds, starttime, endtime, clim_source, enforce_min_years=enforce_min_years
         )
@@ -1116,7 +1138,16 @@ def write_reused_store(
         with dask.config.set(scheduler="synchronous"):
             ds.to_netcdf(fn_out, encoding=encoding, mode="w")
     if oro_out is not None:
-        shutil.copyfile(store_dir / "orography.nc", oro_out)
+        with xr.open_dataset(store_dir / "orography.nc") as orography:
+            _select_cells(orography, cells).to_netcdf(oro_out, mode="w")
+
+
+def _select_cells(ds, cells):
+    """``ds`` restricted to ``(rows, columns)`` positions; all cells for None."""
+    if cells is None:
+        return ds
+    rows, columns = cells
+    return ds.isel({ds.raster.y_dim: rows, ds.raster.x_dim: columns})
 
 
 def historical_store_record(sm, region):
