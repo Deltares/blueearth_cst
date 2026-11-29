@@ -111,12 +111,35 @@ def bindings_from_catalog_documents(documents, names: Iterable[str]) -> dict[str
     return resolved_catalog_bindings(catalog, names)
 
 
+def _identity_root(path: str) -> str | None:
+    """HydroMT's root precedence, falling back to the first declared root.
+
+    HydroMT refuses a catalog whose candidate roots are all absent. Identity
+    only names locators and reads no data, so a machine without the data
+    mirror (CI, a dry run elsewhere) keys on the first declared root rather
+    than failing DAG construction. ``None`` leaves HydroMT's catalog-directory
+    default in place.
+    """
+    import yaml
+
+    with open(path, encoding="utf-8") as handle:
+        meta = (yaml.safe_load(handle) or {}).get("meta") or {}
+    if "root" in meta:
+        return meta["root"]
+    roots = meta.get("roots") or []
+    existing = next((root for root in roots if os.path.exists(root)), None)
+    return existing or next(iter(roots), None)
+
+
 @lru_cache(maxsize=8)
 def _load_catalog(signature):
     import hydromt
 
     with _quiet_catalog_parsing():
-        return hydromt.DataCatalog(data_libs=[path for path, _, _ in signature])
+        catalog = hydromt.DataCatalog()
+        for path, _, _ in signature:
+            catalog.from_yml(path, root=_identity_root(path))
+        return catalog
 
 
 def bindings_from_catalog_files(

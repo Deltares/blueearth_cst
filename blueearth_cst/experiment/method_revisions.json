@@ -309,7 +309,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "24982d30a2d14c8b2d3bf71760869cd04fad07299c0bcf583be8cd189a34bbf5",
+      "closure_sha256": "40d446aebd6f3196bdf8a28b67174e9c950585c724f3a47789fa51e7e8e097f1",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -321,7 +321,7 @@
         },
         {
           "path": "blueearth_cst/experiment/catalog_identity.py",
-          "sha256": "fad172542b7da0b0380fe72f11df7e37a8a650a0bb715c30ce45441322cddcd2"
+          "sha256": "0821720a6d59c1c1bd26b6847984457e9cd413c5b7ef678c36abbcbc034f4712"
         },
         {
           "path": "blueearth_cst/experiment/collection_index.py",
@@ -410,7 +410,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Catalog identity silences HydroMT parse logs during admission; bindings unchanged"
+        "reason": "Catalog identity falls back to the first declared root when no data root exists; bindings unchanged where a root resolves"
       },
       "revision": 1
     },
