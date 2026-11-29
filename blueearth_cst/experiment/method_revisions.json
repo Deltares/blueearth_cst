@@ -379,7 +379,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "ec8adb485a2f0640b3d0c37ecb5cbe0d24f36729ec7ae62b7ee6fcd99a8a39bf",
+      "closure_sha256": "05d2e2b320ff6da78471240273bb398d8fa24e4f5859cd60a1884ce3d7131f3d",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -391,7 +391,7 @@
         },
         {
           "path": "blueearth_cst/experiment/catalog_identity.py",
-          "sha256": "0821720a6d59c1c1bd26b6847984457e9cd413c5b7ef678c36abbcbc034f4712"
+          "sha256": "74cfc402fe44235bc85e8a7df7062f959f3bf0f2ffe448eba1f28ce86ddc9b8c"
         },
         {
           "path": "blueearth_cst/experiment/collection_index.py",
@@ -480,7 +480,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Hash the WF3 historical store under netcdf-content/2 (region labels excluded) in source identity /4; match ready /3 collections under their own scheme"
+        "reason": "Optional root-free catalog bindings in catalog_identity; locator-bearing default unchanged"
       },
       "revision": 1
     },

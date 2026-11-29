@@ -56,8 +56,15 @@ def legacy_catalog_input(value: dict[str, Any]) -> dict[str, Any]:
     return {"document": value["document"], "root": root_identity(root)}
 
 
-def resolved_catalog_bindings(catalog, names: Iterable[str]) -> dict[str, Any]:
-    """Project the entries HydroMT selects, including their effective locators."""
+def resolved_catalog_bindings(
+    catalog, names: Iterable[str], *, locators: bool = True
+) -> dict[str, Any]:
+    """Project the entries HydroMT selects, including their effective locators.
+
+    ``locators=False`` keeps each entry's declared ``uri`` instead of its
+    root-resolved one, for a consumer that hashes the content of every file it
+    reads through the catalog: its binding then survives a move of the data root.
+    """
     from blueearth_cst.shared.forcing_data import selected_source_entry
 
     bindings = {}
@@ -69,7 +76,9 @@ def resolved_catalog_bindings(catalog, names: Iterable[str]) -> dict[str, Any]:
             continue
         entry = selected_source_entry(catalog, name)
         entry.pop("root", None)
-        entry["uri"] = str(source.full_uri).replace("\\", "/")
+        entry["uri"] = str(source.full_uri if locators else source.uri).replace(
+            "\\", "/"
+        )
         for key in (
             "notes",
             "paper_doi",
@@ -143,7 +152,10 @@ def _load_catalog(signature):
 
 
 def bindings_from_catalog_files(
-    catalogs: str | os.PathLike | Sequence[str | os.PathLike], names: Iterable[str]
+    catalogs: str | os.PathLike | Sequence[str | os.PathLike],
+    names: Iterable[str],
+    *,
+    locators: bool = True,
 ) -> dict[str, Any] | None:
     """Reuse a parsed local stack across rules during DAG construction."""
     paths = [catalogs] if isinstance(catalogs, (str, os.PathLike)) else catalogs
@@ -154,4 +166,6 @@ def bindings_from_catalog_files(
             return None
         stat = path.stat()
         signature.append((str(path.resolve()), stat.st_mtime_ns, stat.st_size))
-    return resolved_catalog_bindings(_load_catalog(tuple(signature)), names)
+    return resolved_catalog_bindings(
+        _load_catalog(tuple(signature)), names, locators=locators
+    )
