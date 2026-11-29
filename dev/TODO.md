@@ -12,7 +12,6 @@ cssclasses: [todo-board]
 |        | [t047][]                 | Coarse model grid fragments the basin and misplaces the automatic outlet        | pipeline | backlog (0/1) |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |
-|        | [t044][]                 | Permissive data reuse: admit data by checks, not hashes                         | pipeline | active (6/7)  |
 |        | [t036][]                 | Check live documentation against current workflows                              | docs     | active (0/1)  |
 |        | [t024][]                 | Generate run reports with Jinja2                                                | pipeline | backlog (0/1) |
 |        | [t007][]                 | Review repository publication checks                                            | tooling  | backlog (0/1) |
@@ -32,7 +31,6 @@ cssclasses: [todo-board]
 [t047]: tasks/t047/t047-coarse-model-grid-fragments-the-basin.md
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
 [t045]: tasks/t045/t045-admit-user-catalog-datasets-in-wf0.md
-[t044]: tasks/t044/t044-permissive-data-reuse-admit-data-by.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
 [t024]: tasks/t024/t024-generate-run-reports-with-jinja2.md
 [t007]: tasks/t007/t007-review-repository-publication-checks.md

@@ -1,6 +1,6 @@
 # t044 design: permissive data reuse — admit data by checks, not hashes
 
-Status: revision 2, 2026-11-29, after external review (GPT-6.2-astra, high; verdict "redesign"; findings integrated in §7). Owner documents once landed: [run identity](../../reference/toolbox-run-identity.md) (policy and key tables), [data catalogs and caches](../../reference/toolbox-data-catalogs-and-caches.md) (cache mechanics), [configuration manual](../../../docs/technical-manual/configuration.md#data-reuse) (user contract), [forcing units](../../reference/toolbox-forcing-units.md) and [weather-generator interface](../../reference/toolbox-weather-generator-interface.md) where their handoffs are touched.
+Status: revision 2, 2026-11-29, after external review (GPT-6.2-astra, high; verdict "redesign"; findings integrated in §7). Owner documents once landed: [run identity](../../../reference/toolbox-run-identity.md) (policy and key tables), [data catalogs and caches](../../../reference/toolbox-data-catalogs-and-caches.md) (cache mechanics), [configuration manual](../../../../docs/technical-manual/configuration.md#data-reuse) (user contract), [forcing units](../../../reference/toolbox-forcing-units.md) and [weather-generator interface](../../../reference/toolbox-weather-generator-interface.md) where their handoffs are touched.
 
 ## 1. Problem
 
