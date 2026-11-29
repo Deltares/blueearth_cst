@@ -115,6 +115,7 @@ These settings are still accepted; replace or remove them.
 - Legacy climate-index bundles remain readable and are preserved; the current calculation does not delete
   existing case evidence. Spatial index maps are no longer generated; previously inventoried index maps are
   retired after successful rendering, and unrelated files are preserved.
+- Historical climate stores written before 2026-11-29 carry a `climate-store-record/2` extraction record (or none), which names extraction code bytes rather than a method revision. They are never reused, so each project's stores are extracted again once on the next run that declares them. Stores of the default CHIRPS and mixed E-OBS-rain forcing sets, and of direct PET, can then differ in their edge cells, whose companion, PET and elevation inputs are now read over whole cells.
 
 ### Map preparation after an upgrade
 

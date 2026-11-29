@@ -274,12 +274,10 @@ python scripts/run_workflows.py --config showcase/project_config.yml --reuse-dat
 
 Sources are only read.
 
-- A historical climate store is reused when its extraction record names the same extraction code, source,
-  forcing set, hydrography entry, region geometry and catalog entries, and its data cover the requested
-  window; the requested window is then sliced from it and has the content of a fresh extraction.
-- Catalog entries are compared without the catalog root, but the shipped P-drive and local-mirror catalogs
-  describe ERA5 and CHIRPS differently, so reuse works between trials that use the same catalog.
-- Stores without an extraction record, or extracted by other extraction code, are never reused.
+- A historical climate store is reused when it was extracted with the same extraction method revision, from the same datasets as the current catalogs resolve them and for the same forcing set, and it holds the grid cells around the basin and the dates of the climate window. The basin outline need not match: the cells are cut from the store, and the cells the basin touches are recalculated from the current basin. The result equals a fresh extraction.
+- The same check runs within one trial before any dataset is read. After a toolbox update that does not change extraction results, or a basin change that stays within the stored cells, the existing store is cut down instead. A larger basin, an earlier or later window, or another dataset reads the datasets again.
+- Datasets are compared as the catalogs resolve them, including their data location, so reuse works between trials whose catalogs point at the same data.
+- Stores without an extraction record, or extracted with another extraction method revision, are never reused; this includes every store written before extraction records named a method revision. They are extracted again once.
 - A CMIP6 raw slice is reused when its recorded hash matches.
 
 Each decision is logged by the extraction or fetch rule; reuse changes no rerun decision and no run's record

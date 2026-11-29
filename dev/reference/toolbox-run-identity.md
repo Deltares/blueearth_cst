@@ -1,12 +1,20 @@
 # Run identity, reuse, reservations and batching
 
-Last updated: 2026-11-17
+Last updated: 2026-11-29
 
-Use this reference before changing what identifies a scenario collection, a WF4 simulation or an indicator
-set, before editing code inside a producer's pinned closure, and when changing experiment reservation or
-WF4 batch sizing. The [saved-results guide](../../docs/technical-manual/saved-results.md) explains
-saved products and reuse to users; the [architecture reference](toolbox-architecture.md) owns workflow
-boundaries. The modules named below own exact schemas and fields.
+Use this reference before changing what identifies a scenario collection, a WF4 simulation, an indicator set or a reusable historical climate store, before editing code inside a producer's pinned closure, and when changing experiment reservation or WF4 batch sizing. The [saved-results guide](../../docs/technical-manual/saved-results.md) explains saved products and reuse to users; the [architecture reference](toolbox-architecture.md) owns workflow boundaries. The modules named below own exact schemas and fields.
+
+## Reuse policy
+
+Prepared data are reused by what can change their values, not by what produced them. The historical climate store follows this policy; CMIP6 raw slices and the WF3 content digest still carry their earlier keys (see the [caches reference](toolbox-data-catalogs-and-caches.md#project-caches)).
+
+- **Keys** are the resolved HydroMT bindings of the sources actually read (not their raw YAML, which resolves to other data under another root), scientific settings, the producer's hand-bumped method revision and named key numerical packages.
+- **Provenance only:** code bytes, full lock files, catalog file bytes and roots as text, region polygons, model resolution, trial paths, timestamps and label attributes are recorded but never decide reuse.
+- **Coverage, not equality:** a cached artifact serves every request whose input footprint it contains, in space on the source's own axes and in time. Consumer selections (basin masks, cell weights, station mappings, region labels) are derived from the current polygon at each use.
+- **Slice equals fresh:** every value a consumer reads from a slice equals a fresh extraction of the smaller request. Where an operation depends on the box read, such as DEM averaging, the footprint is defined per output cell so that it cannot.
+- **Admission by contract:** gridded data pass their data class's contract in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before use. A contract cannot show that two methods are equivalent, so toolbox-made artifacts also carry a method revision. No route yet admits data of unknown lineage.
+- **Cache first:** an expensive producer that Snakemake reschedules validates its existing output and its reuse sources for coverage and returns after local slicing, without opening a source. Snakemake's rerun triggers keep their defaults.
+- **Exact where cheap:** WF2 series area weights, basin masks and station mappings stay exact.
 
 ## Four identities
 
@@ -85,6 +93,7 @@ re-record churn down, so justify one by "not part of the method":
   [`simulation_code.py`][simulation-code].
 - **Indicators:** `_indicator_code_inventory` in [`indicator_plan.py`][indicator-plan] over every installed
   set.
+- **Historical extraction:** `HISTORICAL_CODE_ENTRIES` (both store writers) and `HISTORICAL_INVENTORY_EXCLUDED` in `method_revisions.py`. The revision keys the store record (`climate-store-record/3`) instead of code bytes, so a no-numerical-change edit keeps every store reusable and a bump makes every store re-extract once. Rule construction, console helpers and the identity helpers are excluded: the writers receive resolved settings as rule params.
 
 [`test_module_import_direction.py`](../../tests/test_module_import_direction.py) keeps the console tier out
 of all closures, and [`test_weather_plot_identity.py`](../../tests/test_weather_plot_identity.py) keeps
