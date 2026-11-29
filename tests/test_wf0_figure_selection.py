@@ -47,7 +47,8 @@ def test_multi_source_omits_duplicates_and_preserves_unique_maps():
 
 
 def test_unique_source_temperature_relationship_survives_other_comparison_binding():
-    sources = ["era5", "other_temperature_source"]
+    # A built-in carrier: an undeclared name is a precipitation catalog entry.
+    sources = ["era5", "eobs"]
     settings = parse_settings(None, {"start": 2000, "end": 2016}, sources)
     paths = diagnostic_source_outputs("other", sources[1], settings, sources)
     assert "pt" in paths["figures"]
