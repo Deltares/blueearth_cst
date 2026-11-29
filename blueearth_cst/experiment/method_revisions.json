@@ -51,7 +51,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "7ac93dcaf6b831a70c23bd78befb5db1444803716880b9d672cb85f613aea792",
+      "closure_sha256": "db6b678f7c61d7630cce52ae8f35371e5ad68f135fb6f93050b43cce30e77c17",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -87,7 +87,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
-          "sha256": "9178140c35e05efef69313e8554e6274bc9e67aff834b1c4f99bf2e494610ce5"
+          "sha256": "0783352c93c341ba41c049b6e3652fb97107638aac32d029f558bf53957cb461"
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
@@ -116,7 +116,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Adopt schema-2 stores of listed equivalent code on native routes as revision 2; produced values unchanged"
+        "reason": "data_admission gains the CMIP6 raw-slice contract; historical admission unchanged"
       },
       "revision": 2
     },

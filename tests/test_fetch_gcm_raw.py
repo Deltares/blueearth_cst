@@ -653,9 +653,20 @@ def _attrs(components, **overrides):
         bbox=[9.0, 0.25, 9.5, 0.75],
         region_fp="regionfp",
         buffer=2,
+        cells={"y": {"dim": "lat"}, "x": {"dim": "lon"}},
     )
     kwargs.update(overrides)
     return raw_slice_attrs(components, **kwargs)
+
+
+def test_the_stored_cells_are_recorded_beside_the_polygon(components):
+    """The digest names what was acquired; the cells and polygon ride as attrs."""
+    attrs = _attrs(components)
+    assert json.loads(attrs["cst_native_cells"]) == {
+        "y": {"dim": "lat"},
+        "x": {"dim": "lon"},
+    }
+    assert attrs["cst_region_fingerprint"] == "regionfp"
 
 
 def test_a_raw_slice_never_claims_a_REDUCED_identity(components):

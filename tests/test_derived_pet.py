@@ -333,10 +333,10 @@ def test_raw_identity_excludes_method_and_reporting_but_not_source_contract():
         "pet_input_contract": INPUT_CONTRACT,
     }
     changed = {**first, "derived_pet": {"method": "debruin"}}
-    assert raw_digest(first, "region") == raw_digest(changed, "region")
+    assert raw_digest(first) == raw_digest(changed)
     assert series_digest(first, "region") != series_digest(changed, "region")
     changed = {**first, "pet_input_contract": "changed admission"}
-    assert raw_digest(first, "region") != raw_digest(changed, "region")
+    assert raw_digest(first) != raw_digest(changed)
 
 
 def test_output_selection_invalidates_series_even_when_pet_inputs_are_unchanged():
@@ -355,7 +355,7 @@ def test_output_selection_invalidates_series_even_when_pet_inputs_are_unchanged(
         "variable_spec": source_names(with_temperature),
         "derived_pet": derived_pet_identity(with_temperature),
     }
-    assert raw_digest(first, "region") == raw_digest(changed, "region")
+    assert raw_digest(first) == raw_digest(changed)
     assert series_digest(first, "region") != series_digest(changed, "region")
     assert derived_pet_identity(threshold_only) == derived_pet_identity(base)
 

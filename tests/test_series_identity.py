@@ -676,7 +676,7 @@ def test_raw_digest_ignores_the_reducer_but_series_digest_does_not():
     """
     before, after = _split_components("hash-a"), _split_components("hash-b")
 
-    assert si.raw_digest(before, REGION_FP) == si.raw_digest(after, REGION_FP)
+    assert si.raw_digest(before) == si.raw_digest(after)
     assert si.series_digest(before, REGION_FP) != si.series_digest(after, REGION_FP)
 
 
@@ -713,7 +713,7 @@ def test_the_buffer_component_is_named_for_the_cells_it_actually_spends():
 def test_raw_digest_tracks_everything_else():
     """Anything that changes the downloaded bytes must change the raw digest."""
     base = _split_components()
-    baseline = si.raw_digest(base, REGION_FP)
+    baseline = si.raw_digest(base)
 
     for field, value in [
         ("catalog_entry", "cmip6_INM/INM-CM5-0_ssp245_{member}"),
@@ -726,10 +726,32 @@ def test_raw_digest_tracks_everything_else():
     ]:
         changed = dict(base)
         changed[field] = value
-        assert si.raw_digest(changed, REGION_FP) != baseline, field
+        assert si.raw_digest(changed) != baseline, field
 
-    # the polygon is not a component but is folded in
-    assert si.raw_digest(base, "b" * 64) != baseline
+
+def test_the_region_polygon_moves_the_series_digest_but_not_the_raw_one():
+    """A slice is a box of native cells; which region it serves is not identity.
+
+    The series still averages over the region's cells, so its digest keeps the
+    polygon fingerprint. The raw slice records its cells instead
+    (`native_cells`), and a different polygon inside them reuses it.
+    """
+    base = _split_components()
+    assert si.series_digest(base, "b" * 64) != si.series_digest(base, REGION_FP)
+    assert "region_fingerprint" not in si.raw_components(base)
+
+
+def test_the_legacy_recipe_is_the_schema_6_digest_with_the_polygon():
+    """Schema-6 slices are adopted by recomputing their own recipe.
+
+    The value is the pre-t044 `raw_digest`: the raw components at schema 6 plus
+    the polygon fingerprint, through `series_digest`'s canonicalization.
+    """
+    base = _split_components()
+    legacy = dict(si.raw_components(base), schema_version="6")
+    assert si.legacy_raw_digest(base, REGION_FP) == si.series_digest(legacy, REGION_FP)
+    assert si.legacy_raw_digest(base, REGION_FP) != si.legacy_raw_digest(base, "b" * 64)
+    assert si.legacy_raw_digest(base, REGION_FP) != si.raw_digest(base)
 
 
 def test_raw_components_drops_only_the_reducer_hash():
@@ -786,6 +808,26 @@ def test_assert_raw_identity_rejects_a_poisoned_slice(tmp_path):
 
     with pytest.raises(RuntimeError, match="cst_raw_digest"):
         si.assert_raw_identity(path, "expected-digest", "label")
+
+
+def test_assert_raw_identity_rejects_a_slice_cut_for_another_polygon(tmp_path):
+    """The digest no longer names the polygon, so a full-slice reader checks it.
+
+    The reducer averages every stored cell: a slice cut for another region
+    passes the digest and would reduce over the wrong cells.
+    """
+    path = tmp_path / "raw.nc"
+    ds = _write_raw(path, "expected-digest")
+    ds.attrs["cst_region_fingerprint"] = REGION_FP
+    ds.to_netcdf(tmp_path / "cut.nc")
+
+    si.assert_raw_identity(tmp_path / "cut.nc", "expected-digest", "label", REGION_FP)
+    with pytest.raises(RuntimeError, match="another region polygon"):
+        si.assert_raw_identity(
+            tmp_path / "cut.nc", "expected-digest", "label", "b" * 64
+        )
+    with pytest.raises(RuntimeError, match="another region polygon"):
+        si.assert_raw_identity(path, "expected-digest", "label", REGION_FP)
 
 
 def test_assert_raw_identity_rejects_an_unknown_schema_and_an_unreadable_file(tmp_path):
@@ -939,9 +981,9 @@ def test_only_differing_versions_invalidate_previous_cache_identity(catalog):
     legacy = {
         key: value for key, value in changed.items() if key != "per_variable_sources"
     }
-    assert si.raw_digest(changed, "region") != si.raw_digest(legacy, "region")
+    assert si.raw_digest(changed) != si.raw_digest(legacy)
     assert si.series_digest(changed, "region") != si.series_digest(legacy, "region")
-    assert ordinary["schema_version"] == legacy["schema_version"] == "6"
+    assert ordinary["schema_version"] == legacy["schema_version"] == si.SCHEMA_VERSION
 
 
 def test_pinned_uri_takes_the_newest_when_a_variable_records_several():

@@ -60,7 +60,7 @@ os.environ.setdefault("GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT", "false")
 
 import numpy as np
 
-from blueearth_cst.projections import grid_weights, series_identity
+from blueearth_cst.projections import grid_weights, native_cells, series_identity
 from blueearth_cst.shared.snake_utils import log_row, tee_to_log
 
 
@@ -470,15 +470,13 @@ def bbox_index_slice(centers, low, high, buffer, axis="axis", source=""):
             "rather than clipped to the edge, which would silently drop the part "
             "of the region that wrapped."
         )
-    ladder = np.arange(edges.size, dtype="float64")
-    ascending = edges[-1] > edges[0]
-    positions = np.interp(
-        [low, high],
-        edges if ascending else edges[::-1],
-        ladder if ascending else ladder[::-1],
+    # Shared with `native_cells.request_selection`, which places a later
+    # request on a stored slice's recorded ladder with the same arithmetic.
+    start, end = native_cells.index_bounds(
+        native_cells.ladder_positions(edges, low, high), buffer
     )
-    first = max(int(np.round(positions.min() - buffer)), 0)
-    last = max(int(np.round(positions.max() + buffer)), 0)
+    first = max(int(np.round(start)), 0)
+    last = max(int(np.round(end)), 0)
     return slice(first, last)
 
 
@@ -634,11 +632,16 @@ def raw_slice_attrs(
     bbox,
     region_fp,
     buffer,
+    cells,
 ):
     """The ``cst_*`` block stamped on a raw slice -- the seam with the reduce stage.
 
     ``series_identity.assert_raw_identity`` reads these back, which is what lets
-    the reduce stage make ZERO remote calls. One key here is DIAGNOSTIC rather
+    the reduce stage make ZERO remote calls. ``cst_raw_digest`` names what was
+    acquired; ``cst_native_cells`` (``native_cells.slice_record``) the cells
+    stored, which decide whether the slice serves another region; and
+    ``cst_region_fingerprint`` the polygon the slice was cut for, which the
+    consumers check. One key here is DIAGNOSTIC rather
     than part of the seam -- ``cst_entry_identity_digest`` exists so a digest
     mismatch can name the component that moved -- and two keys are deliberately
     ABSENT:
@@ -660,6 +663,7 @@ def raw_slice_attrs(
         "cst_region_bounds": ", ".join(f"{b:.9g}" for b in bbox),
         "cst_region_fingerprint": region_fp,
         "cst_buffer_cells": buffer,
+        native_cells.CELLS_ATTR: native_cells.dump_record(cells),
         "cst_members": member,
         "cst_source_paths": json.dumps(components.get("pins", {}), sort_keys=True),
         "cst_crs": str((entry_meta.get("metadata", {}) or {}).get("crs", "")),
@@ -754,8 +758,14 @@ def read_variable_slices(
     buffer,
     window,
     admit_pet=False,
+    full_axes=None,
 ):
-    """Read differing versions through HydroMT, checking compatibility before merge."""
+    """Read differing versions through HydroMT, checking compatibility before merge.
+
+    ``full_axes``, when given, is a dict that receives the unclipped ``y`` and
+    ``x`` axes when the reads took the irregular-grid clip, so the caller can
+    record the stored cells' true edges (``native_cells.slice_record``).
+    """
     import hydromt
     import xarray as xr
     from hydromt.error import NoDataException
@@ -958,6 +968,8 @@ def read_variable_slices(
         started = perf_counter(), process_time()
         merged = merged.load()
         _log_timing("merged load", started)
+        if full_axes is not None and irregular_grid is not None:
+            full_axes.update(y=irregular_grid[3], x=irregular_grid[4])
         return merged, next(iter(calendars.values()))
     finally:
         for data in owners:
@@ -992,9 +1004,9 @@ def fetch_raw_slice(
     without touching the network when a valid slice is already there.
 
     Args:
-        region_path: polygon whose bounds clip the store. Part of the cache
-            identity via `series_identity.region_fingerprint`, so a different
-            polygon is a different slice.
+        region_path: polygon whose bounds clip the store. Not part of the
+            acquisition identity: its fingerprint is stamped on the slice
+            (`cst_region_fingerprint`) beside the stored native cells.
         raw_nc_out: destination netCDF.
         catalog_path: hydromt data catalog (the generated cmip6 one).
         catalog_entry: entry name, `{member}` placeholder still in it.
@@ -1030,11 +1042,14 @@ def fetch_raw_slice(
 
     cache_started = perf_counter(), process_time()
     region_fp = series_identity.region_fingerprint(region_path)
-    expected_raw_digest = series_identity.raw_digest(components, region_fp)
+    expected_raw_digest = series_identity.raw_digest(components)
 
     def matches(path):
         return series_identity.cache_hit(
             [path], expected_raw_digest, digest_attr="cst_raw_digest"
+        ) and (
+            series_identity.read_series_attrs(path).get("cst_region_fingerprint")
+            == region_fp
         )
 
     # A sibling project's slice with the same digest is the same slice; copied,
@@ -1049,9 +1064,7 @@ def fetch_raw_slice(
             )
 
     # --- revalidation before touching the network (D9's argument, one layer up)
-    if series_identity.cache_hit(
-        [raw_nc_out], expected_raw_digest, digest_attr="cst_raw_digest"
-    ):
+    if matches(raw_nc_out):
         # `raw cache_hit <entry> (<path>)` said one identity three times: the
         # file's basename IS the resolved entry name with `/` sanitized to `_`
         # (`series_identity.series_key`), so the name and the path restated each
@@ -1280,6 +1293,9 @@ def fetch_raw_slice(
     # cleanly and still stages. The duplicate-axis face of the same ambiguity
     # is caught by `check_time_axis` below, which carries its own message.
     split_calendar = None
+    # The unclipped axes, kept when the irregular-grid clip ran, so the stored
+    # cells' boundary edges are the full grid's midpoints (`native_cells`).
+    full_axes = {}
     read_started = perf_counter(), process_time()
     if split_pins:
         data, split_calendar = read_variable_slices(
@@ -1292,6 +1308,7 @@ def fetch_raw_slice(
             buffer,
             acquisition_window,
             admit_pet=bool(components.get("pet_input_contract")),
+            full_axes=full_axes,
         )
     else:
         with explaining_ambiguous_versions(entry, ambiguous):
@@ -1324,6 +1341,10 @@ def fetch_raw_slice(
                         entry,
                         time_range=acquisition_window,
                         variables=variables,
+                    )
+                    full_axes.update(
+                        y=data[data.raster.y_dim].values,
+                        x=data[data.raster.x_dim].values,
                     )
                     data = clip_to_bbox(
                         data,
@@ -1410,6 +1431,12 @@ def fetch_raw_slice(
         if _name in data:
             data[_name].attrs["units"] = _units
 
+    cells = native_cells.slice_record(
+        data,
+        data.raster.y_dim,
+        data.raster.x_dim,
+        (full_axes["y"], full_axes["x"]) if full_axes else None,
+    )
     data.attrs.update(
         raw_slice_attrs(
             components,
@@ -1422,6 +1449,7 @@ def fetch_raw_slice(
             bbox,
             region_fp,
             buffer,
+            cells,
         )
     )
     if chosen:

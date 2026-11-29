@@ -355,7 +355,7 @@ def test_state_identity_separates_raw_from_selected_outputs():
         "variables": source_names(expanded),
         "derived_states": derived_state_identity(expanded),
     }
-    assert raw_digest(first, "region") == raw_digest(second, "region")
+    assert raw_digest(first) == raw_digest(second)
     assert series_digest(first, "region") != series_digest(second, "region")
     assert derived_state_identity(
         parse({"tdew": {"method": "specific_humidity", "change": "absolute"}})

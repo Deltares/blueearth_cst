@@ -186,6 +186,146 @@ def admit_historical(
     return failures + _plausibility_failures(dataset, variables, domain)
 
 
+#: Plausibility guards for monthly CMIP6 source variables after the catalog
+#: adapter (mm/day, degC, hPa, W/m2). They catch unconverted or mislabelled
+#: units and signs; the precipitation floor tolerates model round-off below
+#: zero. Variables not listed are checked for finiteness only.
+PROJECTION_BOUNDS = {
+    "precip": (-0.1, 2000.0),
+    "temp": (-95.0, 65.0),
+    "temp_min": (-95.0, 65.0),
+    "temp_max": (-95.0, 65.0),
+    "press": (300.0, 1150.0),
+    "press_msl": (800.0, 1150.0),
+    "kin": (0.0, 1500.0),
+    "kout": (0.0, 1500.0),
+}
+
+#: Spacing of a monthly or daily time axis, in days.
+_PROJECTION_STEP_DAYS = (0.9, 31.5)
+
+
+def _projection_time_failures(dataset, window) -> list[str]:
+    if "time" not in dataset.coords:
+        return ["time: no time axis"]
+    times = pd.DatetimeIndex(dataset["time"].values)
+    if times.empty:
+        return ["time: empty time axis"]
+    if not times.is_unique or not times.is_monotonic_increasing:
+        return ["time: labels are not unique and increasing"]
+    failures = []
+    if times.size > 1:
+        step = float(np.median(np.diff(times.values) / np.timedelta64(1, "D")))
+        low, high = _PROJECTION_STEP_DAYS
+        if not low <= step <= high:
+            failures.append(f"time: median step {step:g} days is not daily or monthly")
+    if not str(dataset.attrs.get("cst_calendar", "")).strip():
+        failures.append("time: calendar not declared (cst_calendar)")
+    if window is not None:
+        recorded = dataset.attrs.get("cst_acquisition_window", "")
+        if recorded != " / ".join(window):
+            failures.append(
+                f"coverage: acquisition window {recorded!r}, needs {' / '.join(window)!r}"
+            )
+        start, end = (pd.Timestamp(bound) for bound in window)
+        if times[0] < start or times[-1] > end + pd.Timedelta(days=1):
+            failures.append(
+                f"coverage: holds {times[0].date()}..{times[-1].date()}, "
+                f"outside {start.date()}..{end.date()}"
+            )
+    return failures
+
+
+def admit_projection_raw(
+    dataset: xr.Dataset,
+    *,
+    variables: Sequence[str],
+    units: Mapping[str, str] | None = None,
+    window: tuple[str, str] | None = None,
+    bbox: Sequence[float] | None = None,
+    buffer: int = 0,
+    region_fingerprint: str | None = None,
+) -> list[str]:
+    """Named failures of a raw CMIP6 slice for one request; empty when admitted.
+
+    Checks, each reported under its name: ``variables`` (the requested source
+    variables), ``units`` (each variable's ``units`` label equals the
+    configured one; the adapter converts values without relabelling them),
+    ``grid`` (the recorded native axes exist and are 1-D and strictly
+    monotonic; regular spacing is not required, so Gaussian latitudes pass),
+    ``time`` (unique increasing daily or monthly labels, declared calendar),
+    ``coverage`` (the recorded acquisition ``window`` and, for ``bbox``, the
+    request's native cells inside the stored ones, decided by
+    ``native_cells.request_selection`` with the fetch's own selection),
+    ``completeness`` (every variable finite in at least one request cell at
+    every time step, so every month has a basin mean) and ``plausibility``
+    (:data:`PROJECTION_BOUNDS` over the request cells).
+
+    A slice that starts or ends inside its window passes: the store is short,
+    and a fresh read returns the same steps. Omitted ``units``, ``window`` or
+    ``bbox`` skip that check; without ``bbox`` completeness and plausibility
+    cover every stored cell.
+    """
+    from blueearth_cst.projections import native_cells
+
+    missing = sorted(set(variables) - set(dataset.data_vars))
+    if missing:
+        return [f"variables: missing {missing}"]
+    failures = []
+    if units is not None:
+        failures += [
+            f"units: {name} labelled {dataset[name].attrs.get('units')!r}, "
+            f"expected {label!r}"
+            for name, label in units.items()
+            if name in dataset and dataset[name].attrs.get("units") != label
+        ]
+    record = native_cells.read_record(dataset.attrs)
+    if record is None:
+        failures.append(f"grid: no readable {native_cells.CELLS_ATTR} record")
+    else:
+        for name in ("y", "x"):
+            dim = record[name].get("dim")
+            values = np.asarray(dataset[dim].values) if dim in dataset.coords else None
+            steps = np.diff(values) if values is not None and values.ndim == 1 else None
+            if steps is None or not (np.all(steps > 0) or np.all(steps < 0)):
+                failures.append(f"grid: {dim} is not a 1-D monotonic native axis")
+    failures += _projection_time_failures(dataset, window)
+    selection = {}
+    if bbox is not None and record is not None and not failures:
+        chosen = native_cells.request_selection(
+            dataset, bbox, buffer, region_fingerprint
+        )
+        if chosen is None:
+            failures.append(
+                "coverage: the request's native cells are not inside the stored "
+                "cells (or an edge sits at a rounding tie)"
+            )
+        else:
+            selection = chosen
+    if failures:
+        return failures
+    cells = dataset.isel(selection) if selection else dataset
+    spatial = [record[name]["dim"] for name in ("y", "x")]
+    for name in variables:
+        field = cells[name]
+        finite = np.isfinite(field).any(dim=spatial)
+        if not bool(finite.all()):
+            failures.append(
+                f"completeness: {name} has {int((~finite).sum())} time step(s) "
+                "without a finite value in the request cells"
+            )
+            continue
+        if name in PROJECTION_BOUNDS:
+            low, high = PROJECTION_BOUNDS[name]
+            observed = (float(field.min()), float(field.max()))
+            if observed[0] < low or observed[1] > high:
+                failures.append(
+                    f"plausibility: {name} spans {observed[0]:g}..{observed[1]:g}, "
+                    f"outside {low:g}..{high:g}"
+                )
+    return failures
+
+
 def catalog_entries(catalogs, names) -> dict[str, dict[str, Any]]:
     """Resolved entries HydroMT selects for ``names``, for unit profiles."""
     import hydromt

@@ -50,7 +50,16 @@ from typing import Iterable, Mapping, Sequence
 #: ``cst_series_digest``. Bumping is what makes the existing v1 series re-derive
 #: instead of being silently accepted without the new provenance; it is nearly free
 #: now that a re-reduction reads local disk.
-SCHEMA_VERSION = "6"
+SCHEMA_VERSION = "7"
+#: Bumped 6->7 when the raw digest dropped the region polygon (t044): a raw
+#: slice is now identified by what was acquired, and whether it serves a region
+#: is decided by its recorded native cells (``native_cells``). The digest recipe
+#: changed, so the bump is what keeps a schema-6 slice from matching by
+#: accident. Schema-6 slices are adopted only through :func:`legacy_raw_digest`
+#: for the polygon they were cut for; series re-reduce locally.
+#:
+#: Schema of the raw slices written before the polygon left the raw digest.
+LEGACY_RAW_SCHEMA = "6"
 #: Bumped 5->6 when the NEWEST published version started winning in
 #: `pinned_uri` (owner ruling 2026-08-19; the before/after counts are in
 #: dev/records/milestones/r08/cmip6-readability-measurements.md, section 2). Unlike every
@@ -770,9 +779,10 @@ def raw_components(components: Mapping) -> dict:
 
     The stage-A split (design revision 6) separates *fetching* a slice of the
     remote store from *reducing* it. What the raw bytes are determined by — catalog
-    entry, entry identity, pins, members, acquisition window, buffer, variable spec,
-    polygon — is exactly the series' component set minus ``reducer_module_hash``:
-    changing the reduction cannot change what was downloaded.
+    entry, entry identity, pins, members, acquisition window, buffer, variable spec —
+    is exactly the series' component set minus ``reducer_module_hash``:
+    changing the reduction cannot change what was downloaded. Which cells were
+    acquired is recorded on the slice, not hashed (:func:`raw_digest`).
 
     Calculated PET's method is also series-only; its required source fields and
     admission identity remain acquisition inputs. Reporting thresholds never
@@ -790,14 +800,33 @@ def raw_components(components: Mapping) -> dict:
     }
 
 
-def raw_digest(components: Mapping, region_fingerprint_hex: str) -> str:
-    """Identity of a raw slice: :func:`raw_components` plus the polygon content.
+def _canonical_digest(payload: Mapping) -> str:
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
-    Same canonicalization as :func:`series_digest`, over the reducer-free subset, so
-    a raw slice and the series derived from it are checkable against each other
-    without re-reading the store.
+
+def raw_digest(components: Mapping) -> str:
+    """Acquisition identity of a raw slice: :func:`raw_components`, no polygon.
+
+    A slice is a box of whole native cells, so the region it was cut for is not
+    part of what it is: the cells are recorded on the slice
+    (``native_cells.CELLS_ATTR``) and a request is served when they contain the
+    cells it selects. Same canonicalization as :func:`series_digest`.
     """
-    return series_digest(raw_components(components), region_fingerprint_hex)
+    return _canonical_digest(raw_components(components))
+
+
+def legacy_raw_digest(components: Mapping, region_fingerprint_hex: str) -> str:
+    """The schema-6 raw digest the current components imply for one polygon.
+
+    Schema 6 hashed the raw components together with the polygon fingerprint.
+    A schema-6 slice whose recorded digest equals this value, computed with the
+    fingerprint it records, was acquired with every current non-polygon
+    component, so its values are what a fresh read of that polygon returns.
+    """
+    legacy = dict(raw_components(components))
+    legacy["schema_version"] = LEGACY_RAW_SCHEMA
+    return series_digest(legacy, region_fingerprint_hex)
 
 
 def entry_identity_digest(components: Mapping, member: str) -> str:
@@ -842,8 +871,7 @@ def series_digest(components: Mapping, region_fingerprint_hex: str) -> str:
     """
     payload = dict(components)
     payload["region_fingerprint"] = region_fingerprint_hex
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return _canonical_digest(payload)
 
 
 def verify_pins(
@@ -967,6 +995,7 @@ def assert_raw_identity(
     path: str | os.PathLike,
     expected_raw_digest: str,
     raw_label: str,
+    region_fp: str | None = None,
 ) -> None:
     """Raise unless the local raw slice is the one this configuration implies.
 
@@ -974,6 +1003,11 @@ def assert_raw_identity(
     reopens the store, so this check is the only thing standing between a stale or
     hand-planted slice and change factors computed from the wrong data. Fail loud,
     naming both digests and the fix.
+
+    The digest names what was acquired, not where: a consumer that reads every
+    cell of the slice passes ``region_fp`` as well, and the slice must have been
+    cut for that polygon (``cst_region_fingerprint``), which the fetch rule
+    stamps on every slice it writes or cuts.
     """
     attrs = read_series_attrs(path)
     if not attrs:
@@ -993,8 +1027,16 @@ def assert_raw_identity(
         raise RuntimeError(
             f"raw slice {raw_label} has cst_raw_digest {found!r}, expected "
             f"{expected_raw_digest!r}. The slice was acquired under a different "
-            "catalog entry, pin, acquisition window, buffer, variable set or region. "
+            "catalog entry, pin, acquisition window, buffer or variable set. "
             "Delete it and re-run so the fetch rule re-acquires it; do NOT reduce it."
+        )
+    if region_fp is not None and attrs.get("cst_region_fingerprint") != region_fp:
+        raise RuntimeError(
+            f"raw slice {raw_label} was cut for another region polygon "
+            f"(cst_region_fingerprint {attrs.get('cst_region_fingerprint')!r}, "
+            f"current {region_fp!r}), so its cells are not this region's. Re-run "
+            "the fetch rule (--forcerun fetch_cmip6_projections), which cuts a "
+            "covering slice without downloading; do NOT reduce it."
         )
 
 

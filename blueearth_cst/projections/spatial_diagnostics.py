@@ -103,11 +103,18 @@ def prepare_spatial_changes(
             path = Path(point[f"raw_path_{role}"])
             components = point.get(f"digest_components_{role}")
             digest = (
-                series_identity.raw_digest(components, region_fp)
+                series_identity.raw_digest(components)
                 if components
                 else point[f"raw_digest_{role}"]
             )
-            series_identity.assert_raw_identity(path, digest, str(path))
+            # Gridded changes read every stored cell, so the slice must have
+            # been cut for the region its series was reduced over.
+            series_identity.assert_raw_identity(
+                path,
+                digest,
+                str(path),
+                region_fp=point.get(f"region_fp_{role}") or region_fp or None,
+            )
             with xr.open_dataset(path) as raw:
                 series_identity.assert_raw_coverage(
                     raw,
@@ -265,10 +272,12 @@ def prepare_retained_spatial_changes(ensemble_dir, tables, record, output):
             series_path = ensemble_dir / "scalar" / Path(item["path"]).name
             with xr.open_dataset(series_path) as source:
                 digest = source.attrs.get("cst_raw_digest")
-            if not digest:
+                region = source.attrs.get("cst_region_fingerprint")
+            if not digest or not region:
                 raise ValueError(f"retained series has no raw identity: {series_path}")
             point[f"raw_path_{role}"] = str(ensemble_dir / "raw" / series_path.name)
             point[f"raw_digest_{role}"] = digest
+            point[f"region_fp_{role}"] = region
         points.append(point)
     spec = {k: VariableSpec(*value) for k, value in record["variable_spec"].items()}
     return prepare_spatial_changes(

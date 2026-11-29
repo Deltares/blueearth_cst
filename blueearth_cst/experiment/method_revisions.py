@@ -74,6 +74,11 @@ HISTORICAL_INVENTORY_EXCLUDED = (
     "blueearth_cst/spatial/config.py",
     "blueearth_cst/experiment/catalog_identity.py",
     "blueearth_cst/experiment/content_identity.py",
+    # CMIP6 raw-slice admission, which `data_admission` reaches lazily; no
+    # historical store is selected or read through it.
+    "blueearth_cst/projections/__init__.py",
+    "blueearth_cst/projections/grid_weights.py",
+    "blueearth_cst/projections/native_cells.py",
 )
 
 

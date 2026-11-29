@@ -357,9 +357,10 @@ if __name__ == "__main__":
                 if isinstance(sm.input.raw_nc, (list, tuple))
                 else [str(sm.input.raw_nc)]
             )
-            expected_raw_digest = series_identity.raw_digest(
-                digest_components, region_fp
-            )
+            # The raw digest names what was acquired; the polygon the slice was
+            # cut for is checked beside it, because this reduction averages
+            # every stored cell.
+            expected_raw_digest = series_identity.raw_digest(digest_components)
 
             ds_members_mean_stats_time = []
 
@@ -397,7 +398,7 @@ if __name__ == "__main__":
                     module="stats",
                 )
                 series_identity.assert_raw_identity(
-                    raw_path, expected_raw_digest, raw_label
+                    raw_path, expected_raw_digest, raw_label, region_fp=region_fp
                 )
                 # Eager: a lazy read feeding the merge + to_netcdf below deadlocks
                 # dask's thread pool on the HDF5 lock (measured, commit bf1f4a5).

@@ -150,7 +150,6 @@ def test_the_tool_reproduces_a_digest_wf2_itself_wrote():
     slices = sorted(RAW_DIR.glob("cmip6_*.nc"))
     assert slices, "the fixture's raw/ is empty; this test would prove nothing"
 
-    region_fp = _si.region_fingerprint(str(REGION))
     checked = 0
     stale = 0
     recatalogued = 0
@@ -159,10 +158,11 @@ def test_the_tool_reproduces_a_digest_wf2_itself_wrote():
             written = ds.attrs.get("cst_raw_digest")
             schema = ds.attrs.get("cst_schema_version")
             recorded_entry = ds.attrs.get("cst_entry_identity_digest")
+            recorded_region = ds.attrs.get("cst_region_fingerprint", "")
             variables = {name: {"units": ""} for name in ds.data_vars}
         if not written:
             continue
-        if schema != _si.SCHEMA_VERSION:
+        if schema not in (_si.SCHEMA_VERSION, _si.LEGACY_RAW_SCHEMA):
             stale += 1
             continue
         # stem: cmip6_<model with _ for />_<experiment>_<member>
@@ -186,7 +186,13 @@ def test_the_tool_reproduces_a_digest_wf2_itself_wrote():
             f"the components carry ({sorted(known_members)}); attribution would "
             "silently skip every slice"
         )
-        recomputed = _si.raw_digest(components, region_fp)
+        # A schema-6 slice is adopted by recomputing its own recipe with the
+        # polygon it records; a current slice carries no polygon in its digest.
+        recomputed = (
+            _si.raw_digest(components)
+            if schema == _si.SCHEMA_VERSION
+            else _si.legacy_raw_digest(components, recorded_region)
+        )
         if recomputed != written and recorded_entry:
             # The catalog entry this slice was built from is not the one on disk
             # now, so the digest SHOULD differ and the artifact is simply stale.
