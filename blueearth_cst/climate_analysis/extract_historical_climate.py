@@ -1174,11 +1174,13 @@ def historical_store_record(sm, region):
     )
 
 
-def admission_failures(sm, region, climate_nc, window=None) -> list[str]:
+def admission_failures(sm, region, climate_nc, window=None, record=None):
     """Named historical-admission failures of a store written for this job.
 
     Shared by both store writers and applied to reused slices; see
-    ``blueearth_cst/shared/data_admission.py``.
+    ``blueearth_cst/shared/data_admission.py``. Unit profiles come from the
+    resolved bindings in ``record`` when there is one, which cover every
+    source the route reads, so no second catalog parse is needed.
     """
     from blueearth_cst.shared.data_admission import admit_historical, catalog_entries
 
@@ -1191,7 +1193,12 @@ def admission_failures(sm, region, climate_nc, window=None) -> list[str]:
         if forcing_required or recipe.uses_eobs
         else (recipe.precip_source,)
     )
-    entries = catalog_entries(job_catalogs(sm), roles)
+    bindings = (record or {}).get("bindings") or {}
+    entries = (
+        {name: bindings[name] for name in roles if name is not None}
+        if all(bindings.get(name) for name in roles if name is not None)
+        else catalog_entries(job_catalogs(sm), roles)
+    )
     with xr.open_dataset(climate_nc) as ds:
         return admit_historical(
             ds,
@@ -1246,7 +1253,7 @@ def _slice_covering_store(sm, region, record, parts) -> bool:
     reasons: list[str] = []
     window = (sm.params.starttime, sm.params.endtime)
     bbox = tuple(region.total_bounds)
-    for store, slice_start, cells in data_reuse.covering_stores(
+    for store, slice_start, cells, slice_end in data_reuse.covering_stores(
         candidates,
         record,
         bbox=bbox,
@@ -1272,7 +1279,7 @@ def _slice_covering_store(sm, region, record, parts) -> bool:
             enforce_min_years=getattr(sm.params, "enforce_min_years", True),
         )
         failures = admission_failures(
-            sm, region, parts["climate_nc"], window=(slice_start, window[1])
+            sm, region, parts["climate_nc"], (slice_start, slice_end), record
         )
         if failures:
             reasons.append(f"{label}: {'; '.join(failures)}")
@@ -1314,7 +1321,9 @@ def run_store_job(sm, extract) -> None:
     try:
         if not _slice_covering_store(sm, region, record, parts):
             extract(sm, region, parts["climate_nc"], parts.get("oro_nc"))
-            failures = admission_failures(sm, region, parts["climate_nc"])
+            failures = admission_failures(
+                sm, region, parts["climate_nc"], record=record
+            )
             if failures:
                 raise ValueError(
                     f"{sm.params.clim_source} store fails historical admission: "

@@ -51,7 +51,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "fafa57c8afdff5b6bf10f4e8d6e9e1ece309ffde01e2a91dd426bc3b28ba21cb",
+      "closure_sha256": "d7e1d053802e6e61e3cfb39f8a1ccf4c113fe44cb67564de966c8e28b6b9d1b8",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -67,7 +67,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "4686da649924b57b5b70434478a6cf01b64c2277cf1c255d2833c66014ff07aa"
+          "sha256": "f815f4865fc63b2418a0ff98c93c3b765b8c2b243769d714489497af31967e91"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -91,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "f4d8ebbaf375e53a71c84e8d82344a32eb9f170a0d1ac9b94f6487827d5b4ef5"
+          "sha256": "b618a9b0054b2f2b6f7fe627b0a4f79b8563687f1571af0e6e60be4be72aafff"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -116,7 +116,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Cache-first store job shared by both writers: covering own, project or reuse-source stores are sliced to the output cells and published atomically; produced values unchanged"
+        "reason": "Reuse a store stamped with the request's own box or window as is; take admission unit profiles from the record's bindings; produced values unchanged"
       },
       "revision": 2
     },
@@ -379,7 +379,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "e1dca264fd99e953be33fe85acddb434a9fd13e4d759475844afc5675b6c044b",
+      "closure_sha256": "9c471388c05a2da57035b1f63ac9b744d017351efc46c202b2ea9c12794299f4",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -455,7 +455,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "4d384aa8fecec1db45e693390be5635bab597ae83001fb1b136f375149d1af6a"
+          "sha256": "b68ec3390db6f6a4c6cf25abeb0579d611313442b8aebee38ef4bc958334e2df"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -480,7 +480,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "ClimateStoreRule.rule_outputs flags store outputs update() for their producer declarations"
+        "reason": "climate_store_rule checks the historical-extraction pin at parse time; docstring on replaced data"
       },
       "revision": 1
     },

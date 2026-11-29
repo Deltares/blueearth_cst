@@ -48,20 +48,30 @@ def reads(monkeypatch):
     return calls
 
 
-def _job(project: Path, catalog: Path, bbox, *, reuse_from=()):
-    """A default-CHIRPS store job of ``project`` for the region ``bbox``."""
+def _job(
+    project: Path,
+    catalog: Path,
+    bbox,
+    *,
+    reuse_from=(),
+    clim_source="chirps",
+    endtime=END,
+    forcing=None,
+):
+    """A store job of ``project`` for the region ``bbox`` (default CHIRPS)."""
     region = project / "data" / "spatial" / "geoms" / "region.geojson"
     region.parent.mkdir(parents=True, exist_ok=True)
     gpd.GeoDataFrame(geometry=[box(*bbox)], crs=4326).to_file(region)
-    store = project / data_reuse.HISTORICAL_STORE_DIR / STORE
+    store = project / data_reuse.HISTORICAL_STORE_DIR / f"{clim_source}_{STORE[7:]}"
     store.mkdir(parents=True, exist_ok=True)
     return SimpleNamespace(
         params=SimpleNamespace(
-            clim_source="chirps",
+            clim_source=clim_source,
             starttime=START,
-            endtime=END,
+            endtime=endtime,
             hydrography="merit_hydro_ihu",
             enforce_min_years=False,
+            forcing=forcing,
         ),
         input=SimpleNamespace(region_geojson=str(region), catalog=str(catalog)),
         output=SimpleNamespace(
@@ -73,8 +83,8 @@ def _job(project: Path, catalog: Path, bbox, *, reuse_from=()):
     )
 
 
-def _run(sm):
-    run_store_job(sm, _extract_from_sources)
+def _run(sm, extract=_extract_from_sources):
+    run_store_job(sm, extract)
     return Path(sm.output.climate_nc).parent
 
 
@@ -107,6 +117,46 @@ def test_a_rerun_after_a_script_edit_reads_no_source(tmp_path, catalog, reads):
     record = json.loads((store / data_reuse.RECORD_RELPATH).read_text())
     assert record["schema"] == data_reuse.RECORD_SCHEMA
     assert not any(path.name.endswith(".part") for path in store.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("bbox", "endtime"),
+    [
+        # 10.275 is a CHIRPS cell centre, as hydrography-grid bounds often are.
+        ((10.275, 50.31, 10.58, 50.57), END),
+        # The sources end on 12 January; the store holds what they deliver.
+        (SMALL, "2000-01-20T00:00:00"),
+    ],
+    ids=["edge-on-a-cell-centre", "source-shorter-than-window"],
+)
+def test_an_unchanged_request_reruns_without_reads(
+    tmp_path, catalog, reads, bbox, endtime
+):
+    sm = _job(tmp_path / "trial" / "outputs", catalog, bbox, endtime=endtime)
+    _run(sm)
+    reads.clear()
+
+    _run(sm)
+
+    assert reads == []
+
+
+def test_the_e_obs_writer_reruns_without_reads(tmp_path, catalog, reads):
+    from blueearth_cst.climate_analysis.extract_eobs_store import extract_eobs_store
+
+    project = tmp_path / "trial" / "outputs"
+    _run(_job(project, catalog, LARGE, clim_source="eobs"), extract_eobs_store)
+    assert "eobs" in reads
+    reads.clear()
+
+    store = _run(_job(project, catalog, SMALL, clim_source="eobs"), extract_eobs_store)
+
+    assert reads == []
+    fresh = _run(
+        _job(tmp_path / "fresh" / "outputs", catalog, SMALL, clim_source="eobs"),
+        extract_eobs_store,
+    )
+    _assert_same_store(store, fresh)
 
 
 def test_a_region_change_inside_the_store_reads_no_source(tmp_path, catalog, reads):

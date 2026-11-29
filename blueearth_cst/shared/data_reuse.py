@@ -275,7 +275,7 @@ def covering_stores(
     reasons: list[str],
     needs_sidecar: bool = False,
 ):
-    """Yield ``(store, slice_start, cells)`` for each candidate serving a request.
+    """Yield ``(store, slice_start, cells, slice_end)`` per serving candidate.
 
     A candidate serves when its record matches on :data:`MATCH_FIELDS`, its
     stored axes hold the request's output cells (``output_cell_slices``) and
@@ -285,6 +285,13 @@ def covering_stores(
     1 January; a store with any other offset was clipped by its source and is
     not used. One short reason per rejected candidate is appended to
     ``reasons``.
+
+    A store stamped with the request's own region box holds exactly the
+    request's output cells, so all of them are kept without recomputing the
+    selection (box edges on cell centres are common: region bounds lie on the
+    hydrography grid). A store recorded for the request's own window holds
+    what a fresh extraction would deliver, including a source's shorter
+    coverage, so its whole time axis is kept.
     """
     import xarray as xr
 
@@ -308,7 +315,15 @@ def covering_stores(
             reasons.append(f"{label}: lacks orography.nc")
             continue
         with xr.open_dataset(climate_nc) as stored:
-            rows, columns, reason = output_cell_slices(stored, bbox, buffer)
+            stamped = [float(value) for value in stored.attrs.get("region_bbox", [])]
+            if stamped == [float(value) for value in bbox]:
+                rows, columns, reason = (
+                    slice(0, stored.raster.height),
+                    slice(0, stored.raster.width),
+                    None,
+                )
+            else:
+                rows, columns, reason = output_cell_slices(stored, bbox, buffer)
             times = pd.DatetimeIndex(stored["time"].values)
         if reason is not None:
             reasons.append(f"{label}: {reason}")
@@ -317,6 +332,9 @@ def covering_stores(
             reasons.append(f"{label}: no time axis")
             continue
         have_start, have_end = times[0].normalize(), times[-1].normalize()
+        if candidate["window"] == record["window"]:
+            yield store, have_start, (rows, columns), have_end
+            continue
         offset = have_start - pd.Timestamp(candidate["window"]["start"]).normalize()
         if offset not in _START_OFFSETS:
             reasons.append(f"{label}: source starts {have_start.date()}")
@@ -325,7 +343,7 @@ def covering_stores(
         if have_start > slice_start or have_end < want_end:
             reasons.append(f"{label}: holds {have_start.date()}..{have_end.date()}")
             continue
-        yield store, slice_start, (rows, columns)
+        yield store, slice_start, (rows, columns), want_end
 
 
 def project_label(path: str | os.PathLike) -> str:

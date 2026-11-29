@@ -326,6 +326,12 @@ def test_output_cells_refuse_a_box_beyond_the_store_or_on_a_cell_centre():
     assert output_cell_slices(stored, (9.1, 50.3, 10.7, 51.7), 1)[2] == (
         "does not hold the output cells"
     )
+    # A store clipped at its source's edge cannot show which cells a fresh
+    # read near that edge keeps beyond it, so such a request is extracted.
+    edge = _grid(lat, lon).raster.clip_bbox((9.0, 50.3, 10.7, 51.7), buffer=1)
+    assert output_cell_slices(edge, (9.05, 50.3, 10.0, 51.0), 1)[2] == (
+        "does not hold the output cells"
+    )
     # An edge on a cell boundary is unambiguous; one on a centre is not.
     assert output_cell_slices(stored, (9.5, 50.5, 10.5, 51.5), 1)[2] is None
     assert output_cell_slices(stored, (9.625, 50.5, 10.5, 51.5), 1)[2] == (

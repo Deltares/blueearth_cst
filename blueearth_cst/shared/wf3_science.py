@@ -429,8 +429,9 @@ def climate_store_rule(
     cover the region and extracts only otherwise.
 
     The catalog files supply runtime readers. Only the selected entries and the
-    shared region affect freshness. Refresh explicitly if a data file changes
-    behind an unchanged reader and locator.
+    shared region affect freshness. A data file replaced behind an unchanged
+    reader and locator is not re-read, even under ``--forcerun``; delete the
+    store to re-read it.
 
     Parameters
     ----------
@@ -492,6 +493,11 @@ def climate_store_rule(
             "mapping with 'start'/'end' years, got "
             f"{type(historical_window).__name__}"
         )
+    # Refuse unrecorded extraction code before any job is scheduled: the job
+    # checks the pin too, and a failed job loses the store it kept.
+    from blueearth_cst.experiment.method_revisions import HISTORICAL, method_revision
+
+    method_revision(HISTORICAL)
     # Through the one parser (R14 `C-70`), so the store key is derived from the
     # same bounds every other reader sees. The KEY IS UNCHANGED by the retype:
     # every shipped config's v1 ISO endpoints were whole-year aligned, so
