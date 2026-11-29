@@ -93,7 +93,7 @@ re-record churn down, so justify one by "not part of the method":
   [`simulation_code.py`][simulation-code].
 - **Indicators:** `_indicator_code_inventory` in [`indicator_plan.py`][indicator-plan] over every installed
   set.
-- **Historical extraction:** `HISTORICAL_CODE_ENTRIES` (both store writers) and `HISTORICAL_INVENTORY_EXCLUDED` in `method_revisions.py`. The revision keys the store record (`climate-store-record/3`) instead of code bytes, so a no-numerical-change edit keeps every store reusable and a bump makes every store re-extract once. Rule construction, console helpers and the identity helpers are excluded: the writers receive resolved settings as rule params.
+- **Historical extraction:** `HISTORICAL_CODE_ENTRIES` (both store writers) and `HISTORICAL_INVENTORY_EXCLUDED` in `method_revisions.py`. The revision keys the store record (`climate-store-record/3`) instead of code bytes, so a no-numerical-change edit keeps every store reusable and a bump makes every store re-extract once. Schema-2 stores carry code bytes; only those listed in `HISTORICAL_EQUIVALENT_CODES` in `data_reuse.py`, for the routes a revision left unchanged, are admitted under a revision. Rule construction, console helpers and the identity helpers are excluded: the writers receive resolved settings as rule params.
 
 [`test_module_import_direction.py`](../../tests/test_module_import_direction.py) keeps the console tier out
 of all closures, and [`test_weather_plot_identity.py`](../../tests/test_weather_plot_identity.py) keeps
