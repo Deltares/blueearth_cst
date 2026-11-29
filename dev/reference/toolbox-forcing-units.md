@@ -50,6 +50,12 @@ HydroMT's PET preparation can replace missing values with zero. The extraction f
 travel in the netCDF; preparation-only settings remain outside those bytes and the generator seed inputs.
 See [configuration](../../docs/technical-manual/configuration.md) for the public recipe keys.
 
+A project-catalog precipitation source (`forcing_sources.is_catalog_source`) always takes this recipe route,
+even with default settings (`forcing_recipe.is_default_extraction` is false for it), so its precipitation is
+admitted only under the canonical daily profile. Its companions keep their own profile; ERA5 keeps the
+reviewed binding. Composition admits the name from the catalog declaration only; data checks run at
+extraction.
+
 ## Store admission
 
 Every historical climate store, extracted or sliced from a covering store, passes `admit_historical` in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before it is published. It applies the checks above to the stored result: the forcing set's required variables, geographic 1-D monotonic axes, a contiguous daily midnight axis, each role's unit profile from the current catalog bindings with labels checked for identity-arithmetic profiles, coverage of the requested cells and window, finite values (and nonnegative supplied PET) over every cell the current basin touches, and `HISTORICAL_BOUNDS`. These bounds are plausibility guards: they lie outward of observed records and catch unconverted units, not unusual climate. Comparison-only precipitation stores skip the completeness check. Since this check also covers the default ERA5 and CHIRPS routes, a store with missing values over the basin now fails instead of reaching the weather generator. [`test_data_admission.py`](../../tests/test_data_admission.py) names one failure per check.

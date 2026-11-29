@@ -106,6 +106,10 @@ Boundary and ownership:
   the ensemble's `analysis/gridded_changes/` with its `_engine/gridded_changes_inventory.json` (schema 2 or
   later) and `_engine/analysis_record.json`, selects windows and their members, and refuses missing or older
   products. WF2's kernels own the change arithmetic; this module selects, checks and regrids factors.
+- [`delta_factors.py`](../../blueearth_cst/experiment/delta_factors.py) is the alternative boundary for
+  `delta_change.factors_path`: it admits a user change-factor file by contract and adapts each run, in
+  memory, to the WF2 member-grid schema, so selection, regridding and the dry-reference policy are shared.
+  Such a set needs no WF2 run and records `external_factors` in place of `wf2`.
 - [`delta_scenarios.py`](../../blueearth_cst/experiment/delta_scenarios.py) validates settings, derives
   factors, applies them and publishes the collection (`delta-scenario-collection/2`). `delta-change/1` and
   `/2` collections remain readable; new generation refuses those settings.
