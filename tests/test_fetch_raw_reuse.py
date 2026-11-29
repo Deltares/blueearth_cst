@@ -69,7 +69,8 @@ def store(request, tmp_path):
         "data_type": "RasterDataset",
         "driver": {"name": "raster_xarray"},
         "data_adapter": template["data_adapter"],
-        "metadata": {"crs": 4326},
+        # A local catalog is a user catalog: its calendar is declared.
+        "metadata": {"crs": 4326, "calendar": "noleap"},
         "placeholders": {"member": [MEMBER]},
     }
     catalog = tmp_path / "catalog.yml"

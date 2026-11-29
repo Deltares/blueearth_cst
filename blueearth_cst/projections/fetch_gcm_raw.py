@@ -42,6 +42,7 @@ CPU seconds cover this process only, including its threads, not child processes.
 import contextlib
 import json
 import os
+from pathlib import Path
 from time import perf_counter, process_time
 
 # MUST precede any import that transitively imports gcsfs (hydromt does). gcsfs
@@ -542,6 +543,60 @@ def stale_units(dataset, variable_units):
         for name, units in variable_units.items()
         if name in dataset and dataset[name].attrs.get("units") != units
     }
+
+
+#: The generated CMIP6 catalog. Any other ``projections_catalog`` holds data
+#: the toolbox did not crawl, so each fresh slice of it is admitted by contract.
+TOOLBOX_CATALOG = (
+    Path(__file__).resolve().parents[2] / "config" / "catalogs" / "cmip6_data.yml"
+)
+
+
+def is_user_catalog(catalog_path) -> bool:
+    """Whether ``catalog_path`` is a user catalog rather than the generated one."""
+    return Path(catalog_path).resolve() != TOOLBOX_CATALOG
+
+
+def label_user_units(data, entry_spec, variable_units) -> None:
+    """Label a user product's values in the configured units where they are.
+
+    A variable the catalog adapter converts (``unit_mult``/``unit_add``) takes
+    the configured label, as the generated catalog's do. Otherwise its source
+    label must already name the configured unit, in any accepted spelling;
+    a different label is kept, so ``admit_projection_raw`` refuses it.
+    """
+    from blueearth_cst.shared.forcing_data import _UNIT_LABELS
+
+    adapter = entry_spec.get("data_adapter") or {}
+    converted = set(adapter.get("unit_mult") or {}) | set(adapter.get("unit_add") or {})
+    for name, label in variable_units.items():
+        if name not in data:
+            continue
+        spellings = next(
+            (group for group in _UNIT_LABELS.values() if label in group), {label}
+        )
+        if name in converted or data[name].attrs.get("units") in spellings:
+            data[name].attrs["units"] = label
+
+
+def region_outside_cells(data, bbox) -> str | None:
+    """A coverage failure when ``bbox`` reaches past a slice's outer cell edges."""
+    west, south, east, north = (float(value) for value in bbox)
+    for dim, low, high in (
+        (data.raster.x_dim, west, east),
+        (data.raster.y_dim, south, north),
+    ):
+        centres = np.sort(np.asarray(data[dim].values, dtype=float))
+        if centres.size < 2:
+            return f"coverage: the product holds one {dim} cell around the region"
+        first = centres[0] - (centres[1] - centres[0]) / 2
+        last = centres[-1] + (centres[-1] - centres[-2]) / 2
+        if low < first or high > last:
+            return (
+                f"coverage: the region spans {dim} {low:g}..{high:g}, the product's "
+                f"cells {first:g}..{last:g}"
+            )
+    return None
 
 
 def check_time_axis(entry, index, driver_index, acquisition_window):
@@ -1528,22 +1583,33 @@ def fetch_raw_slice(
         calendar_var,
         pins_for_member,
     )
+    user_catalog = is_user_catalog(catalog_path)
     started = perf_counter(), process_time()
-    store_calendar = split_calendar or (
-        series_identity.read_store_calendar(store_uri)
-        if store_uri
-        else series_identity.CALENDAR_UNKNOWN
-    )
+    if user_catalog:
+        # A user product declares its calendar; the read path cannot recover it.
+        store_calendar = str(
+            (entry_spec.get("metadata") or {}).get("calendar") or ""
+        ).strip()
+    else:
+        store_calendar = split_calendar or (
+            series_identity.read_store_calendar(store_uri)
+            if store_uri
+            else series_identity.CALENDAR_UNKNOWN
+        )
     _log_timing("calendar lookup", started)
     log_row(
-        f"Source calendar: {store_calendar}; calendar check: {calendar_var or 'no pin'}",
+        f"Source calendar: {store_calendar or 'not declared'}; calendar check: "
+        f"{'catalog metadata' if user_catalog else calendar_var or 'no pin'}",
         module="fetch",
     )
 
     first, last = (str(index[0]), str(index[-1])) if index is not None else ("", "")
-    for _name, _units in variable_units.items():
-        if _name in data:
-            data[_name].attrs["units"] = _units
+    if user_catalog:
+        label_user_units(data, entry_spec, variable_units)
+    else:
+        for _name, _units in variable_units.items():
+            if _name in data:
+                data[_name].attrs["units"] = _units
 
     cells = native_cells.slice_record(
         data,
@@ -1576,6 +1642,43 @@ def fetch_raw_slice(
     # way the merge resolved it; `cst_source_paths` above carries the real
     # per-variable provenance (R9 P2 F4).
     series_identity.drop_inherited_single_source_attrs(data)
+
+    if user_catalog:
+        from blueearth_cst.projections.calendar_weights import SUPPORTED_CALENDARS
+        from blueearth_cst.shared.data_admission import admit_projection_raw
+
+        failures = admit_projection_raw(
+            data,
+            variables=variables,
+            units=variable_units,
+            window=tuple(acquisition_window),
+            bbox=bbox,
+            buffer=buffer,
+            region_fingerprint=region_fp,
+        )
+        # A fresh slice records its own cells, so containment is checked here
+        # against the region itself: a product clipped at its edge is short.
+        outside = region_outside_cells(data, bbox)
+        if outside:
+            failures.append(outside)
+        if store_calendar and store_calendar not in SUPPORTED_CALENDARS:
+            failures.append(f"time: calendar {store_calendar!r} is not supported")
+        # The reducer averages monthly values; it does not aggregate days.
+        if index is not None and len(index) > 1:
+            step = float(np.median(np.diff(index.values) / np.timedelta64(1, "D")))
+            if step < 28:
+                failures.append(
+                    f"time: median step {step:g} days; supply monthly means"
+                )
+        if failures:
+            raise ValueError(
+                f"{entry}: user projection catalog {catalog_path} fails projection "
+                "admission: " + "; ".join(failures)
+            )
+        log_row(
+            f"External data: user projection {entry} admitted by contract",
+            module="fetch",
+        )
 
     started = perf_counter(), process_time()
     series_identity.write_netcdf_atomic(data, raw_nc_out)
