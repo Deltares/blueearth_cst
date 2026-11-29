@@ -2,7 +2,8 @@
 title: Coarse model grid fragments the basin and misplaces the automatic outlet
 type: todo-item
 sequence: 47
-status: backlog
+status: active
+branch: fix/t047
 area: pipeline
 queue:
 created: 2026-11-29
@@ -18,4 +19,12 @@ updated: 2026-11-29
 
 ## Progress
 
-- [ ] <first step>
+Next: Land the verified branch when requested.
+
+- [x] Reject a parent basin with multiple outlet cells during shared spatial preparation.
+- [x] Verify the refusal on the retained Ruhr grid at 0.0333333 and run the focused spatial and model tests.
+
+## Work location
+
+- Session `session-3`, branch `fix/t047`, commit `c3e3a486`.
+- The retained Ruhr grid reported eight outlet cells. All 80 focused tests, scoped Ruff checks and method-pin checks passed.

@@ -9,11 +9,10 @@ cssclasses: [todo-board]
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
 |        | [t049][]                 | Assess abandoning the hash-based identity system                                | pipeline | active (0/1)  |
 |        | [t048][]                 | Stop value-neutral store reruns from cascading into WF1 forcing and Wflow runs  | pipeline | backlog (0/1) |
-|        | [t047][]                 | Coarse model grid fragments the basin and misplaces the automatic outlet        | pipeline | backlog (0/1) |
+|        | [t047][]                 | Coarse model grid fragments the basin and misplaces the automatic outlet        | pipeline | active (2/2)  |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |
 |        | [t036][]                 | Check live documentation against current workflows                              | docs     | active (0/1)  |
-|        | [t024][]                 | Generate run reports with Jinja2                                                | pipeline | backlog (0/1) |
 |        | [t007][]                 | Review repository publication checks                                            | tooling  | backlog (0/1) |
 |        | [t001][]                 | Align workflow and processing-step names                                        | pipeline | backlog (0/1) |
 |        | [t029][]                 | Provide a sample dataset bundle                                                 | data     | backlog (0/1) |
@@ -32,7 +31,6 @@ cssclasses: [todo-board]
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
 [t045]: tasks/t045/t045-admit-user-catalog-datasets-in-wf0.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
-[t024]: tasks/t024/t024-generate-run-reports-with-jinja2.md
 [t007]: tasks/t007/t007-review-repository-publication-checks.md
 [t001]: tasks/t001/t001-align-workflow-and-processing-step-names.md
 [t029]: tasks/t029/t029-provide-a-sample-dataset-bundle.md
