@@ -405,26 +405,22 @@ def test_a_schema_2_record_is_never_matched(tmp_path, region_file):
     ]
 
 
-def test_raw_slice_is_adopted_only_when_it_matches(tmp_path):
+def test_raw_slice_candidates_list_existing_source_slices_in_order(tmp_path):
+    """Which candidate serves is decided by the fetch (test_fetch_raw_reuse)."""
     own = tmp_path / "trial" / "outputs"
     raw = Path(
         "data/climate/projections/cmip6/raw/cmip6_INM_INM-CM5-0_ssp245_r1i1p1f1.nc"
     )
-    good, bad = tmp_path / "a" / "outputs", tmp_path / "b" / "outputs"
-    for project, text in ((bad, "stale"), (good, "match")):
+    first, second = tmp_path / "a" / "outputs", tmp_path / "b" / "outputs"
+    for project in (first, second):
         (project / raw).parent.mkdir(parents=True)
-        (project / raw).write_text(text, encoding="utf-8")
+        (project / raw).write_text("slice", encoding="utf-8")
 
     candidates = data_reuse.raw_slice_candidates(
-        [bad, good, tmp_path / "c"], own, own / raw
-    )
-    adopted = data_reuse.adopt_matching_file(
-        candidates, own / raw, lambda path: path.read_text(encoding="utf-8") == "match"
+        [first, second, tmp_path / "c"], own, own / raw
     )
 
-    assert candidates == [bad / raw, good / raw]
-    assert adopted == good / raw
-    assert (own / raw).read_text(encoding="utf-8") == "match"
+    assert candidates == [first / raw, second / raw]
 
 
 def test_record_round_trips(tmp_path):

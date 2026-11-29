@@ -5,7 +5,8 @@ needs: its own existing store, the project's other stores of the source, and
 the stores of sibling trials named by ``project.reuse_data_from`` and the
 ``CST_REUSE_DATA_FROM`` environment variable that ``run_workflows.py
 --reuse-data-from`` sets. Sibling trials are only ever read. CMIP6 raw slices
-are adopted from sibling trials the same way.
+are served the same way: the fetch job tries its own slice, the project's
+slices of the same series in other ensembles, then the sources' slices.
 
 Matching fails closed. A historical store serves a request only when its
 extraction record (:data:`RECORD_RELPATH`, written beside every store) names
@@ -15,8 +16,10 @@ request's output cells (the region box plus the buffer cells, selected as
 HydroMT's read would); and its time axis covers the window. The region polygon
 is not a key: the job re-stamps region attributes and rewrites the basin mask
 from the current polygon. Stores without a current record, including every
-``climate-store-record/2`` store, are never reused. A CMIP6 raw slice is reused
-only when its ``cst_raw_digest`` equals the expected one.
+``climate-store-record/2`` store, are never reused. A CMIP6 raw slice serves
+a request when its ``cst_raw_digest`` (the acquisition identity, without the
+polygon) equals the expected one, it passes ``admit_projection_raw`` and its
+recorded native cells contain the request's; it is then cut to those cells.
 
 Reuse never enters a Snakemake rule's ``params`` or declared outputs, so
 setting or clearing a source changes no rerun decision and no run identity.
@@ -27,8 +30,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shutil
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -480,37 +482,36 @@ def project_label(path: str | os.PathLike) -> str:
     return Path(path).name
 
 
+#: Where WF2 keeps each ensemble's raw slices, below a project directory.
+PROJECTION_DIR = Path("data") / "climate" / "projections"
+
+
 def raw_slice_candidates(
     sources: Sequence[Path],
     project_dir: str | os.PathLike,
     raw_nc_out: str | os.PathLike,
 ) -> list[Path]:
-    """The same raw-slice path under each source project directory."""
-    relative = Path(
-        os.path.relpath(Path(raw_nc_out).resolve(), Path(project_dir).resolve())
-    )
+    """Other raw slices that might serve ``raw_nc_out``, in the order tried.
+
+    The project's own slices of the same name in other ensembles come first,
+    then each source project's: its slice at the same relative path, then its
+    other ensembles'. The slice's name is its series key, so only a slice of
+    the same model, experiment and member is listed; identity, admission and
+    containment decide (``fetch_gcm_raw.fetch_raw_slice``).
+    """
+    raw = Path(raw_nc_out).resolve()
+    project = Path(project_dir).resolve()
+    relative = Path(os.path.relpath(raw, project))
     if relative.parts and relative.parts[0] == "..":
         return []
-    own = Path(raw_nc_out).resolve()
-    return [
-        candidate
-        for candidate in (source / relative for source in sources)
-        if candidate.resolve() != own and candidate.is_file()
-    ]
-
-
-def adopt_matching_file(
-    candidates: Sequence[Path],
-    destination: str | os.PathLike,
-    matches: Callable[[Path], bool],
-) -> Path | None:
-    """Copy the first candidate ``matches`` accepts to ``destination`` atomically."""
-    for candidate in candidates:
-        if matches(candidate):
-            destination = Path(destination)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            tmp = destination.with_name(destination.name + ".reuse.tmp")
-            shutil.copyfile(candidate, tmp)
-            os.replace(tmp, destination)
-            return candidate
-    return None
+    seen = {raw}
+    found = []
+    for root in (project, *sources):
+        same = Path(root) / relative
+        others = sorted((Path(root) / PROJECTION_DIR).glob(f"*/raw/{raw.name}"))
+        for candidate in (same, *others):
+            resolved = candidate.resolve()
+            if resolved not in seen and candidate.is_file():
+                seen.add(resolved)
+                found.append(candidate)
+    return found

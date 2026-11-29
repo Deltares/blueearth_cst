@@ -314,6 +314,13 @@ def test_local_input_mode_refuses_a_cmip_cache_miss(tmp_path, monkeypatch):
     monkeypatch.setattr(series_identity, "region_fingerprint", lambda _path: "region")
     monkeypatch.setattr(series_identity, "raw_digest", lambda *_args: "digest")
     monkeypatch.setattr(series_identity, "cache_hit", lambda *_args, **_kw: False)
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    # The region box is read before any stored slice is considered.
+    gpd.GeoDataFrame(geometry=[box(9, 0, 10, 1)], crs=4326).to_file(
+        tmp_path / "region.geojson"
+    )
     with pytest.raises(RuntimeError, match="instead of fetching remotely"):
         fetch_raw_slice(
             region_path=tmp_path / "region.geojson",

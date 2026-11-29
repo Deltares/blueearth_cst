@@ -17,27 +17,11 @@ from blueearth_cst.projections import native_cells
 from blueearth_cst.projections.fetch_gcm_raw import bbox_index_slice
 from blueearth_cst.shared.data_admission import admit_projection_raw
 
-#: A T63-like Gaussian latitude axis (N->S): spacing varies by ~1 %, far above
-#: hydromt's 5e-4 regularity tolerance, so a regular-only reading fails it.
-GAUSSIAN = np.array(
-    [
-        12.1238,
-        10.2587,
-        8.3936,
-        6.5285,
-        4.6634,
-        2.7983,
-        0.9328,
-        -0.9328,
-        -2.7983,
-        -4.6634,
-        -6.5285,
-        -8.3936,
-        -10.2587,
-        -12.1238,
-    ]
-)
-GAUSSIAN = GAUSSIAN + np.linspace(0.0, 0.05, GAUSSIAN.size) ** 2
+#: Non-uniform latitudes (N->S) whose spacing grows 3 % per cell, as a
+#: Gaussian axis's does towards the poles: far above hydromt's 5e-4 regularity
+#: tolerance, and enough that a stored slice's extrapolated boundary edges
+#: (~0.03 deg off) select other cells than the full grid's midpoints.
+GAUSSIAN = 13.0 - np.concatenate(([0.0], np.cumsum(1.9 * 1.03 ** np.arange(13))))
 LON = np.arange(0.0, 30.0, 1.875)
 
 
@@ -314,3 +298,47 @@ def test_a_missing_cell_outside_the_request_is_not_a_failure():
     ds = stored.copy(deep=True)
     ds["precip"][:, 0, 0] = np.nan
     assert _admit(ds) == []
+
+
+@pytest.mark.parametrize("buffer", [0, 1])
+def test_true_boundary_edges_decide_requests_at_the_edge_of_the_stored_cells(buffer):
+    """Discrimination at the one place the two ladders differ.
+
+    Extrapolated and true boundary edges move the rounding threshold of the
+    outermost stored cell by about a quarter of the local spacing change, a
+    window of ~0.01 deg on this axis. Scanning the north edge across the first
+    stored cell finds requests the extrapolated ladder serves with other cells
+    than a fresh full-grid read; the recorded ladder serves them correctly or
+    refuses them.
+    """
+    stored, _ = _slice(GAUSSIAN, LON, STORED, 1, irregular=True)
+    record = native_cells.read_record(stored.attrs)
+    lat = stored["lat"].values
+    extrapolated = dict(record)
+    edges = native_cells.midpoint_edges(lat)
+    extrapolated["y"] = dict(record["y"], edges=[float(edges[0]), float(edges[-1])])
+    wrong = stored.copy()
+    wrong.attrs = {
+        **stored.attrs,
+        native_cells.CELLS_ATTR: native_cells.dump_record(extrapolated),
+    }
+    north_edge, south_edge = record["y"]["edges"]
+    scans = [
+        (6.0, -2.0, 12.0, float(north))
+        for north in np.linspace(lat[1], north_edge, 4001)
+    ] + [
+        (6.0, float(south), 12.0, 2.0)
+        for south in np.linspace(south_edge, lat[-2], 4001)
+    ]
+    disagreements = 0
+    for bbox in scans:
+        fresh_lat, _ = _fresh(GAUSSIAN, LON, bbox, buffer)
+        served = native_cells.request_selection(stored, bbox, buffer, "other")
+        if served is not None:
+            assert np.array_equal(stored.isel(served)["lat"].values, fresh_lat)
+        other = native_cells.request_selection(wrong, bbox, buffer, "other")
+        if other is not None and not np.array_equal(
+            wrong.isel(other)["lat"].values, fresh_lat
+        ):
+            disagreements += 1
+    assert disagreements > 0
