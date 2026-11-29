@@ -304,15 +304,31 @@ def _parent_basins(
         None,
     )
     for source_feature, row in region_geom.iterrows():
+        basin_name = row[source_name_column] if source_name_column else None
         feature = gpd.GeoDataFrame(geometry=[row.geometry], crs=region_geom.crs)
         mask = maps.raster.geometry_mask(feature).values.astype(bool)
         mask &= maps["flow_direction"].values != maps["flow_direction"].raster.nodata
-        outlet_index = find_parent_outlet(flwdir, mask, maps["upstream_area"].values)
+        try:
+            outlet_index = find_parent_outlet(
+                flwdir, mask, maps["upstream_area"].values
+            )
+        except ValueError as exc:
+            basin_label = (
+                repr(basin_name)
+                if pd.notna(basin_name)
+                else f"feature {source_feature}"
+            )
+            resolution = abs(maps.raster.res[0])
+            raise ValueError(
+                f"Could not delineate parent basin {basin_label} at "
+                f"basin.resolution={resolution:g} ({exc}). "
+                "Check the basin geometry or try a finer basin.resolution."
+            ) from exc
         outlet_row, outlet_col = np.unravel_index(outlet_index, flwdir.shape)
         records.append(
             {
                 "source_feature": int(source_feature),
-                "basin_name": row[source_name_column] if source_name_column else None,
+                "basin_name": basin_name,
                 "upstream_area": float(
                     maps["upstream_area"].values.ravel()[outlet_index]
                 ),
