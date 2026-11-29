@@ -1300,6 +1300,104 @@ def _slice_covering_store(sm, region, record, parts) -> bool:
     return False
 
 
+def _slice_prepared_store(sm, region, parts) -> dict:
+    """Admit the forcing set's prepared store and write its slice to ``parts``.
+
+    A prepared store (``climate.forcings.<name>.prepared_store_dir``) has no
+    toolbox lineage, so no record or revision is consulted: it is admitted by
+    the historical contract alone (``data_admission.admit_prepared_store``),
+    over the current region's output cells and the window, then sliced and
+    re-stamped like a reused store. Returns its external record. Raises
+    ValueError naming every failed check; no catalog source is read.
+    """
+    from blueearth_cst.shared import data_reuse
+    from blueearth_cst.shared.data_admission import (
+        admit_prepared_store,
+        historical_variables,
+    )
+
+    prepared = Path(sm.params.prepared_store_dir)
+    climate_nc = prepared / "extract_historical.nc"
+    if not climate_nc.is_file():
+        raise FileNotFoundError(f"prepared store {prepared} holds no {climate_nc.name}")
+    recipe = normalize_forcing_recipe(
+        sm.params.clim_source, getattr(sm.params, "forcing", None)
+    )
+    forcing_required = getattr(sm.params, "forcing_required", True)
+    window = (sm.params.starttime, sm.params.endtime)
+    bbox = tuple(region.total_bounds)
+    failures = []
+    if "oro_nc" in parts and not (prepared / "orography.nc").is_file():
+        failures.append("variables: orography.nc missing beside the store")
+    variables = historical_variables(recipe, forcing_required)
+    with xr.open_dataset(climate_nc) as stored:
+        missing = sorted(set(variables) - set(stored.data_vars))
+        rows, columns, reason = data_reuse.output_cell_slices(
+            stored, bbox, BUFFER_CELLS
+        )
+        times = pd.DatetimeIndex(stored["time"].values)
+    if missing:
+        failures.append(f"variables: missing {missing}")
+    if reason is not None:
+        failures.append(f"coverage: {reason}")
+    # A store labels each day at its end, so a window starting on 1 January
+    # starts on the 1st or, as ERA5's yearly files deliver it, on the 2nd.
+    start = pd.Timestamp(window[0]).normalize()
+    end = pd.Timestamp(window[1]).normalize()
+    slice_start = start if start in times else start + pd.Timedelta(days=1)
+    if times.empty or times[0] > slice_start or times[-1] < end:
+        held = f"{times[0].date()}..{times[-1].date()}" if len(times) else "none"
+        failures.append(f"coverage: holds {held}, needs {start.date()}..{end.date()}")
+    if failures:
+        raise ValueError(
+            f"prepared store {prepared} fails historical admission: "
+            + "; ".join(failures)
+        )
+    write_reused_store(
+        prepared,
+        parts["climate_nc"],
+        starttime=window[0],
+        endtime=window[1],
+        clim_source=sm.params.clim_source,
+        bbox=bbox,
+        region_sha256=file_sha256(sm.input.region_geojson),
+        region_source=sm.input.region_geojson,
+        slice_start=str(slice_start),
+        cells=(rows, columns),
+        oro_out=parts.get("oro_nc"),
+        enforce_min_years=getattr(sm.params, "enforce_min_years", True),
+    )
+    with xr.open_dataset(parts["climate_nc"]) as sliced:
+        failures = admit_prepared_store(
+            sliced,
+            recipe=recipe,
+            forcing_required=forcing_required,
+            domain=region,
+            window=(str(slice_start), window[1]),
+        )
+    if failures:
+        raise ValueError(
+            f"prepared store {prepared} fails historical admission: "
+            + "; ".join(failures)
+        )
+    record = data_reuse.external_store_record(
+        prepared_store_dir=prepared,
+        clim_source=sm.params.clim_source,
+        forcing_required=forcing_required,
+        recipe=recipe,
+        hydrography=sm.params.hydrography,
+        region=region,
+        starttime=window[0],
+        endtime=window[1],
+    )
+    log_row(
+        f"External data: admitted prepared store {prepared} for "
+        f"{window[0][:10]}..{window[1][:10]} (unknown lineage, no method revision)",
+        module="extract",
+    )
+    return record
+
+
 def run_store_job(sm, extract) -> None:
     """Publish this job's store from a covering store, else by extraction.
 
@@ -1316,13 +1414,16 @@ def run_store_job(sm, extract) -> None:
     from blueearth_cst.shared import data_reuse
 
     region = read_region(sm.input.region_geojson)
-    record = historical_store_record(sm, region)
+    prepared = getattr(sm.params, "prepared_store_dir", None)
+    record = None if prepared else historical_store_record(sm, region)
     outputs = {"climate_nc": sm.output.climate_nc}
     if getattr(sm.output, "oro_nc", None):
         outputs["oro_nc"] = sm.output.oro_nc
     parts = {name: _part(path) for name, path in outputs.items()}
     try:
-        if not _slice_covering_store(sm, region, record, parts):
+        if prepared:
+            record = _slice_prepared_store(sm, region, parts)
+        elif not _slice_covering_store(sm, region, record, parts):
             extract(sm, region, parts["climate_nc"], parts.get("oro_nc"))
             failures = admission_failures(
                 sm, region, parts["climate_nc"], record=record

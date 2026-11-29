@@ -159,6 +159,9 @@ def historical_map_reference_rule(
             enforce_min_years=name == selected,
             forcing_required=name == selected or name not in PRECIP_ONLY_SOURCES,
             forcing=recipe.settings(),
+            prepared_store_dir=(
+                climate.get("prepared_store_dir") if name == selected else None
+            ),
         )
         specs.append(
             SourceMapSpec(

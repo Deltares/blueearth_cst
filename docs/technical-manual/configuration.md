@@ -47,7 +47,7 @@ are always relative to the project file. Supported schema numbers are integers 2
 
 | Declaring file | File fields resolved by schema 3 |
 |---|---|
-| Project | `project.project_dir`, `project.catalog`, `project.reuse_data_from`, `basin.output_locations`, file-valued region entries, `observations` paths |
+| Project | `project.project_dir`, `project.catalog`, `project.reuse_data_from`, `basin.output_locations`, file-valued region entries, `observations` paths, `climate.forcings.<name>.prepared_store_dir` |
 | model building | `hydromt.build_config_path`, `hydromt.waterbodies_config_path` |
 | projection analysis | `projections_catalog` |
 | scenario generation | `generator_config_path` |
@@ -200,6 +200,7 @@ set through `simulate_system.historical_forcing`.
 | `pet.mode` | `computed` or `direct` |
 | `pet.method` | Computed mode only. ERA5 defaults to `debruin` and also supports `makkink`. E-OBS supports `makkink` only. |
 | `pet.source` | Required catalog entry for supplied reference PET in direct mode; forbidden in computed mode |
+| `prepared_store_dir` | Optional folder of an existing store that supplies the set's data; see [prepared stores](#prepared-stores) |
 
 #### Direct PET
 
@@ -239,6 +240,22 @@ may also use HydroMT's native `mm` label for a daily total; it is equivalent to 
 enforced one-day interval contract. No additional conversion profile or new data product is supplied.
 Controlled fixtures establish the mechanism; real alternative companions and independent PET products require
 separate source qualification.
+
+#### Prepared stores {#prepared-stores}
+
+`prepared_store_dir` names a folder holding `extract_historical.nc` (and `orography.nc` when the set
+regrids a companion), such as another trial's `data/climate/historical/<store>/`. The set's other keys
+still state what the store must contain. No catalog dataset is read: the store is checked over the
+current basin and climate window, cut to the basin's cells and written to a folder of its own beside the
+toolbox stores. The checks require the set's variables, a daily axis covering the window, the grid cells
+around the basin, finite values over the basin and plausible values. Unit labels must be canonical, or
+those the reviewed ERA5 conversion leaves (K, Pa, J m**-2) on converted values; values left in those
+units fail the plausibility check. A precipitation scale error under a mm/day label is not detected.
+
+A failed check stops the run and names it. The store's record marks it as external data with its file
+checksum. It never counts as a toolbox extraction, so [data reuse](#data-reuse) does not offer it to
+other trials or forcing sets. Model building reads it like any store of its forcing set; a non-default
+set's store must carry that set's extraction attributes.
 
 #### Extraction record {#extraction-identity}
 

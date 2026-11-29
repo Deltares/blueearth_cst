@@ -41,10 +41,21 @@ def resolve_climate_forcing(
                 "temp_correction",
                 "press_correction",
                 "pet",
+                "prepared_store_dir",
             },
             "climate.forcing",
         )
     )
+    # Where the forcing set's data come from, not how they are made: kept out
+    # of the recipe, so it never enters an extraction or collection identity.
+    result.pop("prepared_store_dir", None)
+    if "prepared_store_dir" in fields:
+        prepared = fields.pop("prepared_store_dir")
+        if not isinstance(prepared, str) or not prepared.strip():
+            raise ValueError(
+                "climate.forcing.prepared_store_dir must be a nonempty directory path"
+            )
+        result["prepared_store_dir"] = prepared
     for old, new, owner in (
         ("selected", "precip_source", climate),
         ("temp_pet_source", "temp_source", fields),

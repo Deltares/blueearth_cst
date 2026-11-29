@@ -176,6 +176,9 @@ def historical_binding(config: dict, settings: dict) -> dict:
         }
         resolved, recipe = resolve_climate_forcing(public, required=True, notices=False)
         climate = {**climate, "selected": resolved["selected"]}
+        climate.pop("prepared_store_dir", None)
+        if "prepared_store_dir" in resolved:
+            climate["prepared_store_dir"] = resolved["prepared_store_dir"]
     store = climate_store_rule(
         project_dir=project["project_dir"],
         model_region=basin["region"],
@@ -185,6 +188,7 @@ def historical_binding(config: dict, settings: dict) -> dict:
         clim_source=climate["selected"],
         historical_window=climate["window"],
         forcing=recipe.settings(),
+        prepared_store_dir=climate.get("prepared_store_dir"),
     )
     return {
         "path": Path(store.store_dir) / "extract_historical.nc",

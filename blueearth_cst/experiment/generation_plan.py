@@ -220,6 +220,7 @@ def generation_configuration(config, repository, *, stage=True):
         clim_source=climate["selected"],
         historical_window=climate["window"],
         forcing=recipe.settings(),
+        prepared_store_dir=climate.get("prepared_store_dir"),
     )
     _, historical_end = window_year_pair(climate["window"], "climate.window")
     region = region_rule(**shared)

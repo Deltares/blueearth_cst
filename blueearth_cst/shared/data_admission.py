@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 
 from blueearth_cst.shared.forcing_data import (
+    _UNIT_LABELS,
+    CANONICAL_UNITS,
     recipe_unit_profiles,
     source_unit_profile,
     validate_canonical_units,
@@ -184,6 +186,68 @@ def admit_historical(
         except ValueError as error:
             failures.append(f"completeness: {error}")
     return failures + _plausibility_failures(dataset, variables, domain)
+
+
+#: Labels the reviewed ERA5 adapter leaves on values it converted to canonical
+#: units: toolbox ERA5 stores keep the source labels. Accepted on a prepared
+#: store beside the canonical labels; plausibility then decides the scale.
+_CONVERTED_SOURCE_LABELS = {
+    "temp": {"K"},
+    "temp_min": {"K"},
+    "temp_max": {"K"},
+    "press_msl": {"Pa"},
+    "kin": {"J m**-2"},
+    "kout": {"J m**-2"},
+}
+
+
+def _label_failures(dataset, variables) -> list[str]:
+    failures = []
+    for name in variables:
+        attrs = dataset[name].attrs
+        labels = [attrs[key] for key in ("units", "unit") if key in attrs]
+        accepted = _UNIT_LABELS[CANONICAL_UNITS[name]] | _CONVERTED_SOURCE_LABELS.get(
+            name, set()
+        )
+        if name == "pet":
+            accepted = accepted | {"mm"}
+        if not labels or any(label not in accepted for label in labels):
+            failures.append(
+                f"units: {name} labelled {labels}, expected {CANONICAL_UNITS[name]}"
+            )
+    return failures
+
+
+def admit_prepared_store(
+    dataset: xr.Dataset,
+    *,
+    recipe: ForcingRecipe,
+    forcing_required: bool = True,
+    domain: GeoDataFrame | None = None,
+    cells: tuple[Sequence[float], Sequence[float]] | None = None,
+    window: tuple[str, str] | None = None,
+) -> list[str]:
+    """Named failures of a prepared store of unknown lineage; empty when admitted.
+
+    The checks of :func:`admit_historical`, with ``units`` decided from the
+    stored labels instead of catalog profiles, since no catalog produced the
+    store: each required variable must carry a canonical label or one the
+    reviewed ERA5 adapter leaves on converted values (:data:`HISTORICAL_BOUNDS`
+    catch values left in those source units). A precipitation value in the
+    wrong scale but labelled mm/day is not detected.
+    """
+    variables = historical_variables(recipe, forcing_required)
+    failures = admit_historical(
+        dataset,
+        recipe=recipe,
+        forcing_required=forcing_required,
+        domain=domain,
+        cells=cells,
+        window=window,
+    )
+    if any(failure.startswith("variables:") for failure in failures):
+        return failures
+    return _label_failures(dataset, variables) + failures
 
 
 #: Plausibility guards for monthly CMIP6 source variables after the catalog

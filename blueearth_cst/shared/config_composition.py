@@ -2206,17 +2206,24 @@ def _resolve_named_map(
             resolved[name] = {"forcing": dict(recipes[name])}
             continue
         internal, recipe = resolve_climate_forcing(view, required=True, notices=False)
-        if recipe in seen:
+        # A prepared store supplies other data for the same recipe.
+        distinct = (recipe, internal.get("prepared_store_dir"))
+        if distinct in seen:
             raise ValueError(
-                f"climate.forcings.{name} repeats the recipe of {seen[recipe]!r}; "
+                f"climate.forcings.{name} repeats the recipe of {seen[distinct]!r}; "
                 "each name must describe a distinct forcing"
             )
-        seen[recipe] = name
+        seen[distinct] = name
         if name in requested:
             require_workflow_compatibility(recipe, "build_model")
         resolved[name] = {
             "selected": internal["selected"],
             **({"forcing": internal["forcing"]} if "forcing" in internal else {}),
+            **(
+                {"prepared_store_dir": internal["prepared_store_dir"]}
+                if "prepared_store_dir" in internal
+                else {}
+            ),
         }
     return {"forcings": resolved, "default_forcing": default}
 

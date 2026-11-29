@@ -287,6 +287,53 @@ def store_record(
     }
 
 
+#: ``method`` of a store sliced from a prepared store of unknown lineage. It
+#: never equals a ``historical-extraction`` revision, so no toolbox request,
+#: in this project or a sibling, ever matches such a store.
+EXTERNAL_METHOD = {"producer": "external", "lineage": "unknown"}
+
+
+def external_store_record(
+    *,
+    prepared_store_dir: str | os.PathLike,
+    clim_source: str,
+    forcing_required: bool,
+    recipe,
+    hydrography: str,
+    region,
+    starttime: str,
+    endtime: str,
+) -> dict[str, Any]:
+    """The record of a store admitted from ``climate.forcings.<name>.prepared_store_dir``.
+
+    The prepared files' content digests are provenance and an integrity
+    record; they never decide admission, which is by contract only.
+    """
+    from blueearth_cst.shared.provenance import file_sha256
+
+    prepared = Path(prepared_store_dir)
+    orography = prepared / "orography.nc"
+    return {
+        "schema": RECORD_SCHEMA,
+        "method": dict(EXTERNAL_METHOD),
+        "clim_source": clim_source,
+        "forcing_required": bool(forcing_required),
+        "extraction_fingerprint": recipe.extraction_fingerprint,
+        "recipe": recipe.to_dict(),
+        "hydrography": hydrography,
+        "bindings": {},
+        "external": {
+            "prepared_store_dir": prepared.as_posix(),
+            "climate_sha256": file_sha256(prepared / "extract_historical.nc"),
+            "orography_sha256": (
+                file_sha256(orography) if orography.is_file() else None
+            ),
+        },
+        "region_geometry_sha256": region_geometry_sha256(region),
+        "window": {"start": starttime, "end": endtime},
+    }
+
+
 def stored_box(climate_nc: str | os.PathLike) -> list[float]:
     """Cell bounds ``[west, south, east, north]`` of a store's native axes."""
     import hydromt  # noqa: F401 -- registers the raster accessor

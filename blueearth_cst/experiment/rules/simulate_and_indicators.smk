@@ -161,6 +161,7 @@ def _current_preparation():
         project_dir, basin["region"], source, project["climate"]["window"], catalogs,
         hydrography=sources.get("hydrography", DEFAULT_HYDROGRAPHY),
         basin_index=sources.get("basin_index", DEFAULT_BASIN_INDEX), forcing=recipe.settings(),
+        prepared_store_dir=project["climate"].get("prepared_store_dir"),
     )
     # Warnings print under the run header, not above it (`defer_rows`).
     with captured_output(replay=defer_rows):

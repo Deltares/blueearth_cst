@@ -95,6 +95,11 @@ def resolve_project_paths(document: Mapping[str, Any], source: str | Path) -> di
         ),
         source,
     )
+    forcings = (result.get("climate") or {}).get("forcings")
+    if isinstance(forcings, dict):
+        for body in forcings.values():
+            if isinstance(body, dict):
+                _resolve_fields(body, ("prepared_store_dir",), source)
     region = result.get("basin", {}).get("region")
     if region is not None:
         literal = isinstance(region, str)

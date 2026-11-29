@@ -51,7 +51,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "f33caeb41e8d6ae53846b69f4f214a6cae22e50fbe416eee67593d77878b8283",
+      "closure_sha256": "ce498980a9e6d2d2f0345ee626cd469f2db9e25e8277f57b4c732b3ef360fffd",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -67,7 +67,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "efe2df649708e8eb831325e17d579d6f5d6d171f94ed53d26ed674a5417024a0"
+          "sha256": "6bedffc6a9e099b6b9ea66953d06cbb9539bf0cd1b5037546725afdac6011828"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -87,11 +87,11 @@
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
-          "sha256": "0783352c93c341ba41c049b6e3652fb97107638aac32d029f558bf53957cb461"
+          "sha256": "243bfb4786d18f2b661389121e37bc84ac674f89f3e74c7fc152cc1384191387"
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "6583eb569e9c93c825296e6b01da3226eff72e888636bc024a3abf5cea8c7ac2"
+          "sha256": "cd6a426e64e8fbf81c7f4b8ec5387efbda02a5dcae94c68fad338a237bc7f14e"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
+          "sha256": "ece7128238a35598597ab831a19da8b471078d41d39db7e53df17982d314cff1"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
@@ -116,12 +116,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "data_reuse lists CMIP6 raw-slice candidates across ensembles; historical reuse unchanged"
+        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
       },
       "revision": 2
     },
     "indicator-set": {
-      "closure_sha256": "6ee6f9a6bfc53256ed2ecbe1b589b44f526daa415173c0b3dad1728bbc09ca13",
+      "closure_sha256": "d823de42fe2fda29fa73633ba67e259934967064a90cdc972735e8eaebf6c4ca",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -313,7 +313,7 @@
         },
         {
           "path": "blueearth_cst/shared/config_paths.py",
-          "sha256": "404531303e023aea7044f4b24e2568740604b1781ca6e93848498d837c2b4641"
+          "sha256": "eaa027c071299fb0761ce7a71f60bbef6625b05f5f79997b526db49bdb80481f"
         },
         {
           "path": "blueearth_cst/shared/csv_output.py",
@@ -374,12 +374,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Add netcdf-content/2 and source identity /4 to content_identity; existing schemes unchanged"
+        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "05d2e2b320ff6da78471240273bb398d8fa24e4f5859cd60a1884ce3d7131f3d",
+      "closure_sha256": "4fa428d5ce0fa114c0a639a90a25504a7406501037617b7719a298cf3cb094c5",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -411,7 +411,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "c8c8acf7c5e464b03c29fd583d1ddf953c650c5722cff79fb814034e02c11bce"
+          "sha256": "c359e00021aec8268c615aa5b16f4c544cddd9596b5f0824dc3d50a1205975a4"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -447,7 +447,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
+          "sha256": "ece7128238a35598597ab831a19da8b471078d41d39db7e53df17982d314cff1"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
@@ -455,7 +455,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "b68ec3390db6f6a4c6cf25abeb0579d611313442b8aebee38ef4bc958334e2df"
+          "sha256": "18ad030f497bcc741fff0015a41e3a4653e11aa82aec2990a7736383d7a3a7d0"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -480,12 +480,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Optional root-free catalog bindings in catalog_identity; locator-bearing default unchanged"
+        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
       },
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "2e098d1db9c938c09189e007afee050c88424f3ffb4365027206fe03905bb4fc",
+      "closure_sha256": "2049a4bde1caf3d7cf20f288f6ca3eef457974289a1624f1dde54b56b0072851",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -593,7 +593,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "893f75f405d8faa6a55b9c9d22c1d410b6907fc562de357f91a50c9959a31ccf"
+          "sha256": "ece7128238a35598597ab831a19da8b471078d41d39db7e53df17982d314cff1"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
@@ -638,7 +638,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Add netcdf-content/2 and source identity /4 to content_identity; existing schemes unchanged"
+        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
       },
       "revision": 1
     }
