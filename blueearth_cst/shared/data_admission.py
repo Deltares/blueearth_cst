@@ -6,6 +6,10 @@ calls it on a candidate before handing it to a consumer, so both apply one
 contract. A pass establishes data validity only: a contract cannot show that
 two extraction methods are equivalent, which is what the producer's method
 revision is for.
+
+The change-factor contract of delta generation is
+``experiment.delta_factors.admit_change_factors``, kept beside the delta
+method so that method's pinned code does not reach these modules.
 """
 
 from __future__ import annotations

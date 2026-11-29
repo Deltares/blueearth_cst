@@ -58,7 +58,9 @@ def _report_delta_preparation(settings: dict) -> None:
             f"Window {entry['window_id']} ({names}): {members}{excluded}",
             module="delta",
         )
-    capped = settings["wf2"]["capped"]
+    from blueearth_cst.experiment.delta_scenarios import capped_months
+
+    capped = capped_months(settings)
     if capped:
         entries = [
             f"{item['model']}/{item['scenario']}/{item['member']} {item['window_id']} "

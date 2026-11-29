@@ -6,6 +6,7 @@ import csv
 import importlib.metadata
 import shutil
 from collections.abc import Callable
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -71,8 +72,10 @@ V3_AUTHORED = {
     "historical_override",
     "dry_reference",
     "pet",
+    "factors_path",
 }
-#: Keys the producer adds when it resolves a v3 request into its intent.
+#: Keys the producer adds when it resolves a v3 request into its intent;
+#: a ``factors_path`` request records ``external_factors`` instead of ``wf2``.
 V3_RESOLVED_KEYS = {
     "historical_path",
     "source_like",
@@ -173,18 +176,34 @@ def _validate_v3(value: dict) -> dict:
     if type(value) is not dict:
         raise ValueError("delta-change/3 configuration must be a mapping")
     resolved = "members" in value
-    allowed = V3_AUTHORED | (V3_RESOLVED_KEYS if resolved else set())
+    external = "factors_path" in value
+    resolved_keys = (
+        V3_RESOLVED_KEYS - {"wf2"} | {"external_factors"}
+        if external
+        else V3_RESOLVED_KEYS
+    )
+    allowed = V3_AUTHORED | (resolved_keys if resolved else set())
     unknown = set(value) - allowed
-    if unknown or "projections" not in value:
+    if unknown or external == ("projections" in value):
         raise ValueError(
             f"delta-change/3 configuration: unknown keys {sorted(unknown)}; "
             f"allowed {sorted(V3_AUTHORED)} with projections required"
             if unknown
-            else "delta-change/3 configuration requires projections"
+            else "delta-change/3 configuration requires exactly one of projections "
+            "(projection analysis) or factors_path (a change-factor file)"
         )
-    if resolved and not V3_RESOLVED_KEYS <= set(value):
+    if resolved and not resolved_keys <= set(value):
         raise ValueError("resolved delta-change/3 settings are incomplete")
-    projection_settings(value["projections"])
+    if external:
+        if type(value["factors_path"]) is not str or not value["factors_path"].strip():
+            raise ValueError("factors_path must be a nonempty file path")
+        if "pet" in value:
+            raise ValueError(
+                "pet scaling needs projection-analysis PET ratios; a factors_path "
+                "file supplies none"
+            )
+    else:
+        projection_settings(value["projections"])
     if "name" in value:
         validate_collection_name(value["name"])
     if "historical_override" in value:
@@ -834,6 +853,23 @@ def _wf2_policy(changes: xr.Dataset) -> dict:
     return {"precip": {"min_denominator": float(threshold), "units": "mm/day"}}
 
 
+@contextmanager
+def _member_changes(member: dict):
+    """A member's WF2-schema changes: adapted in memory, or its WF2 grid file."""
+    if "changes" in member:
+        yield member["changes"]
+        return
+    with xr.open_dataset(member["source_path"]) as changes:
+        yield changes
+
+
+def capped_months(settings: dict) -> list:
+    """Members and months whose dry-month ratios were capped."""
+    return (settings.get("wf2") or settings.get("external_factors") or {}).get(
+        "capped", []
+    )
+
+
 def _prepare_wf2(project_root: Path, settings: dict, historical: dict):
     """WF2 gridded changes for the selected windows (delta-change/3).
 
@@ -842,7 +878,15 @@ def _prepare_wf2(project_root: Path, settings: dict, historical: dict):
     """
     from blueearth_cst.experiment.delta_wf2 import member_factors, resolve_windows
 
-    selection = resolve_windows(project_root, settings["projections"])
+    external = "factors_path" in settings
+    if external:
+        from blueearth_cst.experiment.delta_factors import resolve_factor_file
+
+        selection = resolve_factor_file(
+            Path(settings["factors_path"]), _file_policy()["precip"]["min_denominator"]
+        )
+    else:
+        selection = resolve_windows(project_root, settings["projections"])
     override = settings.get("historical_override", {})
     historical_path = Path(historical["path"]).resolve(strict=True)
     reader = source_reader(
@@ -884,7 +928,7 @@ def _prepare_wf2(project_root: Path, settings: dict, historical: dict):
                 f"{sorted(SUPPORTED_SOURCES[historical['source']])}"
             )
         for member in selection["members"]:
-            with xr.open_dataset(member["source_path"]) as changes:
+            with _member_changes(member) as changes:
                 months: list[int] = []
                 label = "/".join(
                     member[k] for k in ("model", "scenario", "member", "window_id")
@@ -898,7 +942,8 @@ def _prepare_wf2(project_root: Path, settings: dict, historical: dict):
 
                         pet_factors.append(member_pet_ratios(changes, data))
                 except ValueError as error:
-                    raise ValueError(f"WF2 member {label}: {error}") from error
+                    source = "factor-file" if external else "WF2"
+                    raise ValueError(f"{source} member {label}: {error}") from error
                 if months:
                     capped.append(
                         {
@@ -941,13 +986,20 @@ def _prepare_wf2(project_root: Path, settings: dict, historical: dict):
             for m in selection["members"]
         ],
         windows=selection["windows"],
-        wf2={
+    )
+    if external:
+        resolved["external_factors"] = {
+            "capped": capped,
+            "path": _input_location(project_root, Path(settings["factors_path"])),
+            "sha256": selection["sha256"],
+        }
+    else:
+        resolved["wf2"] = {
             "capped": capped,
             "water_year_start": selection["water_year_start"],
             "inventory_sha256": file_sha256(selection["inventory_path"]),
             "analysis_record_sha256": file_sha256(selection["record_path"]),
-        },
-    )
+        }
     validate_settings(resolved)
     return paths, resolved, factors, pet_factors, factor_policy
 
@@ -1194,7 +1246,9 @@ def named_collection_id(intent: dict) -> str:
 
 def default_delta_name(resolved: dict) -> str:
     """Readable default set name: ensemble and window names (design §5.3)."""
-    ensemble = resolved["projections"]["ensemble"]
+    ensemble = (
+        resolved["projections"]["ensemble"] if "projections" in resolved else "factors"
+    )
     import re
 
     labels = [

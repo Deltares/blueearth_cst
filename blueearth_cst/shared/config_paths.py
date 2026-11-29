@@ -134,6 +134,7 @@ def resolve_workflow_paths(
                 (
                     "delta_change.historical_path",
                     "delta_change.historical_override.path",
+                    "delta_change.factors_path",
                 ),
                 source,
             )

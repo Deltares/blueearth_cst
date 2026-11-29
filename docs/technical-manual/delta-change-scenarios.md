@@ -46,6 +46,36 @@ projection analysis runs before scenario generation; with projection analysis di
 already exist. A missing historical extract is accepted when historical climate analysis or model building
 runs earlier in the same command, and refused otherwise with the expected path.
 
+### Change factors from a file {#factors-file}
+
+Monthly change factors prepared elsewhere, such as from a bias-adjusted or downscaled product, can replace
+projection analysis. Name the file instead of `future_periods`:
+
+```yaml
+method: delta_change
+delta_change:
+  factors_path: data/change_factors.nc
+```
+
+Projection analysis is then not needed, and `future_periods` and `scale_pet` are refused. The netCDF holds:
+
+| Item | Content |
+|---|---|
+| Dimensions | `run`, `month` (exactly 1–12) and two spatial axes with a CRS readable by HydroMT |
+| Run coordinates | `model`, `scenario`, `member`, `window_id`; `reference_start`, `reference_end`, `future_start`, `future_end` (years) |
+| `temp_change` | Additive temperature change, `units` `degC` or `K` |
+| `precip_change` | Precipitation ratio (`units: "1"`) or percent change (`units: "%"`) |
+| `precip_reference`, `precip_future` | Optional monthly reference and future means in mm/day |
+
+Each run becomes one member of its window; one window's runs share their periods, and all windows share one
+reference period, which sets the historical period. A missing `precip_change` counts as a dry month only where
+`precip_reference` is below the threshold (the attribute `min_reference` on `precip_change`, default 0.1
+mm/day); `dry_reference` then applies as below, and capping also needs `precip_future`. Any other missing
+ratio, a month axis other than 1–12, units outside those listed, a temperature change beyond ±30 K, a ratio
+outside 0–20 or a grid that does not cover the historical forcing cells stops generation with the failed
+check named. The set's record holds the file's checksum; a file outside the project is copied into
+`scenarios/_engine/generation_inputs/` first. The default set name is `delta-factors-<window ids>`.
+
 ## Generate and simulate
 
 ```powershell

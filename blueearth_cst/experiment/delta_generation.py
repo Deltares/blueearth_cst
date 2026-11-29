@@ -52,9 +52,11 @@ class DeltaGeneration:
         if self.settings["schema_version"] == "delta-change/3":
             from blueearth_cst.experiment.delta_wf2 import ensemble_dir
 
-            grids = ensemble_dir(root, self.settings["projections"])
-            ready = any(
-                (grids / name).is_file()
+            # The producer compares the historical input only; a factor file
+            # is rechecked above against its admitted digest.
+            expected = expected[:1]
+            ready = "factors_path" in self.settings or any(
+                (ensemble_dir(root, self.settings["projections"]) / name).is_file()
                 for name in (
                     "_engine/gridded_changes_inventory.json",
                     "analysis/gridded_changes/inventory.json",
@@ -239,7 +241,17 @@ def capture_delta(
     settings = config["workflows"]["generate_scenarios"]["delta_change"]
     refuse_retired_schema(settings)
     historical, pending = None, False
-    if settings["schema_version"] == "delta-change/3":
+    if settings["schema_version"] == "delta-change/3" and "factors_path" in settings:
+        # A change-factor file replaces the projection-analysis products.
+        historical = historical_binding(config, settings)
+        derived = "path" not in settings.get("historical_override", {})
+        if not historical["path"].is_file() and not (derived and historical_producer):
+            raise ValueError(f"historical record missing: {historical['path']}")
+        pending = not historical["path"].is_file()
+        paths = ([] if pending else [historical["path"]]) + [
+            Path(settings["factors_path"])
+        ]
+    elif settings["schema_version"] == "delta-change/3":
         projections = settings["projections"]
         if wf2_ensemble is not None and wf2_ensemble != projections["ensemble"]:
             raise ValueError(

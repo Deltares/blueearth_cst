@@ -1,7 +1,7 @@
 {
   "producers": {
     "delta-collection": {
-      "closure_sha256": "8b2ebe98ae97c8a16d670f3065e4dfd821f5c8dbcdd4fdc597b737133c6cfbdb",
+      "closure_sha256": "3fdee721594e279326010dd04cc594c474ba9b02fa593747f2eda773fe701e13",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -24,8 +24,12 @@
           "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
         },
         {
+          "path": "blueearth_cst/experiment/delta_factors.py",
+          "sha256": "9bc92c30c079199ac1e7436e2bcee70123b424b1328ce7d021ffd12af94ea5b2"
+        },
+        {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
+          "sha256": "0feda7b9d8af66971813c9f6f9b3d8bf1fc4e46d4a6c31947874dcc8d55355ea"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -46,12 +50,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Add netcdf-content/2 and source identity /4 to content_identity; existing schemes unchanged"
+        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
       },
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "ce498980a9e6d2d2f0345ee626cd469f2db9e25e8277f57b4c732b3ef360fffd",
+      "closure_sha256": "ca0f00fd4cad7e1f6e988210c37d5fb523119217bbada49af86b00f5f3f6621f",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -87,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
-          "sha256": "243bfb4786d18f2b661389121e37bc84ac674f89f3e74c7fc152cc1384191387"
+          "sha256": "08a77a9b3905cd8f9729485f346a74bb4d905b0b8f5f7c098c2005efd1aed634"
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
@@ -116,12 +120,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
+        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
       },
       "revision": 2
     },
     "indicator-set": {
-      "closure_sha256": "d823de42fe2fda29fa73633ba67e259934967064a90cdc972735e8eaebf6c4ca",
+      "closure_sha256": "89e471f5890f81eeca3d713977df52a7eee63f90404810eb59531a244c9bdc9e",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -148,8 +152,12 @@
           "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
         },
         {
+          "path": "blueearth_cst/experiment/delta_factors.py",
+          "sha256": "9bc92c30c079199ac1e7436e2bcee70123b424b1328ce7d021ffd12af94ea5b2"
+        },
+        {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
+          "sha256": "0feda7b9d8af66971813c9f6f9b3d8bf1fc4e46d4a6c31947874dcc8d55355ea"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -313,7 +321,7 @@
         },
         {
           "path": "blueearth_cst/shared/config_paths.py",
-          "sha256": "eaa027c071299fb0761ce7a71f60bbef6625b05f5f79997b526db49bdb80481f"
+          "sha256": "7a0309f8cdf009e8ce924baa6d89b94a27d68a748279eefa1f54d0ad9f14a133"
         },
         {
           "path": "blueearth_cst/shared/csv_output.py",
@@ -374,7 +382,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
+        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
       },
       "revision": 1
     },
@@ -485,7 +493,7 @@
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "2049a4bde1caf3d7cf20f288f6ca3eef457974289a1624f1dde54b56b0072851",
+      "closure_sha256": "14b2d3979f6380235d7d52ce17b3cd3f7e26ad9c0f2af94a3c2acf27a20fbe46",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -520,8 +528,12 @@
           "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
         },
         {
+          "path": "blueearth_cst/experiment/delta_factors.py",
+          "sha256": "9bc92c30c079199ac1e7436e2bcee70123b424b1328ce7d021ffd12af94ea5b2"
+        },
+        {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "0c4d9a479056795517dc23ca48769be79a9f769f954bebe4eca761d9a5b270b1"
+          "sha256": "0feda7b9d8af66971813c9f6f9b3d8bf1fc4e46d4a6c31947874dcc8d55355ea"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -638,7 +650,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
+        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
       },
       "revision": 1
     }

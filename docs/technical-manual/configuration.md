@@ -50,7 +50,7 @@ are always relative to the project file. Supported schema numbers are integers 2
 | Project | `project.project_dir`, `project.catalog`, `project.reuse_data_from`, `basin.output_locations`, file-valued region entries, `observations` paths, `climate.forcings.<name>.prepared_store_dir` |
 | model building | `hydromt.build_config_path`, `hydromt.waterbodies_config_path` |
 | projection analysis | `projections_catalog` |
-| scenario generation | `generator_config_path` |
+| scenario generation | `generator_config_path`, `delta_change.historical_override.path`, `delta_change.factors_path` |
 | hydrological simulation | `scenario_collection.manifest_path`, `indicators.custom_sets.<id>` |
 
 ### Path forms
