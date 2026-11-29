@@ -61,7 +61,7 @@ os.environ.setdefault("GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT", "false")
 import numpy as np
 
 from blueearth_cst.projections import grid_weights, native_cells, series_identity
-from blueearth_cst.shared.snake_utils import log_row, tee_to_log
+from blueearth_cst.shared.snake_utils import listed, log_row, tee_to_log
 
 
 def _log_timing(stage: str, started: tuple[float, float]) -> None:
@@ -1037,8 +1037,13 @@ def covering_slice(
     else:
         return None, f"schema {schema!r}"
 
-    with xr.open_dataset(path) as stored:
-        data = stored.load()
+    # A truncated or locked candidate (a sibling trial still writing) falls
+    # through to the next one, as the attribute read above does.
+    try:
+        with xr.open_dataset(path) as stored:
+            data = stored.load()
+    except (OSError, ValueError, RuntimeError):
+        return None, "unreadable"
     notes = []
     stale = stale_units(data, variable_units)
     for name, units in stale.items():
@@ -1070,7 +1075,9 @@ def covering_slice(
     )
     if failures:
         data.close()
-        return None, "; ".join(failures)
+        # Bounded: the full list is in the admission call's return, and one
+        # named failure is what the row needs to say why.
+        return None, listed(failures, limit=1)
 
     selection = native_cells.request_selection(data, bbox, buffer, region_fp)
     whole = all(

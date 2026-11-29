@@ -296,3 +296,15 @@ def test_project_ensembles_are_tried_before_reuse_sources(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(__file__, path)
     assert data_reuse.raw_slice_candidates([sibling], own, paths[0]) == paths[1:4]
+
+
+def test_an_unreadable_candidate_falls_through_to_the_next(store):
+    root, opens = store["root"], store["opens"]
+    broken, good = root / "broken" / RAW, root / "good" / RAW
+    store["fetch"](STORED, good)
+    broken.parent.mkdir(parents=True)
+    shutil.copyfile(good, broken)
+    broken.write_bytes(broken.read_bytes()[:2000])
+    opens.clear()
+    store["fetch"](INSIDE, root / "project" / RAW, [broken, good])
+    assert opens == []
