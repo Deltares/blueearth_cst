@@ -1,6 +1,6 @@
 # Forcing unit admission
 
-Last updated: 2026-11-06
+Last updated: 2026-11-29
 
 Use this reference when changing historical climate catalogs or interpreting extracted forcing. The admission
 rule is implemented by
@@ -49,6 +49,10 @@ outside the required domain are allowed. Its source must represent reference PET
 HydroMT's PET preparation can replace missing values with zero. The extraction fingerprint and role evidence
 travel in the netCDF; preparation-only settings remain outside those bytes and the generator seed inputs.
 See [configuration](../../docs/technical-manual/configuration.md) for the public recipe keys.
+
+## Store admission
+
+Every historical climate store, extracted or sliced from a covering store, passes `admit_historical` in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before it is published. It applies the checks above to the stored result: the forcing set's required variables, geographic 1-D monotonic axes, a contiguous daily midnight axis, each role's unit profile from the current catalog bindings with labels checked for identity-arithmetic profiles, coverage of the requested cells and window, finite values (and nonnegative supplied PET) over every cell the current basin touches, and `HISTORICAL_BOUNDS`. The bounds lie outward of observed records and catch unconverted units, not unusual climate; they are a provisional choice awaiting owner acceptance. Comparison-only precipitation stores skip the completeness check. Since this check also covers the default ERA5 and CHIRPS routes, a store with missing values over the basin now fails instead of reaching the weather generator. [`test_data_admission.py`](../../tests/test_data_admission.py) names one failure per check.
 
 ## Provenance and verification
 
