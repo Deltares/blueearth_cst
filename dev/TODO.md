@@ -8,7 +8,7 @@ cssclasses: [todo-board]
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
 |        | [t049][]                 | Assess abandoning the hash-based identity system                                | pipeline | active (0/1)  |
-|        | [t048][]                 | Stop value-neutral store reruns from cascading into WF1 forcing and Wflow runs  | pipeline | backlog (0/1) |
+|        | [t048][]                 | Stop value-neutral store reruns from cascading into WF1 forcing and Wflow runs  | pipeline | active (3/3)  |
 |        | [t047][]                 | Coarse model grid fragments the basin and misplaces the automatic outlet        | pipeline | active (2/2)  |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |

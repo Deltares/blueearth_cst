@@ -2,7 +2,8 @@
 title: Stop value-neutral store reruns from cascading into WF1 forcing and Wflow runs
 type: todo-item
 sequence: 48
-status: backlog
+status: active
+branch: fix/t048
 area: pipeline
 queue:
 created: 2026-11-29
@@ -18,4 +19,14 @@ updated: 2026-11-29
 
 ## Progress
 
-- [ ] <first step>
+Next: Land the verified branch when requested.
+
+- [x] Compare the completed climate and orography contents before rebuilding historical forcing.
+- [x] Stabilize paths to toolbox configuration and the Wflow driver across checkouts.
+- [x] Verify no-op and changed ERA5 store runs, model-update scheduling, and checkout reuse.
+
+## Work location
+
+- Session `session-1`, branch `fix/t048`, commit `ad170e43`.
+- Rapid ERA5 qualification preserved forcing and response outputs after a no-op store rewrite and rebuilt them in the same invocation after a rainfall edit. The model-update dry run scheduled forcing and Wflow. The checkout round trip scheduled zero jobs using identical source bytes and retained Snakemake metadata.
+- 101 focused contract tests, 78 forcing and model tests, scoped Ruff and method pins passed.
