@@ -151,6 +151,8 @@ Discharge is daily mean m³/s over midnight-to-midnight UTC days, one column per
 historical forcing comparison and Budyko screening read them. Discharge evaluation needs
 `river discharge` in `model.outvars`. Unknown entries and keys are refused.
 
+Every trial reads the observation files as given. Copying a project or changing its region or model grid leaves the files unchanged, along with their station IDs, units and time labels. Everything that depends on the grid is recalculated for the current trial: rain gauges are sampled in the native cells that contain them and checked against the current basin, and gauge points are snapped to the current river network. Discharge columns are `wflow_id` values, which delineation assigns. If a region or resolution change renumbers the locations, the discharge file is refused, and the error names the missing and unexpected IDs; rename its columns to match the new `data/spatial/location_registry.csv` ([IDs](input-formats.md)).
+
 ### Historical forcing sets {#historical-forcing-recipe}
 
 `climate.forcings` names one or more forcing sets; each body lists its datasets (keys below). Historical
