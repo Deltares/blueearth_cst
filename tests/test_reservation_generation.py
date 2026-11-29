@@ -17,6 +17,7 @@ def bound(tmp_path, monkeypatch):
     plan = {
         "request": {"seed": 123},
         "candidate_identity_digests": {"source_inventory": "source"},
+        "candidate_intent": {},
         "intent": {"creator": "retained"},
         "outputs": {
             "record_root": "records/collection",

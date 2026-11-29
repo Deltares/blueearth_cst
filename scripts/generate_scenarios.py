@@ -134,7 +134,8 @@ def _plan_quietly(config: dict) -> tuple[dict, dict, dict]:
         settings = generation_configuration(config, REPO_ROOT)
         candidate = build_candidate_intent(settings)
         plan = select_generation_plan(settings, candidate)
-    return settings, candidate, plan
+    # A ready /3 collection is matched under its own candidate.
+    return settings, plan["candidate_intent"], plan
 
 
 def _command(config_path: Path, cores: int, extra: list[str]) -> list[str]:

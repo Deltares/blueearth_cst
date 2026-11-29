@@ -1,7 +1,7 @@
 {
   "producers": {
     "delta-collection": {
-      "closure_sha256": "cef539525869e97bb286c074f3c12ecd7070f5599c242ff5b0adc66f979f2565",
+      "closure_sha256": "8b2ebe98ae97c8a16d670f3065e4dfd821f5c8dbcdd4fdc597b737133c6cfbdb",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -21,7 +21,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
+          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
@@ -46,7 +46,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Report WF3 R dependency probe failures directly"
+        "reason": "Add netcdf-content/2 and source identity /4 to content_identity; existing schemes unchanged"
       },
       "revision": 1
     },
@@ -121,7 +121,7 @@
       "revision": 2
     },
     "indicator-set": {
-      "closure_sha256": "40d42327a08d3ca47f14a2ed8bd0acf3931db4c672881297275b95b28a6acbae",
+      "closure_sha256": "6ee6f9a6bfc53256ed2ecbe1b589b44f526daa415173c0b3dad1728bbc09ca13",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -145,7 +145,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
+          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
@@ -374,12 +374,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Report WF3 R dependency probe failures directly"
+        "reason": "Add netcdf-content/2 and source identity /4 to content_identity; existing schemes unchanged"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "9c471388c05a2da57035b1f63ac9b744d017351efc46c202b2ea9c12794299f4",
+      "closure_sha256": "ec8adb485a2f0640b3d0c37ecb5cbe0d24f36729ec7ae62b7ee6fcd99a8a39bf",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -403,7 +403,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
+          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
         },
         {
           "path": "blueearth_cst/experiment/forcing_descriptor.py",
@@ -411,7 +411,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "6eb95915d29e387bed504fb0e7adfd9fb95a81f1b610fd7160c9373de4278b32"
+          "sha256": "c8c8acf7c5e464b03c29fd583d1ddf953c650c5722cff79fb814034e02c11bce"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -480,12 +480,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "climate_store_rule checks the historical-extraction pin at parse time; docstring on replaced data"
+        "reason": "Hash the WF3 historical store under netcdf-content/2 (region labels excluded) in source identity /4; match ready /3 collections under their own scheme"
       },
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "fb920ac380e5f9b614e1e557e916c1ce1c4584d166c7d9ecc0a5b8400b8fc439",
+      "closure_sha256": "2e098d1db9c938c09189e007afee050c88424f3ffb4365027206fe03905bb4fc",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -517,7 +517,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "545a16a16b4d21101f7fe80ca76d1e1e03486040eae73ed88eb63707806a8970"
+          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
@@ -638,7 +638,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Resolve the equivalent default E-OBS v31.0e elevation reader from the merged catalog."
+        "reason": "Add netcdf-content/2 and source identity /4 to content_identity; existing schemes unchanged"
       },
       "revision": 1
     }

@@ -213,16 +213,65 @@ def test_netcdf_content_digest_sees_values_and_attributes(tmp_path, change):
     assert netcdf_content_sha256(base) != netcdf_content_sha256(changed)
 
 
-def test_source_entry_reads_both_identity_versions():
+def test_historical_scheme_ignores_only_the_region_labels(tmp_path):
+    import netCDF4
+
     from blueearth_cst.experiment.content_identity import (
+        HISTORICAL_CONTENT_SCHEME,
+        NETCDF_CONTENT_SCHEME,
+        REGION_LABEL_ATTRIBUTES,
+        netcdf_content_sha256,
+    )
+
+    base, relabelled, other = tmp_path / "a.nc", tmp_path / "b.nc", tmp_path / "c.nc"
+    for path in (base, relabelled, other):
+        _write_climate(path)
+    with netCDF4.Dataset(relabelled, "a") as dataset:
+        dataset.setncattr("region_bbox", [0.0, 0.0, 2.0, 2.0])
+        dataset.setncattr("region_geojson_sha256", "f" * 64)
+        dataset.setncattr("region_source", "../elsewhere/region.geojson")
+    with netCDF4.Dataset(other, "a") as dataset:
+        dataset.setncattr("source", "chirps")
+
+    def digest(path, scheme):
+        return netcdf_content_sha256(path, scheme)
+
+    assert set(REGION_LABEL_ATTRIBUTES) == {
+        "region_bbox",
+        "region_geojson_sha256",
+        "region_source",
+    }
+    assert digest(base, HISTORICAL_CONTENT_SCHEME) == digest(
+        relabelled, HISTORICAL_CONTENT_SCHEME
+    )
+    assert digest(base, NETCDF_CONTENT_SCHEME) != digest(
+        relabelled, NETCDF_CONTENT_SCHEME
+    )
+    assert digest(base, HISTORICAL_CONTENT_SCHEME) != digest(
+        other, HISTORICAL_CONTENT_SCHEME
+    )
+    # The scheme enters the digest, and the default stays /1 for WF1 inputs.
+    assert digest(base, HISTORICAL_CONTENT_SCHEME) != digest(
+        base, NETCDF_CONTENT_SCHEME
+    )
+    assert netcdf_content_sha256(base) == digest(base, NETCDF_CONTENT_SCHEME)
+    with pytest.raises(ValueError, match="unsupported netCDF content scheme"):
+        netcdf_content_sha256(base, "netcdf-content/9")
+
+
+def test_source_entry_reads_every_identity_version():
+    from blueearth_cst.experiment.content_identity import (
+        HISTORICAL_CONTENT_SCHEME,
         NETCDF_CONTENT_SCHEME,
         SOURCE_IDENTITY_V2,
         SOURCE_IDENTITY_V3,
+        SOURCE_IDENTITY_V4,
         scientific_source_entry,
     )
 
     file = {"sha256": "a" * 64, "size_bytes": 10}
     metadata = {"content_scheme": NETCDF_CONTENT_SCHEME, "content_sha256": "b" * 64}
+    current = {"content_scheme": HISTORICAL_CONTENT_SCHEME, "content_sha256": "c" * 64}
     role = "historical_climate"
     assert scientific_source_entry(role, file, metadata, SOURCE_IDENTITY_V2) == {
         "role": role,
@@ -233,8 +282,19 @@ def test_source_entry_reads_both_identity_versions():
         "role": role,
         "content_sha256": "b" * 64,
     }
+    assert scientific_source_entry(role, file, current, SOURCE_IDENTITY_V4) == {
+        "role": role,
+        "content_sha256": "c" * 64,
+    }
     with pytest.raises(ValueError, match="lacks"):
         scientific_source_entry(role, file, {}, SOURCE_IDENTITY_V3)
+    # Each version requires its own scheme: a /1 digest never keys a /4 entry.
+    with pytest.raises(ValueError, match="netcdf-content/2"):
+        scientific_source_entry(role, file, metadata, SOURCE_IDENTITY_V4)
+    with pytest.raises(ValueError, match="netcdf-content/1"):
+        scientific_source_entry(role, file, current, SOURCE_IDENTITY_V3)
+    with pytest.raises(ValueError, match="unsupported source identity"):
+        scientific_source_entry(role, file, current, "generation-sources-identity/9")
     assert "size_bytes" in scientific_source_entry(
-        "basin_cells", file, {}, SOURCE_IDENTITY_V3
+        "basin_cells", file, {}, SOURCE_IDENTITY_V4
     )

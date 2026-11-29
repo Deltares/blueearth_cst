@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from blueearth_cst.experiment.content_identity import (
+    SOURCE_CONTENT_SCHEMES,
     atomic_record,
     canonical_json_bytes,
     confined_path,
@@ -17,6 +18,7 @@ from blueearth_cst.experiment.generation_plan import (
     publish_plan_pointer,
     read_pinned_plan,
     select_generation_plan,
+    source_identity_version,
 )
 from blueearth_cst.experiment.generation_publication import validate_installed_generator
 from blueearth_cst.experiment.scenario_collection_v2 import read_collection_v2
@@ -97,11 +99,17 @@ def select_reserved_plan_owned(config, repository, root, name):
     root = Path(root).resolve()
     reservation = read_reservation(root, name)
     settings = generation_configuration(config, repository)
-    candidate = build_candidate_intent(settings)
     seed = reservation["seed"]
     if seed["state"] == "bound":
         plan_path = confined_path(root, seed["plan"]["path"])
         plan = read_pinned_plan(plan_path, seed["plan"]["sha256"], root)
+        # A plan bound before /4 is compared under its own content scheme.
+        bound = source_identity_version(plan["candidate_intent"])
+        candidate = (
+            build_candidate_intent(settings, bound)
+            if bound in SOURCE_CONTENT_SCHEMES
+            else build_candidate_intent(settings)
+        )
         relocated = canonical_json_bytes(plan["request"]) != canonical_json_bytes(
             settings["request"]
         )
@@ -181,7 +189,7 @@ def select_reserved_plan_owned(config, repository, root, name):
         return settings, plan, plan_path, seed["plan"]["sha256"], False
     if seed["state"] != "awaiting_sources":
         raise ValueError("reservation does not admit generation")
-    plan = select_generation_plan(settings, candidate)
+    plan = select_generation_plan(settings, build_candidate_intent(settings))
     plan_bytes = canonical_json_bytes(plan)
     sha256 = hashlib.sha256(plan_bytes).hexdigest()
     plan_path = Path(settings["request_path"]).with_name(f"{sha256}.json")
