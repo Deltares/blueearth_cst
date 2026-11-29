@@ -13,6 +13,7 @@ from blueearth_cst.climate_analysis.extract_historical_climate import (
     _extract_recipe_fields,
     _normalize_precip_units,
     _stamp_catalog_metadata,
+    admit_written_store,
     historical_store_record,
     read_region,
     write_basin_cell_mask,
@@ -123,6 +124,7 @@ def extract_eobs_store(sm):
             )
         finally:
             dataset.close()
+    admit_written_store(sm, region)
     write_basin_cell_mask(output, region, sm.output.basin_cells)
 
 

@@ -1144,6 +1144,39 @@ def historical_store_record(sm, region):
     )
 
 
+def admit_written_store(sm, region) -> None:
+    """Refuse a written store that fails the historical admission contract.
+
+    Shared by both store writers and applied to reused slices too; see
+    ``blueearth_cst/shared/data_admission.py``.
+    """
+    from blueearth_cst.shared.data_admission import admit_historical, catalog_entries
+
+    recipe = normalize_forcing_recipe(
+        sm.params.clim_source, getattr(sm.params, "forcing", None)
+    )
+    forcing_required = getattr(sm.params, "forcing_required", True)
+    roles = (
+        (recipe.precip_source, recipe.temp_pet_source, recipe.pet_source)
+        if forcing_required or recipe.uses_eobs
+        else (recipe.precip_source,)
+    )
+    entries = catalog_entries(job_catalogs(sm), roles)
+    with xr.open_dataset(sm.output.climate_nc) as ds:
+        failures = admit_historical(
+            ds,
+            recipe=recipe,
+            forcing_required=forcing_required,
+            entries=entries,
+            domain=region,
+        )
+    if failures:
+        raise ValueError(
+            f"{sm.params.clim_source} store fails historical admission: "
+            + "; ".join(failures)
+        )
+
+
 def write_historical_store_record(sm, record) -> None:
     """Write ``record`` with the written store's native-axis box, if any."""
     if record is None:
@@ -1251,6 +1284,7 @@ if __name__ == "__main__":
                     forcing=getattr(sm.params, "forcing", None),
                     required_domain=gdf,
                 )
+            admit_written_store(sm, gdf)
             # Which of the extracted cells the basin actually touches. Written
             # HERE rather than derived by the consumer because this is the only
             # place holding both the grid and the region polygon, and because R
