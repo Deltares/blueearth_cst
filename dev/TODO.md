@@ -7,6 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                    | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------- | -------- | ------------- |
+|        | [t044][]                 | Permissive data reuse: admit data by checks, not hashes | pipeline | active (0/6)  |
 |        | [t036][]                 | Check live documentation against current workflows      | docs     | active (0/1)  |
 |        | [t024][]                 | Generate run reports with Jinja2                        | pipeline | backlog (0/1) |
 |        | [t007][]                 | Review repository publication checks                    | tooling  | backlog (0/1) |
@@ -21,6 +22,7 @@ cssclasses: [todo-board]
 |        | [t034][]                 | Review scientific explanations and contributor guidance | docs     | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication            | docs     | someday       |
 
+[t044]: tasks/t044/t044-permissive-data-reuse-admit-data-by.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
 [t024]: tasks/t024/t024-generate-run-reports-with-jinja2.md
 [t007]: tasks/t007/t007-review-repository-publication-checks.md
