@@ -28,11 +28,12 @@ import hashlib
 import json
 import os
 import shutil
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import yaml
 
 #: Environment variable the all-workflow runner sets for ``--reuse-data-from``;
 #: ``os.pathsep``-separated project directories.
@@ -57,6 +58,23 @@ MATCH_FIELDS = (
 )
 
 HISTORICAL_STORE_DIR = Path("data") / "climate" / "historical"
+
+LEGACY_RECORD_SCHEMA = "climate-store-record/2"
+
+#: Extraction-code digests (``code``) of ``climate-store-record/2`` stores whose
+#: values equal a ``historical-extraction`` revision on the listed native
+#: single-source routes. ``a545f352…`` is the import closure of the writer on
+#: main ``d2bf5835``, revision 1's code. Revision 2 changed only companion,
+#: supplied-PET and averaged-DEM reads, none of which a native route performs,
+#: so its native stores hold revision-2 values. No other ``/2`` store is
+#: admitted. An entry stops matching by itself once the current revision moves
+#: past the one it names.
+HISTORICAL_EQUIVALENT_CODES = {
+    "a545f352ec82f66749b92c4e961e6646559b94d5a68b6fc83b31c13b95923b41": {
+        "revision": 2,
+        "native_sources": ("era5", "eobs"),
+    },
+}
 
 
 def reuse_sources(config: Mapping[str, Any] | None) -> list[Path]:
@@ -93,6 +111,106 @@ def region_geometry_sha256(region) -> str:
     for wkb in region.geometry.to_wkb():
         digest.update(wkb)
     return digest.hexdigest()
+
+
+def _canonical_sha256(value: Any) -> str:
+    text = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def legacy_dataset_identity(
+    catalogs: str | os.PathLike | Sequence[str | os.PathLike],
+    names: Iterable[str],
+) -> dict[str, str | None] | None:
+    """Root-free YAML identity of catalog entries, as schema-2 records hold it.
+
+    Each entry is hashed as written in its YAML, after later catalogs override
+    earlier ones, with the ``meta`` block (and so the root) left out; an alias
+    also hashes its target. This is the only catalog identity a
+    ``climate-store-record/2`` store carries, so it is what such a store's
+    entries can be compared on. Returns None when a catalog is not a readable
+    YAML file.
+    """
+    paths = [catalogs] if isinstance(catalogs, (str, os.PathLike)) else catalogs
+    entries: dict[str, Any] = {}
+    for item in paths:
+        path = Path(item)
+        if not path.is_file():
+            return None
+        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for key, value in document.items():
+            if key != "meta":
+                entries[key] = value
+
+    def resolved(name: str, seen: frozenset[str] = frozenset()) -> Any:
+        entry = entries.get(name)
+        if isinstance(entry, Mapping) and isinstance(entry.get("alias"), str):
+            target = entry["alias"]
+            if target not in seen:
+                return {"entry": entry, "alias": resolved(target, seen | {name})}
+        return entry
+
+    identity: dict[str, str | None] = {}
+    for name in sorted(set(names)):
+        entry = resolved(name)
+        identity[name] = None if entry is None else _canonical_sha256(entry)
+    return identity
+
+
+def migrate_legacy_record(
+    candidate: Mapping[str, Any],
+    record: Mapping[str, Any],
+    legacy_identity: Mapping[str, str | None] | None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """A candidate's record in the current schema, or None with the reason.
+
+    Current records pass unchanged. A ``climate-store-record/2`` record is
+    admitted only through :data:`HISTORICAL_EQUIVALENT_CODES`: its code must be
+    listed, the request's route must be a listed native single-source route,
+    and the root-free identity it recorded for that source must equal the
+    current catalogs' (``legacy_identity``), since a schema-2 record holds no
+    resolved bindings. The migrated record then carries the equivalent
+    revision and the request's bindings; the other match fields, coverage and
+    admission are checked as for any candidate.
+    """
+    if candidate.get("schema") != LEGACY_RECORD_SCHEMA:
+        return dict(candidate), None
+    equivalent = HISTORICAL_EQUIVALENT_CODES.get(candidate.get("code"))
+    if equivalent is None:
+        return None, "schema-2 record of unlisted extraction code"
+    sources = set(record["bindings"])
+    if record["clim_source"] not in equivalent["native_sources"] or sources != {
+        record["clim_source"]
+    }:
+        return None, "schema-2 record of a route whose values changed"
+    recorded = candidate.get("datasets") or {}
+    if legacy_identity is None or any(
+        recorded.get(name) is None or recorded.get(name) != legacy_identity.get(name)
+        for name in sources
+    ):
+        return None, "schema-2 record of other catalog entries"
+    migrated = {
+        key: candidate[key]
+        for key in (
+            "clim_source",
+            "forcing_required",
+            "extraction_fingerprint",
+            "hydrography",
+            "region_geometry_sha256",
+            "window",
+        )
+        if key in candidate
+    }
+    migrated.update(
+        schema=RECORD_SCHEMA,
+        method={
+            "producer": "historical-extraction",
+            "revision": equivalent["revision"],
+        },
+        recipe=record["recipe"],
+        bindings=record["bindings"],
+    )
+    return migrated, None
 
 
 def extraction_sources(recipe, hydrography: str, *, forcing_required: bool = True):
@@ -274,6 +392,7 @@ def covering_stores(
     endtime: str,
     reasons: list[str],
     needs_sidecar: bool = False,
+    legacy_identity: Mapping[str, str | None] | None = None,
 ):
     """Yield ``(store, slice_start, cells, slice_end)`` per serving candidate.
 
@@ -291,7 +410,9 @@ def covering_stores(
     selection (box edges on cell centres are common: region bounds lie on the
     hydrography grid). A store recorded for the request's own window holds
     what a fresh extraction would deliver, including a source's shorter
-    coverage, so its whole time axis is kept.
+    coverage, so its whole time axis is kept. Schema-2 records are migrated
+    first (``migrate_legacy_record``, given the current catalogs'
+    ``legacy_identity``).
     """
     import xarray as xr
 
@@ -302,6 +423,10 @@ def covering_stores(
         candidate = _read_record(store)
         if candidate is None:
             reasons.append(f"{label}: no extraction record")
+            continue
+        candidate, reason = migrate_legacy_record(candidate, record, legacy_identity)
+        if candidate is None:
+            reasons.append(f"{label}: {reason}")
             continue
         differing = [f for f in MATCH_FIELDS if candidate.get(f) != record.get(f)]
         if differing:

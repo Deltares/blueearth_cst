@@ -24,6 +24,7 @@ from blueearth_cst.climate_analysis.extract_historical_climate import (
     run_store_job,
 )
 from blueearth_cst.shared import data_reuse
+from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 from tests.test_historical_footprints import END, LARGE, SMALL, START, build_sources
 
 STORE = "chirps_20000101_20000112"
@@ -74,10 +75,15 @@ def _job(
             forcing=forcing,
         ),
         input=SimpleNamespace(region_geojson=str(region), catalog=str(catalog)),
+        # As climate_store_rule declares: a sidecar only for a mixed forcing set.
         output=SimpleNamespace(
             climate_nc=str(store / "extract_historical.nc"),
             basin_cells=str(store / "basin_cells.csv"),
-            oro_nc=str(store / "orography.nc"),
+            **(
+                {"oro_nc": str(store / "orography.nc")}
+                if normalize_forcing_recipe(clim_source, forcing).is_mixed
+                else {}
+            ),
         ),
         config={"project": {"reuse_data_from": [str(path) for path in reuse_from]}},
     )
@@ -90,6 +96,9 @@ def _run(sm, extract=_extract_from_sources):
 
 def _assert_same_store(got: Path, want: Path):
     for name in ("extract_historical.nc", "orography.nc"):
+        if not (want / name).is_file():
+            assert not (got / name).is_file()
+            continue
         with xr.open_dataset(got / name) as a, xr.open_dataset(want / name) as b:
             xr.testing.assert_identical(a.load(), b.load())
     assert (got / "basin_cells.csv").read_text() == (
@@ -195,19 +204,79 @@ def test_a_sibling_trial_store_serves_another_polygon(tmp_path, catalog, reads):
     _assert_same_store(store, fresh)
 
 
-def test_a_schema_2_sibling_store_is_not_reused(tmp_path, catalog, reads):
+MAIN_CODE = next(iter(data_reuse.HISTORICAL_EQUIVALENT_CODES))
+
+
+def _as_schema_2(store: Path, catalog: Path, code: str = MAIN_CODE) -> None:
+    """Rewrite a store's record as main's writer wrote it (schema 2)."""
+    path = store / data_reuse.RECORD_RELPATH
+    current = json.loads(path.read_text())
+    names = {current["clim_source"], "era5", "era5_orography", "merit_hydro_ihu"}
+    legacy = {
+        key: current[key]
+        for key in (
+            "clim_source",
+            "forcing_required",
+            "extraction_fingerprint",
+            "hydrography",
+            "region_geometry_sha256",
+            "window",
+        )
+    }
+    legacy.update(
+        schema=data_reuse.LEGACY_RECORD_SCHEMA,
+        code=code,
+        datasets=data_reuse.legacy_dataset_identity(str(catalog), names),
+    )
+    path.write_text(json.dumps(legacy))
+
+
+def test_an_equivalent_schema_2_era5_store_is_adopted(tmp_path, catalog, reads):
     sibling = tmp_path / "v2" / "outputs"
-    sibling_store = _run(_job(sibling, catalog, LARGE))
-    path = sibling_store / data_reuse.RECORD_RELPATH
-    record = json.loads(path.read_text())
-    record.update(schema="climate-store-record/2", code="18d24a1f")
-    record.pop("method")
-    path.write_text(json.dumps(record))
+    _as_schema_2(_run(_job(sibling, catalog, LARGE, clim_source="era5")), catalog)
     reads.clear()
 
-    _run(_job(tmp_path / "v3" / "outputs", catalog, SMALL, reuse_from=[sibling]))
+    project = tmp_path / "v3" / "outputs"
+    store = _run(
+        _job(project, catalog, SMALL, clim_source="era5", reuse_from=[sibling])
+    )
 
-    assert "chirps" in reads
+    assert reads == []
+    record = json.loads((store / data_reuse.RECORD_RELPATH).read_text())
+    assert record["schema"] == data_reuse.RECORD_SCHEMA
+    assert record["method"]["revision"] == 2
+    # The project's own schema-2 store is adopted in place and rewritten.
+    _as_schema_2(store, catalog)
+    _run(_job(project, catalog, SMALL, clim_source="era5"))
+    assert reads == []
+    record = json.loads((store / data_reuse.RECORD_RELPATH).read_text())
+    assert record["schema"] == data_reuse.RECORD_SCHEMA
+
+
+@pytest.mark.parametrize(
+    ("clim_source", "code"),
+    [("chirps", MAIN_CODE), ("era5", "18d24a1f" + "0" * 56)],
+    ids=["default-chirps-route", "unlisted-code"],
+)
+def test_other_schema_2_stores_are_not_reused(
+    tmp_path, catalog, reads, clim_source, code
+):
+    sibling = tmp_path / "v2" / "outputs"
+    store = _run(_job(sibling, catalog, LARGE, clim_source=clim_source))
+    _as_schema_2(store, catalog, code)
+    reads.clear()
+
+    _run(
+        _job(
+            tmp_path / "v3" / "outputs",
+            catalog,
+            SMALL,
+            clim_source=clim_source,
+            reuse_from=[sibling],
+        )
+    )
+
+    assert clim_source in reads
 
 
 def test_a_failed_extraction_leaves_no_partial_files(tmp_path, catalog, reads):

@@ -1262,6 +1262,9 @@ def _slice_covering_store(sm, region, record, parts) -> bool:
         endtime=window[1],
         reasons=reasons,
         needs_sidecar="oro_nc" in parts,
+        legacy_identity=data_reuse.legacy_dataset_identity(
+            job_catalogs(sm), record["bindings"]
+        ),
     ):
         label = f"{data_reuse.project_label(store)}/{store.name}"
         write_reused_store(

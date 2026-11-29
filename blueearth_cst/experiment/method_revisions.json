@@ -51,7 +51,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "d7e1d053802e6e61e3cfb39f8a1ccf4c113fe44cb67564de966c8e28b6b9d1b8",
+      "closure_sha256": "7ac93dcaf6b831a70c23bd78befb5db1444803716880b9d672cb85f613aea792",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -67,7 +67,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "f815f4865fc63b2418a0ff98c93c3b765b8c2b243769d714489497af31967e91"
+          "sha256": "efe2df649708e8eb831325e17d579d6f5d6d171f94ed53d26ed674a5417024a0"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -91,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "b618a9b0054b2f2b6f7fe627b0a4f79b8563687f1571af0e6e60be4be72aafff"
+          "sha256": "3faf35e084a1bc8f8c48e36b620b50c4291c129cdc34a26017ba8d65dc8f3992"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -116,7 +116,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Reuse a store stamped with the request's own box or window as is; take admission unit profiles from the record's bindings; produced values unchanged"
+        "reason": "Adopt schema-2 stores of listed equivalent code on native routes as revision 2; produced values unchanged"
       },
       "revision": 2
     },

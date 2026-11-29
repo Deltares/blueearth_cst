@@ -400,7 +400,9 @@ def test_a_schema_2_record_is_never_matched(tmp_path, region_file):
     )
     found, _, reasons = _find([source], _record(catalog))
     assert found is None
-    assert reasons == ["v2/outputs/era5_19910101_20201231: differs in schema, method"]
+    assert reasons == [
+        "v2/outputs/era5_19910101_20201231: schema-2 record of unlisted extraction code"
+    ]
 
 
 def test_raw_slice_is_adopted_only_when_it_matches(tmp_path):
