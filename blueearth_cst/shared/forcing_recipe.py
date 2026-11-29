@@ -7,7 +7,7 @@ Consumers must validate data and call the workflow guard before side effects.
 import hashlib
 import json
 import warnings
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal, cast
 
@@ -17,12 +17,20 @@ from blueearth_cst.shared.forcing_sources import (
 
 
 def resolve_climate_forcing(
-    climate: Mapping[str, object], *, required: bool, notices: bool = True
+    climate: Mapping[str, object],
+    *,
+    required: bool,
+    notices: bool = True,
+    catalog_sources: Collection[str] | None = None,
 ) -> "tuple[dict[str, object], ForcingRecipe | None]":
     """Translate public configuration into the existing scientific representation.
 
     Selection depends on requested work, never candidate order or saved state.
     Archived scientific recipes must use ``read_forcing_recipe`` instead.
+    ``catalog_sources`` are the project-catalog entries composition admitted
+    as precipitation sources; given, every other candidate must be a built-in
+    dataset. None (readers of an already composed configuration) accepts any
+    entry name, since composition admitted it.
     """
     if not isinstance(climate, Mapping):
         raise ValueError("climate must be a mapping")
@@ -80,10 +88,14 @@ def resolve_climate_forcing(
     if not isinstance(candidates, list):
         raise ValueError("climate.sources must be a list of unique source names")
     for candidate in candidates:
-        if not isinstance(candidate, str) or candidate not in SUPPORTED_CLIMATE_SOURCES:
+        if not isinstance(candidate, str) or (
+            candidate not in SUPPORTED_CLIMATE_SOURCES
+            and (catalog_sources is not None and candidate not in catalog_sources)
+        ):
             raise ValueError(
                 f"climate.forcings uses unsupported climate dataset {candidate!r}; "
-                f"supported: {', '.join(SUPPORTED_CLIMATE_SOURCES)}"
+                f"supported: {', '.join(SUPPORTED_CLIMATE_SOURCES)}, or a "
+                "project.catalog entry declaring metadata.time_label: interval_end"
             )
     if len(set(candidates)) != len(candidates):
         raise ValueError("climate.sources contains duplicate candidates")
@@ -372,16 +384,13 @@ def normalize_forcing_recipe(
 ) -> ForcingRecipe:
     """Resolve selected precipitation and optional ``climate.forcing`` settings.
 
-    Raises ValueError for unsupported selected sources, unknown keys, wrong
-    types, mode conflicts or an alternate companion without explicit orography.
-    This function performs no I/O and does not admit the mapping into composition.
+    Raises ValueError for malformed source names, unknown keys, wrong types,
+    mode conflicts or an alternate companion without explicit orography. This
+    function performs no I/O and does not admit the mapping into composition;
+    composition admits a source that is not a built-in dataset
+    (``resolve_climate_forcing(catalog_sources=...)``).
     """
     precip_source = _source(precip_source, "climate.forcings precip_source")
-    if precip_source not in SUPPORTED_CLIMATE_SOURCES:
-        raise ValueError(
-            "climate.forcings precip_source must be one of "
-            f"{', '.join(SUPPORTED_CLIMATE_SOURCES)}"
-        )
     fields = _mapping(
         {} if forcing is None else forcing,
         {
@@ -446,6 +455,22 @@ def normalize_forcing_recipe(
         cast(Literal["computed", "direct"], mode),
         cast(Literal["debruin", "makkink"] | None, method),
         pet_source,
+    )
+
+
+def is_default_extraction(recipe: ForcingRecipe) -> bool:
+    """Whether a built-in source's own extraction route produces ``recipe``'s store.
+
+    False for a non-default recipe and for a project-catalog precipitation
+    source, which always takes the recipe route: its units are admitted by
+    the canonical daily contract, never by a built-in reviewed binding.
+    """
+    from blueearth_cst.shared.forcing_sources import is_catalog_source
+
+    return (
+        not is_catalog_source(recipe.precip_source)
+        and recipe.extraction_fingerprint
+        == normalize_forcing_recipe(recipe.precip_source).extraction_fingerprint
     )
 
 

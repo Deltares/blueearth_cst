@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "ca0f00fd4cad7e1f6e988210c37d5fb523119217bbada49af86b00f5f3f6621f",
+      "closure_sha256": "76d49aebb0606f253e38ced6e825e7aa7749d72582d027ff8d3518ff6cf559a7",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -71,7 +71,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "6bedffc6a9e099b6b9ea66953d06cbb9539bf0cd1b5037546725afdac6011828"
+          "sha256": "878dd5e78e6b43e846aac311e0c875dad86f62b6048a6770f06013e665be6b9d"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -95,7 +95,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "cd6a426e64e8fbf81c7f4b8ec5387efbda02a5dcae94c68fad338a237bc7f14e"
+          "sha256": "64ccc7ad8e07196fe397550554c24ec7a7027f14fe941bdb86b4cf6a3003b180"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -103,11 +103,11 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "ece7128238a35598597ab831a19da8b471078d41d39db7e53df17982d314cff1"
+          "sha256": "5d914644061eda43cac4766290be2a0f8c9f9cf37561df33a4fe92972c20d34e"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
-          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
+          "sha256": "7746fd87d3c2cbacda071582c487ce20897c195b7c745d2b51ef0945d5414660"
         },
         {
           "path": "blueearth_cst/spatial/__init__.py",
@@ -120,7 +120,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
+        "reason": "t044 phase 4: project-catalog precipitation sources take the recipe route; built-in sources unchanged"
       },
       "revision": 2
     },
@@ -387,7 +387,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "4fa428d5ce0fa114c0a639a90a25504a7406501037617b7719a298cf3cb094c5",
+      "closure_sha256": "d2747f64a6b249eec073a4dc220ade766d11b16a70ce78145b780ada8b336e3f",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -423,7 +423,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
-          "sha256": "22ba26b77714210021af83dfed463b6663d3740d6788f3b0e2b0e35617097d1b"
+          "sha256": "ff4fc48d5a8ded2b4b6e0a79768570ed512bc4d013604b47fba817ad1845a5cb"
         },
         {
           "path": "blueearth_cst/experiment/prepare_cst_parameters.py",
@@ -455,15 +455,15 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "ece7128238a35598597ab831a19da8b471078d41d39db7e53df17982d314cff1"
+          "sha256": "5d914644061eda43cac4766290be2a0f8c9f9cf37561df33a4fe92972c20d34e"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
-          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
+          "sha256": "7746fd87d3c2cbacda071582c487ce20897c195b7c745d2b51ef0945d5414660"
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "18ad030f497bcc741fff0015a41e3a4653e11aa82aec2990a7736383d7a3a7d0"
+          "sha256": "5183f711bf8a0720fa780d55e9d4e5eee7c2a175f079a9288b961b256b80c0d1"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -488,12 +488,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: prepared-store route (opt-in prepared_store_dir); existing routes unchanged"
+        "reason": "t044 phase 4: project-catalog precipitation sources take the recipe route; built-in sources unchanged"
       },
       "revision": 1
     },
     "wf4-simulation": {
-      "closure_sha256": "14b2d3979f6380235d7d52ce17b3cd3f7e26ad9c0f2af94a3c2acf27a20fbe46",
+      "closure_sha256": "31a23eba2d267dff46b375dcde7f8a9b9bd22d2a13311d2b59f7eefeb630632b",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -505,7 +505,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
-          "sha256": "9da0dc4c35c43a3806c8f4d1d79d5f9995edaabe2067fa4fd87543ffb13e0111"
+          "sha256": "917839ed0c734d02cb3b7c2516b88092ece4f20f6072045bdedaa9d38fb636f3"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -585,7 +585,7 @@
         },
         {
           "path": "blueearth_cst/experiment/wf4_ancillary_descriptor.py",
-          "sha256": "8d2eecd80085585928cd5137c1397f414dda40e4805553e1c88e0c1f04c3d7b6"
+          "sha256": "f0009ca110da4a0a0ee306897a434edae1a29ad1528d944b00897d87cac37f7a"
         },
         {
           "path": "blueearth_cst/experiment/wflow_response_reader.py",
@@ -605,11 +605,11 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "ece7128238a35598597ab831a19da8b471078d41d39db7e53df17982d314cff1"
+          "sha256": "5d914644061eda43cac4766290be2a0f8c9f9cf37561df33a4fe92972c20d34e"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
-          "sha256": "192b745e7dd9512d27835fb78e2e337493072fb79dd37c0c6e951ab23f8a7ccd"
+          "sha256": "7746fd87d3c2cbacda071582c487ce20897c195b7c745d2b51ef0945d5414660"
         },
         {
           "path": "blueearth_cst/shared/grid_output.py",
@@ -650,7 +650,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
+        "reason": "t044 phase 4: project-catalog precipitation sources take the recipe route; built-in sources unchanged"
       },
       "revision": 1
     }

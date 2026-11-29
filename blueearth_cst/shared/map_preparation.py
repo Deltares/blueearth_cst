@@ -165,13 +165,11 @@ def require_wf0_completeness(
 
 
 def source_role(source: str) -> str:
-    from blueearth_cst.shared.forcing_sources import SOURCE_VARIABLES
+    from blueearth_cst.shared.forcing_sources import source_variables
 
-    if source not in SOURCE_VARIABLES:
-        raise ValueError(f"Historical map source is unsupported: {source!r}")
     return (
         "temperature-carrier"
-        if "temp" in SOURCE_VARIABLES[source]
+        if "temp" in source_variables(source)
         else "precipitation-only"
     )
 

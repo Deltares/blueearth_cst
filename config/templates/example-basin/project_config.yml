@@ -94,6 +94,11 @@ climate:
     #   press_correction: true
     #   pet: {mode: computed, method: debruin}   # ERA5: debruin | makkink. E-OBS: makkink.
 
+    # Your own daily precipitation product: name its project.catalog entry (listed
+    # first, with metadata.time_label: interval_end and mm/day values).
+    # radar:
+    #   precip_source: radar_qpe
+
     # A store prepared elsewhere (another trial's data/climate/historical/<store>/)
     # can supply a set's data instead of the catalog; it is checked, not trusted.
     # t043_store:

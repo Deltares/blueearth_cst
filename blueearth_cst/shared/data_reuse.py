@@ -224,13 +224,10 @@ def extraction_sources(recipe, hydrography: str, *, forcing_required: bool = Tru
     the hydrography DEM and ERA5 orography) and the native single-source route.
     Only these entries can change a stored value, so only they key the record.
     """
-    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.forcing_recipe import is_default_extraction
     from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 
-    default = normalize_forcing_recipe(recipe.precip_source)
-    changed = forcing_required and (
-        recipe.extraction_fingerprint != default.extraction_fingerprint
-    )
+    changed = forcing_required and not is_default_extraction(recipe)
     if recipe.uses_eobs or changed:
         names = {recipe.precip_source, recipe.temp_pet_source}
         if recipe.pet_mode == "direct":
@@ -268,12 +265,21 @@ def store_record(
     a readable YAML file, such as a predefined catalog name.
     """
     from blueearth_cst.experiment.catalog_identity import bindings_from_catalog_files
+    from blueearth_cst.shared.forcing_sources import is_catalog_source
 
     names = extraction_sources(recipe, hydrography, forcing_required=forcing_required)
     bindings = bindings_from_catalog_files(catalogs, names)
     if bindings is None:
         return None
+    external = {}
+    if is_catalog_source(recipe.precip_source) and bindings.get(recipe.precip_source):
+        # User data may change in place under one locator; its files then
+        # differ in size or modification time and the binding stops matching.
+        binding = bindings[recipe.precip_source]
+        binding["external_files"] = catalog_file_signature(binding["uri"])
+        external = {"external": {"catalog_sources": [recipe.precip_source]}}
     return {
+        **external,
         "schema": RECORD_SCHEMA,
         "method": dict(method),
         "clim_source": clim_source,
@@ -285,6 +291,30 @@ def store_record(
         "region_geometry_sha256": region_geometry_sha256(region),
         "window": {"start": starttime, "end": endtime},
     }
+
+
+def catalog_file_signature(uri: str) -> list[dict[str, Any]]:
+    """Size and modification time of each file a catalog ``uri`` names.
+
+    HydroMT placeholders (``{year}``, ``{variable}``) and glob characters
+    expand to every matching file. A signature, not a content hash: a project
+    catalog entry may name a large archive, and a copy elsewhere is simply
+    not reused.
+    """
+    import glob
+    import re
+
+    pattern = re.sub(r"\{[^}]*\}", "*", uri)
+    files = sorted(Path(path) for path in glob.glob(pattern, recursive=True))
+    return [
+        {
+            "path": path.as_posix(),
+            "size_bytes": path.stat().st_size,
+            "mtime_ns": path.stat().st_mtime_ns,
+        }
+        for path in files
+        if path.is_file()
+    ]
 
 
 #: ``method`` of a store sliced from a prepared store of unknown lineage. It

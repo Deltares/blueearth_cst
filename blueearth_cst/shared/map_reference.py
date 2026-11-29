@@ -140,7 +140,10 @@ def historical_map_reference_rule(
     )
     completeness = resolve_map_completeness(climate.get("map_reference"))
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
-    from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
+    from blueearth_cst.shared.forcing_sources import (
+        PRECIP_ONLY_SOURCES,
+        is_catalog_source,
+    )
 
     specs = []
     for name in names:
@@ -177,7 +180,9 @@ def historical_map_reference_rule(
                 and recipe.pet_mode == "computed"
                 else (),
                 recipe
-                if recipe.uses_eobs or recipe != normalize_forcing_recipe(name)
+                if recipe.uses_eobs
+                or is_catalog_source(name)
+                or recipe != normalize_forcing_recipe(name)
                 else None,
             )
         )

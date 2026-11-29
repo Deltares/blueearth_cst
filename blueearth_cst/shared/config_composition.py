@@ -1826,6 +1826,48 @@ def _check_no_duplicate_paths(probes: Sequence[_Probe]) -> None:
         seen[key] = probe.name
 
 
+#: The ``metadata`` a project-catalog entry declares to serve as historical
+#: precipitation: daily values labelled at the end of their interval, as the
+#: canonical daily unit contract (``forcing_data.source_unit_profile``) reads.
+CATALOG_SOURCE_METADATA = {"time_label": "interval_end"}
+
+
+def catalog_sources(catalogs: Any) -> frozenset[str]:
+    """Project-catalog entries declared as historical precipitation sources.
+
+    An entry of a readable project catalog YAML (not a predefined catalog
+    name) qualifies when it is a ``RasterDataset`` whose ``metadata`` carries
+    :data:`CATALOG_SOURCE_METADATA`; built-in dataset names never do. Only the
+    declaration is read here: variables, units, the daily axis, the window
+    and the extent are admitted when the entry is extracted.
+    """
+    from blueearth_cst.shared.forcing_sources import SOURCE_VARIABLES
+
+    paths = catalogs if isinstance(catalogs, list) else [catalogs]
+    names: set[str] = set()
+    for value in paths:
+        if not isinstance(value, str) or not value.endswith((".yml", ".yaml")):
+            continue
+        path = Path(value)
+        if not path.is_file():
+            continue
+        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for name, entry in document.items():
+            if (
+                name == "meta"
+                or name in SOURCE_VARIABLES
+                or not isinstance(entry, dict)
+            ):
+                continue
+            metadata = entry.get("metadata") or {}
+            if entry.get("data_type") == "RasterDataset" and all(
+                metadata.get(key) == value
+                for key, value in CATALOG_SOURCE_METADATA.items()
+            ):
+                names.add(name)
+    return frozenset(names)
+
+
 def compose_config(
     t1: Mapping[str, Any],
     t1_path: str | os.PathLike,
@@ -2075,6 +2117,7 @@ def compose_config(
         )
         retained_only = not required
     comparison_only = entry in {"analyze_climate", "analyze_projections"}
+    admitted = catalog_sources((composed.get("project") or {}).get("catalog"))
     # Named recipes resolve to the legacy single-recipe form for the active one:
     # WF1 and WF3 use the default, WF4 its `historical_forcing` selection.
     declared_climate = composed.get("climate", {})
@@ -2106,7 +2149,9 @@ def compose_config(
             candidates["sources"] = [candidates["selected"]]
         candidates.pop("selected", None)
         candidates.pop("forcing", None)
-        climate, recipe = resolve_climate_forcing(candidates, required=False)
+        climate, recipe = resolve_climate_forcing(
+            candidates, required=False, catalog_sources=admitted
+        )
         if comparison_only and validate_forcing:
             # A source hint keeps native shared producers aligned without
             # validating or applying a draft model-forcing recipe.
@@ -2125,7 +2170,7 @@ def compose_config(
         climate, recipe = composed.get("climate", {}), None
     else:
         climate, recipe = resolve_climate_forcing(
-            composed.get("climate", {}), required=required
+            composed.get("climate", {}), required=required, catalog_sources=admitted
         )
     if recipe is not None and entry is not None:
         require_workflow_compatibility(recipe, entry)
@@ -2136,6 +2181,7 @@ def compose_config(
                 declared_climate,
                 bodies.get("build_model") if entry == "build_model" else None,
                 validate=validate_forcing and not comparison_only,
+                catalog_sources=admitted,
             )
         )
         climate["forcing_id"] = forcing_id
@@ -2143,6 +2189,14 @@ def compose_config(
         composed["climate"] = climate
     if entry == "analyze_climate" and not climate.get("sources"):
         raise ValueError("climate.forcings must declare the datasets to compare")
+    external = sorted(set(climate.get("sources") or ()) & admitted)
+    if entry == "analyze_climate" and external:
+        raise ValueError(
+            f"analyze_climate compares built-in datasets only; {external} "
+            "are project-catalog precipitation sources, used as model forcing "
+            "(build_model, generate_scenarios, simulate_system). Disable "
+            "analyze_climate for this case."
+        )
     merged: dict[str, Any] = {}
     workflow_config_paths: dict[str, str] = {}
     for name, stanza in workflows.items():
@@ -2181,6 +2235,7 @@ def _resolve_named_map(
     build_model: Mapping[str, Any] | None,
     *,
     validate: bool,
+    catalog_sources: frozenset[str] | None = None,
 ) -> dict[str, Any]:
     """Normalize every named recipe into the internal form consumers read.
 
@@ -2205,7 +2260,9 @@ def _resolve_named_map(
         if not validate:
             resolved[name] = {"forcing": dict(recipes[name])}
             continue
-        internal, recipe = resolve_climate_forcing(view, required=True, notices=False)
+        internal, recipe = resolve_climate_forcing(
+            view, required=True, notices=False, catalog_sources=catalog_sources
+        )
         # A prepared store supplies other data for the same recipe.
         distinct = (recipe, internal.get("prepared_store_dir"))
         if distinct in seen:

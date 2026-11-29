@@ -45,7 +45,11 @@ from blueearth_cst.shared.forcing_data import (
     validate_canonical_units,
     validate_daily_fields,
 )
-from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+from blueearth_cst.shared.forcing_recipe import (
+    is_default_extraction,
+    normalize_forcing_recipe,
+)
+from blueearth_cst.shared.forcing_sources import is_catalog_source
 from blueearth_cst.shared.progress import DaskProgress
 from blueearth_cst.shared.provenance import file_sha256
 from blueearth_cst.shared.snake_utils import (
@@ -735,10 +739,18 @@ def prep_historical_climate(
     # Read data catalog
     data_catalog = hydromt.DataCatalog(data_libs=data_libs)
     recipe = normalize_forcing_recipe(clim_source, forcing)
-    changed_extraction = forcing_required and (
-        recipe.extraction_fingerprint
-        != normalize_forcing_recipe(clim_source).extraction_fingerprint
-    )
+    changed_extraction = forcing_required and not is_default_extraction(recipe)
+    if is_catalog_source(clim_source):
+        if not forcing_required:
+            raise ValueError(
+                f"{clim_source}: a project-catalog source is extracted only as "
+                "model forcing, never as a comparison candidate"
+            )
+        log_row(
+            f"External data: precipitation from project catalog entry {clim_source} "
+            "(canonical daily units checked; the toolbox adds ERA5-style companions)",
+            module="extract",
+        )
 
     # ALIGN THE DASK CHUNKS TO THE STORE'S OWN CHUNKS, for EVERY source this
     # function may read -- see `_align_chunks_to_store` for the measurement that

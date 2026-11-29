@@ -192,7 +192,7 @@ set through `simulate_system.historical_forcing`.
 
 | Key | Default and allowed meaning |
 |---|---|
-| `precip_source` | Required precipitation dataset. Choose `era5`, `chirps`, `chirps_global` or `eobs`. |
+| `precip_source` | Required precipitation dataset. Choose `era5`, `chirps`, `chirps_global` or `eobs`, or a [catalog source](#catalog-sources). |
 | `temp_source` | Defaults to `era5`. Choose `eobs` to use E-OBS temperature, extrema, pressure and incoming shortwave radiation. |
 | `orography_source` | Defaults to `era5_orography` for ERA5. Specify `eobs_orography` for an E-OBS companion. |
 | `temp_correction` | `true`; boolean controlling lapse correction at extraction and model preparation |
@@ -240,6 +240,36 @@ may also use HydroMT's native `mm` label for a daily total; it is equivalent to 
 enforced one-day interval contract. No additional conversion profile or new data product is supplied.
 Controlled fixtures establish the mechanism; real alternative companions and independent PET products require
 separate source qualification.
+
+#### Catalog sources {#catalog-sources}
+
+A project's own daily precipitation product, such as a radar or gauge-merged analysis, can be a set's
+`precip_source`. Add its entry to a catalog in `project.catalog` under a name of its own and declare it:
+
+```yaml
+radar_qpe:
+  data_type: RasterDataset
+  driver: {name: raster_xarray}
+  uri: D:/data/radar_qpe/radar_qpe_{year}.nc
+  metadata: {crs: 4326, time_label: interval_end}
+  data_adapter: {rename: {rain: precip}}
+```
+
+`time_label: interval_end` declares daily totals labelled at the end of each day; the toolbox reads no other
+entry as a catalog source and refuses an undeclared name. Precipitation must already be in mm/day:
+`unit_add` and `unit_mult` must be identity, and the label is checked. Temperature, PET inputs and the
+lapse-correction elevation come from the set's `temp_source` (ERA5 by default), regridded onto the entry's
+grid. A missing `precip`, another unit label, conversion arithmetic, a sub-daily axis, dates outside the
+window or a grid that misses the basin stops extraction and names the check; a shorter record is narrowed and
+meets the forcing-record floor like any dataset. The store's record lists the entry under
+`external.catalog_sources`, with the size and modification time of its files, so an edited file or entry is
+extracted again instead of reused.
+
+List the project catalog first in `project.catalog`. Catalogs later in the list replace entries of the same
+name, and extraction rebuilds the stack with the last catalog's data root, so an entry with a relative `uri`
+in a catalog listed after the toolbox catalogs is resolved against the wrong folder; an absolute `uri` avoids
+this. Catalog sources are used as model forcing only: historical climate analysis compares built-in datasets
+and refuses a case that declares one.
 
 #### Prepared stores {#prepared-stores}
 

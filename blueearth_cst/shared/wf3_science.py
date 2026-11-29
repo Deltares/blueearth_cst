@@ -20,7 +20,10 @@ from blueearth_cst.shared.advanced_settings import (
     _month_abbrev,
     _nonnegative_int,
 )
-from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+from blueearth_cst.shared.forcing_recipe import (
+    is_default_extraction,
+    normalize_forcing_recipe,
+)
 
 DEFAULT_SEED = ADVANCED_SETTINGS["defaults"]["seed"]
 
@@ -297,10 +300,8 @@ def historical_catalog_sources(recipe, hydrography, *, forcing_required=True):
             sources.add(recipe.pet_source)
         if recipe.is_mixed:
             sources.add(hydrography)
-            default = normalize_forcing_recipe(recipe.precip_source)
             if recipe.temp_correction and (
-                recipe.uses_eobs
-                or recipe.extraction_fingerprint != default.extraction_fingerprint
+                recipe.uses_eobs or not is_default_extraction(recipe)
             ):
                 sources.add(recipe.orography_source)
     return sources
@@ -527,10 +528,7 @@ def climate_store_rule(
     # same dir and reuse the extraction.
     store_key = f"{clim_source}_{slugify_window(starttime, endtime)}"
     recipe = normalize_forcing_recipe(clim_source, forcing)
-    default_recipe = normalize_forcing_recipe(clim_source)
-    changed_extraction = forcing_required and (
-        recipe.extraction_fingerprint != default_recipe.extraction_fingerprint
-    )
+    changed_extraction = forcing_required and not is_default_extraction(recipe)
     if changed_extraction:
         store_key += f"_{recipe.extraction_fingerprint[:12]}"
     if prepared_store_dir is not None:
