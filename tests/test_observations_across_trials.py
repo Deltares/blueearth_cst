@@ -60,8 +60,13 @@ def _gauge_files(root: Path) -> dict:
     )
 
 
-def _gauge_trial(root: Path, gauges: dict, region: tuple, lats, lons) -> Path:
-    """One trial: its own region, spatial location and native store grid."""
+def _gauge_trial(
+    root: Path, gauges: dict, region: tuple, lats, lons, out: Path | None = None
+) -> Path:
+    """One trial: its own region, spatial location and native store grid.
+
+    ``out`` is the comparison root, ``root / "comparison"`` unless given.
+    """
     root.mkdir()
     for name, columns in (("region", {}), ("subbasins", {"subbasin_id": [101]})):
         gpd.GeoDataFrame(columns, geometry=[box(*region)], crs=4326).to_file(
@@ -88,7 +93,7 @@ def _gauge_trial(root: Path, gauges: dict, region: tuple, lats, lons) -> Path:
     store.precip.attrs["units"] = "mm/day"
     store.raster.set_crs(4326)
     store.to_netcdf(root / "era5.nc")
-    out = root / "comparison"
+    out = out or root / "comparison"
     evaluate(
         out,
         {"era5": str(root / "era5.nc")},
@@ -110,21 +115,13 @@ def test_rain_gauges_are_read_as_given_while_native_cells_follow_each_trial(
     observation_files = [Path(gauges[key]) for key in ("stations_path", "precip_path")]
     before = {path: path.read_bytes() for path in observation_files}
     # Trial B: a smaller region inside A's basin and a finer store grid.
+    domains = {
+        "a": ((-1, -1, 4, 4), [2.0, 1.0, 0.0, -1.0], [-1.0, 0.0, 1.0, 2.0]),
+        "b": ((-1, -1, 1, 1), [0.75, 0.25, -0.25, -0.75], [-0.75, -0.25, 0.25, 0.75]),
+    }
     trials = {
-        "a": _gauge_trial(
-            tmp_path / "a",
-            gauges,
-            (-1, -1, 4, 4),
-            [2.0, 1.0, 0.0, -1.0],
-            [-1.0, 0.0, 1.0, 2.0],
-        ),
-        "b": _gauge_trial(
-            tmp_path / "b",
-            gauges,
-            (-1, -1, 1, 1),
-            [0.75, 0.25, -0.25, -0.75],
-            [-0.75, -0.25, 0.25, 0.75],
-        ),
+        name: _gauge_trial(tmp_path / name, gauges, *domain)
+        for name, domain in domains.items()
     }
     assert {path: path.read_bytes() for path in observation_files} == before
 
@@ -169,6 +166,25 @@ def test_rain_gauges_are_read_as_given_while_native_cells_follow_each_trial(
     # The containing native cell and basin membership follow each trial.
     assert cells == {"a": (0.0, 0.0), "b": (0.25, 0.25)}
     assert excluded == {"a": set(), "b": {"outside_basin"}}
+
+    # One project before and after the region change: rerunning A's comparison
+    # root with B's region and grid leaves exactly what a fresh B run writes.
+    _gauge_trial(tmp_path / "a_after", gauges, *domains["b"], out=trials["a"])
+
+    def products(root: Path) -> dict:
+        files = [
+            root / "locations.csv",
+            root / "_engine/locations/exclusions.csv",
+            *(root / "tables/locations").glob("*.csv"),
+        ]
+        return {path.relative_to(root): path.read_bytes() for path in files}
+
+    assert products(trials["a"]) == products(trials["b"])
+    with (
+        xr.open_dataset(trials["a"] / "_engine/locations/daily.nc") as after,
+        xr.open_dataset(trials["b"] / "_engine/locations/daily.nc") as fresh,
+    ):
+        xr.testing.assert_identical(after, fresh)
 
 
 def _delineate(gauge_points: Path, source, region_box, resolution, monkeypatch):
