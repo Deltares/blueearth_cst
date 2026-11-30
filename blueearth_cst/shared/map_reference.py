@@ -381,17 +381,21 @@ def scale_record(
     step = next((rung for rung in ladder if within(8 * rung)), ladder[-1])
     first, last = math.floor(low / step), math.ceil(working_high / step)
     boundaries = [round(index * step, 12) for index in range(first, last + 1)]
-    ramp = palette["colors"]
-    classes = len(boundaries) - 1
-    colors = (
-        [ramp[-1]]
-        if classes == 1
-        else LinearSegmentedColormap.from_list("historical", ramp)
+    colors = class_colors(variable, len(boundaries) - 1)
+    result.update(boundaries=boundaries, ticks=list(boundaries), colors=colors)
+    return result
+
+
+def class_colors(variable: str, classes: int) -> list:
+    """``classes`` colours sampled evenly along the variable's reference ramp."""
+    ramp = HISTORICAL_MAP_COLORS[variable]["colors"]
+    if classes == 1:
+        return [ramp[-1]]
+    return (
+        LinearSegmentedColormap.from_list("historical", ramp)
         .resampled(classes)(np.arange(classes))
         .tolist()
     )
-    result.update(boundaries=boundaries, ticks=list(boundaries), colors=colors)
-    return result
 
 
 def current_reference_identity(
@@ -847,14 +851,14 @@ def drawing_scale(record: Mapping[str, Any], variable: str) -> MapScale:
 
     ``validate_reference`` already requires a live record's colours to match
     ``scale_record``; a re-render of a retained record thereby also draws with
-    today's palette, as it does with today's plotting code.
+    today's palette, as it does with today's plotting code, over the record's
+    own classes (whose count today's step rule may no longer give).
     """
     scale = record["variables"][variable]
     colours = scale_record(variable, *scale["extrema"])
+    classes = max(len(scale["boundaries"]) - 1, 0)
     return MapScale(
         **{key: scale[key] for key in ("units", "boundaries", "ticks", "status")},
-        **{
-            key: colours[key]
-            for key in ("colors", "under_color", "over_color", "missing_color")
-        },
+        colors=class_colors(variable, classes) if classes else [],
+        **{key: colours[key] for key in ("under_color", "over_color", "missing_color")},
     )
