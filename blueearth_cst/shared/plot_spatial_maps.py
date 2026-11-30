@@ -783,8 +783,10 @@ def _key_for(figure, layer):
     """The template key for one figure: ``MapClasses`` or a classified ``MapScale``.
 
     Classes come from ``shared/map_classes``: the diverging midpoint resolved
-    per raster, values beyond the outer breaks clipped into the end classes
-    (no extensions).
+    per raster. The top break sits at a clip quantile (or a fixed level), so
+    values beyond it take a distinct over colour and the key may point upward
+    (cst-style extension rule); pH, centred on a physical midpoint, may point
+    either way.
     """
     from matplotlib.colors import to_hex
 
@@ -807,18 +809,21 @@ def _key_for(figure, layer):
         )
     style = classes.resolve_diverging_style(layer, figure.style)
     levels = [float(level) for level in classes._class_levels(layer, style)]
-    cmap = classes._classified_colormap(style, levels, "neither")
-    colors = [to_hex(cmap(i)) for i in range(cmap.N)]
+    extend = "both" if figure.style.diverging_at is not None else "max"
+    cmap = classes._classified_colormap(style, levels, extend)
+    ramp = [to_hex(cmap(i)) for i in range(cmap.N)]
+    first = 1 if extend == "both" else 0
+    colors = ramp[first : first + len(levels) - 1]
     return MapScale(
         units=_unit_break(style.label),
         boundaries=levels,
         ticks=levels,
         colors=colors,
-        under_color=colors[0],
-        over_color=colors[-1],
+        under_color=ramp[0],
+        over_color=ramp[-1],
         missing_color=missing,
         status="available",
-        extend="neither",
+        extend=extend,
     )
 
 
@@ -977,7 +982,10 @@ def plot_elevation_basin(
     figure = SpatialFigure("elevation", "elevation_basin", ELEVATION_STYLE)
     scale = _key_for(figure, elevation)
     cmap = ListedColormap(scale.colors)
-    norm = BoundaryNorm(scale.boundaries, cmap.N, clip=True)
+    cmap.set_under(scale.under_color)
+    cmap.set_over(scale.over_color)
+    # Unclipped, so cells above the top break shade in the over colour the key shows.
+    norm = BoundaryNorm(scale.boundaries, cmap.N)
     south, north = context["frame"].extent[2:]
     relief = classes._shaded_relief(elevation, cmap, norm, (south + north) / 2)
     raster = RasterMap(

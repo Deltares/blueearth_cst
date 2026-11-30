@@ -348,3 +348,23 @@ def test_an_unknown_variable_is_refused_rather_than_drawn_on_a_default_ramp(tmp_
     """A layer with no style would be plotted on a ramp that means nothing."""
     with pytest.raises(KeyError, match="not in the spatial map registry"):
         family.plot_spatial_maps(tmp_path, variables=["not_a_layer"])
+
+
+@pytest.mark.parametrize(
+    ("style", "extend"),
+    [(family.SOIL_DEPTH_STYLE, "max"), (family.SOIL_PH_STYLE, "both")],
+)
+def test_a_thematic_key_may_point_past_its_clipped_top_class(style, extend):
+    """X1: the top break is a 98th-percentile clip, so cells above it exist."""
+    values = np.linspace(4.0, 8.0, 100).reshape(10, 10)
+    values[0, 0] = 30.0  # one outlier above the clipped top break
+    layer = xr.DataArray(
+        values,
+        dims=("latitude", "longitude"),
+        coords={"latitude": np.arange(10.0), "longitude": np.arange(10.0)},
+    )
+    scale = family._key_for(family.SpatialFigure("x", "s", style), layer)
+    assert scale.extend == extend
+    assert scale.boundaries[-1] < 30.0
+    assert len(scale.colors) == len(scale.boundaries) - 1
+    assert scale.over_color not in scale.colors
