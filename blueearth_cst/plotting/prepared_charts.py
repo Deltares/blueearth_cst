@@ -204,13 +204,16 @@ _LABEL_CORNERS = ("upper right", "upper left", "lower right", "lower left")
 def draw_annual_trends(
     ax: Axes,
     trends: Sequence[TrendSegment],
+    *,
+    reserved: Sequence[str] = (),
 ) -> tuple[list[Line2D], list[Annotation]]:
     """Draw supplied trend segments and stack their slope labels in free space.
 
     Labels sit together in the axes corner whose stack crosses the fewest drawn
     segments and markers; when every corner is occupied, the y-range gains
     headroom and the corners are tried again (cst-style: slope labels off
-    their lines).
+    their lines). ``reserved`` names corners kept free, such as one a legend
+    drawn afterwards will take.
     """
     _trend_inputs(trends)
     lines = []
@@ -244,12 +247,13 @@ def draw_annual_trends(
         )
         for trend in ordered
     ]
-    _place_in_free_corner(ax, annotations, step=1.9 * fontsize)
+    corners = [corner for corner in _LABEL_CORNERS if corner not in reserved]
+    _place_in_free_corner(ax, annotations, corners, step=1.9 * fontsize)
     return lines, annotations
 
 
 def _place_in_free_corner(
-    ax: Axes, annotations: Sequence[Annotation], *, step: float
+    ax: Axes, annotations: Sequence[Annotation], corners: Sequence[str], *, step: float
 ) -> None:
     """Stack ``annotations`` in the least occupied corner of ``ax``."""
     fig = ax.figure
@@ -281,9 +285,7 @@ def _place_in_free_corner(
         return score
 
     def best() -> tuple[int, str]:
-        return min(
-            (place(corner), i, corner) for i, corner in enumerate(_LABEL_CORNERS)
-        )[::2]
+        return min((place(corner), i, corner) for i, corner in enumerate(corners))[::2]
 
     score, corner = best()
     if score:
