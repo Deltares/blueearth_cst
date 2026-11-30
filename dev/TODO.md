@@ -7,6 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
+|        | [t051][]                 | Review germany-ruhr result figures and identify plotting-script corrections     | pipeline | active (0/1)  |
 |        | [t049][]                 | Assess abandoning the hash-based identity system                                | pipeline | active (0/1)  |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |
@@ -23,6 +24,7 @@ cssclasses: [todo-board]
 |        | [t034][]                 | Review scientific explanations and contributor guidance                         | docs     | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication                                    | docs     | someday       |
 
+[t051]: tasks/t051/t051-review-germany-ruhr-result-figures-and.md
 [t049]: tasks/t049/t049-assess-abandoning-the-hash-based.md
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
 [t045]: tasks/t045/t045-admit-user-catalog-datasets-in-wf0.md
