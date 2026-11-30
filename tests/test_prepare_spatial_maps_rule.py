@@ -89,7 +89,7 @@ def test_prepare_spatial_maps_declares_the_raster_file_contract():
     assert "config_snake =" not in block
     assert "config_workflows =" not in block
     assert "basin_config = basin_cfg" in block
-    assert "data_catalogs = DATA_SOURCES" in block
+    assert "data_catalogs = WF1_DATA_SOURCES" in block
     assert "log:" in block and "benchmark:" in block
 
 
@@ -280,9 +280,12 @@ def test_model_producers_track_their_scientific_helpers(
     model_workflow, rule_name, expected
 ):
     rule = model_workflow.get_rule(rule_name)
+    # A rule's entry-point script is the `driver` input; it reruns the rule too.
+    code = list(rule.input.scientific_code)
+    if "driver" in rule.input.keys():
+        code.append(rule.input.driver)
     declared = {
-        str(path).replace("\\", "/").split("blueearth_cst/", 1)[1]
-        for path in rule.input.scientific_code
+        str(path).replace("\\", "/").split("blueearth_cst/", 1)[1] for path in code
     }
     assert declared == expected
     assert all((REPO / "blueearth_cst" / path).is_file() for path in declared)
