@@ -1,6 +1,6 @@
 # Model construction and historical simulation
 
-Last updated: 2026-11-05
+Last updated: 2026-11-30
 
 Use this reference when changing WF1 model configuration, Wflow build order or consumers of the
 mutable model directory. The [spatial foundation](toolbox-spatial-foundation.md) owns model-free
@@ -14,7 +14,9 @@ and its build and waterbody configs, observations and simulation window from `wo
 `climate.window` bounds the historical record; `climate.default_forcing` (or `historical_forcings`) selects
 forcing. The simulation window
 must fit that record; [`resolve_simulation_window`](../../blueearth_cst/shared/snake_utils.py) validates
-it. [`spatial/config.py`](../../blueearth_cst/spatial/config.py) parses the basin fields. Follow the
+it. Rule 1.09 renders it through `interval_end.run_time_bounds`: `starttime` is the state time (the window's
+first day) and `endtime` the stamp ending its last day, and HydroMT-Wflow's forcing steps read the same
+`[time]` window, so forcing and run both cover every day of the window ([time labels](toolbox-forcing-units.md#time-labels)). [`spatial/config.py`](../../blueearth_cst/spatial/config.py) parses the basin fields. Follow the
 [configuration change procedure](dev-configuration-changes.md) to add or move a key; do not restore a
 superseded `shared.*` section.
 

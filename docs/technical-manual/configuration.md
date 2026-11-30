@@ -127,7 +127,8 @@ reads from the stamp of the window's first day through the stamp one day after i
 year of the window is complete when the source holds those stamps. Extraction uses the available overlap,
 warns on narrowing, and refuses no overlap or insufficient selected-source coverage. CHIRPS selection requires overlap with its companion
 variables (ERA5 by default). Model building checks forcing coverage for its declared simulation window,
-including Wflow's initial-state time convention.
+including Wflow's initial-state time convention: the run's state time is 1 January of the first year and
+its end is the stamp one day after the last year, so every simulated year is complete.
 
 `climate.map_reference` accepts only `max_missing_days_month` (integer 0–27) and
 `max_missing_days_year` (nonnegative integer). Booleans and fractions fail. Historical climate analysis

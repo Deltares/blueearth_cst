@@ -37,7 +37,7 @@ See [input formats](data-formats-and-conventions.md) for file conventions and
 
 | Setting | Purpose |
 |---|---|
-| `run_period.start`, `run_period.end` | Simulation years within the climate record. |
+| `run_period.start`, `run_period.end` | Inclusive simulation years within the climate record. Wflow starts from its state at 1 January of `start` and runs to the stamp on 1 January after `end`, so the last day is simulated. |
 | `plotting.input_maps` | Spatial input maps; default `true`. |
 | `plotting.forcing_figures` | Model-grid forcing maps and time series; default `false`. |
 | `plotting.scales` | `[basin]` (default) or `[basin, locations]` for reporting-location and upstream-subbasin figures. |

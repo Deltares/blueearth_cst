@@ -42,3 +42,18 @@ def window_stamps(start, end) -> tuple:
         pd.Timestamp(start).normalize() + ONE_DAY,
         pd.Timestamp(end).normalize() + ONE_DAY,
     )
+
+
+def run_time_bounds(start, end) -> tuple:
+    """Wflow ``[time]`` ``starttime`` and ``endtime`` simulating days ``start..end``.
+
+    ``starttime`` is the model STATE time: Wflow's first update is one step
+    later and describes ``start``. ``endtime`` is the stamp of the last day,
+    ``end + 1 day``, so the final day is simulated and its year is complete.
+    HydroMT-Wflow's forcing steps read the same ``[time]`` window, so the forcing
+    it writes runs to that stamp too. Returned as ISO strings for the TOML.
+    """
+    return (
+        pd.Timestamp(start).normalize().isoformat(),
+        window_stamps(start, end)[1].isoformat(),
+    )

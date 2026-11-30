@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "fa69e0eb01d694ca71c000a1934f3980540a25fef2460e3f48fde7f01fd8aa06",
+      "closure_sha256": "1e92da4bbedb0b6110c505a67fc157a9481be9007b98470d551d5bb93a5c65e8",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -111,7 +111,7 @@
         },
         {
           "path": "blueearth_cst/shared/interval_end.py",
-          "sha256": "4b0c8ed66dd1483becc1f422635ebd9dc2de2cd49cb65b2a3312b1dfb6a9f8de"
+          "sha256": "aebf0b5ecc4063cf0c2b1ab294aa323b6bf3920ee770798bff80c16297ab833f"
         },
         {
           "path": "blueearth_cst/spatial/__init__.py",
@@ -123,8 +123,8 @@
         }
       ],
       "last_record": {
-        "kind": "bump",
-        "reason": "read the interval_end stamp ending the window's last day, so stores hold every requested day"
+        "kind": "no-numerical-change",
+        "reason": "add run_time_bounds for the WF1 [time] window; extraction unchanged"
       },
       "revision": 3
     },
