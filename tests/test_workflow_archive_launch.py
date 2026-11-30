@@ -94,6 +94,49 @@ def test_execution_yaml_uses_public_forcing_keys(tmp_path, schema_version, legac
     ).read_bytes() == original
 
 
+@pytest.mark.parametrize("workflow_name", ["analyze_climate", "build_model"])
+def test_a_relative_prepared_store_resolves_beside_the_authored_file(
+    tmp_path, workflow_name
+):
+    case = tmp_path / "case" / "default"
+    case.mkdir(parents=True)
+    root = case / "output"
+    climate = {
+        "forcings": {
+            "era5": {"precip_source": "era5"},
+            "ext": {"precip_source": "era5", "prepared_store_dir": "../ext"},
+        },
+        "default_forcing": "era5",
+    }
+    project = {
+        "schema_version": 3,
+        "project": {"project_dir": str(root), "catalog": []},
+        "basin": {"region": "{'subbasin': [1, 2]}"},
+        "climate": climate,
+        "model": {"outvars": ["river discharge"]},
+        "workflows": {workflow_name: {"enabled": True, "config_path": "workflow.yml"}},
+    }
+    (case / "workflow.yml").write_text("{}\n", encoding="utf-8")
+    source = case / "project.yml"
+    source.write_text(yaml.safe_dump(project), encoding="utf-8")
+
+    execution, _ = prepare_workflow(
+        workflow_name, source, root, command=["snakemake", "all"], targets=["all"]
+    )
+
+    # The staged copy sits under _engine/, so a relative path re-anchored there
+    # names a folder that does not exist (germany-ruhr, 2026-11-30).
+    expected = (tmp_path / "case" / "ext").resolve()
+    staged = yaml.safe_load(execution.read_bytes())["climate"]["forcings"]
+    assert Path(staged["ext"]["prepared_store_dir"]) == expected
+    assert "prepared_store_dir" not in staged["era5"]
+    loaded = load_composed_config(execution, entry=workflow_name)["climate"]
+    body = loaded["forcings"]["ext"]
+    # WF0 receives comparison recipes in their public form, under ``forcing``.
+    body = body.get("forcing", body)
+    assert Path(body["prepared_store_dir"]) == expected
+
+
 @pytest.mark.parametrize("workflow_name", launch.WORKFLOWS)
 def test_execution_inputs_ignore_source_locations_and_other_enable_flags(
     tmp_path, workflow_name

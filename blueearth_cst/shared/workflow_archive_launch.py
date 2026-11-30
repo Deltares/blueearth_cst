@@ -32,7 +32,7 @@ from blueearth_cst.shared.config_composition import (
     load_composed_config,
     public_workflow_section,
 )
-from blueearth_cst.shared.config_paths import TOOLBOX_ROOT
+from blueearth_cst.shared.config_paths import TOOLBOX_ROOT, resolve_project_paths
 from blueearth_cst.shared.configuration_archive import (
     finish_archive_transaction,
     matching_archive,
@@ -454,6 +454,15 @@ def prepare_workflow(
         # Schema 3 uses composed values to relocate paths, but composition also
         # adds internal forcing aliases. Re-stage the validated public climate
         # declaration so modern source YAML does not generate deprecated keys.
+        # Its file paths (prepared stores) resolve beside the authored project
+        # file first: the staged copy lives elsewhere and would re-anchor them.
+        declared_climate = resolve_project_paths(
+            {
+                "schema_version": composed.get("schema_version"),
+                "climate": declared_climate,
+            },
+            initial[0].original_path,
+        )["climate"]
         project_document["climate"] = _execution_climate_config(declared_climate)
     if workflow == "build_model" and "indicators" in composed:
         project_document["indicators"] = _replace_paths(
