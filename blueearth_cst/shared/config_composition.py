@@ -2252,6 +2252,7 @@ def _resolve_named_map(
     recipes, default = named_recipes(declared)
     resolved: dict[str, dict[str, Any]] = {}
     seen: dict[Any, str] = {}
+    external: dict[str, str] = {}
     requested = (
         historical_forcing_ids(declared, build_model) if build_model is not None else ()
     )
@@ -2271,6 +2272,17 @@ def _resolve_named_map(
                 "each name must describe a distinct forcing"
             )
         seen[distinct] = name
+        # An external store's folder is `<source>_<window>_external`, readable
+        # and digest-free, so one source can hold only one.
+        if "prepared_store_dir" in internal:
+            other = external.setdefault(internal["selected"], name)
+            if other != name:
+                raise ValueError(
+                    f"climate.forcings.{other} and climate.forcings.{name} both "
+                    f"supply an external {internal['selected']} store "
+                    "(prepared_store_dir); a case holds one external store per "
+                    "dataset"
+                )
         if name in requested:
             require_workflow_compatibility(recipe, "build_model")
         resolved[name] = {

@@ -6,7 +6,6 @@ The generation code inventory includes this whole file. Keep WF4-only code in
 cannot change a collection identity.
 """
 
-import hashlib
 import os
 import zlib
 from collections.abc import Mapping, Sequence
@@ -482,7 +481,7 @@ def climate_store_rule(
         ``climate.forcings.<name>.prepared_store_dir``: an existing store
         directory of unknown lineage. The job admits it by contract over the
         current region and window and slices it into a store of its own
-        (``<key>_prepared_<path digest>``), recorded as external; no catalog
+        (``<key>_external``), recorded as external; no catalog
         source is read. Omitted from params when unset.
 
     Returns
@@ -533,10 +532,10 @@ def climate_store_rule(
         store_key += f"_{recipe.extraction_fingerprint[:12]}"
     if prepared_store_dir is not None:
         # Its own folder, so a toolbox store of the recipe is never replaced
-        # by external data; keyed on the location, which is all parse time has.
+        # by external data. Readable, with no digest (dev-naming-conventions):
+        # composition admits one external store per source.
         prepared_store_dir = os.fspath(Path(prepared_store_dir).resolve())
-        location = hashlib.sha256(prepared_store_dir.encode("utf-8")).hexdigest()
-        store_key += f"_prepared_{location[:12]}"
+        store_key += "_external"
     # R9 P2 commit 2: the store moves under `data/climate/`, and the KEY IS
     # RETAINED. `<clim_source>_<window>` is a cache key, not multi-window
     # support (R9 design Finding 3): two experiments sharing a source and a

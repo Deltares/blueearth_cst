@@ -387,7 +387,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "d2747f64a6b249eec073a4dc220ade766d11b16a70ce78145b780ada8b336e3f",
+      "closure_sha256": "c1b83bf0868bf356eeeee45b992ed17bce73343a3fc9c2912c69361b7dff760f",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -463,7 +463,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "5183f711bf8a0720fa780d55e9d4e5eee7c2a175f079a9288b961b256b80c0d1"
+          "sha256": "13b5cf2bbb9258b76a57861dcaae24a907596b878a996962d9edb27ad27f344e"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -488,7 +488,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: project-catalog precipitation sources take the recipe route; built-in sources unchanged"
+        "reason": "climate_store_rule names prepared-store folders <key>_external instead of a path digest; stored values unchanged"
       },
       "revision": 1
     },

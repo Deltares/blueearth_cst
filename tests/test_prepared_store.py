@@ -262,6 +262,67 @@ def test_the_store_rule_gets_its_own_folder_and_param(tmp_path):
 
     assert "prepared_store_dir" not in plain.params
     assert prepared.params["prepared_store_dir"] == str((tmp_path / "x").resolve())
-    assert Path(prepared.store_dir).name.startswith(
-        Path(plain.store_dir).name + "_prepared_"
-    )
+    assert Path(prepared.store_dir).name == Path(plain.store_dir).name + "_external"
+
+
+def test_one_external_store_per_dataset():
+    from blueearth_cst.shared.config_composition import _resolve_named_map
+
+    declared = {
+        "forcings": {
+            "era5": {"precip_source": "era5"},
+            "a": {"precip_source": "era5", "prepared_store_dir": "/data/a"},
+            "b": {
+                "precip_source": "era5",
+                "temp_correction": False,
+                "prepared_store_dir": "/data/b",
+            },
+        },
+        "default_forcing": "era5",
+        "sources": ["era5"],
+        "window": {"start": 2000, "end": 2016},
+    }
+    with pytest.raises(ValueError, match=r"forcings\.a and climate\.forcings\.b"):
+        _resolve_named_map(declared, None, validate=True)
+
+
+@pytest.mark.parametrize(
+    ("others", "expected"),
+    [
+        ({}, ("/data/eobs", True)),
+        (
+            {
+                "eobs": {
+                    "precip_source": "eobs",
+                    "temp_source": "eobs",
+                    "orography_source": "eobs_orography",
+                }
+            },
+            None,
+        ),
+    ],
+)
+def test_wf0_compares_a_source_only_external_sets_supply(others, expected):
+    from blueearth_cst.shared.named_forcing_producers import external_store_supply
+
+    climate = {
+        "sources": ["era5", "eobs"],
+        "forcings": {
+            "era5": {"forcing": {"precip_source": "era5"}},
+            "eobs_full": {
+                "forcing": {
+                    "precip_source": "eobs",
+                    "temp_source": "eobs",
+                    "orography_source": "eobs_orography",
+                    "prepared_store_dir": "/data/eobs",
+                }
+            },
+            **{name: {"forcing": recipe} for name, recipe in others.items()},
+        },
+    }
+    supply = external_store_supply(climate, "eobs")
+    if expected is None:
+        assert supply is None
+    else:
+        assert supply[1] == expected[0] and supply[0] is not None
+    assert external_store_supply(climate, "era5") is None

@@ -180,7 +180,7 @@ window, forcing set, station or location ID), reduced to `snake_case`, and keep 
 distinguishes or verifies it in the unit's `_engine/` record. When readable names would collide, raise
 an error naming the colliding inputs; never fall back to a digest. Content-addressed caches live under
 `_engine/`. Every new feature that mints output names applies this rule. Existing violations awaiting
-migration: the historical store key suffixes `_<extraction fingerprint>` and `_prepared_<path digest>`
+migration: the historical store key suffix `_<extraction fingerprint>`
 (`shared/wf3_science.climate_store_rule`) and `data/climate/ancillary/<source>/<hex12>/`
 (`shared/layout_paths.py`).
 
