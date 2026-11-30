@@ -374,7 +374,11 @@ def scale_record(
             )
         )
 
-    step = 100 if not temperature else 0.2 if within(1.6) else 0.5 if within(4) else 1
+    # The smallest rung keeping the span within eight classes. Adjacent rungs
+    # differ by at most 2.5×, so a key never falls below four classes; spans
+    # beyond the ladder keep its largest step.
+    ladder = (0.2, 0.5, 1) if temperature else (5, 10, 20, 50, 100)
+    step = next((rung for rung in ladder if within(8 * rung)), ladder[-1])
     first, last = math.floor(low / step), math.ceil(working_high / step)
     boundaries = [round(index * step, 12) for index in range(first, last + 1)]
     ramp = palette["colors"]
