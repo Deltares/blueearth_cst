@@ -21,9 +21,7 @@ def observation_parser(
         "--locations location_registry.csv --start 2000-01-02 --end 2001-01-01 "
         "--seed 42 --out synthetic-fixture"
     )
-    parser.add_argument(
-        "--locations", type=Path, required=True, help="location_registry.csv"
-    )
+    parser.add_argument("--locations", type=Path, help="location_registry.csv")
     parser.add_argument(
         "--start",
         type=date.fromisoformat,
@@ -103,6 +101,16 @@ def read_reference(
     return frame
 
 
+def scale_to_means(table: pd.DataFrame, means: dict[str, float]) -> pd.DataFrame:
+    """Rescale the named columns so each long-term mean equals its target."""
+    for column, mean in means.items():
+        current = table[column].mean()
+        if not current > 0:
+            raise ValueError(f"Cannot scale {column}: its synthetic mean is zero")
+        table[column] *= mean / current
+    return table
+
+
 def correlated_noise(
     rng: np.random.Generator, size: int, persistence: float
 ) -> np.ndarray:
@@ -111,12 +119,52 @@ def correlated_noise(
     return lfilter([1], [1, -persistence], innovations)
 
 
-def wet_season(dates: pd.DatetimeIndex, wet_month: int) -> np.ndarray:
+def year_index(dates: pd.DatetimeIndex) -> np.ndarray:
+    """Position of each day's covered calendar year, starting at zero."""
+    years = (dates - pd.Timedelta(days=1)).year.to_numpy()
+    return years - years.min()
+
+
+def yearly_series(dates: pd.DatetimeIndex, values: np.ndarray) -> np.ndarray:
+    """Interpolate one value per covered year smoothly between mid-year knots."""
+    years = year_index(dates)
+    days = np.arange(len(dates))
+    knots = np.array([days[years == year].mean() for year in range(years.max() + 1)])
+    return np.interp(days, knots, values)
+
+
+def wet_season(
+    dates: pd.DatetimeIndex,
+    wet_month: int,
+    rng: np.random.Generator | None = None,
+    phase_sd_days: float = 0.0,
+) -> np.ndarray:
+    """Seasonal wetness in [0, 1]; with ``rng`` the peak shifts from year to year."""
     covered_days = dates - pd.Timedelta(days=1)
     peak_day = date(2001, wet_month, 15).timetuple().tm_yday
+    shift = 0.0
+    if rng is not None and phase_sd_days > 0:
+        offsets = rng.normal(0.0, phase_sd_days, year_index(dates).max() + 1)
+        shift = yearly_series(dates, np.clip(offsets, -45, 45))
     return (
-        1 + np.cos(2 * np.pi * (covered_days.dayofyear.to_numpy() - peak_day) / 365.25)
+        1
+        + np.cos(
+            2 * np.pi * (covered_days.dayofyear.to_numpy() - peak_day - shift) / 365.25
+        )
     ) / 2
+
+
+def slow_anomaly(
+    rng: np.random.Generator, dates: pd.DatetimeIndex, year_sd: float, drift: float
+) -> np.ndarray:
+    """Multiplicative wet/dry-year anomalies plus a random linear drift over the record.
+
+    These break the perfect seasonality and stationarity that would otherwise let the
+    fixture track a simulation too closely for metrics to discriminate.
+    """
+    yearly = rng.normal(0.0, year_sd, year_index(dates).max() + 1)
+    trend = rng.uniform(-drift, drift) * np.linspace(-0.5, 0.5, len(dates))
+    return np.exp(yearly_series(dates, yearly) + trend)
 
 
 def storm_depths(rng: np.random.Generator, season: np.ndarray) -> np.ndarray:
@@ -130,10 +178,12 @@ def write_bundle(
     kind: str,
     tables: dict[str, pd.DataFrame],
     separator: str = ",",
+    settings: dict | None = None,
 ) -> None:
     """Publish labelled CSVs and provenance to a new, exclusively created directory."""
     inputs = {}
-    for label, path in (("locations", args.locations), ("reference", args.reference)):
+    for label in ("locations", "stations", "reference"):
+        path = getattr(args, label, None)
         if path is not None:
             with path.open("rb") as stream:
                 inputs[label] = {
@@ -148,6 +198,7 @@ def write_bundle(
         "end": args.end.isoformat(),
         "time_label": "interval_end",
         "wet_month": args.wet_month,
+        **(settings or {}),
         "inputs": inputs,
         "files": list(tables),
     }
