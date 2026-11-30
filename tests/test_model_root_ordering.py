@@ -197,3 +197,16 @@ def test_writers_do_not_wait_on_the_sentinel(rule_name):
         f"rule `{rule_name}` is a model-root writer but references {SENTINEL}; "
         f"a writer that waits for the terminal marker is a cycle"
     )
+
+
+@pytest.mark.parametrize(
+    "rule_name",
+    ["add_climate_forcing", "run_historical_simulation", "export_simulation_tables"],
+)
+def test_historical_forcing_consumers_are_replanned_after_the_store_checkpoint(
+    rule_name,
+):
+    """Clear provisional forcing and temporary CSV rerun reasons together."""
+    assert re.search(
+        r"(?m)^\s+store_plan = _forcing_store_plan\(_k\),$", BODIES[rule_name]
+    )

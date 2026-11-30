@@ -26,7 +26,7 @@ import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import yaml
 
@@ -52,6 +52,7 @@ from blueearth_cst.shared.advanced_settings import (
     _version_string,
     load_advanced_settings,
 )
+from blueearth_cst.shared.config_paths import TOOLBOX_ROOT
 from blueearth_cst.shared.run_log_core import (
     _ANSI_ALERT,
     _ANSI_BODY,
@@ -709,6 +710,50 @@ class SpatialUnitsRule:
     params: Mapping
 
 
+def checkout_relative_path(value: str) -> str:
+    """Use a stable spelling for configuration shipped with the toolbox."""
+    path = Path(value)
+    if (
+        path.is_absolute()
+        and Path.cwd() == TOOLBOX_ROOT
+        and path.is_relative_to(TOOLBOX_ROOT / "config")
+    ):
+        return path.relative_to(TOOLBOX_ROOT).as_posix()
+    return value
+
+
+def checkout_relative_catalogs(catalogs):
+    """Stabilize toolbox catalog paths when their data roots are independent."""
+
+    def catalog_path(value):
+        relative = checkout_relative_path(value)
+        if relative == value or not Path(relative).is_file():
+            return value
+        with open(relative, encoding="utf-8") as handle:
+            document = yaml.safe_load(handle)
+        if not isinstance(document, Mapping):
+            return value
+        meta = document.get("meta") or {}
+        if not isinstance(meta, Mapping):
+            return value
+        roots = [meta["root"]] if "root" in meta else meta.get("roots", [])
+        if roots and all(
+            isinstance(root, str)
+            and (
+                root.startswith("/")
+                or PureWindowsPath(root).is_absolute()
+                or "://" in root
+            )
+            for root in roots
+        ):
+            return relative
+        return value
+
+    if isinstance(catalogs, (str, os.PathLike)):
+        return catalog_path(os.fspath(catalogs))
+    return [catalog_path(os.fspath(path)) for path in catalogs]
+
+
 def spatial_units_rule(project_dir, spatial_config, data_sources) -> SpatialUnitsRule:
     """Build the one producer contract for the shared vector foundation.
 
@@ -767,7 +812,7 @@ def spatial_units_rule(project_dir, spatial_config, data_sources) -> SpatialUnit
     hydrography_nc = f"{spatial_dir}/hydrography.nc"
 
     inputs = {
-        "data_catalogs": data_sources,
+        "data_catalogs": checkout_relative_catalogs(data_sources),
         # Imported scientific helpers are inputs so Snakemake tracks their edits.
         # Keep this declaration shared by WF0, WF1 and WF2.
         "scientific_code": [

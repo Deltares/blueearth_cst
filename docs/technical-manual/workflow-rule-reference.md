@@ -54,6 +54,7 @@ See [hydrological model building](workflow-build-model.md) for inputs, settings 
 | `declare_gauges_and_outputs` | Configure gauges and Wflow output variables. |
 | `finalize_model_root` | With named forcing sets, mark the built model ready for them. |
 | `publish_registered_model` | Registered model: check it is unchanged, mark it ready (no build rules). |
+| `identify_historical_forcing` | Check the completed climate store for changes that affect historical forcing. |
 | `add_climate_forcing` | Add model forcing and complete the model. |
 | `write_model_record` | Record a built model's origin and static-input record in `_engine/model.json`. |
 | `write_gauge_index` | Map Wflow IDs to named stations. |

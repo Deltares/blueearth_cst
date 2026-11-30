@@ -38,6 +38,10 @@ configured setup calls, but a new build still needs checks suited to the changed
 
 ## Mutable model-root ordering
 
+Historical forcing preparation uses a content record of the climate store and optional orography sidecar. A checkpoint refreshes the record after the store job finishes, so forcing is rebuilt in the same invocation when the store contents change. Store timestamps, NetCDF storage layout and region labels alone do not invalidate forcing. The model completion markers still propagate changes to the model grid and configuration. The simulation and response export also depend on the checkpoint so Snakemake reevaluates them together. This preserves reuse after the temporary native simulation CSV has been removed.
+
+Dependencies on files shipped in the toolbox `config/` directory use checkout-relative paths when the workflow runs from the toolbox root. Catalogs with an implicit or relative data root retain their absolute paths because moving the catalog can change which data it reads. Existing runs may refresh once when Snakemake first records the new inputs and parameters.
+
 HydroMT build and update steps write into one model directory. A file produced by the initial build
 does not prove later mutations finished. Readers that need the completed model must depend on the
 terminal `_engine/markers/.model_final` sentinel from the last model-writing step (for a registered

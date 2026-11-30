@@ -10,7 +10,7 @@ from pathlib import Path
 # See dev/records/milestones/r03/model-builder-design.md §3.
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, file_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
-from blueearth_cst.shared.snake_utils import ADVANCED_SETTINGS, DEFAULT_JULIA_THREADS, DEFAULT_WFLOW_OUTVARS, catalog_root, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, historical_window_bounds, julia_prefix, listed, patch_psutil_windows_benchmark, region_rule, resolve_simulation_window, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count
+from blueearth_cst.shared.snake_utils import ADVANCED_SETTINGS, DEFAULT_JULIA_THREADS, DEFAULT_WFLOW_OUTVARS, catalog_root, checkout_relative_catalogs, checkout_relative_path, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, historical_window_bounds, julia_prefix, listed, patch_psutil_windows_benchmark, region_rule, resolve_simulation_window, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count
 from blueearth_cst.shared.console_style import defer_warning, install_console_style, open_run_header, RuleRegistry, rule_banner, run_header, run_summary, target_banner, warn_if_project_dir_in_repo
 from blueearth_cst.shared.console_style import header_config_path
 from blueearth_cst.plotting.figure_titles import figure_engine_dir
@@ -114,6 +114,7 @@ stamp_new(Path(project_dir))
 warn_if_project_dir_in_repo(project_dir, workflow.basedir)
 DATA_SOURCES = get_config(project_cfg, "catalog", optional=False)  # C-40
 workflow.config["_cst_runtime_catalogs"] = DATA_SOURCES
+WF1_DATA_SOURCES = checkout_relative_catalogs(DATA_SOURCES)
 
 # Shared — multi-workflow scientific knobs
 basin_cfg = config["basin"]
@@ -409,6 +410,30 @@ if MODEL_ORIGIN == "user_managed":
         RECIPES = {"default": RECIPES[None]}
         RECIPE_STORES = {"default": RECIPE_STORES[None]}
 
+FORCING_CONTENT_RECORD = f"{project_dir}/data/climate/historical/{{store_key}}/_engine/wf1_forcing_content.json"
+FORCING_CONTENT_STORES = {
+    Path(spec.store_dir).name: spec for spec in RECIPE_STORES.values()
+}
+
+
+def _forcing_store_plan(key):
+    store_key = Path(RECIPE_STORES[key].store_dir).name
+    return lambda wildcards: ancient(
+        checkpoints.identify_historical_forcing.get(store_key=store_key).output.content
+    )
+
+
+def _forcing_store_content(key):
+    store_key = Path(RECIPE_STORES[key].store_dir).name
+    path = Path(FORCING_CONTENT_RECORD.format(store_key=store_key))
+
+    def content(wildcards):
+        # The checkpoint causes reevaluation. A callable taking `input`
+        # would be a derived parameter that Snakemake does not track.
+        return path.read_text(encoding="utf-8") if path.is_file() else None
+
+    return content
+
 # --- The one project region artifact -------------------------------
 # Same pattern, same reason: ONE producer contract, built here and identically
 # in the other two workflows, splatted into rule 1.01 below. Only
@@ -609,6 +634,7 @@ if MODEL_ORIGIN == "built":
         FINALIZE_MODEL_ROOT = RULES.banner_only("1.08b", "finalize_model_root", summary="mark the shared model ready for named forcing recipes")
 else:
     PUBLISH_REGISTERED_MODEL = RULES.banner_only("1.08c", "publish_registered_model", summary="check the registered model and mark it ready")
+IDENTIFY_HISTORICAL_FORCING = RULES.logged("1.08d", "identify_historical_forcing", summary="identify the climate store contents")
 ADD_CLIMATE_FORCING = RULES.logged("1.09", "add_climate_forcing", summary="prepare historical forcing")
 if MODEL_ORIGIN == "built":
     WRITE_MODEL_RECORD = RULES.banner_only("1.09b", "write_model_record", summary="record the built model's identity")
@@ -760,7 +786,7 @@ rule prepare_land_and_soil_maps:
     input:
         # Consumed settings are tracked by basin_config/model_config params.
         # Raw config inputs would rebuild the model after a presentation edit.
-        data_catalogs = DATA_SOURCES,
+        data_catalogs = WF1_DATA_SOURCES,
         hydrography = SPATIAL_UNITS.outputs["hydrography"],
         basins = SPATIAL_UNITS.outputs["basins"],
         subbasins = SPATIAL_UNITS.outputs["subbasins"],
@@ -795,7 +821,7 @@ if MODEL_ORIGIN == "built":
     rule build_wflow_model:
         message: BUILD_WFLOW_MODEL.banner()
         input:
-            parameter_template = model_build_config,
+            parameter_template = checkout_relative_path(model_build_config),
             spatial_maps = f"{spatial_dir}/spatial_maps.nc",
             basins = f"{spatial_dir}/geoms/basins.geojson",
             subbasins = f"{spatial_dir}/geoms/subbasins.geojson",
@@ -805,7 +831,7 @@ if MODEL_ORIGIN == "built":
             location_registry = f"{spatial_dir}/location_registry.csv",
             spatial_catalog = f"{spatial_dir}/_engine/spatial_catalog.yml",
             spatial_report = f"{spatial_dir}/_engine/spatial_report.yml",
-            data_catalogs = DATA_SOURCES,
+            data_catalogs = WF1_DATA_SOURCES,
         output:
             staticmaps = f"{basin_dir}/staticmaps.nc",
             wflow_toml = f"{basin_dir}/wflow_sbm.toml",
@@ -854,8 +880,8 @@ if MODEL_ORIGIN == "built":
             # the model, so values alone would describe water bodies never added.
             values_used = f"{basin_dir}/_engine/hydromt_update_waterbodies.yml",
         params:
-            data_catalog = DATA_SOURCES,
-            config = waterbodies_config,
+            data_catalog = WF1_DATA_SOURCES,
+            config = checkout_relative_path(waterbodies_config),
         log:
             ADD_RESERVOIRS_LAKES_GLACIERS.log(),
         benchmark:
@@ -882,7 +908,7 @@ if MODEL_ORIGIN == "built":
         params:
             outputs = wflow_outvars,
             netcdf_grid = grid_output,
-            data_catalog = DATA_SOURCES
+            data_catalog = WF1_DATA_SOURCES
         log:
             DECLARE_GAUGES_AND_OUTPUTS.log(),
         benchmark:
@@ -908,6 +934,26 @@ rule write_gauge_index:
         WRITE_GAUGE_INDEX.benchmark(),
     script:
         "blueearth_cst/model/write_outlet_index.py"
+
+# The shared store may be replaced within this invocation. Read its content
+# after the producer has finished so that a changed store immediately reaches
+# forcing preparation, without propagating a value-neutral rewrite by mtime.
+checkpoint identify_historical_forcing:
+    message: IDENTIFY_HISTORICAL_FORCING.banner()
+    input:
+        climate_nc = lambda wc: FORCING_CONTENT_STORES[wc.store_key].outputs["climate_nc"],
+        oro_nc = lambda wc: FORCING_CONTENT_STORES[wc.store_key].outputs.get("oro_nc", []),
+        scientific_code = "blueearth_cst/experiment/content_identity.py",
+    output:
+        content = FORCING_CONTENT_RECORD,
+    wildcard_constraints:
+        store_key = r"[^/]+",
+    log:
+        IDENTIFY_HISTORICAL_FORCING.log("{store_key}"),
+    benchmark:
+        IDENTIFY_HISTORICAL_FORCING.benchmark("{store_key}"),
+    script: "blueearth_cst/model/identify_historical_forcing.py"
+
 
 # 1.09  add_climate_forcing — assemble the hydromt forcing recipe, then apply it
 #
@@ -939,9 +985,10 @@ for _k in FORCING_KEYS:
             # over the source rule 1.03 had already clipped to this basin. Declaring
             # it makes the reuse a DAG edge rather than a convention, and is why
             # `simulation_window` must now sit inside `historical_window`.
-            climate_nc = RECIPE_STORES[_k].outputs["climate_nc"],
+            store_plan = _forcing_store_plan(_k),
+            climate_nc = ancient(RECIPE_STORES[_k].outputs["climate_nc"]),
             # CHIRPS temperatures are already corrected to this extraction-owned DEM.
-            oro_nc = RECIPE_STORES[_k].outputs.get("oro_nc", []),
+            oro_nc = ancient(RECIPE_STORES[_k].outputs["oro_nc"]) if "oro_nc" in RECIPE_STORES[_k].outputs else [],
             scientific_code = [
                 "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
                 "blueearth_cst/shared/setup_time_horizon.py",
@@ -1003,7 +1050,8 @@ for _k in FORCING_KEYS:
             endtime = SIMULATION_BOUNDS[1].isoformat(),
             clim_source = RECIPES[_k]["selected"],
             basin_dir = basin_dir,
-            data_catalog = DATA_SOURCES,
+            data_catalog = WF1_DATA_SOURCES,
+            store_content = _forcing_store_content(_k),
             forcing = RECIPES[_k]["forcing"],
             # Every recipe, the single one included, keeps its forcing and run
             # under historical/<recipe>/ (R16); its TOML stays at the model root.
@@ -1022,6 +1070,8 @@ for _k in FORCING_KEYS:
         name: _rule_name("run_historical_simulation", _k)
         message: RUN_HISTORICAL_SIMULATION.banner(part=_k)
         input:
+            # Reevaluate the native temporary CSV chain after the store checkpoint.
+            store_plan = _forcing_store_plan(_k),
             forcing_path = _hp(_k, "forcing"),
             wflow_toml = [] if _k is None else [_hp(_k, "toml")],
             # the model-root ordering contract. Already ordered after 1.09 through forcing_path; declared
@@ -1029,8 +1079,8 @@ for _k in FORCING_KEYS:
             # correct because of what it declares, not because of a chain someone
             # has to re-derive.
             model_final = ancient(f"{basin_dir}/_engine/markers/.model_final"),
+            driver = "blueearth_cst/model/run_wflow.jl",
             scientific_code = [
-                "blueearth_cst/model/run_wflow.jl",
                 "blueearth_cst/shared/wflow_grid.jl",
                 # This helper constructs Wflow.Config and invokes Wflow.run.
                 "blueearth_cst/shared/wflow_progress.jl",
@@ -1074,7 +1124,6 @@ for _k in FORCING_KEYS:
             wflow_log = f"{_hp(_k, 'run_dir')}/log.txt",
         params:
             toml_path = _hp(_k, "toml"),
-            driver = str(Path(workflow.basedir) / "blueearth_cst" / "model" / "run_wflow.jl"),
             netcdf_grid = grid_output,
         log:
             RUN_HISTORICAL_SIMULATION.log(_k),
@@ -1089,7 +1138,7 @@ for _k in FORCING_KEYS:
             import shlex
             import subprocess
             subprocess.run([sys.executable, "-u", run_logged, str(log[0]), "--",
-                *shlex.split(wflow_julia), params.driver, params.toml_path], check=True)
+                *shlex.split(wflow_julia), str(Path(input.driver).resolve()), params.toml_path], check=True)
             if params.netcdf_grid:
                 from blueearth_cst.shared.grid_output import validate_grid
                 validate_grid(output.grid_path[0], params.toml_path)
@@ -1326,6 +1375,8 @@ for _k in FORCING_KEYS:
         name: _rule_name("export_simulation_tables", _k)
         message: EXPORT_SIMULATION_TABLES.banner(part=_k)
         input:
+            # Reevaluate the native temporary CSV chain after the store checkpoint.
+            store_plan = _forcing_store_plan(_k),
             csv_path = _hp(_k, "discharge_csv"),
             # the model-root ordering contract. Ordered after 1.09 transitively through csv_path, declared
             # anyway for the same reason 1.13 and 1.15 declare it: the invariant is
