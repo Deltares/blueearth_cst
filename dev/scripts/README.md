@@ -129,7 +129,7 @@ with a nonzero exit status and diagnostics. Staged prerequisites may remain in t
 
 ## Synthetic observation fixtures
 
-The generators and their shared helper live in `fixtures/`. Generate repeatable inputs for checking observation readers, evaluation metrics and plots. Both commands take a prepared `data/spatial/location_registry.csv`, an inclusive date range of UTC interval ends, an explicit seed, and a new output directory. They can run without a prior simulation or climate extraction. Use `--wet-month` to move the peak of the synthetic wet season (default August).
+The generators and their shared helper live in `fixtures/`. Generate repeatable inputs for checking observation readers, evaluation metrics and plots. They are test fixtures only, not stochastic weather or streamflow generators: their statistics are not fitted to any climate, so never use them for scenario generation or as a stand-in for observations in an analysis. Both commands take a prepared `data/spatial/location_registry.csv` (or, for rain gauges, a station list), an inclusive date range of UTC interval ends, an explicit seed, and a new output directory. They can run without a prior simulation or climate extraction. Use `--wet-month` to move the peak of the synthetic wet season (default August).
 
 ```powershell
 $registry = 'path/to/case/outputs/data/spatial/location_registry.csv'
@@ -139,6 +139,15 @@ pixi run python dev/scripts/fixtures/generate_synthetic_rain_gauges.py --locatio
 
 - [`generate_synthetic_discharge.py`](fixtures/generate_synthetic_discharge.py) writes `synthetic-observed-discharge.csv` in the `observations.river_discharge` format (semicolon-separated, daily mean m³/s, columns keyed by `wflow_id`). On its own it uses shared and local storms with fast and slow recessions. Pass `--reference <output_q.csv>` to retain the general timing and scale of a Wflow simulation while varying peak timing and magnitude, adding persistent residuals, and changing the low-flow response.
 - [`generate_synthetic_rain_gauges.py`](fixtures/generate_synthetic_rain_gauges.py) writes `synthetic-rain-gauge-stations.csv` and `synthetic-rain-gauge-precip.csv` for `observations.met_stations`. Gauge IDs match `wflow_id`, coordinates retain the reporting locations' original precision, and rain amounts are in mm/day. Pass `--reference <daily_basin.csv>` from historical climate analysis to keep the source's storm timing with gauge-specific noise, local showers and light-rain dropouts.
+
+Both generators deliberately disturb what a reference would otherwise share with the fixture: the wet-season peak shifts from year to year, each site gets wet and dry years and a slow random drift, and discharge adds a site-specific seasonal bias and a peak-timing lag that changes each year. Scores against a reference therefore land in a realistic range rather than near-perfect, so metrics, regime plots and trend analyses have differences to show.
+
+To give a case plausible magnitudes when it has no gauge or discharge records, pin the generated series to order-of-magnitude targets. Pass `--target-mean <wflow_id>=<m³/s>` to the discharge generator, once per location, to rescale those columns to a long-term mean. Pass `--stations <csv>` to the rain-gauge generator instead of `--locations` to place gauges at chosen coordinates. That file needs `id`, `x` and `y` columns and may add `name`, `elevtn` and `target_mm`, a long-term annual total that rescales the gauge's series. The manifest records the targets.
+
+```powershell
+pixi run python dev/scripts/fixtures/generate_synthetic_discharge.py --locations $registry --start 2006-01-02 --end 2023-01-01 --seed 42 --wet-month 1 --target-mean 1010=76 --target-mean 1020=28 --out <case>/data/synthetic-discharge
+pixi run python dev/scripts/fixtures/generate_synthetic_rain_gauges.py --stations <case>/data/rain-gauge-sites.csv --start 2006-01-02 --end 2023-01-01 --seed 42 --wet-month 1 --out <case>/data/synthetic-rain-gauges
+```
 
 Set `time_label: interval_end` for either output. A reference must cover every requested day with finite nonnegative values. Each output directory also contains `synthetic-observations.json` with settings and input hashes. Use the same seed and locked environment to reproduce a fixture. Scores against these files exercise software behavior and figure layouts.
 
