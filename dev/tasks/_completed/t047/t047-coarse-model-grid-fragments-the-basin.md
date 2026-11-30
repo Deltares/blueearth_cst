@@ -2,13 +2,21 @@
 title: Coarse model grid fragments the basin and misplaces the automatic outlet
 type: todo-item
 sequence: 47
-status: backlog
+status: closed
 branch: main
 area: pipeline
 queue:
 created: 2026-11-29
 updated: 2026-11-30
-last_event: 2
+last_event: 3
+outcome: shipped
+closed_at: '2026-11-30T15:23:42.951420+00:00'
+result: 'Round 2 landed cce187aa: on upscaled grids each parent basin mask follows
+  the IHU-upscaled flow network (hydromt_wflow 1.0.2 basemaps.py:135-175 rule); germany-ruhr
+  gives one outlet at 0.0333333 (517 cells, 4441 km2) and 0.0166667 (2069 cells, 4444
+  km2), villigst on the river; masks equal hydromt_wflow hydrography() on the same
+  domain cell for cell; native 1/120 outputs byte-identical. test-fast: 6445 passed,
+  25 skipped, 1 xfailed.'
 ---
 
 > [!note] Overview
@@ -46,6 +54,14 @@ last_event: 2
     "action": "reopen",
     "result": "The guard only refuses fragmented basins; derive the coarse basin mask from the upscaled flow network so any resolution delineates one outlet",
     "destination": "backlog"
+  },
+  {
+    "event": 3,
+    "at": "2026-11-30T15:23:42.951420+00:00",
+    "action": "close",
+    "result": "Round 2 landed cce187aa: on upscaled grids each parent basin mask follows the IHU-upscaled flow network (hydromt_wflow 1.0.2 basemaps.py:135-175 rule); germany-ruhr gives one outlet at 0.0333333 (517 cells, 4441 km2) and 0.0166667 (2069 cells, 4444 km2), villigst on the river; masks equal hydromt_wflow hydrography() on the same domain cell for cell; native 1/120 outputs byte-identical. test-fast: 6445 passed, 25 skipped, 1 xfailed.",
+    "outcome": "shipped",
+    "prior_state": "backlog"
   }
 ]
 ```
