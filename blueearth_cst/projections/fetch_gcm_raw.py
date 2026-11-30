@@ -552,9 +552,27 @@ TOOLBOX_CATALOG = (
 )
 
 
+def _catalog_text(path: Path) -> str:
+    """Catalog text with newlines normalized, so a checkout's endings do not count."""
+    text = path.read_text(encoding="utf-8")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def is_user_catalog(catalog_path) -> bool:
-    """Whether ``catalog_path`` is a user catalog rather than the generated one."""
-    return Path(catalog_path).resolve() != TOOLBOX_CATALOG
+    """Whether ``catalog_path`` is a user catalog rather than the generated one.
+
+    Decided by content, not location: the runner stages the configured catalog
+    as an immutable byte copy under ``_engine/execution_configs/_shared/``, so
+    the path a fetch receives is never the generated file itself. A catalog
+    whose text equals the generated one, including a verbatim copy, describes
+    the crawled stores and is not a user catalog.
+    """
+    path = Path(catalog_path).resolve()
+    if path == TOOLBOX_CATALOG:
+        return False
+    if not TOOLBOX_CATALOG.is_file():
+        return True
+    return _catalog_text(path) != _catalog_text(TOOLBOX_CATALOG)
 
 
 def label_user_units(data, entry_spec, variable_units) -> None:

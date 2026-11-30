@@ -115,7 +115,9 @@ def _fetch(root, catalog, model, experiment, bbox=REGION):
 
 def test_the_generated_catalog_is_not_a_user_catalog(tmp_path):
     assert not is_user_catalog("config/catalogs/cmip6_data.yml")
-    assert is_user_catalog(tmp_path / "cmip6_data.yml")
+    user = tmp_path / "cmip6_data.yml"
+    user.write_text("sources: {}\n", encoding="utf-8")
+    assert is_user_catalog(user)
 
 
 def test_a_two_model_user_catalog_is_admitted_and_reduced(tmp_path):

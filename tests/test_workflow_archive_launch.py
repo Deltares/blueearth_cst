@@ -417,6 +417,49 @@ def test_projection_catalog_and_store_index_stage_as_siblings(tmp_path):
     assert staged_index.read_text(encoding="utf-8") == index.read_text(encoding="utf-8")
 
 
+def test_a_staged_toolbox_projection_catalog_is_not_a_user_catalog(tmp_path):
+    """The runner stages the default catalog; the copy is still the toolbox's.
+
+    Regression (t050): `is_user_catalog` compared the PATH with the generated
+    catalog, so the staged copy under `_engine/execution_configs/_shared/`
+    counted as a user catalog and every fetch failed user admission.
+    """
+    from blueearth_cst.projections.fetch_gcm_raw import is_user_catalog
+
+    project = resolve_project_paths(
+        normalize_project_workflows(
+            yaml.safe_load((ROOT / "test_case/project_config_rapid.yml").read_text())
+        ),
+        ROOT / "test_case/project_config_rapid.yml",
+    )
+    project_root = tmp_path / "output"
+    project["project"]["project_dir"] = str(project_root)
+    project["project"]["catalog"] = [str(ROOT / "config/catalogs/deltares_data.yml")]
+    stanza = project["workflows"]["analyze_projections"]
+    stanza["config_path"] = str((ROOT / "test_case" / stanza["config_path"]).resolve())
+    # The rapid set omits `projections_catalog`, so composition selects the default.
+    assert "projections_catalog" not in yaml.safe_load(
+        Path(stanza["config_path"]).read_text()
+    )
+    project_file = tmp_path / "project_config_test.yml"
+    project_file.write_text(yaml.safe_dump(project), encoding="utf-8")
+
+    execution, _ = prepare_workflow(
+        "analyze_projections",
+        project_file,
+        project_root,
+        command=["snakemake", "all"],
+        targets=["all"],
+    )
+    staged_catalog = Path(
+        load_composed_config(execution, "analyze_projections")["workflows"][
+            "analyze_projections"
+        ]["catalog"]
+    )
+    assert staged_catalog.is_relative_to(project_root.resolve())
+    assert not is_user_catalog(staged_catalog)
+
+
 def test_raw_execution_refuses_without_capture(monkeypatch, tmp_path):
     monkeypatch.delenv(CONTEXT_ENV, raising=False)
     with pytest.raises(ValueError, match="pre-parse source capture"):
