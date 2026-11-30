@@ -46,6 +46,24 @@ def test_multi_source_omits_duplicates_and_preserves_unique_maps():
         } == set(paths["figures"].values())
 
 
+@pytest.mark.parametrize(("end", "declared"), [(2017, False), (2018, True)])
+def test_trend_sensitivity_needs_five_start_years(end, declared):
+    # Each start-year fit keeps 15 years: 2000-2017 holds four starts, 2000-2018 five.
+    sources = ["era5", "chirps"]
+    window = {"start": 2000, "end": end}
+    settings = parse_settings(None, window, sources)
+    comparison = diagnostic_comparison_outputs("comparison", sources, settings)
+    assert ("sensitivity" in comparison["figures"]) is declared
+    source = diagnostic_source_outputs(
+        "era5", "era5", settings | {"source_period": window}
+    )
+    assert ("sensitivity" in source["figures"]) is declared
+    # Without a render period (compute settings) the source figure stays declared.
+    assert (
+        "sensitivity" in diagnostic_source_outputs("era5", "era5", settings)["figures"]
+    )
+
+
 def test_unique_source_temperature_relationship_survives_other_comparison_binding():
     # A built-in carrier: an undeclared name is a precipitation catalog entry.
     sources = ["era5", "eobs"]

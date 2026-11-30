@@ -16,6 +16,7 @@ from blueearth_cst.climate_analysis.diagnostic_captions import (
     caption_details,
     title,
 )
+from blueearth_cst.climate_analysis.diagnostic_outputs import sensitivity_omission
 from blueearth_cst.climate_analysis.diagnostic_settings import carries_temp
 from blueearth_cst.climate_analysis.diagnostic_tables import table_renames, write_json
 from blueearth_cst.climate_analysis.diagnostics import (
@@ -595,7 +596,26 @@ def render(
             if form == "spi-checks":
                 text = "Shapiro–Wilk normality checks of reference-period SPI for gamma and Pearson III fits. Cells show p-values; gray denotes unavailable estimates. Tests are exploratory and unadjusted for multiple comparisons."
             elif form == "sensitivity":
-                text = "Sensitivity of Theil–Sen trends to the fitting period. Error bars show 95% intervals adjusted for serial dependence; filled points indicate Mann–Kendall p < 0.05."
+                starts = sorted(
+                    {
+                        int(year)
+                        for s in contributing
+                        for table in results[s]["sensitivity"].values()
+                        for year in table.index
+                    }
+                )
+                fitted = (
+                    f" for start years {starts[0]}–{starts[-1]} to {view.years[-1]}"
+                    if starts
+                    else ""
+                )
+                text = (
+                    "Sensitivity of Theil–Sen trends in "
+                    f"{' and '.join(view.labels[s] for s in contributing)} annual "
+                    f"precipitation and Rx1day to the fitting period{fitted}. Error "
+                    "bars show 95% intervals adjusted for serial dependence; filled "
+                    "points indicate Mann–Kendall p < 0.05."
+                )
             export_figure(
                 fig,
                 filename,
@@ -690,6 +710,9 @@ def render(
     )
     for reason, count in unavailable.items():
         log_row(f"{plural(count, 'figure')}: {reason}", module="diagnostics")
+    omitted = sensitivity_omission(settings, comparison=len(sources) > 1)
+    if omitted and "sensitivity" not in paths["figures"]:
+        log_row(f"{listed(sources)}: {omitted}", module="diagnostics")
     if len(sources) == 1 and not carries_temp(sources[0]):
         log_row(
             f"{sources[0]}: no native temperature; temperature and precipitation–temperature figures not requested",

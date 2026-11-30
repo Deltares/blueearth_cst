@@ -93,6 +93,10 @@ def rerender_sources(
         )
 
         settings["annual_spatial_anomalies"] = retained_enabled(store)
+        # Render settings, not retained by compute: the source's analysed years.
+        if metadata.get("period"):
+            start, end = metadata["period"]
+            settings.setdefault("source_period", {"start": start, "end": end})
         paths = retarget_render(
             diagnostic_source_outputs(store, source, settings), out_dir / store.name
         )
