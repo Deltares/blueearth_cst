@@ -1,6 +1,6 @@
 # Shared spatial foundation
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 Use this reference when changing the shared region, spatial products or location identities. The
 [architecture reference](toolbox-architecture.md) explains workflow responsibilities; the
@@ -34,7 +34,7 @@ registry or substitute positional model labels for these persisted IDs. Changing
 identity-format migration: the current format allows at most 99 local subbasins per parent basin and
 nine additional, non-primary locations per subbasin.
 
-The foundation resolves each parent basin independently and requires it to drain to one outlet on the analysis grid. If a parent has multiple outlets, the spatial build reports the parent, grid resolution and outlet count before snapping controls or building Wflow. Check the parent geometry or try a finer `basin.resolution` supported by the hydrography source.
+The foundation resolves each parent basin independently and requires it to drain to one outlet on the analysis grid. At the hydrography resolution the parent mask is the delineated polygon. On a coarser grid, [`hydrography.py`](../../blueearth_cst/spatial/hydrography.py) derives it from the upscaled network with the HydroMT-Wflow rule (`workflows.hydrography` in the plugin's `basemaps.py`): each parent's fine outlet, its highest-upstream-area cell, is burned in as a pit before IHU upscaling, and the parent is every coarse cell draining to the coarse pit whose subgrid outlet lies in its polygon. The mask therefore departs from the polygon at the edges; the build logs both areas when they differ by more than 1%. `test_upscaled_parent_basins_follow_the_flow_network` compares the mask with the plugin's own workflow. If a parent still has multiple outlets, the spatial build reports the parent, grid resolution and outlet count before snapping controls or building Wflow. Check the parent geometry or try a finer `basin.resolution` supported by the hydrography source.
 
 The foundation snaps configured controls to the analysis river network. Automatic partitioning supplies a fallback where controls do not prescribe a split.
 `basin.delineation.max_subbasins` limits each automatic parent partition separately; it is not a

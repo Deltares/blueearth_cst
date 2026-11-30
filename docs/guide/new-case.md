@@ -109,7 +109,9 @@ Each item below is one decision in `project_config.yml`.
 2. **Catchment** (`basin.region`, `basin.resolution`, `basin.sources`): give the outlet as longitude,
    then latitude. `uparea` in `basin.region` is a threshold in km² that the outlet's upstream area must
    reach, not a target catchment area. Choose the grid spacing in degrees; a finer grid adds no detail that
-   the source datasets lack. Check that the names under `basin.sources` exist in your catalog.
+   the source datasets lack. On a grid coarser than the hydrography, the basin follows the coarsened flow
+   network, so its edge and area differ slightly from the delineated boundary; the log reports the area.
+   Check that the names under `basin.sources` exist in your catalog.
 3. **[Historical forcing](glossary.md#historical-forcing)** (`climate.forcings`, `climate.default_forcing`):
    declare one set per candidate dataset, compare them in
    [Check historical climate data](#check-historical-climate-data), then name your choice in
