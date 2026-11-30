@@ -91,8 +91,9 @@ Exclusions are listed once, in `_engine/locations/exclusions.csv`.
 `locations.csv` maps each location ID to its name, coordinates, location role, spatial location code, Wflow
 ID, associated subbasin and available observation columns.
 
-- Declared locations use `location_<wflow_id>`; gauge-only sites use `station_<safe-token>`, preserving
-  literal gauge IDs in `gauge_id`.
+- Declared locations use `location_<wflow_id>`; gauge-only sites use `station_<token>`, where the token is
+  the gauge ID in lowercase with other characters replaced by `_` (`RG01` → `station_rg01`). Literal gauge
+  IDs are preserved in `gauge_id`. Gauge IDs that reduce to the same token are refused with an error.
 - A gauge joins an existing location when exactly one declared location is within 0.1 m of its original coordinates, measured on the WGS84 ellipsoid, and that location has no gauge assigned. Ambiguous or unmatched gauges keep separate site IDs. Climate sampling uses the gauge's original coordinates.
 - Outside-basin and outside-grid sites remain indexed with explicit exclusions.
 - An alternate temperature companion keeps its true source label and its configured preparation; its figures

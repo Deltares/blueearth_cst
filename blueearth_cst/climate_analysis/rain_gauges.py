@@ -1,7 +1,6 @@
 """Strict daily rain-gauge inputs and matched observed-only calculations."""
 
 import csv
-import hashlib
 import re
 from pathlib import Path
 
@@ -68,15 +67,22 @@ def read_stations(path: str | Path) -> pd.DataFrame:
         )
         if np.isinf(frame.elevtn).any():
             raise ValueError("Station elevtn must be finite or blank")
-    # Keep ordinary IDs readable; digest every unsafe ID to prevent normalization collisions.
+    # Tokens name output folders and files, so they stay readable snake_case and
+    # never carry a digest (dev-naming-conventions.md); a collision is refused.
     frame["token"] = [
-        value
-        if re.fullmatch(r"[a-z0-9]+", value)
-        else "id_" + hashlib.sha256(value.encode()).hexdigest()
-        for value in frame.id
+        re.sub(r"[^a-z0-9]+", "_", value.lower()).strip("_") for value in frame.id
     ]
+    if frame.token.eq("").any():
+        empty = frame.id[frame.token.eq("")].tolist()
+        raise ValueError(
+            f"Station IDs {empty} have no letters or digits for a filename"
+        )
     if frame.token.duplicated().any():
-        raise ValueError("Station filename token collision")
+        clash = frame.id[frame.token.duplicated(keep=False)].tolist()
+        raise ValueError(
+            f"Station IDs {clash} share the filename token after lowercasing; "
+            "rename them so they differ in letters or digits"
+        )
     return frame.set_index("id", drop=False)
 
 

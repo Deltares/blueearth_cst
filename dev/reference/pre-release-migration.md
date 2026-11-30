@@ -1,6 +1,6 @@
 # Pre-release migration notes
 
-Last updated: 2026-11-18
+Last updated: 2026-11-30
 
 Owner notes for cases, settings and output directories written by pre-release toolbox versions. Public
 documentation describes current behaviour only; renamed-setting, deprecation and migration notes live here.
@@ -115,6 +115,7 @@ These settings are still accepted; replace or remove them.
 - Legacy climate-index bundles remain readable and are preserved; the current calculation does not delete
   existing case evidence. Spatial index maps are no longer generated; previously inventoried index maps are
   retired after successful rendering, and unrelated files are preserved.
+- Gauge-only comparison sites written before 2026-11-30 used `station_id_<sha256>` for any gauge ID other than lowercase letters and digits (such as `RG01`). They now use the readable token (`station_rg01`) in `locations.csv`, the location tables and the `plots/locations/` folders. Rerunning historical analysis writes the new names; delete the old `station_id_*` folders after verifying the replacement. Gauge IDs that differ only in case or punctuation are now refused and must be renamed in the station file.
 - Historical climate stores written before 2026-11-29 carry a `climate-store-record/2` extraction record (or none), which names extraction code bytes rather than a method revision. Native ERA5 stores written by main `d2bf5835` (code `a545f352…`) are adopted as revision 2 and get a `/3` record; all other such stores are extracted again once on the next run that declares them. Stores of the default CHIRPS and mixed E-OBS-rain forcing sets, and of direct PET, can then differ in their edge cells, whose companion, PET and elevation inputs are now read over whole cells.
 
 ### Map preparation after an upgrade
