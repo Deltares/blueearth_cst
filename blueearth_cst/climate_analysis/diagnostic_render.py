@@ -589,8 +589,15 @@ def render(
                 if form == "temperature"
                 else sources
             )
+            # Charts name the years they show (the caption's years); maps keep
+            # the analysed window their climatology was computed over.
+            shown = (
+                period
+                if form.startswith("map-") or not len(view.years)
+                else (int(view.years[0]), int(view.years[-1]))
+            )
             figure_title = title(
-                form, [view.labels[s] for s in contributing], period, support
+                form, [view.labels[s] for s in contributing], shown, support
             )
             methods_text = text
             if form == "spi-checks":
@@ -629,9 +636,7 @@ def render(
             plt.close(fig)
             relative = str(Path(filename).relative_to(out_root)).replace("\\", "/")
             records[relative] = {
-                "title": title(
-                    form, [view.labels[s] for s in contributing], period, support
-                ),
+                "title": figure_title,
                 "caption": text,
                 "methods_detail": methods_text,
                 "sources": contributing,
