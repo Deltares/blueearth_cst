@@ -121,8 +121,11 @@ each trial. See [case creation](../guide/new-case.md).
 Set `plotting.river_hydrography: merit_hydro` in the project YAML to draw rivers from native 3″ MERIT Hydro while routing follows `basin.sources.hydrography`. The catalog entry must supply `flwdir` and `uparea` in km². The overlay applies the project's `basin.delineation.river_uparea_km2` threshold at the source resolution. The subbasin map, reporting locations, and model routing continue to use the project routing grid. The alternate overlay can therefore sit apart from some reporting locations on the elevation and thematic maps.
 
 The climate window must span at least the 16 years set by `constraints.min_historical_years` in
-`config/advanced_settings.yml`. Extraction uses the available overlap, warns on narrowing, and refuses no
-overlap or insufficient selected-source coverage. CHIRPS selection requires overlap with its companion
+`config/advanced_settings.yml`. Its years are inclusive: `{start: 2006, end: 2021}` holds 16 annual
+observations and meets the floor. Daily sources label each day at the midnight that ends it, so extraction
+reads from the stamp of the window's first day through the stamp one day after its last day, and every
+year of the window is complete when the source holds those stamps. Extraction uses the available overlap,
+warns on narrowing, and refuses no overlap or insufficient selected-source coverage. CHIRPS selection requires overlap with its companion
 variables (ERA5 by default). Model building checks forcing coverage for its declared simulation window,
 including Wflow's initial-state time convention.
 

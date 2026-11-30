@@ -23,7 +23,7 @@ from blueearth_cst.shared.climate_window import (
     resolve_coverage,
     time_axis_bounds,
 )
-from blueearth_cst.shared.snake_utils import MIN_HISTORICAL_YEARS
+from blueearth_cst.shared.snake_utils import MIN_HISTORICAL_YEARS, format_years
 
 
 def _ds(start, end, freq="D"):
@@ -128,12 +128,17 @@ def test_missing_years_off_either_end_is_a_narrowing():
 
 
 def test_the_floor_has_no_tolerance():
-    """A floor with a tolerance is not a floor. One day under is under."""
+    """A floor with a tolerance is not a floor. One day under is under.
+
+    The bounds are inclusive days, so the last day of the 16th year meets it.
+    """
     start = pd.Timestamp("2000-01-01")
-    exactly = start.replace(year=start.year + MIN_HISTORICAL_YEARS)
-    assert _coverage(("2000-01-01", "2030-12-31"), (start, exactly)).meets_floor
+    last = start.replace(year=start.year + MIN_HISTORICAL_YEARS) - pd.Timedelta(days=1)
+    coverage = _coverage(("2000-01-01", "2030-12-31"), (start, last))
+    assert coverage.meets_floor
+    assert format_years(coverage.years) == str(MIN_HISTORICAL_YEARS)
     assert not _coverage(
-        ("2000-01-01", "2030-12-31"), (start, exactly - pd.Timedelta(days=1))
+        ("2000-01-01", "2030-12-31"), (start, last - pd.Timedelta(days=1))
     ).meets_floor
 
 
@@ -228,6 +233,18 @@ def test_store_bounds_are_read_off_the_file(tmp_path):
         pd.Timestamp("2000-01-01"),
         pd.Timestamp("2016-12-31"),
     )
+
+
+def test_the_consumer_floor_reads_stamps_as_the_days_they_describe(tmp_path):
+    """Stamps 2000-01-02..2016-01-01 describe the 16 years 2000..2015 and pass;
+    a store whose last stamp is 2015-12-31 lacks that year's last day."""
+    from blueearth_cst.shared.climate_window import require_min_years, store_time_bounds
+
+    nc = _store_nc(tmp_path / "era5.nc", "2000-01-02", "2016-01-01")
+    assert require_min_years(store_time_bounds(nc), "era5", nc, where="ctx") is None
+    short = _store_nc(tmp_path / "short.nc", "2000-01-02", "2015-12-31")
+    with pytest.raises(ValueError, match="covers 2000-01-01..2015-12-30"):
+        require_min_years(store_time_bounds(short), "era5", short, where="ctx")
 
 
 def test_a_long_enough_store_passes_the_consumer_floor(tmp_path):

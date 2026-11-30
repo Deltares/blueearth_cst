@@ -158,7 +158,12 @@ def _kelvin(path: Path) -> None:
         (SMALL, None, _drop_kout, "variables: missing \\['kout'\\]"),
         (SMALL, None, _relabel_precip, "units: precip labelled"),
         (SMALL, None, _kelvin, "plausibility: temp spans"),
-        (SMALL, "2000-01-20T00:00:00", None, "coverage: holds 2000-01-01..2000-01-12"),
+        (
+            SMALL,
+            "2000-01-20T00:00:00",
+            None,
+            "coverage: holds stamps 2000-01-02..2000-01-13",
+        ),
         (LARGE, None, None, "coverage: does not hold the output cells"),
     ],
     ids=[

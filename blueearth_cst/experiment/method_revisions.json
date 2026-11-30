@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "a16651297ecac9c993fe1bf3fddd5d0b13cee062fc002688f1831c9eef159e45",
+      "closure_sha256": "fa69e0eb01d694ca71c000a1934f3980540a25fef2460e3f48fde7f01fd8aa06",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -71,7 +71,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "878dd5e78e6b43e846aac311e0c875dad86f62b6048a6770f06013e665be6b9d"
+          "sha256": "05acd09814519172c939cfb452e1fede9147aebd6cbf2062baf40da52ed76346"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -87,15 +87,15 @@
         },
         {
           "path": "blueearth_cst/shared/climate_window.py",
-          "sha256": "723db076b074b33a98a217e7427f9978e9181dd2c7e16096d5f51564f99c641f"
+          "sha256": "12af43eb709fb949f200e0ce8ab00a15b3ab629f331acd60d4188a3d373a135a"
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
-          "sha256": "39a459f22cdf12aae1a66043ddcb9824824416a5d641628cafa7fa9563d7b6eb"
+          "sha256": "e1a32364ce9b8415cff334f745964a324fe6e28ab81fc10cee56489e74ad32fa"
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "64ccc7ad8e07196fe397550554c24ec7a7027f14fe941bdb86b4cf6a3003b180"
+          "sha256": "dc1c47edd00330bda824387d39ab0f25a09dd7ef382ab41195b65a3e160f03fe"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -110,6 +110,10 @@
           "sha256": "7746fd87d3c2cbacda071582c487ce20897c195b7c745d2b51ef0945d5414660"
         },
         {
+          "path": "blueearth_cst/shared/interval_end.py",
+          "sha256": "4b0c8ed66dd1483becc1f422635ebd9dc2de2cd49cb65b2a3312b1dfb6a9f8de"
+        },
+        {
           "path": "blueearth_cst/spatial/__init__.py",
           "sha256": "4ac3287de55e9a8cbf05b19bb1d0ae40951f2f0be2b0b485b43528496beccaaa"
         },
@@ -119,10 +123,10 @@
         }
       ],
       "last_record": {
-        "kind": "no-numerical-change",
-        "reason": "admission refuses years with temp_min above temp_max; admitted stores unchanged"
+        "kind": "bump",
+        "reason": "read the interval_end stamp ending the window's last day, so stores hold every requested day"
       },
-      "revision": 2
+      "revision": 3
     },
     "indicator-set": {
       "closure_sha256": "89e471f5890f81eeca3d713977df52a7eee63f90404810eb59531a244c9bdc9e",

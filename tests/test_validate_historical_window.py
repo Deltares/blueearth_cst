@@ -61,12 +61,13 @@ def test_non_mapping_is_rejected():
 
 
 def test_exactly_sixteen_calendar_years_meets_the_floor():
-    """Inclusive: the same date 16 years later passes, one day earlier does
-    not. Calendar arithmetic, so this holds regardless of leap-day count."""
+    """Inclusive days: 2000-01-01..2015-12-31 holds 16 annual observations and
+    passes; one day fewer does not. Calendar arithmetic, so this holds
+    regardless of leap-day count."""
     from datetime import datetime as dt
 
-    assert meets_min_historical_years(dt(2000, 1, 1), dt(2016, 1, 1))
-    assert not meets_min_historical_years(dt(2000, 1, 1), dt(2015, 12, 31))
+    assert meets_min_historical_years(dt(2000, 1, 1), dt(2015, 12, 31))
+    assert not meets_min_historical_years(dt(2000, 1, 1), dt(2015, 12, 30))
 
 
 def test_leap_day_start_shifts_to_the_same_date():
@@ -74,8 +75,8 @@ def test_leap_day_start_shifts_to_the_same_date():
     year plus 16 is another leap year and 29 Feb survives the shift."""
     from datetime import datetime as dt
 
-    assert meets_min_historical_years(dt(2000, 2, 29), dt(2016, 2, 29))
-    assert not meets_min_historical_years(dt(2000, 2, 29), dt(2016, 2, 28))
+    assert meets_min_historical_years(dt(2000, 2, 29), dt(2016, 2, 28))
+    assert not meets_min_historical_years(dt(2000, 2, 29), dt(2016, 2, 27))
 
 
 def test_leap_day_clamps_across_a_non_leap_century():
@@ -84,20 +85,21 @@ def test_leap_day_clamps_across_a_non_leap_century():
     than raise ValueError."""
     from datetime import datetime as dt
 
-    assert meets_min_historical_years(dt(2084, 2, 29), dt(2100, 2, 28))
-    assert not meets_min_historical_years(dt(2084, 2, 29), dt(2100, 2, 27))
+    assert meets_min_historical_years(dt(2084, 2, 29), dt(2100, 2, 27))
+    assert not meets_min_historical_years(dt(2084, 2, 29), dt(2100, 2, 26))
 
 
 # --- validate_historical_window --------------------------------------------
 
 
 def test_exactly_the_floor_is_accepted():
-    assert validate_historical_window(_window(2000, 2016)) > 0
+    """Sixteen inclusive years, 2000-01-01..2015-12-31: the germany-ruhr shape."""
+    assert validate_historical_window(_window(2000, 2015)) > 0
 
 
-def test_one_day_under_the_floor_is_rejected():
+def test_one_year_under_the_floor_is_rejected():
     with pytest.raises(ValueError, match=f"{MIN_HISTORICAL_YEARS}-year minimum"):
-        validate_historical_window(_window(2000, 2015))
+        validate_historical_window(_window(2000, 2014))
 
 
 def test_the_shipped_window_passes():

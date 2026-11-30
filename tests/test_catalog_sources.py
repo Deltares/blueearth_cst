@@ -127,7 +127,10 @@ def test_the_entry_is_extracted_with_companions_and_recorded_external(
         # Precipitation keeps the entry's own grid and values.
         assert np.isclose(float(np.diff(ds.longitude.values).mean()), 0.02)
         source = xr.open_dataset(tmp_path / "radar.nc")
-        expected = source.rain.sel(lat=ds.latitude, lon=ds.longitude, method="nearest")
+        # The store holds the stamps of the window's days (each one day later).
+        expected = source.rain.sel(time=ds.time).sel(
+            lat=ds.latitude, lon=ds.longitude, method="nearest"
+        )
         np.testing.assert_allclose(ds.precip.values, expected.values, rtol=1e-6)
         source.close()
         profiles = json.loads(ds.attrs["forcing_unit_profiles"])

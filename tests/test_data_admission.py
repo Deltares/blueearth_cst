@@ -172,8 +172,10 @@ def test_a_comparison_store_needs_precipitation_only():
 
 
 def test_a_year_with_swapped_extremes_is_refused_by_name_and_file():
+    """Years are those of the days the stamps describe: the stamp 2022-01-01
+    ends 2021-12-31, so 2022's swapped days start at the stamp 2022-01-02."""
     ds = _store(start="2021-12-01", end="2022-01-31")
-    in_2022 = ds["time"].dt.year == 2022
+    in_2022 = ds["time"] > np.datetime64("2022-01-01")
     ds["temp_min"] = ds["temp_min"].where(~in_2022, 35.0)
     entry = {**CANONICAL, "uri": "/p/era5/era5_{year}_daily.nc"}
     failures = _admit(ds, entries={"era5": entry})

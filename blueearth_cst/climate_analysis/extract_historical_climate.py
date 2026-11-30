@@ -50,6 +50,7 @@ from blueearth_cst.shared.forcing_recipe import (
     normalize_forcing_recipe,
 )
 from blueearth_cst.shared.forcing_sources import is_catalog_source
+from blueearth_cst.shared.interval_end import described_days, window_stamps
 from blueearth_cst.shared.progress import DaskProgress
 from blueearth_cst.shared.provenance import file_sha256
 from blueearth_cst.shared.snake_utils import (
@@ -229,12 +230,29 @@ def _check_window_coverage(ds, starttime, endtime, clim_source, enforce_min_year
     Snakemake's rerun trigger) and meets the floor here. Rule 1.09 checks the
     store it consumes as well -- see ``model/add_climate_forcing.py`` -- so the
     guarantee does not rest on that trigger alone.
+
+    The window is in calendar days and ``ds`` carries ``interval_end`` stamps,
+    so the delivered stamps are compared as the days they describe.
     """
+    bounds = time_axis_bounds(ds)
+    if bounds is not None:
+        bounds = tuple(described_days(list(bounds)))
     return report_coverage(
-        resolve_coverage(time_axis_bounds(ds), starttime, endtime, clim_source),
+        resolve_coverage(bounds, starttime, endtime, clim_source),
         enforce_min_years=enforce_min_years,
         where=_FLOOR_REMEDY if enforce_min_years else _FLOOR_ADVISORY,
     )
+
+
+def _source_read_range(starttime, endtime) -> tuple:
+    """The source stamps to read for the window's days ``starttime..endtime``.
+
+    Sources label a day at the midnight that ends it (``interval_end``), so the
+    window's first day carries the stamp ``starttime + 1 day`` and its last day
+    ``endtime + 1 day``. The read therefore reaches one source day past the
+    window; without it the last requested day is missing.
+    """
+    return tuple(stamp.isoformat() for stamp in window_stamps(starttime, endtime))
 
 
 def _resolve_source_window(data_catalog, source, starttime, endtime):
@@ -548,7 +566,7 @@ def _extract_recipe_fields(
             source,
             requested=requested,
             bbox=footprint,
-            time_range=requested,
+            time_range=_source_read_range(*requested),
             buffer=BUFFER_CELLS,
             variables=list(variables),
         )
@@ -803,7 +821,7 @@ def prep_historical_climate(
             clim_source,
             requested=(starttime, endtime),
             bbox=bbox,
-            time_range=(starttime, endtime),
+            time_range=_source_read_range(starttime, endtime),
             buffer=BUFFER_CELLS,
             variables=["precip"],
         ).to_dataset()
@@ -819,7 +837,7 @@ def prep_historical_climate(
                 "era5",
                 requested=(starttime, endtime),
                 bbox=ds.raster.bounds,
-                time_range=(starttime, endtime),
+                time_range=_source_read_range(starttime, endtime),
                 buffer=BUFFER_CELLS,
                 variables=[
                     "temp",
@@ -919,7 +937,7 @@ def prep_historical_climate(
             clim_source,
             requested=(starttime, endtime),
             bbox=bbox,
-            time_range=(starttime, endtime),
+            time_range=_source_read_range(starttime, endtime),
             buffer=BUFFER_CELLS,
             variables=[
                 "precip",
@@ -1110,7 +1128,8 @@ def write_reused_store(
     """Write the requested cells and window of a covering store as this store.
 
     ``slice_start`` is the first label a fresh extraction of the request would
-    carry (``data_reuse.covering_stores``); it defaults to ``starttime``.
+    carry (``data_reuse.covering_stores``); it defaults to the stamp of the
+    window's first day. The slice ends at the stamp of its last day.
     ``cells`` are the ``(rows, columns)`` slices of the request's output cells
     (``data_reuse.output_cell_slices``); None keeps every cell. The orography
     sidecar is sliced to the same cells. The slice keeps the stored values,
@@ -1121,8 +1140,10 @@ def write_reused_store(
     """
     store_dir = Path(store_dir)
     with xr.open_dataset(store_dir / "extract_historical.nc") as stored:
-        first = starttime if slice_start is None else slice_start
-        ds = _select_cells(stored, cells).sel(time=slice(first, endtime))
+        first, last = window_stamps(starttime, endtime)
+        if slice_start is not None:
+            first = slice_start
+        ds = _select_cells(stored, cells).sel(time=slice(first, last))
         _check_window_coverage(
             ds, starttime, endtime, clim_source, enforce_min_years=enforce_min_years
         )
@@ -1352,14 +1373,15 @@ def _slice_prepared_store(sm, region, parts) -> dict:
         failures.append(f"variables: missing {missing}")
     if reason is not None:
         failures.append(f"coverage: {reason}")
-    # A store labels each day at its end, so a window starting on 1 January
-    # starts on the 1st or, as ERA5's yearly files deliver it, on the 2nd.
-    start = pd.Timestamp(window[0]).normalize()
-    end = pd.Timestamp(window[1]).normalize()
-    slice_start = start if start in times else start + pd.Timedelta(days=1)
-    if times.empty or times[0] > slice_start or times[-1] < end:
+    # A store labels each day at its end (`interval_end`), so the window's days
+    # are the stamps one day later, through the day after the window.
+    slice_start, slice_end = window_stamps(*window)
+    if times.empty or times[0] > slice_start or times[-1] < slice_end:
         held = f"{times[0].date()}..{times[-1].date()}" if len(times) else "none"
-        failures.append(f"coverage: holds {held}, needs {start.date()}..{end.date()}")
+        failures.append(
+            f"coverage: holds stamps {held}, needs {slice_start.date()}.."
+            f"{slice_end.date()} for days {window[0][:10]}..{window[1][:10]}"
+        )
     if failures:
         raise ValueError(
             f"prepared store {prepared} fails historical admission: "
@@ -1385,7 +1407,7 @@ def _slice_prepared_store(sm, region, parts) -> dict:
             recipe=recipe,
             forcing_required=forcing_required,
             domain=region,
-            window=(str(slice_start), window[1]),
+            window=(str(slice_start), str(slice_end)),
         )
     if failures:
         raise ValueError(

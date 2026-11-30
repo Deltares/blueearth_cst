@@ -29,6 +29,7 @@ from blueearth_cst.shared.forcing_data import (
     validate_daily_fields,
 )
 from blueearth_cst.shared.forcing_sources import EOBS_VERSION
+from blueearth_cst.shared.interval_end import described_days
 
 if TYPE_CHECKING:
     import xarray as xr
@@ -163,7 +164,11 @@ def _source_files(entry: Mapping[str, Any] | None, years: Sequence[int]) -> str:
 
 
 def _temperature_order_failures(dataset, domain, source, entry) -> list[str]:
-    """Years in which ``temp_min`` exceeds ``temp_max`` beyond the tolerance."""
+    """Years in which ``temp_min`` exceeds ``temp_max`` beyond the tolerance.
+
+    Years are those of the days the ``interval_end`` stamps describe, so the
+    stamp that ends a window's last day never forms a one-day year of its own.
+    """
     if not {"temp_min", "temp_max"} <= set(dataset.data_vars):
         return []
     tmin, tmax = dataset["temp_min"], dataset["temp_max"]
@@ -176,7 +181,7 @@ def _temperature_order_failures(dataset, domain, source, entry) -> list[str]:
             "inverted": ((tmin > tmax) & valid).sum(spatial).compute().values,
             "valid": valid.sum(spatial).compute().values,
         },
-        index=pd.DatetimeIndex(dataset["time"].values),
+        index=described_days(dataset["time"].values),
     )
     yearly = daily.groupby(daily.index.year).sum()
     yearly = yearly[yearly["valid"] > 0]
