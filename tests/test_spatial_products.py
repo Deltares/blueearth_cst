@@ -140,7 +140,7 @@ def _hydromt_wflow_basin_mask(source, fine_mask, outlet_xy, resolution):
 
 
 @pytest.mark.parametrize("count", [1, 2])
-def test_upscaled_parent_basins_follow_the_flow_network(count):
+def test_upscaled_parent_basins_follow_the_flow_network(count, capsys):
     """Each upscaled parent drains to one outlet and matches HydroMT-Wflow's mask."""
     source, region, fine_mask, outlet_xy = _seeded_basins(count)
 
@@ -152,9 +152,17 @@ def test_upscaled_parent_basins_follow_the_flow_network(count):
         catchment = flow.basins(idxs=np.asarray([outlet])).astype(bool)
         np.testing.assert_array_equal(catchment, basin_map.values == basin_id)
     expected = _hydromt_wflow_basin_mask(source, fine_mask, outlet_xy, 2000)
+    ours = basin_map > 0
+    union = {
+        "x": np.union1d(expected.x.values, ours.x.values),
+        "y": np.union1d(expected.y.values, ours.y.values)[::-1],
+    }
     np.testing.assert_array_equal(
-        (basin_map > 0).values, expected.reindex_like(basin_map).values
+        ours.reindex(union, fill_value=False).values,
+        expected.astype(bool).reindex(union, fill_value=False).values,
     )
+    # The fixture's network basin is several percent larger than its polygon.
+    assert "Basin area on upscaled flow network:" in capsys.readouterr().out
 
 
 def test_native_parent_basin_is_the_polygon():
