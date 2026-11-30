@@ -9,7 +9,7 @@ from pyflwdir import FlwdirRaster
 def find_parent_outlet(
     flwdir: FlwdirRaster, parent_mask: np.ndarray, upstream_area: np.ndarray
 ) -> int:
-    """Return the deterministic downstream outlet cell of one parent mask."""
+    """Return the sole downstream outlet of a parent basin on aligned grids."""
     mask = np.asarray(parent_mask, dtype=bool)
     area = np.asarray(upstream_area)
     if mask.shape != flwdir.shape or area.shape != flwdir.shape:
@@ -24,11 +24,11 @@ def find_parent_outlet(
     candidates = cells[leaves_parent]
     if candidates.size == 0:
         raise ValueError("parent basin has no downstream outlet cell")
-
-    rows, cols = np.unravel_index(candidates, flwdir.shape)
-    candidate_areas = area.ravel()[candidates]
-    order = np.lexsort((cols, rows, -candidate_areas))
-    return int(candidates[order[0]])
+    if candidates.size > 1:
+        raise ValueError(
+            f"expected one outlet but found {candidates.size} outlet cells"
+        )
+    return int(candidates[0])
 
 
 def downstream_steps(flwdir: FlwdirRaster, start_index: int, target_index: int) -> int:

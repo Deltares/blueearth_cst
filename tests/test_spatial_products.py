@@ -74,6 +74,18 @@ def _base_maps():
     return maps, flow, basins, outlets
 
 
+def test_parent_basin_with_disconnected_outlets_is_rejected():
+    source, region = _source_dataset()
+    source["flwdir"].values[:-1, 0] = 4
+    source["flwdir"].values[-1, 0] = 0
+    maps, flow = prepare_hydrography(source, region, 1000, 0.1)
+
+    with pytest.raises(
+        ValueError, match=r"synthetic.*basin\.resolution=1000.*2 outlet cells"
+    ):
+        _parent_basins(maps, flow, region)
+
+
 def _gauge_at(maps: xr.Dataset, index: int, name: str, role: str = "control"):
     x, y = maps.raster.idx_to_xy([index])
     projected = gpd.GeoDataFrame(

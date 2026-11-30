@@ -1,6 +1,6 @@
 # Shared spatial foundation
 
-Last updated: 2026-11-05
+Last updated: 2026-11-29
 
 Use this reference when changing the shared region, spatial products or location identities. The
 [architecture reference](toolbox-architecture.md) explains workflow responsibilities; the
@@ -34,8 +34,9 @@ registry or substitute positional model labels for these persisted IDs. Changing
 identity-format migration: the current format allows at most 99 local subbasins per parent basin and
 nine additional, non-primary locations per subbasin.
 
-The foundation resolves each parent basin independently and snaps configured controls to the analysis
-river network. Automatic partitioning supplies a fallback where controls do not prescribe a split.
+The foundation resolves each parent basin independently and requires it to drain to one outlet on the analysis grid. If a parent has multiple outlets, the spatial build reports the parent, grid resolution and outlet count before snapping controls or building Wflow. Check the parent geometry or try a finer `basin.resolution` supported by the hydrography source.
+
+The foundation snaps configured controls to the analysis river network. Automatic partitioning supplies a fallback where controls do not prescribe a split.
 `basin.delineation.max_subbasins` limits each automatic parent partition separately; it is not a
 project-wide total. [`spatial/config.py`](../../blueearth_cst/spatial/config.py) validates that ceiling,
 snap tolerance and river threshold. The project config and
