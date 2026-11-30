@@ -40,8 +40,8 @@ VALUES = {
 CANONICAL = {"metadata": {"time_label": "interval_end"}}
 
 
-def _store(variables=tuple(VALUES)) -> xr.Dataset:
-    time = pd.date_range("2000-01-02", "2000-03-31", freq="D")
+def _store(variables=tuple(VALUES), start="2000-01-02", end="2000-03-31"):
+    time = pd.date_range(start, end, freq="D")
     shape = (time.size, LAT.size, LON.size)
     ds = xr.Dataset(
         {
@@ -108,6 +108,10 @@ def _kelvin_values(ds):
     return ds
 
 
+def _swapped_extremes(ds):
+    return ds.rename({"temp_min": "temp_max", "temp_max": "temp_min"})
+
+
 def _nan_in_basin(ds):
     ds = ds.copy()
     ds["kin"][3, 0, 1] = np.nan
@@ -135,6 +139,7 @@ def _nan_in_basin(ds):
         ),
         (_nan_in_basin, {}, "completeness: store.kin: invalid values"),
         (_kelvin_values, {}, "plausibility: temp spans 297.15..297.15"),
+        (_swapped_extremes, {}, "consistency: era5 temp_min exceeds temp_max"),
     ],
 )
 def test_each_violation_is_named(mutate, kwargs, expected):
@@ -164,3 +169,23 @@ def test_a_comparison_store_needs_precipitation_only():
     recipe = normalize_forcing_recipe("chirps")
     assert _admit(ds, recipe, forcing_required=False) == []
     assert _admit(ds, recipe)[0].startswith("variables: missing")
+
+
+def test_a_year_with_swapped_extremes_is_refused_by_name_and_file():
+    ds = _store(start="2021-12-01", end="2022-01-31")
+    in_2022 = ds["time"].dt.year == 2022
+    ds["temp_min"] = ds["temp_min"].where(~in_2022, 35.0)
+    entry = {**CANONICAL, "uri": "/p/era5/era5_{year}_daily.nc"}
+    failures = _admit(ds, entries={"era5": entry})
+    assert len(failures) == 1, failures
+    assert "(2022 100%)" in failures[0]
+    assert failures[0].endswith("in /p/era5/era5_2022_daily.nc")
+
+
+def test_inversions_within_the_tolerance_or_outside_the_basin_are_admitted():
+    ds = _store()
+    # One of the 4 basin cells on one of 90 days: 0.3 % of basin cell-days.
+    ds["temp_min"][5, 0, 1] = 31.0
+    # Every day in a ring cell the basin does not touch.
+    ds["temp_min"][:, 2, 3] = 31.0
+    assert _admit(ds) == []

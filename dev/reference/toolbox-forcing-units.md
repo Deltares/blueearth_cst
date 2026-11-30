@@ -1,6 +1,6 @@
 # Forcing unit admission
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 Use this reference when changing historical climate catalogs or interpreting extracted forcing. The admission
 rule is implemented by
@@ -58,7 +58,7 @@ extraction.
 
 ## Store admission
 
-Every historical climate store, extracted or sliced from a covering store, passes `admit_historical` in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before it is published. It applies the checks above to the stored result: the forcing set's required variables, geographic 1-D monotonic axes, a contiguous daily midnight axis, each role's unit profile from the current catalog bindings with labels checked for identity-arithmetic profiles, coverage of the requested cells and window, finite values (and nonnegative supplied PET) over every cell the current basin touches, and `HISTORICAL_BOUNDS`. These bounds are plausibility guards: they lie outward of observed records and catch unconverted units, not unusual climate. Comparison-only precipitation stores skip the completeness check. Since this check also covers the default ERA5 and CHIRPS routes, a store with missing values over the basin now fails instead of reaching the weather generator. [`test_data_admission.py`](../../tests/test_data_admission.py) names one failure per check.
+Every historical climate store, extracted or sliced from a covering store, passes `admit_historical` in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before it is published. It applies the checks above to the stored result: the forcing set's required variables, geographic 1-D monotonic axes, a contiguous daily midnight axis, each role's unit profile from the current catalog bindings with labels checked for identity-arithmetic profiles, coverage of the requested cells and window, finite values (and nonnegative supplied PET) over every cell the current basin touches, and `HISTORICAL_BOUNDS`. These bounds are plausibility guards: they lie outward of observed records and catch unconverted units, not unusual climate. A consistency check refuses any year in which `temp_min` exceeds `temp_max` on more than `TEMPERATURE_ORDER_TOLERANCE` (1 %) of the basin cell-days. The refusal names the temperature source, the years with their shares and, when the catalog uri has a `{year}` field, the source files. Genuine daily extremes never invert, and extraction treats both variables alike; the tolerance absorbs float noise only. The check refuses swapped source years and never repairs them: the ERA5 P-drive file for 2022 swaps the two variables, so a window that reaches 2022 fails until the source is fixed. Comparison-only precipitation stores skip the completeness check. Since this check also covers the default ERA5 and CHIRPS routes, a store with missing values over the basin now fails instead of reaching the weather generator. [`test_data_admission.py`](../../tests/test_data_admission.py) names one failure per check.
 
 ## Provenance and verification
 
