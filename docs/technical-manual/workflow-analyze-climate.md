@@ -237,7 +237,8 @@ title, caption or neither.
   anomalies measures this dependence at lags of 1–12 months.
 - **Trends.** Historical trends help assess whether the baseline climate has changed over the record.
   Theil–Sen slopes estimate change per decade, and start-year sensitivity tests how strongly that
-  estimate depends on the selected period.
+  estimate depends on the selected period. Each start-year fit keeps at least 15 years, and the figure
+  needs five start years, so periods shorter than 19 years omit it.
 
 SPI distribution-fit diagnostics remain available in the saved `spi_fit_checks` table; the workflow does
 not emit a separate reference-period normality-check figure.
