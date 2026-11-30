@@ -2,18 +2,13 @@
 title: Coarse model grid fragments the basin and misplaces the automatic outlet
 type: todo-item
 sequence: 47
-status: closed
+status: backlog
 branch: main
 area: pipeline
 queue:
 created: 2026-11-29
 updated: 2026-11-30
-outcome: shipped
-closed_at: '2026-11-30T06:56:51.475724+00:00'
-result: Landed at b6ad8e90. The spatial build rejects fragmented parent basins before
-  Wflow and reports the basin, resolution, and outlet count. The retained Ruhr grid
-  reported eight outlets. All 117 focused landing tests passed.
-last_event: 1
+last_event: 2
 ---
 
 > [!note] Overview
@@ -44,6 +39,13 @@ last_event: 1
     "result": "Landed at b6ad8e90. The spatial build rejects fragmented parent basins before Wflow and reports the basin, resolution, and outlet count. The retained Ruhr grid reported eight outlets. All 117 focused landing tests passed.",
     "outcome": "shipped",
     "prior_state": "active"
+  },
+  {
+    "event": 2,
+    "at": "2026-11-30T11:33:56.690567+00:00",
+    "action": "reopen",
+    "result": "The guard only refuses fragmented basins; derive the coarse basin mask from the upscaled flow network so any resolution delineates one outlet",
+    "destination": "backlog"
   }
 ]
 ```
