@@ -15,6 +15,7 @@ from blueearth_cst.shared.console_style import defer_warning, install_console_st
 from blueearth_cst.shared.console_style import header_config_path
 from blueearth_cst.plotting.figure_titles import figure_engine_dir
 from blueearth_cst.shared.config_composition import compose_config
+from blueearth_cst.shared.interval_end import run_time_bounds, window_stamps
 from blueearth_cst.shared.config_composition import shared_indicator_settings
 from blueearth_cst.experiment.indicator_sets import parse_selection
 from blueearth_cst.shared.workflow_archive_launch import captured_projection, require_capture
@@ -1052,8 +1053,11 @@ for _k in FORCING_KEYS:
             # `climate.window` / `simulation_window` are inclusive YEARS since R14
             # (`C-70`, `C-71`); wflow's [time] block wants ISO datetimes, so they
             # are rendered here, through the one parser, rather than re-derived.
-            starttime = SIMULATION_BOUNDS[0].isoformat(),
-            endtime = SIMULATION_BOUNDS[1].isoformat(),
+            # starttime is the STATE time (the first update, starttime + 1 day,
+            # describes the first day); endtime is the interval_end stamp of the
+            # last day, one day after it, so the final year is complete.
+            starttime = run_time_bounds(*SIMULATION_BOUNDS)[0],
+            endtime = run_time_bounds(*SIMULATION_BOUNDS)[1],
             clim_source = RECIPES[_k]["selected"],
             basin_dir = basin_dir,
             data_catalog = WF1_DATA_SOURCES,
@@ -1155,7 +1159,6 @@ for _k in FORCING_KEYS:
 # window is every complete reporting year the runs share: Wflow labels output
 # at interval end, so the first simulated year is always incomplete.
 if COMPARE_FORCINGS:
-    from datetime import timedelta
     from blueearth_cst.model.historical_comparison import complete_reporting_years
 
     rule compare_historical_forcings:
@@ -1180,8 +1183,8 @@ if COMPARE_FORCINGS:
                 "registry_path": str(Path(f"{spatial_dir}/location_registry.csv").resolve()),
                 "recipes": list(FORCING_IDS),
                 "evaluation_window": complete_reporting_years(
-                    SIMULATION_BOUNDS[0] + timedelta(days=1),
-                    SIMULATION_BOUNDS[1],
+                    # The first and last response stamps of the run.
+                    *window_stamps(*SIMULATION_BOUNDS),
                     WATER_YEAR_START,
                 ),
                 "water_year_start": WATER_YEAR_START,

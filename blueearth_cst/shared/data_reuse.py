@@ -37,6 +37,8 @@ from typing import Any
 import pandas as pd
 import yaml
 
+from blueearth_cst.shared.interval_end import window_stamps
+
 #: Environment variable the all-workflow runner sets for ``--reuse-data-from``;
 #: ``os.pathsep``-separated project directories.
 REUSE_ENV = "CST_REUSE_DATA_FROM"
@@ -429,12 +431,6 @@ def _read_record(store_dir: Path) -> dict[str, Any] | None:
         return None
 
 
-#: Days between a store's requested start and its first label: 0 for a source
-#: labelled at the interval start, 1 for era5's yearly files, which label a day
-#: at its end and put 1 January in the previous year's file.
-_START_OFFSETS = (pd.Timedelta(0), pd.Timedelta(days=1))
-
-
 def candidate_stores(
     store_dir: str | os.PathLike, sources: Sequence[Path], clim_source: str
 ) -> list[Path]:
@@ -477,12 +473,12 @@ def covering_stores(
 
     A candidate serves when its record matches on :data:`MATCH_FIELDS`, its
     stored axes hold the request's output cells (``output_cell_slices``) and
-    its time axis covers the window. The slice starts where a fresh extraction
-    of the request would: the requested start plus the store's own offset from
-    its requested start, which is how the source labels a window starting on
-    1 January; a store with any other offset was clipped by its source and is
-    not used. One short reason per rejected candidate is appended to
-    ``reasons``.
+    its time axis covers the window. Windows are calendar days and stores hold
+    ``interval_end`` stamps, so the slice runs from the stamp of the request's
+    first day to the stamp of its last (``interval_end.window_stamps``), as a
+    fresh extraction reads it; a store whose first stamp is not that of its own
+    window's first day was clipped by its source and is not used. One short
+    reason per rejected candidate is appended to ``reasons``.
 
     A store stamped with the request's own region box holds exactly the
     request's output cells, so all of them are kept without recomputing the
@@ -495,8 +491,7 @@ def covering_stores(
     """
     import xarray as xr
 
-    want_start = pd.Timestamp(starttime).normalize()
-    want_end = pd.Timestamp(endtime).normalize()
+    slice_start, slice_end = window_stamps(starttime, endtime)
     for store in candidates:
         label = f"{project_label(store)}/{store.name}"
         candidate = _read_record(store)
@@ -539,15 +534,16 @@ def covering_stores(
         if candidate["window"] == record["window"]:
             yield store, have_start, (rows, columns), have_end
             continue
-        offset = have_start - pd.Timestamp(candidate["window"]["start"]).normalize()
-        if offset not in _START_OFFSETS:
+        own_start, _ = window_stamps(
+            candidate["window"]["start"], candidate["window"]["end"]
+        )
+        if have_start != own_start:
             reasons.append(f"{label}: source starts {have_start.date()}")
             continue
-        slice_start = want_start + offset
-        if have_start > slice_start or have_end < want_end:
+        if have_start > slice_start or have_end < slice_end:
             reasons.append(f"{label}: holds {have_start.date()}..{have_end.date()}")
             continue
-        yield store, slice_start, (rows, columns), want_end
+        yield store, slice_start, (rows, columns), slice_end
 
 
 def project_label(path: str | os.PathLike) -> str:

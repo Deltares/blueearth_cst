@@ -318,15 +318,19 @@ def test_era5_path_requests_full_seven_variable_stack(tmp_path, fake_era5_catalo
 @pytest.mark.parametrize(
     "requested,expected",
     [
-        (("1950-01-01", "2020-12-31"), ("1950-01-02", "2020-12-31")),
-        (("2000-01-01", "2023-12-31"), ("2000-01-01", "2023-02-01")),
+        (("1949-01-01", "2020-12-31"), ("1950-01-02", "2021-01-01")),
+        (("2000-01-01", "2023-12-31"), ("2000-01-02", "2023-02-01")),
         (("1940-01-01", "2024-12-31"), ("1950-01-02", "2023-02-01")),
     ],
 )
 def test_era5_request_uses_catalog_overlap_and_warns(
     tmp_path, capsys, requested, expected
 ):
-    """Late first days and early ends narrow the read, never extend the request."""
+    """Late first days and early ends narrow the read, never extend the request.
+
+    The read is in source stamps, each ending its day: a window of days reads
+    from the day after its first through the day after its last.
+    """
     _RecordingDataCatalog._CATALOG = {
         "era5": {
             "data_type": "RasterDataset",
@@ -819,10 +823,43 @@ def test_starttime_and_endtime_passed_to_get_rasterdataset(tmp_path, fake_era5_c
     )
 
     calls = _last_catalog().get_rasterdataset_calls
+    # As the interval_end stamps of those days: each one day later.
     assert calls[0]["time_range"] == (
-        "1995-06-15T00:00:00",
-        "2005-06-15T00:00:00",
+        "1995-06-16T00:00:00",
+        "2005-06-16T00:00:00",
     )
+
+
+def test_a_window_from_the_sources_first_day_is_read_whole(tmp_path, capsys):
+    """ERA5's first stamp 1950-01-02 ends 1950-01-01, so a window starting on
+    that day is covered: nothing narrows, and the read reaches 2021-01-01."""
+    _RecordingDataCatalog._CATALOG = {
+        "era5": {
+            "data_type": "RasterDataset",
+            "uri": "/data/era5.zarr",
+            "driver": {"name": "raster_xarray", "options": {}},
+            "metadata": {
+                "extent": {"time_range": {"start": "1950-01-02", "end": "2023-02-01"}}
+            },
+        }
+    }
+    region = tmp_path / "region.geojson"
+    region.write_text("{}")
+
+    ehc.prep_historical_climate(
+        region_fn=region,
+        fn_out=tmp_path / "out.nc",
+        data_libs="dummy.yml",
+        clim_source="era5",
+        starttime="1950-01-01T00:00:00",
+        endtime="2020-12-31T00:00:00",
+    )
+
+    assert _last_catalog().get_rasterdataset_calls[0]["time_range"] == (
+        "1950-01-02T00:00:00",
+        "2021-01-01T00:00:00",
+    )
+    assert "extracting" not in capsys.readouterr().out
 
 
 # --- Layer B: what the staged source ACTUALLY delivers -----------------------

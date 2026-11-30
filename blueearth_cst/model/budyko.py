@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from blueearth_cst.shared.interval_end import described_days
+
 
 def budyko_settings(value: object, observations_path: object) -> dict[str, str] | None:
     """Validate the optional explicit observation-support declaration."""
@@ -102,7 +104,7 @@ def matched_water_balance(
     if index.hasnans or index.has_duplicates or not index.equals(index.normalize()):
         raise ValueError("daily index must contain unique midnight UTC intervals")
     values = daily[columns].astype(float).copy()
-    values.index = index - pd.Timedelta(days=1)
+    values.index = described_days(index)
     if np.isinf(values.to_numpy()).any() or (values < 0).any().any():
         raise ValueError("water-balance depths must be nonnegative or missing")
     first, stop = pd.Timestamp(start), pd.Timestamp(end)

@@ -62,7 +62,7 @@ def _dataset(start: str, end: str) -> xr.Dataset:
     lat = np.arange(0.575, 0.2, -0.05).astype("float32")
     lon = np.arange(9.575, 9.97, 0.05).astype("float32")
     rng = np.random.default_rng(7)
-    full = pd.date_range("1990-01-01", "2020-12-31", freq="D")
+    full = pd.date_range("1990-01-01", "2021-12-31", freq="D")
     values = rng.random((full.size, lat.size, lon.size), dtype="float32")
     precip = xr.DataArray(
         values,
@@ -302,7 +302,9 @@ def test_sliced_store_has_the_content_of_a_fresh_extraction(
     """The WF3 seed hashes this content, so reuse must not change it.
 
     ``None`` is the window-anchored encoding (chirps, yearly era5 netCDFs);
-    the fixed epoch is the era5 zarr encoding.
+    the fixed epoch is the era5 zarr encoding. Both stores hold the
+    ``interval_end`` stamps a fresh read takes: the day after each window's
+    first day through the day after its last.
     """
     from blueearth_cst.climate_analysis.extract_historical_climate import (
         write_reused_store,
@@ -310,14 +312,14 @@ def test_sliced_store_has_the_content_of_a_fresh_extraction(
 
     wide = tmp_path / "v2" / "store"
     _write_fresh(
-        _dataset("1991-01-01", "2020-12-31"),
+        _dataset("1991-01-02", "2021-01-01"),
         wide / "extract_historical.nc",
         region_file,
         time_units=time_units,
     )
     target = tmp_path / "trial" / "store"
     fresh = _write_fresh(
-        _dataset("1995-01-01", "2014-12-31"),
+        _dataset("1995-01-02", "2015-01-01"),
         target / "fresh.nc",
         region_file,
         time_units=time_units,
@@ -341,9 +343,9 @@ def test_sliced_store_has_the_content_of_a_fresh_extraction(
 
 
 def test_interval_end_store_slices_like_a_fresh_yearly_file_read(tmp_path, region_file):
-    """era5 yearly netCDFs label a day at its end: a 1991 window starts on
-    1991-01-02 and holds an interior 1 January label in every later year,
-    which a fresh read starting in 1995 never sees."""
+    """era5 yearly netCDFs label a day at its end: a 1991..2020 window is read
+    as the stamps 1991-01-02..2021-01-01, and a 1995..2014 slice of it must
+    equal a fresh read of 1995-01-02..2015-01-01, including its last stamp."""
     from blueearth_cst.climate_analysis.extract_historical_climate import (
         write_reused_store,
     )
@@ -353,7 +355,7 @@ def test_interval_end_store_slices_like_a_fresh_yearly_file_read(tmp_path, regio
     source = tmp_path / "default" / "outputs"
     store = source / "data/climate/historical/era5_19910101_20201231"
     _write_fresh(
-        _dataset("1991-01-02", "2020-12-31"),
+        _dataset("1991-01-02", "2021-01-01"),
         store / "extract_historical.nc",
         region_file,
         time_units="days since 1991-01-02",
@@ -361,7 +363,7 @@ def test_interval_end_store_slices_like_a_fresh_yearly_file_read(tmp_path, regio
     data_reuse.write_store_record(store, _record(catalog, "1991", "2020"))
     target = tmp_path / "trial" / "store"
     fresh = _write_fresh(
-        _dataset("1995-01-02", "2014-12-31"),
+        _dataset("1995-01-02", "2015-01-01"),
         target / "fresh.nc",
         region_file,
         time_units="days since 1995-01-02",

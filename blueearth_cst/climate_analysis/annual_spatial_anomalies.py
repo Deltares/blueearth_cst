@@ -12,6 +12,7 @@ import xarray as xr
 from blueearth_cst.climate_analysis import diagnostics as dg
 from blueearth_cst.climate_analysis.diagnostic_settings import carries_temp
 from blueearth_cst.climate_analysis.diagnostic_tables import daily_series, write_json
+from blueearth_cst.shared.interval_end import described_days
 from blueearth_cst.shared.map_reference import field_edges
 
 
@@ -237,7 +238,8 @@ def run(sm) -> None:
     )
     with xr.open_dataset(sm.input.climate_nc) as raw:
         fields, record = prepare(
-            raw,
+            # Binned by the day each interval_end stamp describes.
+            raw.assign_coords(time=described_days(raw.time.values)),
             dict(sm.params.settings),
             int(sm.params.m0),
             source,

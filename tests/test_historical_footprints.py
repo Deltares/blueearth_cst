@@ -35,7 +35,9 @@ from blueearth_cst.shared.provenance import file_sha256
 START, END = "2000-01-01T00:00:00", "2000-01-12T00:00:00"
 SMALL = (10.23, 50.31, 10.58, 50.57)
 LARGE = (9.61, 49.83, 11.27, 51.18)
-TIME = pd.date_range("2000-01-01", "2000-01-12", freq="D")
+# Source stamps through the day after END: a stamp ends its day
+# (`interval_end`), so 2000-01-13 carries the window's last day.
+TIME = pd.date_range("2000-01-01", "2000-01-13", freq="D")
 UNITS = {
     "precip": "mm/day",
     "temp": "degC",

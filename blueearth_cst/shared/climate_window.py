@@ -36,6 +36,7 @@ from typing import Optional, Tuple
 
 import pandas as pd
 
+from blueearth_cst.shared.interval_end import described_days
 from blueearth_cst.shared.snake_utils import (
     MIN_HISTORICAL_YEARS,
     format_years,
@@ -56,7 +57,12 @@ NARROWING_TOLERANCE = pd.Timedelta(days=31)
 
 @dataclass(frozen=True)
 class WindowCoverage:
-    """What one source delivered inside one requested window."""
+    """What one source delivered inside one requested window.
+
+    All four bounds are inclusive calendar DAYS. A caller holding a store's
+    ``interval_end`` stamps converts them with ``interval_end.described_days``
+    first, so a record of 2006-01-01..2021-12-31 reads as 16 years.
+    """
 
     source: str
     requested_start: pd.Timestamp
@@ -69,9 +75,10 @@ class WindowCoverage:
         """Delivered span in years, for reporting only.
 
         ``days / 365.25`` is fine HERE and wrong for the floor: this number is
-        printed, never compared. ``meets_floor`` does calendar arithmetic.
+        printed, never compared. ``meets_floor`` does calendar arithmetic. Both
+        end days count, so a span that meets the floor never prints below it.
         """
-        return (self.effective_end - self.effective_start).days / 365.25
+        return ((self.effective_end - self.effective_start).days + 1) / 365.25
 
     @property
     def is_narrowed(self) -> bool:
@@ -259,6 +266,9 @@ def store_time_bounds(climate_nc):
 def require_min_years(bounds, source: str, climate_nc, *, where: str) -> None:
     """Raise unless a store on disk reaches ``MIN_HISTORICAL_YEARS``.
 
+    ``bounds`` are the store's first and last ``interval_end`` stamps
+    (``store_time_bounds``); the floor is judged on the days they describe.
+
     Unreachable for a store the CALLING workflow extracted — the producer
     applies the same arithmetic to the same bounds and would have failed first.
     It fires on exactly one thing: a store written elsewhere with the floor
@@ -266,12 +276,13 @@ def require_min_years(bounds, source: str, climate_nc, *, where: str) -> None:
     """
     if bounds is None:
         return
-    if meets_min_historical_years(*bounds):
+    first, last = described_days(list(bounds))
+    if meets_min_historical_years(first, last):
         return
     raise ValueError(
         f"The {source} store at {climate_nc} covers "
-        f"{bounds[0].date()}..{bounds[1].date()} "
-        f"(~{format_years((bounds[1] - bounds[0]).days / 365.25)} years), below the "
+        f"{first.date()}..{last.date()} "
+        f"(~{format_years(((last - first).days + 1) / 365.25)} years), below the "
         f"{MIN_HISTORICAL_YEARS}-year forcing requirement "
         f"(weathergenr's wavelet decomposition needs at least "
         f"{MIN_HISTORICAL_YEARS} annual observations). If wf0 wrote it as a "

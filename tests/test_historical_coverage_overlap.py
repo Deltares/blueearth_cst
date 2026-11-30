@@ -12,15 +12,30 @@ from blueearth_cst.climate_analysis.extract_historical_climate import (
 from blueearth_cst.model.add_climate_forcing import check_store_window
 
 
+# The store holds interval_end stamps: a window of days reads from the stamp of
+# its first day (+1 day) through the stamp of its last (+1 day), clipped to the
+# source. `model_end` is the endtime rule 1.09 passes: the stamp ending the run's
+# last day (`interval_end.run_time_bounds`).
 @pytest.mark.parametrize(
-    "requested,expected,model_end",
+    "requested,expected,model_end,narrowed",
     [
-        (("1950-01-01", "2020-12-31"), ("1950-01-02", "2020-12-31"), "2020-12-31"),
-        (("2000-01-01", "2025-12-31"), ("2000-01-01", "2023-11-30"), "2022-12-31"),
+        # ERA5's first stamp ends 1950-01-01, so this window is covered whole.
+        (
+            ("1950-01-01", "2020-12-31"),
+            ("1950-01-02", "2021-01-01"),
+            "2021-01-01",
+            False,
+        ),
+        (
+            ("2000-01-01", "2025-12-31"),
+            ("2000-01-02", "2023-11-30"),
+            "2023-01-01",
+            True,
+        ),
     ],
 )
 def test_era5_writes_the_actual_overlap(
-    tmp_path, capsys, requested, expected, model_end
+    tmp_path, capsys, requested, expected, model_end, narrowed
 ):
     dates = pd.date_range("1950-01-02", "2023-11-30", freq="D")
     shape = (len(dates), 2, 2)
@@ -99,5 +114,8 @@ def test_era5_writes_the_actual_overlap(
     with pytest.raises(ValueError, match="does not cover the required updates"):
         check_store_window(output, requested[0], outside_end, "era5")
     log = capsys.readouterr().out
-    assert "WARNING" in log
-    assert f"extracting {expected[0]}–{expected[1]}" in log
+    if narrowed:
+        assert "WARNING" in log
+        assert f"extracting {expected[0]}–{expected[1]}" in log
+    else:
+        assert "extracting" not in log

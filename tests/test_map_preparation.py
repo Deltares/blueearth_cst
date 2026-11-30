@@ -43,7 +43,8 @@ def test_direct_diagnostics_keep_supplied_pet_and_masked_outside_domain(
             for name, value in (("precip", 2.0), ("temp", 20.0), ("pet", 7.0))
         },
         coords={
-            "time": pd.date_range("2001-01-01", periods=365),
+            # interval_end stamps of the days of 2001
+            "time": pd.date_range("2001-01-02", periods=365),
             "latitude": [1.5, 1.0],
             "longitude": [2.0, 2.5],
         },
@@ -79,7 +80,8 @@ def prepared(tmp_path, monkeypatch):
     raw = xr.Dataset(
         {"precip": (("time", "latitude", "longitude"), np.full((365, 2, 2), 2.0))},
         coords={
-            "time": pd.date_range("2001-01-01", "2001-12-31"),
+            # interval_end stamps of the days of 2001
+            "time": pd.date_range("2001-01-02", "2002-01-01"),
             "latitude": [1.5, 1.0],
             "longitude": [2.0, 2.5],
         },
@@ -184,7 +186,8 @@ def catalog_spec(tmp_path, monkeypatch):
             for name, value in (("precip", 2.0), ("temp", 20.0))
         },
         coords={
-            "time": pd.date_range("2001-01-01", periods=365),
+            # interval_end stamps of the days of 2001
+            "time": pd.date_range("2001-01-02", periods=365),
             "latitude": [1.5, 1.0],
             "longitude": [2.0, 2.5],
         },

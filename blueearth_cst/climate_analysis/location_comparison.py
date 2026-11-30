@@ -21,6 +21,7 @@ from blueearth_cst.climate_analysis.rain_gauges import (
 )
 from blueearth_cst.shared.forcing_data import validate_canonical_units
 from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+from blueearth_cst.shared.interval_end import ONE_DAY, described_days, window_stamps
 from blueearth_cst.shared.provenance import file_sha256, toolbox_identity
 
 #: Long tables under ``source_comparison/tables/locations/`` (layout 3, R15).
@@ -105,7 +106,7 @@ def location_index(
 def temperature_tables(daily: pd.DataFrame, m0: int) -> dict[str, pd.DataFrame]:
     """Complete matched monthly and reporting-year mean temperatures, without infill."""
     joint = np.isfinite(daily).all(axis=1)
-    days = daily.index - pd.Timedelta(days=1)
+    days = described_days(daily.index)
     result = {}
     for name, groups in (
         ("monthly", days.to_period("M")),
@@ -318,7 +319,8 @@ def evaluate(
     )
     if start >= end:
         raise ValueError("Location comparison and extraction windows do not overlap")
-    axis = pd.date_range(start + pd.Timedelta(days=1), end, name="time")
+    # `end` is the day after the last compared day.
+    axis = pd.date_range(*window_stamps(start, end - ONE_DAY), name="time")
     observations = {}
     if gauges:
         observations["precip"] = read_precip(

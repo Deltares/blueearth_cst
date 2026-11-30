@@ -16,6 +16,7 @@ from blueearth_cst.climate_analysis.diagnostic_maps import annual_fields
 from blueearth_cst.climate_analysis.diagnostic_settings import carries_temp
 from blueearth_cst.climate_analysis.diagnostic_tables import daily_series
 from blueearth_cst.shared.forcing_recipe import ForcingRecipe, normalize_forcing_recipe
+from blueearth_cst.shared.interval_end import described_days
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,9 @@ def prepare_source_map_fields(
                 ds = ds.assign(
                     temp=raw.temp * float("nan"), pet=derived.pet * float("nan")
                 )
+        # Binned by the day each interval_end stamp describes; PET is derived
+        # on the stamps first, as the store holds them.
+        ds = ds.assign_coords(time=described_days(ds.time.values))
         fields = annual_fields(ds, m0, completeness)
         fields.attrs.update(
             reporting_year_label="start",

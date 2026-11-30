@@ -11,6 +11,7 @@ import xarray as xr
 from blueearth_cst.climate_analysis import diagnostics as dg
 from blueearth_cst.climate_analysis.table_files import FILES, combine
 from blueearth_cst.shared.grid_cells import LAT, LON, cells_csv_mask
+from blueearth_cst.shared.interval_end import described_days
 
 #: Version of the retained WF0 tables and ``_engine/diagnostics.json``. Bump it
 #: with any change to a retained table's columns, and add the upgrade below.
@@ -111,7 +112,11 @@ def verified_temperature(
 
 
 def daily_series(climate_nc, cells_csv, source, data_sources=None, *, recipe=None):
-    """Exact basin-mask reduction; no buffered extraction fallback."""
+    """Exact basin-mask reduction; no buffered extraction fallback.
+
+    The frame is indexed by the calendar day each ``interval_end`` stamp
+    describes, so every month and reporting year downstream holds its own days.
+    """
     with xr.open_dataset(climate_nc) as ds:
         cells = pd.read_csv(cells_csv)
         mask = cells_csv_mask(ds, cells_csv)
@@ -132,7 +137,8 @@ def daily_series(climate_nc, cells_csv, source, data_sources=None, *, recipe=Non
             raise ValueError(
                 f"{source}: climate store requires ordered unique daily dates"
             )
-        daily = pd.DataFrame(index=pd.date_range(index.min(), index.max(), freq="D"))
+        days = described_days(index)
+        daily = pd.DataFrame(index=pd.date_range(days.min(), days.max(), freq="D"))
         warning = []
         for var in ("precip", "temp"):
             from blueearth_cst.climate_analysis.diagnostic_settings import carries_temp
@@ -141,6 +147,7 @@ def daily_series(climate_nc, cells_csv, source, data_sources=None, *, recipe=Non
             if own and var in ds:
                 field = ds[var].where(mask)
                 values = field.mean([LAT, LON], skipna=True).to_series()
+                values.index = described_days(values.index)
                 if var == "temp":
                     verified, note = verified_temperature(
                         values,
@@ -155,7 +162,9 @@ def daily_series(climate_nc, cells_csv, source, data_sources=None, *, recipe=Non
                     if note:
                         warning.append(note)
                 daily[var] = values
-                daily[f"{var}_cells"] = field.notnull().sum([LAT, LON]).to_series()
+                cells = field.notnull().sum([LAT, LON]).to_series()
+                cells.index = described_days(cells.index)
+                daily[f"{var}_cells"] = cells
             else:
                 daily[var] = np.nan
                 daily[f"{var}_cells"] = 0
@@ -170,7 +179,7 @@ def daily_series(climate_nc, cells_csv, source, data_sources=None, *, recipe=Non
             "extraction_attributes": {
                 key: str(value) for key, value in ds.attrs.items()
             },
-            "extraction_span": [str(index.min().date()), str(index.max().date())],
+            "extraction_span": [str(days.min().date()), str(days.max().date())],
             "catalogs": data_sources,
         }
     lineage["inputs"] = {

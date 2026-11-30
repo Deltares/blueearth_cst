@@ -231,36 +231,19 @@ def _as_schema_2(store: Path, catalog: Path, code: str = MAIN_CODE) -> None:
     path.write_text(json.dumps(legacy))
 
 
-def test_an_equivalent_schema_2_era5_store_is_adopted(tmp_path, catalog, reads):
-    sibling = tmp_path / "v2" / "outputs"
-    _as_schema_2(_run(_job(sibling, catalog, LARGE, clim_source="era5")), catalog)
-    reads.clear()
-
-    project = tmp_path / "v3" / "outputs"
-    store = _run(
-        _job(project, catalog, SMALL, clim_source="era5", reuse_from=[sibling])
-    )
-
-    assert reads == []
-    record = json.loads((store / data_reuse.RECORD_RELPATH).read_text())
-    assert record["schema"] == data_reuse.RECORD_SCHEMA
-    assert record["method"]["revision"] == 2
-    # The project's own schema-2 store is adopted in place and rewritten.
-    _as_schema_2(store, catalog)
-    _run(_job(project, catalog, SMALL, clim_source="era5"))
-    assert reads == []
-    record = json.loads((store / data_reuse.RECORD_RELPATH).read_text())
-    assert record["schema"] == data_reuse.RECORD_SCHEMA
-
-
 @pytest.mark.parametrize(
     ("clim_source", "code"),
-    [("chirps", MAIN_CODE), ("era5", "18d24a1f" + "0" * 56)],
-    ids=["default-chirps-route", "unlisted-code"],
+    [
+        ("chirps", MAIN_CODE),
+        ("era5", "18d24a1f" + "0" * 56),
+        ("era5", MAIN_CODE),
+    ],
+    ids=["default-chirps-route", "unlisted-code", "listed-code-before-revision-3"],
 )
-def test_other_schema_2_stores_are_not_reused(
-    tmp_path, catalog, reads, clim_source, code
-):
+def test_schema_2_stores_are_not_reused(tmp_path, catalog, reads, clim_source, code):
+    """The listed code is equivalent to revision 2 only. Revision 3 reads the
+    stamp that ends the window's last day, which no schema-2 store holds, so
+    every schema-2 store is extracted again."""
     sibling = tmp_path / "v2" / "outputs"
     store = _run(_job(sibling, catalog, LARGE, clim_source=clim_source))
     _as_schema_2(store, catalog, code)

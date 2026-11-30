@@ -224,6 +224,29 @@ def test_starttime_and_endtime_propagate_to_setup_config(tmp_path):
     assert data["time.timestepsecs"] == 86400
 
 
+def test_a_simulation_window_forces_through_its_last_days_stamp(tmp_path):
+    """WF1 renders 2006..2021 as state time 2006-01-01 and endtime 2022-01-01.
+
+    HydroMT-Wflow's forcing steps read `[time]` from this config, so the
+    forcing it writes and the run both reach the stamp that ends 2021-12-31.
+    """
+    from datetime import datetime
+
+    from blueearth_cst.shared.interval_end import run_time_bounds
+
+    fn = tmp_path / "out.yml"
+    starttime, endtime = run_time_bounds(datetime(2006, 1, 1), datetime(2021, 12, 31))
+    setup_time_horizon.prep_hydromt_update_forcing_config(
+        starttime=starttime, endtime=endtime, fn_yml=fn, precip_source="era5"
+    )
+
+    data = next(s for s in _read_yaml(fn)["steps"] if "setup_config" in s)[
+        "setup_config"
+    ]["data"]
+    assert data["time.starttime"] == "2006-01-01T00:00:00"
+    assert data["time.endtime"] == "2022-01-01T00:00:00"
+
+
 def test_creates_parent_dirs_for_output_yaml(tmp_path):
     fn = tmp_path / "deep" / "nested" / "out.yml"
     setup_time_horizon.prep_hydromt_update_forcing_config(

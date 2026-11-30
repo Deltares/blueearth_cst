@@ -536,13 +536,17 @@ def format_years(years: float) -> str:
 
 
 def meets_min_historical_years(start, end) -> bool:
-    """Does ``start..end`` span at least ``MIN_HISTORICAL_YEARS`` calendar years?
+    """Do the days ``start..end`` (both included) span ``MIN_HISTORICAL_YEARS`` years?
+
+    Both bounds are calendar DAYS, as ``climate.window`` gives them: 2006-01-01
+    .. 2021-12-31 holds 16 annual observations and meets a 16-year floor. A store's
+    ``interval_end`` stamps go through ``interval_end.described_days`` first.
 
     Calendar arithmetic, not ``days / 365.25``: the requirement is on ANNUAL
-    observations, so "16 years later, same date" is the honest comparison and it
-    stays exact across leap years.
+    observations, so "the day after the last one is 16 years after the first" is
+    the honest comparison and it stays exact across leap years.
     """
-    return end >= _shift_years(start, MIN_HISTORICAL_YEARS)
+    return end + timedelta(days=1) >= _shift_years(start, MIN_HISTORICAL_YEARS)
 
 
 def historical_window_days(historical_window) -> int:

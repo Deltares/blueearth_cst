@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from blueearth_cst.climate_analysis.diagnostics import reporting_year
+from blueearth_cst.shared.interval_end import described_days
 
 
 def parse_rain_gauges(block: object) -> dict | None:
@@ -136,7 +137,7 @@ def matched_tables(
     valid = np.isfinite(daily) & (daily >= 0)
     joint = valid.all(axis=1)
     paired = daily.where(joint)
-    days = daily.index - pd.Timedelta(days=1)
+    days = described_days(daily.index)
     n = int(joint.sum())
     bounds = {
         "expected_days": len(daily),
