@@ -1,6 +1,6 @@
 # CST scientific plot style
 
-Last updated: 2026-11-15
+Last updated: 2026-11-30
 
 Use this reference for CST figure appearance and interpretation in WF0, WF1 and WF2. Shared rules apply
 unless a figure-specific exception says otherwise. Plotting changes must preserve calculations and
@@ -25,6 +25,8 @@ combined horizontal extent; account for any tight-cropped export before mapping 
   `figure_titles.json` inventory beside the caption JSON. Title keys match ordinary caption keys.
   Every title names subject and relevant source, period or support. WF0 uses
   `[specific plot title] — [dataset] ([start year]–[end year])`; comparisons name contributing datasets.
+  Chart and climate-index sheet years are those displayed (finite values), not the requested window;
+  maps keep the analysed window of their climatology.
   Methods and spatial support remain in captions and metadata.
 - `plotting.annotation` selects `none` (default), `caption` or `title` at ordinary PNG paths. Keep
   title and caption inventories in every mode. R/weathergenr figures are excluded. Spatial maps and
@@ -117,7 +119,9 @@ The results viewer follows the guided Egypt explorer. Use equal physical axis le
   alpha 0.88 and no border. In-plot labels use the same background with padding 1.2 and no edge.
 - Trend-interval, SPI-fit and trend-sensitivity legends sit outside to the right,
   top-aligned with the panels. Narrow panels as needed without changing overall canvas width.
-- Keep slope labels off their lines and point labels clear of map features. Maps prefer `station_name`;
+- Keep slope labels off their lines and point labels clear of map features. Annual-chart slope labels
+  stack in the axes corner whose stack crosses the fewest drawn segments and markers (upper right
+  preferred), with added headroom when every corner is occupied (`prepared_charts.draw_annual_trends`). Maps prefer `station_name`;
   missing/blank names fall back to `wflow_id`. Keep IDs in data and model output columns.
 - Use contrasting point colours over maps. Scatter points have translucent fills and dark outlines;
   enlarged points use area 36 pt², alpha 0.7 and about 0.7 pt dark edges unless density requires
@@ -146,7 +150,11 @@ These rules apply to every figure family unless a figure-specific decision below
   to 20, and five-year multiples beyond (`fundamentals.five_year_ticks`). A figure never shows a
   single labelled year.
 - **Classed anomaly scales.** Historical annual anomaly maps and monthly precipitation calendars use equal-width classes on a linear scale, with white centred on zero. Round the half-class width upward to cover the pooled maximum absolute anomaly on maps or the 95th percentile of displayed absolute anomalies on calendars. For calendars, try five, seven, then nine classes and keep the first whose percentile reaches at least 75% of the rounded positive limit. Otherwise use the tightest range. Label the class boundaries regularly across the full key. Calendars show values beyond the limits in the darkest shades.
-- **Sequential map keys.** Colour-bar maps use equal classes on a round step (`map_classes`),
+- **Sequential map keys.** Historical precipitation and PET reference keys take the smallest step of
+  5, 10, 20, 50 or 100 mm/year that keeps the pooled span within eight classes, as temperature does with
+  0.2, 0.5 and 1 °C. Thematic spatial keys break at a clip quantile or fixed levels, so they permit an
+  upward extension with a distinct over colour (soil pH, centred on 7, permits both).
+  Colour-bar maps use equal classes on a round step (`map_classes`),
   not equal-area quantile breaks; equal-area remains an explicit per-style option. Steps come from
   1, 1.5, 2, 2.5, 5 × 10ⁿ but carry no decimals unless the range needs them: a step is never finer
   than its own decade (whole numbers from 1 up, tenths from 0.1), so 1.5, 2.5 and 0.15 give way to
@@ -391,7 +399,8 @@ square plotting area and existing 0.002 display cutoff.
 
 - Keep five panels: daily discharge, annual means, seasonal cycle, daily observed–simulated scatter,
   and log flow duration. Mark scatter unavailable when observations are absent; omit linear flow duration.
-  Use common type, frames, soft horizontal grids, short titles and an inside legend. Observations are
+  Use common type, frames, soft horizontal grids, short titles and an inside legend. Observations
+  (named by `observations.river_discharge.label` when set, otherwise `Observed`) are
   blue/dashed at the evaluation line width; simulation thin Terracotta/solid. Vertical axes show discharge units alone; months use three
   letters; exceedance labels show percentages. Annual labels start at the preceding five-year grid
   mark, or ten-year mark for records over 35 years, with annual minor ticks.
@@ -489,7 +498,7 @@ square plotting area and existing 0.002 display cutoff.
 | Autocorrelation | Dark point edges and approximately 95% limits, qualified in caption. |
 | Trend intervals | Thick horizontal intervals/caps, close rows, no dataset row labels. |
 | Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`. |
-| Trend sensitivity | Slope points and confidence bars for each eligible start year. |
+| Trend sensitivity | Slope points and confidence bars for each eligible start year; declared only with at least five start years (`SENSITIVITY_MIN_STARTS`); caption names datasets and years. |
 
 - Trend-sensitivity panels use sparse calendar-aligned integer labels, minor ticks at other eligible
   start years, a shared start-year extent and the fixed end year in the x-axis title. Retain every
