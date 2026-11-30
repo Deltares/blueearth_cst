@@ -71,6 +71,11 @@ weathergen_plots_path <- weathergen_paths_$plots
 # Step 1) Read weather data from the netcdf file
 log_row("Reading weather netcdf: ", climate_nc_path)
 ncdata <- weathergenr::read_netcdf(climate_nc_path)
+# Key the record by the days its interval_end stamps describe, once, here:
+# both the generator's obs_dates and the day_order match in Step 3 read this
+# vector, so they stay in one space. Realizations keep their own date axis
+# (start_year onwards), and resampled_dates.csv now lists described days.
+ncdata$date <- described_days(ncdata$date)
 
 # Step 1b) Restrict the RESAMPLING to the cells the basin touches, with the
 # subset's ids renumbered to index its data list. The why -- an unweighted

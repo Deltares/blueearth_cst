@@ -2,9 +2,10 @@
 #################### PURE HELPERS FOR THE WEATHERGEN RULES #####################
 #
 # The decisions generate_weather.R and impose_climate_change.R make on their own
-# side of the weathergenr seam: which cells the generator resamples on, where
-# its products land, how a member's percent changes become multipliers, and how
-# the declared output name splits into weathergenr's <prefix>_<suffix>.
+# side of the weathergenr seam: which day each store stamp describes, which
+# cells the generator resamples on, where its products land, how a member's
+# percent changes become multipliers, and how the declared output name splits
+# into weathergenr's <prefix>_<suffix>.
 #
 # Extracted for the same reason read_member_grid.R was: inline, each is
 # reachable only after weathergenr has loaded a netCDF, so a defect surfaced
@@ -25,6 +26,24 @@ weathergen_paths <- function(out_dir) {
     output = file.path(root, "output"),
     plots = file.path(root, "evaluation", "plots")
   )
+}
+
+#' The calendar day each `interval_end` daily stamp describes (stamp - 1 day).
+#'
+#' The R counterpart of `blueearth_cst/shared/interval_end.py::described_days`.
+#' The historical store stamps a day at the midnight that ENDS it (t052), so a
+#' 2006-2021 window holds stamps 2006-01-02..2022-01-01. weathergenr keeps only
+#' complete years of the dates it is given: read literally, 2006 has 364 days
+#' and 2022 one, and a 16-year window yields 15 generator years.
+#'
+#' @param stamps A `Date` vector of store stamps, as `read_netcdf` returns them.
+#' @return A `Date` vector of the days the stamps describe.
+described_days <- function(stamps) {
+  if (!inherits(stamps, "Date")) {
+    stop("described_days needs a Date vector, not ", class(stamps)[[1]], ".",
+         call. = FALSE)
+  }
+  stamps - 1L
 }
 
 #' Restrict the store to the cells the basin touches, ids renumbered 1..n.

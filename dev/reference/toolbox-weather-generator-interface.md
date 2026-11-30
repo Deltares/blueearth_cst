@@ -1,6 +1,6 @@
 # Weather-generator interface
 
-Last updated: 2026-11-14
+Last updated: 2026-12-01
 
 Use this reference when changing scenario generation, replacing the generator, or handing generated forcing
 to a simulator. **WG** stands for **weather generator**. WG-1 through WG-6 are stable interface identifiers.
@@ -33,7 +33,7 @@ longitude dimensions, float32 spatial axes and variables, and required CRS and m
 owns the exact variable and native-label expectations. A `units` attribute is checked only when present;
 matching native labels does not establish effective physical units. The validator does not establish daily
 cadence, value magnitudes, or scientific suitability.
-[Forcing-unit admission](toolbox-forcing-units.md) owns conversion and interpretation.
+[Forcing-unit admission](toolbox-forcing-units.md) owns conversion and interpretation. Store stamps are `interval_end`; the generator resamples the days they describe ([time labels](toolbox-forcing-units.md#time-labels)).
 
 Selected CHIRPS includes ERA5 companion variables. A precipitation-only CHIRPS store used for WF0 comparison
 can report WG-1 differences without being unusable for that comparison; selecting it as generator forcing
