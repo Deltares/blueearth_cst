@@ -11,6 +11,12 @@ import xarray as xr
 from hydromt.gis import flw
 from pyflwdir import FlwdirRaster, core_d8, gis_utils
 
+from blueearth_cst.shared.snake_utils import log_row
+
+# Relative difference between the delineated polygon and the upscaled network
+# basin above which the console reports the area change.
+_AREA_CHANGE_REPORT_TOLERANCE = 0.01
+
 
 def _validate_source(source_ds: xr.Dataset) -> None:
     """Validate the minimum hydrography source contract."""
@@ -93,6 +99,78 @@ def _topography(
     return topo
 
 
+def _feature_labels(grid: xr.Dataset, region_geom: gpd.GeoDataFrame) -> np.ndarray:
+    """Label grid cells by the 1-based position of the region feature holding them."""
+    labels = np.zeros(grid.raster.shape, dtype="int32")
+    for position, geometry in enumerate(region_geom.geometry, start=1):
+        feature = gpd.GeoDataFrame(geometry=[geometry], crs=region_geom.crs)
+        inside = grid.raster.geometry_mask(feature).values.astype(bool)
+        if (inside & (labels > 0)).any():
+            raise ValueError("resolved parent basins occupy the same grid cells")
+        labels[inside] = position
+    return labels
+
+
+def _upscale_to_parent_outlets(
+    clipped: xr.Dataset, fine_labels: np.ndarray, scale_ratio: int, method: str
+) -> tuple[xr.DataArray, np.ndarray]:
+    """Upscale flow directions and delineate each parent basin on the coarse network.
+
+    Reproduces the HydroMT-Wflow plugin's ``workflows.hydrography`` (plugin
+    1.0.2, ``workflows/basemaps.py`` lines 135-175) for a basin region: each parent's
+    fine outlet becomes a pit carrying the highest upstream area, so IHU keeps
+    it as the outlet pixel of its coarse cell; every coarse pit whose subgrid
+    outlet pixel lies inside a parent's fine mask then defines that parent's
+    basin as the coarse cells draining to it. The fine outlet is the parent's
+    highest-upstream-area cell, which is the snapped outlet when the polygon
+    was delineated from this hydrography.
+
+    Returns the upscaled D8 grid and coarse parent labels (0 outside basins).
+    """
+    flwdir = flw.flwdir_from_da(clipped["flwdir"], mask=False)
+    if "uparea" in clipped:
+        uparea = np.array(clipped["uparea"].values, copy=True)
+    else:
+        uparea = flwdir.upstream_area("km2")
+    ranked_uparea = np.where(np.isfinite(uparea), uparea, -np.inf).ravel()
+    outlets = np.array(
+        [
+            cells[np.argmax(ranked_uparea[cells])]
+            for cells in (
+                np.flatnonzero(fine_labels.ravel() == label)
+                for label in np.unique(fine_labels[fine_labels > 0])
+            )
+        ],
+        dtype=np.int64,
+    )
+    flwdir.add_pits(idxs=outlets)
+    uparea.flat[outlets] = ranked_uparea.max() + 1.0
+    upscale_input = clipped[["flwdir"]].assign(uparea=(clipped.raster.dims, uparea))
+    upscaled, coarse_flwdir = flw.upscale_flwdir(
+        upscale_input,
+        flwdir=flwdir,
+        scale_ratio=scale_ratio,
+        method=method,
+        uparea_name="uparea",
+        flwdir_name="flwdir",
+    )
+    pits = coarse_flwdir.idxs_pit
+    outlet_pixels = upscaled["idx_out"].values.ravel()[pits]
+    has_pixel = outlet_pixels >= 0
+    pit_labels = np.zeros(pits.size, dtype="int32")
+    pit_labels[has_pixel] = fine_labels.ravel()[outlet_pixels[has_pixel]]
+    in_parent = pit_labels > 0
+    if not in_parent.any():
+        raise ValueError(
+            "no parent basin outlet remains on the upscaled flow network; "
+            "try a finer basin.resolution"
+        )
+    coarse_labels = coarse_flwdir.basins(
+        idxs=pits[in_parent], ids=pit_labels[in_parent]
+    ).astype("int32")
+    return upscaled, coarse_labels
+
+
 def prepare_hydrography(
     source_ds: xr.Dataset,
     region_geom: gpd.GeoDataFrame,
@@ -104,6 +182,13 @@ def prepare_hydrography(
 
     Flow direction is emitted in ArcGIS D8 encoding. Wflow-specific LDD names
     and parameter maps are intentionally absent from this product.
+
+    At the hydrography resolution the active basin is the region polygon. On a
+    coarser grid it is the set of cells draining to each parent's outlet on the
+    upscaled network (see ``_upscale_to_parent_outlets``), so it differs from
+    the polygon at the edges. ``basin_id`` labels each cell by the 1-based
+    position of its ``region_geom`` feature; ``products._parent_basins``
+    replaces those labels with the persisted basin identities.
     """
     _validate_source(source_ds)
     if region_geom.empty:
@@ -124,8 +209,11 @@ def prepare_hydrography(
     source_mask = clipped.raster.geometry_mask(region_geom)
     if not bool(source_mask.any()):
         raise ValueError("region geometry selects no hydrography cells")
+    fine_labels = _feature_labels(clipped, region_geom)
 
+    polygon_area_km2 = None
     if scale_ratio == 1:
+        parent_labels = fine_labels
         flwdir_out = flw.flwdir_from_da(clipped["flwdir"], mask=source_mask)
         flow_grid = xr.DataArray(
             flwdir_out.to_array(ftype="d8"),
@@ -136,24 +224,21 @@ def prepare_hydrography(
         flow_grid.raster.set_crs(clipped.raster.crs)
         active_mask = source_mask.astype(bool)
     else:
-        source_flwdir = flw.flwdir_from_da(clipped["flwdir"], mask=False)
-        upscaled, _ = flw.upscale_flwdir(
-            clipped,
-            flwdir=source_flwdir,
-            scale_ratio=scale_ratio,
-            method=upscale_method,
-            uparea_name="uparea" if "uparea" in clipped else None,
-            flwdir_name="flwdir",
+        upscaled, parent_labels = _upscale_to_parent_outlets(
+            clipped, fine_labels, scale_ratio, upscale_method
         )
         upscaled.raster.set_crs(clipped.raster.crs)
-        mask_for_reprojection = source_mask.astype("float32")
-        mask_for_reprojection.raster.set_nodata(-1.0)
-        active_mask = (
-            mask_for_reprojection.raster.reproject_like(upscaled, method="nearest")
-            .fillna(0)
-            .astype(bool)
+        active_mask = xr.DataArray(
+            parent_labels > 0, coords=upscaled.raster.coords, dims=upscaled.raster.dims
         )
         flwdir_out = flw.flwdir_from_da(upscaled, ftype="d8", mask=active_mask)
+        fine_cell_area = gis_utils.area_grid(
+            clipped.raster.transform,
+            clipped.raster.shape,
+            latlon=bool(clipped.raster.crs.is_geographic),
+            unit="km2",
+        )
+        polygon_area_km2 = float(fine_cell_area[source_mask.values].sum())
         flow_grid = xr.DataArray(
             flwdir_out.to_array(ftype="d8"),
             coords=upscaled.raster.coords,
@@ -217,6 +302,15 @@ def prepare_hydrography(
         dims=flow_grid.raster.dims,
         attrs={"long_name": "grid-cell area", "units": "km2", "_FillValue": -9999.0},
     )
+    if polygon_area_km2 is not None:
+        network_area_km2 = float(cell_area[mask_values].sum())
+        change = network_area_km2 / polygon_area_km2 - 1.0
+        if abs(change) > _AREA_CHANGE_REPORT_TOLERANCE:
+            log_row(
+                f"Basin area on upscaled flow network: {network_area_km2:,.0f} km² "
+                f"vs {polygon_area_km2:,.0f} km² delineated ({change:+.1%})",
+                module="spatial",
+            )
     output_ds["river_order"] = xr.DataArray(
         np.where(mask_values, stream_order, 0),
         coords=flow_grid.raster.coords,
@@ -236,6 +330,18 @@ def prepare_hydrography(
     )
     output_ds = xr.merge(
         [output_ds, _topography(clipped, flow_grid, active_mask)], compat="override"
+    )
+    # Last, so the persisted identities that replace these labels keep their
+    # variable position in the written products.
+    output_ds["basin_id"] = xr.DataArray(
+        np.where(mask_values, parent_labels, 0).astype("int32"),
+        coords=flow_grid.raster.coords,
+        dims=flow_grid.raster.dims,
+        attrs={
+            "long_name": "parent basin label (1-based region feature position)",
+            "units": "1",
+            "_FillValue": 0,
+        },
     )
     active_rows, active_cols = np.where(active_mask.values)
     output_ds = output_ds.isel(

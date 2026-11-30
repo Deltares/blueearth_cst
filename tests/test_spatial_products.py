@@ -86,6 +86,98 @@ def test_parent_basin_with_disconnected_outlets_is_rejected():
         _parent_basins(maps, flow, region)
 
 
+def _seeded_basins(count: int):
+    """Return a rough 12x12 source and polygons of its ``count`` largest fine basins.
+
+    Seed 0 is chosen because sampling the largest basin's polygon at coarse
+    (2x) cell centres yields three outlet cells: the defect this guards.
+    """
+    size = 12
+    rng = np.random.default_rng(0)
+    rows, cols = np.mgrid[0:size, 0:size]
+    elevation = 2.0 * rows + cols + rng.uniform(0, 6, (size, size))
+    transform = Affine(1000, 0, 0, 0, -1000, size * 1000)
+    flow = pyflwdir.from_dem(elevation, transform=transform, outlets="edge")
+    coords = {
+        "y": np.arange(size * 1000 - 500, 0, -1000),
+        "x": np.arange(500, size * 1000, 1000),
+    }
+    source = xr.Dataset(
+        {
+            "flwdir": (("y", "x"), flow.to_array(ftype="d8")),
+            "elevtn": (("y", "x"), elevation),
+            "uparea": (("y", "x"), flow.upstream_area("km2")),
+        },
+        coords=coords,
+    )
+    source.raster.set_crs(3857)
+    source["flwdir"].raster.set_nodata(247)
+    source["elevtn"].raster.set_nodata(-9999.0)
+    cells = flow.upstream_area("cell").ravel()
+    pits = flow.idxs_pit[np.argsort(cells[flow.idxs_pit])[::-1][:count]]
+    basins = flow.basins(idxs=pits).astype("int32")
+    labels = xr.DataArray(basins, dims=("y", "x"), coords=coords)
+    labels.raster.set_crs(3857)
+    labels.raster.set_nodata(0)
+    shapes = labels.raster.vectorize().dissolve(by="value").sort_index()
+    region = gpd.GeoDataFrame(
+        {"basin_name": [f"basin-{label}" for label in shapes.index]},
+        geometry=shapes.geometry.to_numpy(),
+        crs=3857,
+    )
+    outlet_xy = gpd.GeoDataFrame(geometry=gpd.points_from_xy(*flow.xy(pits)), crs=3857)
+    return source, region, basins > 0, outlet_xy
+
+
+def _hydromt_wflow_basin_mask(source, fine_mask, outlet_xy, resolution):
+    """Basin mask from hydromt_wflow's own upscaling workflow, for comparison."""
+    from hydromt_wflow.workflows import hydrography as hydromt_wflow_hydrography
+
+    dataset = source.copy(deep=True)
+    dataset.coords["mask"] = (dataset.raster.dims, fine_mask)
+    ds_out, _ = hydromt_wflow_hydrography(dataset, res=resolution, xy=outlet_xy)
+    return ds_out["mask"]
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_upscaled_parent_basins_follow_the_flow_network(count, capsys):
+    """Each upscaled parent drains to one outlet and matches HydroMT-Wflow's mask."""
+    source, region, fine_mask, outlet_xy = _seeded_basins(count)
+
+    maps, flow = prepare_hydrography(source, region, 2000, 0.1)
+    basin_map, basins, outlets = _parent_basins(maps, flow, region)
+
+    assert len(basins) == len(outlets) == count
+    for basin_id, outlet in outlets.items():
+        catchment = flow.basins(idxs=np.asarray([outlet])).astype(bool)
+        np.testing.assert_array_equal(catchment, basin_map.values == basin_id)
+    expected = _hydromt_wflow_basin_mask(source, fine_mask, outlet_xy, 2000)
+    ours = basin_map > 0
+    union = {
+        "x": np.union1d(expected.x.values, ours.x.values),
+        "y": np.union1d(expected.y.values, ours.y.values)[::-1],
+    }
+    np.testing.assert_array_equal(
+        ours.reindex(union, fill_value=False).values,
+        expected.astype(bool).reindex(union, fill_value=False).values,
+    )
+    # The fixture's network basin is several percent larger than its polygon.
+    assert "Basin area on upscaled flow network:" in capsys.readouterr().out
+
+
+def test_native_parent_basin_is_the_polygon():
+    """At the hydrography resolution the parent mask is the polygon, cell for cell."""
+    source, region, fine_mask, _ = _seeded_basins(2)
+
+    maps, flow = prepare_hydrography(source, region, 1000, 0.1)
+    basin_map, _, _ = _parent_basins(maps, flow, region)
+
+    polygon = maps.raster.geometry_mask(region).values
+    np.testing.assert_array_equal(basin_map.values > 0, polygon)
+    full = xr.DataArray(fine_mask, coords=source.raster.coords, dims=("y", "x"))
+    np.testing.assert_array_equal(polygon, full.reindex_like(maps).values)
+
+
 def _gauge_at(maps: xr.Dataset, index: int, name: str, role: str = "control"):
     x, y = maps.raster.idx_to_xy([index])
     projected = gpd.GeoDataFrame(

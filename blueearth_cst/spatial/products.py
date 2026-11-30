@@ -294,19 +294,22 @@ def _region_geometry(region_fn: str | os.PathLike[str]) -> gpd.GeoDataFrame:
 def _parent_basins(
     maps: xr.Dataset, flwdir: FlwdirRaster, region_geom: gpd.GeoDataFrame
 ) -> tuple[xr.DataArray, gpd.GeoDataFrame, dict[int, int]]:
-    """Rasterize parent features and assign deterministic parent identities."""
-    if region_geom.crs != maps.raster.crs:
-        region_geom = region_geom.to_crs(maps.raster.crs)
+    """Assign deterministic identities to the parent basins ``prepare_hydrography`` labelled.
+
+    ``maps["basin_id"]`` arrives holding each feature's 1-based position in
+    ``region_geom``; on an upscaled grid those cells follow the flow network,
+    not the polygon, so the polygon is never re-rasterized here.
+    """
+    parent_labels = maps["basin_id"].values
     records: list[dict[str, Any]] = []
     masks: dict[int, np.ndarray] = {}
     source_name_column = next(
         (name for name in ("basin_name", "name") if name in region_geom.columns),
         None,
     )
-    for source_feature, row in region_geom.iterrows():
+    for position, (source_feature, row) in enumerate(region_geom.iterrows(), start=1):
         basin_name = row[source_name_column] if source_name_column else None
-        feature = gpd.GeoDataFrame(geometry=[row.geometry], crs=region_geom.crs)
-        mask = maps.raster.geometry_mask(feature).values.astype(bool)
+        mask = parent_labels == position
         mask &= maps["flow_direction"].values != maps["flow_direction"].raster.nodata
         try:
             outlet_index = find_parent_outlet(
@@ -343,11 +346,7 @@ def _parent_basins(
     basin_values = np.zeros(maps.raster.shape, dtype="int32")
     outlet_by_basin: dict[int, int] = {}
     for row in basin_table.itertuples(index=False):
-        mask = masks[row.source_feature]
-        collision = (basin_values > 0) & mask
-        if collision.any():
-            raise ValueError("resolved parent basins occupy the same grid cells")
-        basin_values[mask] = row.basin_id
+        basin_values[masks[row.source_feature]] = row.basin_id
         outlet_by_basin[int(row.basin_id)] = int(row.outlet_index)
 
     basin_map = xr.DataArray(
