@@ -362,7 +362,7 @@ if COMPARE_LOCATIONS:
 BASE_DIAGNOSTIC_SETTINGS = {k: v for k, v in DIAGNOSTIC_SETTINGS.items() if k != "annual_spatial_anomalies"}
 DIAGNOSTIC_SETTINGS["subbasin_figures"] = FIGURE_SETTINGS["location"]
 BASE_DIAGNOSTIC_SETTINGS["subbasin_figures"] = FIGURE_SETTINGS["location"]
-SOURCE_RENDER_SETTINGS = DIAGNOSTIC_SETTINGS | {"source_figures": FIGURE_SETTINGS["source"], "comparison_figures": FIGURE_SETTINGS["comparison"]}
+SOURCE_RENDER_SETTINGS = DIAGNOSTIC_SETTINGS | {"source_figures": FIGURE_SETTINGS["source"], "comparison_figures": FIGURE_SETTINGS["comparison"], "source_period": {k: int(historical_window[k]) for k in ("start", "end")}}
 COMPARISON_RENDER_SETTINGS = DIAGNOSTIC_SETTINGS | {"comparison_figures": FIGURE_SETTINGS["comparison"]}
 from blueearth_cst.shared.wf3_science import water_year_start_number
 DIAGNOSTIC_M0 = water_year_start_number(WATER_YEAR_START)

@@ -310,6 +310,12 @@ def render_indices(
                 filename = figure_filename(
                     source, "climate_indices", f"{period}_{scope}_ts", "basin_avg"
                 )
+                # The start years the sheet shows (any finite metric), not the request.
+                years = pd.DatetimeIndex(series.period_start.values).year
+                finite = np.zeros(len(years), dtype=bool)
+                for metric in subset:
+                    finite |= np.isfinite(series[metric].values)
+                shown = f" ({years[finite].min()}–{years[finite].max()})"
                 save(
                     _series(
                         series,
@@ -320,7 +326,7 @@ def render_indices(
                         columns=columns,
                     ),
                     filename,
-                    f"{source.upper()} {period} climate indices — {scope_title}",
+                    f"{source.upper()} {period} climate indices — {scope_title}{shown}",
                     "Indices of daily equal-weight basin-cell means, not spatial means of cell indices. "
                     "Only available metrics are shown; y scales are metric-specific and unit titles "
                     "are shared within compatible rows. Years are labelled by start year, with empty "

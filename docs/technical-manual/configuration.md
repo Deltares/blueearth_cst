@@ -111,7 +111,7 @@ each trial. See [case creation](../guide/new-case.md).
 | `climate.water_year_start` | Reporting-year month, default January |
 | `climate.map_reference` | Historical completeness for maps and historical-analysis diagnostics; default 3 missing days/month, 15/year |
 | `climate.seasons` | Named contiguous month lists for climate indices; default DJF, MAM, JJA, SON |
-| `observations.river_discharge` | Observed daily-mean discharge `path` and optional `time_label` (default `interval_end`); model evaluation, see [observations](#observations) |
+| `observations.river_discharge` | Observed daily-mean discharge `path`, optional `time_label` (default `interval_end`) and optional display `label`; model evaluation, see [observations](#observations) |
 | `observations.met_stations` | Station `stations_path`, `precip_path`, optional `temp_path` and required `time_label`; historical analysis, see [rain gauges](rain-gauge-comparison.md) |
 | `model.name` | Folder under `models/hydrology/` that model building creates or runs and hydrological simulation uses; default `wflow` |
 | `model.outvars` | Saved model variables; declarations must use supported Wflow display names |
@@ -140,6 +140,7 @@ observations:
   river_discharge:
     path: data/observed_discharge.csv
     time_label: interval_end   # or interval_start
+    label: Gauged discharge    # optional; figures read "Observed" without it
   met_stations:
     stations_path: data/rain_gauge_stations.csv
     precip_path: data/rain_gauge_precip.csv
@@ -149,7 +150,9 @@ observations:
 Discharge is daily mean m³/s over midnight-to-midnight UTC days, one column per `wflow_id`
 ([format](input-formats.md)); `interval_start` labels are shifted one day before the model evaluation,
 historical forcing comparison and Budyko screening read them. Discharge evaluation needs
-`river discharge` in `model.outvars`. Unknown entries and keys are refused.
+`river discharge` in `model.outvars`. `label` names the discharge series in model-evaluation
+legends, axis titles and captions, for example `Synthetic observations` for test data; it changes no
+values or run identities. Unknown entries and keys are refused.
 
 Every trial reads the observation files as given. Copying a project or changing its region or model grid leaves the files unchanged, along with their station IDs, units and time labels. Everything that depends on the grid is recalculated for the current trial: rain gauges are sampled in the native cells that contain them and checked against the current basin, and gauge points are snapped to the current river network. Discharge columns are `wflow_id` values, which delineation assigns. If a region or resolution change renumbers the locations, the discharge file is refused, and the error names the missing and unexpected IDs; rename its columns to match the new `data/spatial/location_registry.csv` ([IDs](input-formats.md)).
 

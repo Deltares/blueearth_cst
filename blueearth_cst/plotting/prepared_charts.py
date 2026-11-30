@@ -197,16 +197,26 @@ def draw_annual_lines(
     return artists
 
 
+#: Corners tried for stacked slope labels, in order of preference.
+_LABEL_CORNERS = ("upper right", "upper left", "lower right", "lower left")
+
+
 def draw_annual_trends(
     ax: Axes,
     trends: Sequence[TrendSegment],
     *,
-    label_x: float,
+    reserved: Sequence[str] = (),
 ) -> tuple[list[Line2D], list[Annotation]]:
-    """Draw supplied trend segments and separate their end labels vertically."""
+    """Draw supplied trend segments and stack their slope labels in free space.
+
+    Labels sit together in the axes corner whose stack crosses the fewest drawn
+    segments and markers; when every corner is occupied, the y-range gains
+    headroom and the corners are tried again (cst-style: slope labels off
+    their lines). ``reserved`` names corners kept free, such as one a legend
+    drawn afterwards will take.
+    """
     _trend_inputs(trends)
     lines = []
-    labels = []
     for trend in trends:
         lines.extend(
             ax.plot(
@@ -218,28 +228,72 @@ def draw_annual_trends(
                 alpha=0.6,
             )
         )
-        labels.append([trend.values[-1], trend.label, trend.color])
+    if not trends:
+        return lines, []
     ax.margins(y=0.08)
-    lo, hi = ax.get_ylim()
-    gap = (hi - lo) * 0.07
-    labels.sort(key=lambda row: row[0])
-    for i in range(1, len(labels)):
-        labels[i][0] = max(labels[i][0], labels[i - 1][0] + gap)
+    fontsize = active().fonts["tick"]
+    # Highest trend end on top, so the stack reads in the order of the lines.
+    ordered = sorted(trends, key=lambda trend: trend.values[-1], reverse=True)
     annotations = [
         ax.annotate(
-            text,
-            (label_x, y),
-            xytext=(-3, 8),
+            trend.label,
+            (0, 0),
+            xycoords="axes fraction",
+            xytext=(0, 0),
             textcoords="offset points",
-            ha="right",
-            va="bottom",
-            fontsize=active().fonts["tick"],
-            color=color,
+            fontsize=fontsize,
+            color=trend.color,
             bbox=dict(active().label_box),
         )
-        for y, text, color in labels
+        for trend in ordered
     ]
+    corners = [corner for corner in _LABEL_CORNERS if corner not in reserved]
+    _place_in_free_corner(ax, annotations, corners, step=1.9 * fontsize)
     return lines, annotations
+
+
+def _place_in_free_corner(
+    ax: Axes, annotations: Sequence[Annotation], corners: Sequence[str], *, step: float
+) -> None:
+    """Stack ``annotations`` in the least occupied corner of ``ax``."""
+    fig = ax.figure
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    drawn = [line for line in ax.lines if line.get_visible()]
+    pad = 3 * fig.dpi / 72
+
+    def place(corner: str) -> int:
+        vertical, horizontal = corner.split()
+        x = 0.02 if horizontal == "left" else 0.98
+        y = 0.97 if vertical == "upper" else 0.03
+        sign = -1 if vertical == "upper" else 1
+        for i, annotation in enumerate(annotations):
+            rank = i if vertical == "upper" else len(annotations) - 1 - i
+            annotation.xy = (x, y)
+            annotation.set_position((0, sign * rank * step))
+            annotation.set_horizontalalignment(horizontal)
+            annotation.set_verticalalignment("top" if vertical == "upper" else "bottom")
+        score = 0
+        for annotation in annotations:
+            # Padded so a label also clears the markers drawn at its vertices.
+            box = annotation.get_window_extent(renderer).padded(pad)
+            for line in drawn:
+                path = line.get_transform().transform_path(line.get_path())
+                if len(path.vertices) > 1 and path.intersects_bbox(box, filled=False):
+                    score += 1
+                score += int(box.count_contains(path.vertices))
+        return score
+
+    def best() -> tuple[int, str]:
+        return min((place(corner), i, corner) for i, corner in enumerate(corners))[::2]
+
+    score, corner = best()
+    if score:
+        low, high = ax.get_ylim()
+        ax.set_ylim(low, high + (high - low) * 0.1 * len(annotations))
+        fig.canvas.draw()
+        score, corner = best()
+    place(corner)
 
 
 def annual_series(
@@ -262,7 +316,7 @@ def annual_series(
             displayed = years[finite]
     f.year_ticks(ax, displayed)
     ax.margins(y=0.08)
-    draw_annual_trends(ax, trends, label_x=years[-1] - 0.4)
+    draw_annual_trends(ax, trends)
     ax.set_ylabel(ylabel)
     handles, _ = ax.get_legend_handles_labels()
     f.top_legend(fig, handles if len(lines) > 1 else [])

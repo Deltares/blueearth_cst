@@ -395,6 +395,7 @@ def compare(settings: dict) -> Path:
         "water_year_start",
         "observations_path",
         "observations_time_label",
+        "observations_label",
     }
     if not required <= settings.keys() or settings.keys() - allowed:
         raise ValueError(
@@ -466,6 +467,7 @@ def compare_models(settings: dict) -> Path:
         "water_year_start",
         "observations_path",
         "observations_time_label",
+        "observations_label",
     }
     if not required <= settings.keys() or settings.keys() - allowed:
         raise ValueError(

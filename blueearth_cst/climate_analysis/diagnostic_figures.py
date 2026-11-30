@@ -695,6 +695,8 @@ def extremes(indicator: str | tuple[str, ...]) -> Callable[[View], Figure]:
                 trend_key,
                 unit,
                 digits=2 if name == "SDII" else 1,
+                # Panel a's upper left holds the legend set below.
+                reserved=("upper left",) if i == 0 and count > 1 else (),
             )
             time_series_grid(ax)
             if count > 1:
@@ -965,12 +967,13 @@ def _annual_trends(
     indicator: str,
     unit: str,
     digits: int = 0,
+    reserved: tuple[str, ...] = (),
 ) -> None:
     """Draw retained Sen estimates with separated, source-colored slope labels."""
     pc.draw_annual_trends(
         ax,
         _prepared_trends(v, table, column, indicator, unit, digits),
-        label_x=v.years[-1] - 0.4,
+        reserved=reserved,
     )
 
 

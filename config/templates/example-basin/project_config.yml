@@ -153,6 +153,8 @@ climate:
 #    path: data/observed_daily_discharge_template.csv
     # Label the day each value covers. Options: interval_end (stamped the next day) | interval_start.
 #    time_label: interval_end
+    # Name the series in figures; default Observed. Input: text; optional.
+#    label: Observed
   # Station records compared with the gridded datasets in analyze_climate; the
   # bundled files are synthetic format examples.
   # Configure meteorological station records. Input: mapping.

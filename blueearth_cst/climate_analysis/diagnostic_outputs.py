@@ -12,6 +12,10 @@ from blueearth_cst.climate_analysis.table_files import FILES, relative_path
 #: Shortest record that yields a start-year trend fit; mirrors the ``min_years``
 #: default of ``diagnostics.start_year_sensitivity`` (not imported: parse-time module).
 SENSITIVITY_MIN_YEARS = 15
+#: Fewest start years worth a sensitivity figure. Each fit keeps at least 15
+#: years, so with fewer starts the windows differ by at most three dropped
+#: years and the panel shows overlap, not sensitivity to the fitting period.
+SENSITIVITY_MIN_STARTS = 5
 
 
 def parse_figure_settings(block: dict) -> dict[str, bool]:
@@ -99,10 +103,28 @@ FORMS = {
 }
 
 
+def sensitivity_omission(settings, comparison=False) -> str | None:
+    """Why the trend-sensitivity figure is not declared, or None when it is.
+
+    Comparisons cover ``comparison_period``; a source's figures cover its
+    ``source_period`` (render settings only; absent, the figure is declared).
+    """
+    period = settings.get("comparison_period" if comparison else "source_period")
+    if not period:
+        return None
+    starts = period["end"] - period["start"] + 1 - SENSITIVITY_MIN_YEARS + 1
+    if starts >= SENSITIVITY_MIN_STARTS:
+        return None
+    return (
+        f"trend sensitivity not drawn: {max(starts, 0)} start years in "
+        f"{period['start']}–{period['end']} (needs {SENSITIVITY_MIN_STARTS}, each "
+        f"fit {SENSITIVITY_MIN_YEARS}+ years)"
+    )
+
+
 def _too_short_for_sensitivity(settings) -> bool:
-    """The comparison period cannot hold one start-year trend fit."""
-    period = settings.get("comparison_period")
-    return bool(period) and period["end"] - period["start"] + 1 < SENSITIVITY_MIN_YEARS
+    """The comparison period holds too few start years for the figure."""
+    return sensitivity_omission(settings, comparison=True) is not None
 
 
 def inventory(root, sources, settings, comparison=False, comparison_sources=()):
@@ -121,9 +143,9 @@ def inventory(root, sources, settings, comparison=False, comparison_sources=()):
     if comparison and not settings.get("comparison_figures", True):
         forms.clear()
     # A figure that can hold nothing is not declared (cst-style: no empty figures).
-    # Comparison tables cover the comparison period; each start-year fit needs
-    # at least `min_years` valid years, so shorter periods yield no fits.
-    if comparison and _too_short_for_sensitivity(settings):
+    # A start-year fit needs `min_years` valid years, so the period fixes how
+    # many start years the sensitivity figure can show.
+    if sensitivity_omission(settings, comparison):
         forms.pop("sensitivity", None)
     if (
         not comparison

@@ -85,6 +85,23 @@ def test_temperature_class_step_is_stable_at_decimal_thresholds(low, high, step)
     np.testing.assert_allclose(np.diff(scale["boundaries"]), step, rtol=0, atol=1e-12)
 
 
+@pytest.mark.parametrize(
+    "low,high,step",
+    [
+        # germany-ruhr ERA5 PET: seven 5 mm classes, not one 600–700 class.
+        (645.5762939453125, 677.3884887695312, 5),
+        (600.0, 641.0, 10),
+        (600.0, 761.0, 50),
+        (759.4832763671875, 1240.7392578125, 100),  # its precipitation: unchanged
+        (500.0, 3500.0, 100),
+    ],
+)
+def test_annual_amount_step_follows_the_span(low, high, step):
+    boundaries = mr.scale_record("pet", low, high)["boundaries"]
+    np.testing.assert_allclose(np.diff(boundaries), step, rtol=0, atol=1e-12)
+    assert len(boundaries) - 1 >= 4
+
+
 def _fields():
     coords = {"latitude": [1.0], "longitude": [2.0, 2.5]}
     dims = ("latitude", "longitude")

@@ -52,7 +52,10 @@ def render(
         name: name.upper() if name.lower() in SOURCE_STYLE else name
         for name in metadata["runs"]
     }
-    labels["__observed__"] = "Observed"
+    # ``observations.river_discharge.label`` (e.g. synthetic test data).
+    labels["__observed__"] = metadata.get("config", {}).get(
+        "observations_label", "Observed"
+    )
     start_month = metadata["water_year_start_month"]
     months = list(range(start_month, 13)) + list(range(1, start_month))
     figures = {}

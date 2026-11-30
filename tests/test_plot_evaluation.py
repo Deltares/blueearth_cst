@@ -341,3 +341,31 @@ def test_every_indicator_the_table_can_show_declares_an_ideal_and_a_format():
     """A reader should not have to remember whether Pbias wants 0 or 1."""
     grouped = {name for _, names in plot_evaluation.INDICATOR_GROUPS for name in names}
     assert grouped == set(plot_evaluation.INDICATOR_FORMAT)
+
+
+def test_a_discharge_label_names_the_observations_in_every_sheet(tmp_path, monkeypatch):
+    """observations.river_discharge.label replaces "Observed" (X10)."""
+    texts = []
+    save = plot_evaluation._save
+
+    def spy(fig, *args, **kwargs):
+        for ax in fig.axes:
+            texts.append(ax.get_xlabel())
+            if ax.get_legend() is not None:
+                texts.extend(t.get_text() for t in ax.get_legend().get_texts())
+        return save(fig, *args, **kwargs)
+
+    monkeypatch.setattr(plot_evaluation, "_save", spy)
+    simulated = _plottable()
+    plot_evaluation.plot_station_evaluation(
+        simulated=simulated,
+        observed=simulated * 1.1,
+        station=Station(1010, 101, "auto_01"),
+        plot_dir=str(tmp_path / "plots"),
+        signatures=True,
+        log=lambda m: None,
+        observed_label="Synthetic observations",
+    )
+    assert "Synthetic observations (m³ s⁻¹)" in texts
+    assert "Synthetic observations" in texts
+    assert not any(text.startswith("Observed") for text in texts)
