@@ -16,6 +16,7 @@ def implementation_digest() -> str:
         Path(__file__).with_name("source_capabilities.py"),
         Path(__file__).with_name("diagnostic_settings.py"),
         package / "shared" / "grid_cells.py",
+        package / "shared" / "interval_end.py",
     ]
     return canonical_sha256(
         {str(p.relative_to(package)): file_sha256(p) for p in paths}
@@ -23,7 +24,11 @@ def implementation_digest() -> str:
 
 
 def qualified_source_data(climate_path, source, catalogs=()):
-    """Load source-owned variables using the established unit qualification rules."""
+    """Load source-owned variables using the established unit qualification rules.
+
+    The time axis is the calendar day each ``interval_end`` stamp describes, so
+    the index periods hold their own days.
+    """
     import numpy as np
     import xarray as xr
     import yaml
@@ -86,6 +91,9 @@ def qualified_source_data(climate_path, source, catalogs=()):
         data[variable] = field
     if not data.data_vars:
         raise ValueError("No source-owned climate variables have verified units")
+    from blueearth_cst.shared.interval_end import described_days
+
+    data = data.assign_coords(time=described_days(data.time.values))
     return data, unavailable
 
 

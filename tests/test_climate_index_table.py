@@ -19,6 +19,7 @@ from blueearth_cst.indicators.climate.definitions import INDEX_METADATA
 from blueearth_cst.indicators.climate.evaluate import evaluate
 from blueearth_cst.indicators.climate.periods import annual_periods, seasonal_periods
 from blueearth_cst.indicators.climate.reference import fit_reference
+from blueearth_cst.shared.interval_end import described_days
 from blueearth_cst.shared.provenance import file_sha256
 
 
@@ -42,7 +43,8 @@ def _read(path):
 @pytest.fixture(scope="module", params=["era5", "chirps"])
 def exported(tmp_path_factory, request):
     root = tmp_path_factory.mktemp(f"climate-index-table-{request.param}")
-    dates = pd.date_range("2000-01-01", "2001-12-31")
+    # interval_end stamps of the days 2000-01-01..2001-12-31
+    dates = pd.date_range("2000-01-02", "2002-01-01")
     shape = (len(dates), 2, 2)
     precipitation = np.zeros(shape)
     precipitation[::2, 0, 0] = 20.0
@@ -139,6 +141,8 @@ def test_all_supports_and_periods_keep_every_registered_index(exported):
 def test_basin_and_original_point_match_public_kernels_without_retained_grid(exported):
     _, options, table, raw = exported
     data = raw if options["source"] == "era5" else raw[["precip"]]
+    # The table bins the day each interval_end stamp describes.
+    data = data.assign_coords(time=described_days(data.time.values))
     point = data.sel(latitude=1.0, longitude=3.0)
     # The two declared diagonal basin cells are averaged daily, not their indices.
     basin = (point + data.sel(latitude=2.0, longitude=4.0)) / 2

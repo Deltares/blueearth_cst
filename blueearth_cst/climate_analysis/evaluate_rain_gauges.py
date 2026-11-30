@@ -18,6 +18,7 @@ from blueearth_cst.climate_analysis.rain_gauges import (
     read_stations,
 )
 from blueearth_cst.shared.forcing_data import validate_canonical_units
+from blueearth_cst.shared.interval_end import ONE_DAY, window_stamps
 from blueearth_cst.shared.provenance import file_sha256, toolbox_identity
 
 
@@ -51,7 +52,8 @@ def evaluate(
     )
     if start >= end:
         raise ValueError("Rain-gauge comparison and extraction windows do not overlap")
-    axis = pd.date_range(start + pd.Timedelta(days=1), end, freq="D", name="time")
+    # `end` is the day after the last compared day.
+    axis = pd.date_range(*window_stamps(start, end - ONE_DAY), freq="D", name="time")
     exclusions = []
     for station in observed.columns.difference(stations.index):
         exclusions.append(

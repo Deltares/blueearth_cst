@@ -13,6 +13,7 @@ from blueearth_cst.climate_analysis.diagnostic_tables import (
     daily_series,
     write_tables,
 )
+from blueearth_cst.shared.interval_end import described_days
 
 
 def run(sm):
@@ -51,7 +52,7 @@ def run(sm):
             folder = Path(sm.output.subbasin_tables)
             folder.mkdir(parents=True, exist_ok=True)
             for id_, mask in masks.items():
-                frame = pd.DataFrame(index=pd.DatetimeIndex(ds.time.values))
+                frame = pd.DataFrame(index=described_days(ds.time.values))
                 for variable in ("precip", "temp"):
                     frame[variable] = (
                         ds[variable].where(mask).mean(["latitude", "longitude"]).values

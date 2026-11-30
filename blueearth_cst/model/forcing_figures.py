@@ -25,6 +25,7 @@ from blueearth_cst.plotting.figure_titles import (
 )
 from blueearth_cst.plotting.fundamentals import MONTH_ABBR
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.interval_end import described_days
 from blueearth_cst.shared.map_frames import forcing_attribution, map_caption
 from blueearth_cst.shared.plot_preset import CST_PRESET
 from blueearth_cst.shared.variable_registry import CLIMATE_VARS
@@ -38,7 +39,9 @@ def prepare_forcing(
     Monthly cell sums and counts implement the same cellwise calculation as
     ``diagnostic_maps.annual_fields`` without loading the daily cube eagerly.
     Basin series use equal-weight available cells, as in WF0. Amount gaps are
-    infilled only for summaries; the input forcing is never changed.
+    infilled only for summaries; the input forcing is never changed. Forcing
+    carries ``interval_end`` stamps, so months and years are those of the days
+    the stamps describe.
     """
     missing = set(CLIMATE_VARS) - set(ds.data_vars)
     if missing:
@@ -57,6 +60,7 @@ def prepare_forcing(
             "The model basin mask must have latitude/longitude or y/x dimensions"
         )
     ds, inside = xr.align(ds, inside, join="exact")
+    ds = ds.assign_coords(time=described_days(ds.time.values))
     index = pd.DatetimeIndex(ds.time.values)
     if index.empty or not index.is_unique or not index.is_monotonic_increasing:
         raise ValueError(

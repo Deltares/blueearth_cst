@@ -29,6 +29,7 @@ from blueearth_cst.shared.func_plot_signature import (
     compute_indicators,
     plot_basavg,
 )
+from blueearth_cst.shared.interval_end import described_days
 from blueearth_cst.shared.plot_evaluation import (
     LOCATION_PLOT_DIRNAME,
     Station,
@@ -323,6 +324,13 @@ def analyse_wflow_historical(
             "Historical evaluation requires response tables and a location registry"
         )
     qsim, ds_basin = evaluation_arrays(response_record, location_registry)
+    # Every series carries interval_end stamps; plot and bin the days they
+    # describe, so warm-up, years and months hold their own days.
+    qsim = qsim.assign_coords(time=described_days(qsim.time.values))
+    if ds_basin.data_vars:
+        ds_basin = ds_basin.assign_coords(time=described_days(ds_basin.time.values))
+    if has_observations:
+        qobs = qobs.assign_coords(time=described_days(qobs.time.values))
 
     # Section 4 (per-subcatchment climate plots) removed 2026-08-09 — see
     # dev/reference/wf1-model-construction.md (outputs and consumers). The climate

@@ -164,7 +164,8 @@ def test_source_summary_preserves_extracted_metadata_and_readiness(tmp_path):
     ]
     assert table.source.tolist() == ["era5", "chirps"]
     assert table.temporal_resolution.tolist() == ["daily", "daily"]
-    assert table.time_window.tolist() == ["2001-02-03 → 2001-02-04"] * 2
+    # The days the stamps 2001-02-03 and 2001-02-04 describe.
+    assert table.time_window.tolist() == ["2001-02-02 → 2001-02-03"] * 2
     assert table.spatial_resolution.tolist() == ["0.25°", "0.05°"]
     assert table.reference.tolist() == ["Source paper"] * 2
     assert table.remarks.tolist() == [

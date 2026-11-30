@@ -81,9 +81,10 @@ def _spatial_resolution(ds: "xr.Dataset") -> str:
 
 
 def _time_window(ds: "xr.Dataset") -> str:
-    import pandas as pd
+    """The calendar days the store's ``interval_end`` stamps describe."""
+    from blueearth_cst.shared.interval_end import described_days
 
-    time = pd.DatetimeIndex(ds["time"].values)
+    time = described_days(ds["time"].values)
     if not time.size:
         return MISSING
     return f"{time.min().date().isoformat()} → {time.max().date().isoformat()}"

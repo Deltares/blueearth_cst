@@ -12,11 +12,13 @@ from blueearth_cst.climate_analysis.climate_indices import (
     qualified_source_data,
 )
 from blueearth_cst.climate_analysis.diagnostic_settings import parse_settings
+from blueearth_cst.shared.interval_end import described_days
 from tests.test_climate_index_table import exported as exported
 
 
 def inputs(tmp_path):
-    dates = pd.date_range("2000-01-01", "2002-12-31")
+    # interval_end stamps of the days 2000-01-01..2002-12-31
+    dates = pd.date_range("2000-01-02", "2003-01-01")
     rng = np.random.default_rng(30)
     shape = (len(dates), 2, 2)
     ds = xr.Dataset(
@@ -202,7 +204,9 @@ def test_source_qualification_preserves_native_grid(tmp_path):
     data.precip.loc[dict(latitude=1.0, longitude=4.0)] = 50.0
     data.to_netcdf(climate)
     qualified, _ = qualified_source_data(climate, "chirps")
-    xr.testing.assert_equal(qualified.precip.drop_attrs(), data.precip.drop_attrs())
+    # Values and grid are kept; the axis is the days the stamps describe.
+    expected = data.precip.assign_coords(time=described_days(data.time.values))
+    xr.testing.assert_equal(qualified.precip.drop_attrs(), expected.drop_attrs())
 
 
 def test_stable_results_render_series_without_spatial_maps(exported, tmp_path):
