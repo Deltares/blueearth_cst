@@ -327,6 +327,7 @@ spatial_dir = f"{project_dir}/data/spatial"
 # One key per executed recipe: `None` is the single-recipe layout (t014).
 from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
 from blueearth_cst.shared.named_forcings import HistoricalLayout, composed_forcing_ids
+from blueearth_cst.shared.forcing_labels import forcing_label
 FORCING_IDS = composed_forcing_ids(climate_cfg, my_cfg)
 FORCING_KEYS = (None,) if FORCING_IDS is None else FORCING_IDS
 baseline_indicator_settings = shared_indicator_settings(config, {"operations": ["indicators"]})
@@ -1520,6 +1521,7 @@ for _k in FORCING_KEYS:
             station_plots = _station_plots,
             toml_name = HistoricalLayout(_k).toml,
             evaluation_dir = _hp(_k, "evaluation_dir"),
+            forcing_label = forcing_label(RECIPES[_k]["selected"], RECIPES[_k]["forcing"]),
             **_discharge_shift,
         log:
             PLOT_MODEL_EVALUATION.log(_k),

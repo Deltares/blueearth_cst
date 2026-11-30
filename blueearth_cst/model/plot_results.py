@@ -29,7 +29,6 @@ from blueearth_cst.shared.func_plot_signature import (
     compute_indicators,
     plot_basavg,
 )
-from blueearth_cst.shared.named_forcings import HistoricalLayout
 from blueearth_cst.shared.plot_evaluation import (
     LOCATION_PLOT_DIRNAME,
     Station,
@@ -192,6 +191,7 @@ def analyse_wflow_historical(
     station_plots: bool = False,
     budyko_summary: Union[Path, str, None] = None,
     observations_time_label: str = "interval_end",
+    forcing_label: str | None = None,
 ):
     """
     Analyse and plot wflow model performance for historical run.
@@ -248,6 +248,9 @@ def analyse_wflow_historical(
     station_plots : bool, optional
         Render per-location discharge figures, by default False. Performance
         indicators are computed regardless of this presentation setting.
+    forcing_label : str, optional
+        Datasets that force the run, named in titles and captions
+        ("forced by ERA5"); None keeps the generic wording.
     """
     ### 1. Prepare output and plotting options ###
 
@@ -256,11 +259,8 @@ def analyse_wflow_historical(
     # live in the recipe folder, split by KIND (P1) — figures under plots/,
     # the indicators table under tables/, because plots/ holds figures only.
     model_dir = model_dir or f"{project_dir}/models/hydrology/wflow"
-    forcing_id = HistoricalLayout.from_toml(Path(toml_name).name).forcing_id
-    # Named recipes are dataset IDs (CHIRPS, ERA5); `default` names no dataset.
-    forcing_label = (
-        forcing_id.upper() if forcing_id and forcing_id != "default" else None
-    )
+    # The rule names the recipe's datasets (``forcing_labels.forcing_label``);
+    # a folder name is a recipe ID, not a dataset (`default`, `eobs_full`).
     Folder_eval = str(evaluation_dir or f"{model_dir}/historical/default")
     Folder_plots = f"{Folder_eval}/plots"
     # The per-location folder. Its members are named for wflow_ids, which are a
@@ -481,6 +481,7 @@ if __name__ == "__main__":
                 annotation=getattr(sm.params, "annotation", "none"),
                 toml_name=getattr(sm.params, "toml_name", "wflow_sbm.toml"),
                 evaluation_dir=getattr(sm.params, "evaluation_dir", None),
+                forcing_label=getattr(sm.params, "forcing_label", None),
                 budyko_summary=getattr(sm.input, "budyko_summary", None),
                 observations_time_label=getattr(
                     sm.params, "observations_time_label", "interval_end"
