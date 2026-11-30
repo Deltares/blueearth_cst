@@ -39,13 +39,19 @@ def test_rerender_station_comparison_location(tmp_path, monkeypatch, new_locatio
 
 def test_station_identity_and_validation(tmp_path):
     path = tmp_path / "stations.csv"
-    path.write_text("id,name,x,y\n001,Same,1,2\n002,Same,2,3\na/b,Other,3,4\n")
+    path.write_text("id,name,x,y\n001,Same,1,2\nRG02,Same,2,3\na/b,Other,3,4\n")
     stations = read_stations(path)
-    assert list(stations.index) == ["001", "002", "a/b"]
-    assert stations.token.is_unique
-    assert stations.loc["001", "token"] == "001"
+    assert list(stations.index) == ["001", "RG02", "a/b"]
+    # Tokens name folders: readable snake_case, never a digest.
+    assert stations.token.tolist() == ["001", "rg02", "a_b"]
     path.write_text("id,x,y\n001,1,2\n001,2,3\n")
     with pytest.raises(ValueError, match="unique"):
+        read_stations(path)
+    path.write_text("id,x,y\nRG01,1,2\nrg01,2,3\n")
+    with pytest.raises(ValueError, match=r"\['RG01', 'rg01'\] share"):
+        read_stations(path)
+    path.write_text("id,x,y\n//,1,2\n")
+    with pytest.raises(ValueError, match="no letters or digits"):
         read_stations(path)
 
 

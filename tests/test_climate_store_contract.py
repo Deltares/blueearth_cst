@@ -544,6 +544,47 @@ def test_named_recipe_store_has_one_contract_in_wf0_and_wf1(tmp_path, executed):
 
 
 @pytest.mark.workflow_contract
+def test_an_external_only_source_is_compared_from_its_external_store(tmp_path):
+    """WF0 compares, not extracts, a dataset that only an external set supplies.
+
+    The folder is readable (`<source>_<window>_external`, no digest) and WF0
+    declares it with WF1's contract, so neither workflow rebuilds the other's.
+    """
+
+    prepared = tmp_path / "eobs_store"
+    prepared.mkdir()
+    cfg = load_composed_config(CONFIG_FN)
+    climate = cfg["climate"]
+    climate.pop("selected")
+    climate.pop("forcing", None)
+    climate["sources"] = ["era5", "eobs"]
+    climate["forcings"] = {
+        "era5": {"precip_source": "era5"},
+        "eobs_rain": {
+            "precip_source": "eobs",
+            "temp_source": "era5",
+            "prepared_store_dir": str(prepared),
+        },
+    }
+    climate["default_forcing"] = "era5"
+    cfg["workflows"]["build_model"]["historical_forcings"] = ["era5", "eobs_rain"]
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_external_store")
+
+    wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
+    wf1 = _parse_workflow("build_model.smk", cfg_path)
+    generated = _wf0_rule(wf0, "eobs")
+    shared = _store_producer(wf1, str(generated.output.climate_nc))
+
+    store = Path(str(generated.output.climate_nc)).parent.name
+    assert store.startswith("eobs_") and store.endswith("_external")
+    assert generated.params["prepared_store_dir"] == str(prepared.resolve())
+    assert sorted(map(str, generated.output)) == sorted(map(str, shared.output))
+    assert sorted(generated.params.keys()) == sorted(shared.params.keys())
+    for key in shared.params.keys():
+        assert str(generated.params[key]) == str(shared.params[key]), key
+
+
+@pytest.mark.workflow_contract
 @pytest.mark.parametrize("executed", [["era5", "chirps"], ["era5"]])
 def test_every_store_producer_keeps_its_outputs_for_the_job(tmp_path, executed):
     """Each store rule flags all outputs ``update()``; no consumer input is.

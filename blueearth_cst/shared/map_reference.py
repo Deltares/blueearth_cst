@@ -144,13 +144,21 @@ def historical_map_reference_rule(
         PRECIP_ONLY_SOURCES,
         is_catalog_source,
     )
+    from blueearth_cst.shared.named_forcing_producers import external_store_supply
 
     specs = []
     for name in names:
         source_role(name)
-        recipe = normalize_forcing_recipe(
-            name, climate.get("forcing") if name == selected else None
-        )
+        # The store WF0 compares for this source: an external one when only
+        # external forcing sets supply it (analyze_climate.smk).
+        supply = None if name == selected else external_store_supply(climate, name)
+        if supply is not None:
+            forcing, prepared, full = supply[0], supply[1], True
+        else:
+            forcing = climate.get("forcing") if name == selected else None
+            prepared = climate.get("prepared_store_dir") if name == selected else None
+            full = name == selected
+        recipe = normalize_forcing_recipe(name, forcing)
         store = climate_store_rule(
             project_dir,
             model_region,
@@ -159,12 +167,10 @@ def historical_map_reference_rule(
             [str(path) for path in catalogs],
             hydrography=hydrography,
             basin_index=basin_index,
-            enforce_min_years=name == selected,
-            forcing_required=name == selected or name not in PRECIP_ONLY_SOURCES,
+            enforce_min_years=full,
+            forcing_required=full or name not in PRECIP_ONLY_SOURCES,
             forcing=recipe.settings(),
-            prepared_store_dir=(
-                climate.get("prepared_store_dir") if name == selected else None
-            ),
+            prepared_store_dir=prepared,
         )
         specs.append(
             SourceMapSpec(

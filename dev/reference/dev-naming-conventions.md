@@ -174,6 +174,16 @@ do not create additional `_engine/` folders beneath its `analysis/` or `plots/` 
 This rule does not imply one project-wide `_engine/`: independently managed output units retain
 their own engine directory. Document the base directory used to resolve relative paths in each record.
 
+**No digests in names outside `_engine/`.** Hashes, digests and fingerprints never appear in a file or
+directory name outside an `_engine/` folder. Name a user-facing path by readable identity (source,
+window, forcing set, station or location ID), reduced to `snake_case`, and keep any digest that
+distinguishes or verifies it in the unit's `_engine/` record. When readable names would collide, raise
+an error naming the colliding inputs; never fall back to a digest. Content-addressed caches live under
+`_engine/`. Every new feature that mints output names applies this rule. Existing violations awaiting
+migration: the historical store key suffix `_<extraction fingerprint>`
+(`shared/wf3_science.climate_store_rule`) and `data/climate/ancillary/<source>/<hex12>/`
+(`shared/layout_paths.py`).
+
 Generated graphics use `plots/`. Readable captions belong to `plots/figure_captions.md`, while
 user-facing JSON data and provenance remain with their data products. The
 [figure naming guide](../../blueearth_cst/plotting/docs/figure-naming.md) owns shared rules and workflow

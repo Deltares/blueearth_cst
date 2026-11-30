@@ -224,12 +224,29 @@ SPATIAL_UNITS = spatial_units_rule(
 # A source that a named forcing recipe extracts into this same folder is a
 # forcing store, not a comparison extra: WF1 declares it with the full
 # contract, so WF0 must too (t014).
-from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
+#
+# A source that only external forcing sets supply (prepared_store_dir) is not
+# extracted: its `<source>_<window>_external` store is compared instead,
+# declared with WF1's recipe and full contract.
+from blueearth_cst.shared.named_forcing_producers import (
+    external_store_supply,
+    forcing_store_sources,
+)
 from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
-CLIMATE_STORES = {
-    source: climate_store_rule(
+
+
+def _candidate_store(source):
+    supply = None if source == clim_source else external_store_supply(climate_cfg, source)
+    if supply is not None:
+        forcing, prepared = supply
+        full = True
+    else:
+        forcing = climate_cfg.get("forcing") if source == clim_source else None
+        prepared = climate_cfg.get("prepared_store_dir") if source == clim_source else None
+        full = source in _FORCING_STORE_SOURCES
+    return climate_store_rule(
         project_dir=project_dir,
         model_region=model_region,
         clim_source=source,
@@ -237,17 +254,14 @@ CLIMATE_STORES = {
         data_sources=DATA_SOURCES,
         hydrography=basin_hydrography,
         basin_index=basin_index,
-        enforce_min_years=(source in _FORCING_STORE_SOURCES),
-        forcing=climate_cfg.get("forcing") if source == clim_source else None,
-        prepared_store_dir=(
-            climate_cfg.get("prepared_store_dir") if source == clim_source else None
-        ),
-        forcing_required=(
-            source in _FORCING_STORE_SOURCES or source not in PRECIP_ONLY_SOURCES
-        ),
+        enforce_min_years=full,
+        forcing=forcing,
+        prepared_store_dir=prepared,
+        forcing_required=full or source not in PRECIP_ONLY_SOURCES,
     )
-    for source in CANDIDATE_SOURCES
-}
+
+
+CLIMATE_STORES = {source: _candidate_store(source) for source in CANDIDATE_SOURCES}
 _MULTIPLE_EXTRACTION_SCRIPTS = any(
     spec.script != CLIMATE_STORE_SCRIPT for spec in CLIMATE_STORES.values()
 )

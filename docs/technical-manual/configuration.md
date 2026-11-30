@@ -280,7 +280,11 @@ and refuses a case that declares one.
 regrids a companion), such as another trial's `data/climate/historical/<store>/`. The set's other keys
 still state what the store must contain. No catalog dataset is read: the store is checked over the
 current basin and climate window, cut to the basin's cells and written to a folder of its own beside the
-toolbox stores. The checks require the set's variables, a daily axis covering the window, the grid cells
+toolbox stores, `<dataset>_<window>_external/`. A case holds one external store per dataset; a second
+forcing set supplying the same dataset externally is refused. When only external sets supply a dataset,
+historical climate analysis compares that external store instead of extracting the dataset. The data may
+come from an earlier toolbox extraction or from outside the toolbox, as long as the files follow the store
+layout. The checks require the set's variables, a daily axis covering the window, the grid cells
 around the basin, finite values over the basin and plausible values. Unit labels must be canonical, or
 those the reviewed ERA5 conversion leaves (K, Pa, J m**-2) on converted values; values left in those
 units fail the plausibility check. A precipitation scale error under a mm/day label is not detected.
