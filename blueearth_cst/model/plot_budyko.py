@@ -32,6 +32,7 @@ def render(
     plots_dir: str | Path,
     annotation: str = "none",
     forcing_label: str | None = None,
+    observed_label: str | None = None,
 ) -> None:
     """Draw retained ratios with water/energy limits and explicit exclusions.
 
@@ -51,6 +52,7 @@ def render(
         "and the dotted line the energy limit (Q/P = 1 − PET/P), both assuming long-term equilibrium. "
         "Departures can reflect short records, storage change, transfers, regulation, catchment area "
         "or input errors; the diagram does not rank forcings or test the model."
+        + (f" Discharge: {observed_label}." if observed_label else "")
     )
     with use_preset(CST_PRESET):
         preset = active()

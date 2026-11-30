@@ -1725,6 +1725,26 @@ def test_an_observation_for_a_declared_outvar_composes(tmp_path):
     assert composed["observations"]["river_discharge"]["path"] == path
 
 
+@pytest.mark.parametrize("label", ["Synthetic observations", "", 3])
+def test_a_discharge_label_is_display_text(tmp_path, label):
+    t1_path = write_split(
+        tmp_path / "cfg",
+        sections={
+            "basin": {"region": "x"},
+            "climate": {"forcings": {"era5": {"precip_source": "era5"}}},
+            "model": {"outvars": ["river discharge"]},
+            "observations": {"river_discharge": {"path": "obs.csv", "label": label}},
+        },
+        bodies={"build_model": {}},
+    )
+    if label == "Synthetic observations":
+        composed = compose(t1_path)
+        assert composed["observations"]["river_discharge"]["label"] == label
+    else:
+        with pytest.raises(ValueError, match="label must be nonempty text"):
+            compose(t1_path)
+
+
 def test_a_budyko_mapping_or_a_workflow_observation_is_refused(tmp_path):
     for body, match in (
         (

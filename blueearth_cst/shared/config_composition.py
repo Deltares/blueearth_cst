@@ -737,7 +737,7 @@ def _check_retired_keys(
 #: Closed keys of the project file's `observations:` entries (t037).
 _OBSERVATION_KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     # name: (required, optional)
-    "river_discharge": (frozenset({"path"}), frozenset({"time_label"})),
+    "river_discharge": (frozenset({"path"}), frozenset({"time_label", "label"})),
     "met_stations": (
         frozenset({"stations_path", "precip_path", "time_label"}),
         frozenset({"temp_path"}),
@@ -752,7 +752,8 @@ def project_observations(
     """Validate the project file's `observations:` and resolve its paths.
 
     `river_discharge.time_label` defaults to `interval_end`; `met_stations`
-    keeps its explicit one. Paths resolve beside the project file (schema 3).
+    keeps its explicit one. The optional `river_discharge.label` names the
+    observations in figures only. Paths resolve beside the project file (schema 3).
     """
     raw = t1.get("observations")
     if raw is None:
@@ -786,6 +787,12 @@ def project_observations(
             raise ValueError(
                 f"{t1_path}: observations.{name}.time_label must be one of "
                 f"{list(_TIME_LABELS)!r}"
+            )
+        if "label" in entry and (
+            not isinstance(entry["label"], str) or not entry["label"].strip()
+        ):
+            raise ValueError(
+                f"{t1_path}: observations.{name}.label must be nonempty text"
             )
         result[name] = entry
     resolved = resolve_project_paths(

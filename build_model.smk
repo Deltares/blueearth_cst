@@ -217,6 +217,11 @@ _discharge_shift = (
     if _discharge_time_label == "interval_start"
     else {}
 )
+# Project-file `observations.river_discharge.label`: display only, so rules
+# receive it only when set and unlabelled projects keep their params.
+_discharge_label = (
+    ((config.get("observations") or {}).get("river_discharge") or {}).get("label")
+)
 from blueearth_cst.model.budyko import budyko_settings
 _budyko_evaluation = get_config(my_cfg, "evaluation", {})
 if not isinstance(_budyko_evaluation, dict):
@@ -1181,7 +1186,8 @@ if COMPARE_FORCINGS:
                 ),
                 "water_year_start": WATER_YEAR_START,
                 **({"observations_path": str(Path(observations_timeseries).resolve()),
-                    **_discharge_shift}
+                    **_discharge_shift,
+                    **({"observations_label": _discharge_label} if _discharge_label else {})}
                    if observations_timeseries else {}),
                 "output_dir": str(Path(f"{basin_dir}/historical/forcing_comparison").resolve()),
             },
@@ -1523,6 +1529,7 @@ for _k in FORCING_KEYS:
             evaluation_dir = _hp(_k, "evaluation_dir"),
             forcing_label = forcing_label(RECIPES[_k]["selected"], RECIPES[_k]["forcing"]),
             **_discharge_shift,
+            **({"observed_label": _discharge_label} if _discharge_label else {}),
         log:
             PLOT_MODEL_EVALUATION.log(_k),
         benchmark:

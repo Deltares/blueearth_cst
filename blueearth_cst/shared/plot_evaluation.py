@@ -250,7 +250,9 @@ def _draw_fdc(ax, simulated, observed, log_scale):
         ax.set_ylim(bottom=max(_LOG_FDC_FLOOR, floor))
 
 
-def _draw_frequency(ax, observed, simulated, ylabel, ascending):
+def _draw_frequency(
+    ax, observed, simulated, ylabel, ascending, observed_label="Observed"
+):
     """Ranked extremes on a probability scale labelled in return-period years."""
     import numpy as np
 
@@ -269,7 +271,7 @@ def _draw_frequency(ax, observed, simulated, ylabel, ascending):
             ms=5,
             mew=0.9,
             alpha=0.9,
-            label="Observed",
+            label=observed_label,
         )
     ax.plot(
         reduced,
@@ -364,7 +366,14 @@ def _save(fig, plot_dir, stem, annotation="none", record=None):
 
 
 def plot_hydrograph(
-    simulated, station, plot_dir, observed=None, caveat=None, *, annotation="none"
+    simulated,
+    station,
+    plot_dir,
+    observed=None,
+    caveat=None,
+    *,
+    annotation="none",
+    observed_label="Observed",
 ):
     """Daily, annual and seasonal discharge, daily agreement and log FDC.
 
@@ -473,7 +482,7 @@ def plot_hydrograph(
         for ax in fig.axes:
             ax.set_ylabel("m³ s⁻¹")
             ax.grid(axis="y", alpha=0.7)
-        ax_scatter.set_xlabel("Observed (m³ s⁻¹)")
+        ax_scatter.set_xlabel(f"{observed_label} (m³ s⁻¹)")
         ax_scatter.set_ylabel("Simulated (m³ s⁻¹)")
         ax_scatter.grid(axis="y", alpha=0.4, linewidth=0.5)
         ax_fdc_log.set_xlabel("Exceedance probability (%)")
@@ -488,7 +497,7 @@ def plot_hydrograph(
         handles, _ = ax_daily.get_legend_handles_labels()
         for handle, label in zip(
             handles,
-            ("Observed", "Simulated") if observed is not None else ("Simulated",),
+            (observed_label, "Simulated") if observed is not None else ("Simulated",),
         ):
             handle.set_label(label)
         artists.inside_legend(fig, ax_daily, handles, lines=ax_daily.lines)
@@ -852,7 +861,15 @@ def _hydrograph_caption(prepared, station, plot_dir, caveat):
 
 
 def plot_extremes(
-    simulated, observed, station, plot_dir, kind, caveat=None, *, annotation="none"
+    simulated,
+    observed,
+    station,
+    plot_dir,
+    kind,
+    caveat=None,
+    *,
+    annotation="none",
+    observed_label="Observed",
 ):
     """One end of the distribution: frequency, paired extremes and daily context.
 
@@ -902,6 +919,7 @@ def plot_extremes(
             sim_extreme,
             "m³ s⁻¹",
             ascending=peaks,
+            observed_label=observed_label,
         )
 
         high = float(max(obs_extreme.max(), sim_extreme.max()) * 1.2)
@@ -944,7 +962,7 @@ def plot_extremes(
         # Keep zero-flow points fully visible at the frame.
         ax_scatter.set_xlim(-0.025 * high, high)
         ax_scatter.set_ylim(-0.025 * high, high)
-        ax_scatter.set_xlabel("Observed (m³ s⁻¹)")
+        ax_scatter.set_xlabel(f"{observed_label} (m³ s⁻¹)")
         ax_scatter.set_ylabel("Simulated (m³ s⁻¹)")
         ax_scatter.text(
             0.975,
@@ -1346,8 +1364,12 @@ def plot_station_evaluation(
     caveat=None,
     log=print,
     annotation="none",
+    observed_label="Observed",
 ):
     """Every sheet this station's data supports, in reading order.
+
+    ``observed_label`` names the observations in legends and axis titles
+    (``observations.river_discharge.label``, e.g. synthetic test data).
 
     The hydrograph is always drawn. The other three need observations, and the
     two extremes sheets additionally need enough years for annual statistics to
@@ -1359,7 +1381,13 @@ def plot_station_evaluation(
     """
     written = [
         plot_hydrograph(
-            simulated, station, plot_dir, observed, caveat, annotation=annotation
+            simulated,
+            station,
+            plot_dir,
+            observed,
+            caveat,
+            annotation=annotation,
+            observed_label=observed_label,
         )
     ]
     if observed is None:
@@ -1390,6 +1418,7 @@ def plot_station_evaluation(
                     kind,
                     caveat,
                     annotation=annotation,
+                    observed_label=observed_label,
                 )
             )
     else:

@@ -192,6 +192,7 @@ def analyse_wflow_historical(
     budyko_summary: Union[Path, str, None] = None,
     observations_time_label: str = "interval_end",
     forcing_label: str | None = None,
+    observed_label: str | None = None,
 ):
     """
     Analyse and plot wflow model performance for historical run.
@@ -251,6 +252,10 @@ def analyse_wflow_historical(
     forcing_label : str, optional
         Datasets that force the run, named in titles and captions
         ("forced by ERA5"); None keeps the generic wording.
+    observed_label : str, optional
+        ``observations.river_discharge.label``: names the discharge
+        observations in legends, axis titles and captions; None reads
+        "Observed".
     """
     ### 1. Prepare output and plotting options ###
 
@@ -367,6 +372,7 @@ def analyse_wflow_historical(
             Folder_plots,
             annotation=annotation,
             forcing_label=forcing_label,
+            observed_label=observed_label,
         )
 
     ### 6. Plot hydrographs and compute performance indicators ###
@@ -442,8 +448,10 @@ def analyse_wflow_historical(
                 plot_dir=Folder_locations,
                 indicators=indicators,
                 signatures=do_signatures and qobs_i is not None,
+                caveat=f"Observations: {observed_label}." if observed_label else None,
                 log=_log,
                 annotation=annotation,
+                observed_label=observed_label or "Observed",
             )
             plt.close("all")
 
@@ -482,6 +490,7 @@ if __name__ == "__main__":
                 toml_name=getattr(sm.params, "toml_name", "wflow_sbm.toml"),
                 evaluation_dir=getattr(sm.params, "evaluation_dir", None),
                 forcing_label=getattr(sm.params, "forcing_label", None),
+                observed_label=getattr(sm.params, "observed_label", None),
                 budyko_summary=getattr(sm.input, "budyko_summary", None),
                 observations_time_label=getattr(
                     sm.params, "observations_time_label", "interval_end"
