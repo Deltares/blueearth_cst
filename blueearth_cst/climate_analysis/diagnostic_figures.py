@@ -970,7 +970,6 @@ def _annual_trends(
     pc.draw_annual_trends(
         ax,
         _prepared_trends(v, table, column, indicator, unit, digits),
-        label_x=v.years[-1] - 0.4,
     )
 
 
