@@ -144,6 +144,56 @@ def _plausibility_failures(dataset, variables, domain) -> list[str]:
     return failures
 
 
+#: Share of a year's finite basin cell-days on which ``temp_min`` may exceed
+#: ``temp_max`` before the year is refused. Genuine daily extremes never
+#: invert, and extraction lapse-corrects and reprojects both alike, so a clean
+#: store holds none; 1 % tolerates float32 noise at near-equal cells. A source
+#: with the two variables swapped scores near 100 %.
+TEMPERATURE_ORDER_TOLERANCE = 0.01
+
+
+def _source_files(entry: Mapping[str, Any] | None, years: Sequence[int]) -> str:
+    """The resolved file(s) behind ``years`` of a catalog ``entry``, if known."""
+    uri = (entry or {}).get("uri")
+    if not uri:
+        return ""
+    if "{year}" in uri:
+        return ", ".join(uri.replace("{year}", str(year)) for year in years)
+    return str(uri)
+
+
+def _temperature_order_failures(dataset, domain, source, entry) -> list[str]:
+    """Years in which ``temp_min`` exceeds ``temp_max`` beyond the tolerance."""
+    if not {"temp_min", "temp_max"} <= set(dataset.data_vars):
+        return []
+    tmin, tmax = dataset["temp_min"], dataset["temp_max"]
+    valid = tmin.notnull() & tmax.notnull()
+    if domain is not None:
+        valid = valid & dataset.raster.geometry_mask(domain, all_touched=True)
+    spatial = [dim for dim in tmin.dims if dim != "time"]
+    daily = pd.DataFrame(
+        {
+            "inverted": ((tmin > tmax) & valid).sum(spatial).compute().values,
+            "valid": valid.sum(spatial).compute().values,
+        },
+        index=pd.DatetimeIndex(dataset["time"].values),
+    )
+    yearly = daily.groupby(daily.index.year).sum()
+    yearly = yearly[yearly["valid"] > 0]
+    share = yearly["inverted"] / yearly["valid"]
+    refused = share[share > TEMPERATURE_ORDER_TOLERANCE]
+    if refused.empty:
+        return []
+    years = [int(year) for year in refused.index]
+    shares = ", ".join(f"{year} {refused[year]:.0%}" for year in years)
+    files = _source_files(entry, years)
+    return [
+        f"consistency: {source} temp_min exceeds temp_max on more than "
+        f"{TEMPERATURE_ORDER_TOLERANCE:.0%} of basin cell-days ({shares}); "
+        "the source likely swaps them" + (f" in {files}" if files else "")
+    ]
+
+
 def admit_historical(
     dataset: xr.Dataset,
     *,
@@ -163,8 +213,11 @@ def admit_historical(
     checked where the profile is identity arithmetic), ``coverage`` (the
     output ``cells`` as ``(latitudes, longitudes)`` and the ``window`` of first
     and last required labels), ``completeness`` (finite values, and
-    nonnegative PET, over every cell the current ``domain`` touches) and
-    ``plausibility`` (:data:`HISTORICAL_BOUNDS` over the same cells).
+    nonnegative PET, over every cell the current ``domain`` touches),
+    ``plausibility`` (:data:`HISTORICAL_BOUNDS` over the same cells) and
+    ``consistency`` (no year with ``temp_min`` above ``temp_max`` on more than
+    :data:`TEMPERATURE_ORDER_TOLERANCE` of those cell-days, naming the
+    temperature source and, from its ``entries`` uri, the file).
 
     A precipitation-only comparison store (``forcing_required`` false) skips
     completeness: it feeds figures whose own coverage limits apply. Omitted
@@ -189,7 +242,14 @@ def admit_historical(
             validate_daily_fields(dataset, variables, source="store", domain=domain)
         except ValueError as error:
             failures.append(f"completeness: {error}")
-    return failures + _plausibility_failures(dataset, variables, domain)
+    source = recipe.temp_pet_source
+    return (
+        failures
+        + _plausibility_failures(dataset, variables, domain)
+        + _temperature_order_failures(
+            dataset, domain, source, (entries or {}).get(source)
+        )
+    )
 
 
 #: Labels the reviewed ERA5 adapter leaves on values it converted to canonical

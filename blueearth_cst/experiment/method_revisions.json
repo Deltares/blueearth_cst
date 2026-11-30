@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "76d49aebb0606f253e38ced6e825e7aa7749d72582d027ff8d3518ff6cf559a7",
+      "closure_sha256": "a16651297ecac9c993fe1bf3fddd5d0b13cee062fc002688f1831c9eef159e45",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -91,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
-          "sha256": "08a77a9b3905cd8f9729485f346a74bb4d905b0b8f5f7c098c2005efd1aed634"
+          "sha256": "39a459f22cdf12aae1a66043ddcb9824824416a5d641628cafa7fa9563d7b6eb"
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
@@ -120,7 +120,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: project-catalog precipitation sources take the recipe route; built-in sources unchanged"
+        "reason": "admission refuses years with temp_min above temp_max; admitted stores unchanged"
       },
       "revision": 2
     },
