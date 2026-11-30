@@ -8,7 +8,6 @@ cssclasses: [todo-board]
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
 |        | [t049][]                 | Assess abandoning the hash-based identity system                                | pipeline | active (0/1)  |
-|        | [t048][]                 | Stop value-neutral store reruns from cascading into WF1 forcing and Wflow runs  | pipeline | active (3/3)  |
 |        | [t047][]                 | Coarse model grid fragments the basin and misplaces the automatic outlet        | pipeline | active (2/2)  |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |
@@ -26,7 +25,6 @@ cssclasses: [todo-board]
 |        | [t030][]                 | Recheck example notebooks before publication                                    | docs     | someday       |
 
 [t049]: tasks/t049/t049-assess-abandoning-the-hash-based.md
-[t048]: tasks/t048/t048-stop-value-neutral-store-reruns-from.md
 [t047]: tasks/t047/t047-coarse-model-grid-fragments-the-basin.md
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
 [t045]: tasks/t045/t045-admit-user-catalog-datasets-in-wf0.md
