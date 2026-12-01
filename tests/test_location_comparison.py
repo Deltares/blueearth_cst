@@ -245,7 +245,8 @@ def test_monthly_panels_keep_pair_counts_and_identical_axes():
         # A dataset with no complete paired month gets no panel (no empty panels).
         assert len(fig.axes) == 1
         assert fig.axes[0].get_ylabel().startswith("ERA5")
-        assert any("n = 3 months" in text.get_text() for text in fig.axes[0].texts)
+        # r and n sit in the panel title, where they cannot cover points.
+        assert "n = 3 months" in fig.axes[0].get_title(loc="left")
         import matplotlib.pyplot as plt
 
         plt.close(fig)

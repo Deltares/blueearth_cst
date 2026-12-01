@@ -396,11 +396,12 @@ def inside_legend(
     handles: list,
     bands: Sequence = (),
     lines: Sequence = (),
+    corners: Sequence[str] = ("upper right", "upper left"),
 ) -> str | None:
-    """Stack legend entries on translucent white in the less occupied top corner.
+    """Stack legend entries on translucent white in the least occupied corner.
 
-    Returns the corner taken (``"upper right"`` or ``"upper left"``), or None
-    when there is nothing to show. A tuple handle (one swatch per series, see
+    ``corners`` are tried in order of preference, the top two by default.
+    Returns the corner taken, or None when there is nothing to show. A tuple handle (one swatch per series, see
     :func:`band_key`) is drawn side by side under its first member's label.
     """
     if not handles:
@@ -422,7 +423,7 @@ def inside_legend(
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     scores = []
-    for location in ("upper right", "upper left"):
+    for location in corners:
         legend.set_loc(location)
         box = legend.get_window_extent(renderer)
         xx, yy = np.meshgrid(

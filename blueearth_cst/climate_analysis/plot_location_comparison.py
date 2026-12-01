@@ -116,22 +116,14 @@ def agreement_figure(
         ax.plot(limits, limits, color="0.5", linestyle="--", linewidth=0.7)
         r = metrics.loc[source, "pearson_r"]
         note = f"r = {r:.2f}" if np.isfinite(r) else "r unavailable"
-        ax.text(
-            0.04,
-            0.96,
-            f"{note}\nn = {len(paired)} months",
-            transform=ax.transAxes,
-            ha="left",
-            va="top",
-            fontsize=7,
-            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8},
-        )
         ax.set(
             xlim=limits,
             ylim=limits,
             xlabel=f"Observed ({unit})",
             ylabel=f"{labels[source]} ({unit})",
-            title=labels[source],
+            # r and n in the title: a box inside the axes hid points in every
+            # corner it was tried in.
+            title=f"{labels[source]} · {note}, n = {len(paired)} months",
         )
         ax.grid(alpha=0.15)
 
@@ -142,6 +134,8 @@ def agreement_figure(
         preferred_columns=(3, 2),
         max_width_mm=270,
         dpi=300,
+        # The heading carries r and n, so a lone panel keeps it too.
+        single_panel_heading=True,
     )
     return fig
 
@@ -325,9 +319,23 @@ def render(
                         f"location_{location.id.removeprefix('location_')}_point",
                         location_name=meaningful_name,
                     )
+                    # cst-style: specific title — contributing datasets (years).
+                    quantity = (
+                        "precipitation" if variable == "precip" else "temperature"
+                    )
+                    place = location.name.replace("_", " ")
+                    subject = {
+                        "monthly_clim_line": f"Monthly {quantity} climatology",
+                        "annual_ts": f"Annual {quantity}"
+                        if variable == "precip"
+                        else "Annual mean temperature",
+                        "monthly_agreement": f"Monthly {quantity} agreement",
+                    }[form]
+                    period = record["comparison_period"]
                     title = (
-                        f"{variable.title()} {form.replace('_', ' ')} — {location.name} "
-                        f"[{location.id}] ({record['comparison_period']['start']}–{record['comparison_period']['end']})"
+                        f"{subject} at {place[:1].upper()}{place[1:]} — "
+                        f"{', '.join(labels[name] for name in names)} "
+                        f"({period['start']}–{period['end']})"
                     )
                     support_note = (
                         "No infill: each source shows its own complete reporting years; "

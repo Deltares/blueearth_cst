@@ -380,6 +380,9 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 - Use the shared CST preset for coverage, annual totals, monthly climatology and daily agreement.
   Annual overlays use each source's complete reporting-year totals without fitted trends. Monthly climatology
   averages complete matched months; individual and joint daily coverage are shown separately.
+- Monthly agreement panels state r and the paired-month count in the panel heading, never in a box
+  inside the axes, where it hid points. Location titles read
+  `[Monthly precipitation climatology] at [Place] — [datasets] ([start]–[end])`, without raw tokens.
 - Retain zero amounts, common-day scatter masks, native-cell support and unavailable-period notes.
   Apply the standard time-series template. Captions carry station identity,
   contributing source names, common counts and interval attribution.
@@ -508,12 +511,12 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 | Monthly climatology | Inside stacked legend in less crowded upper corner. |
 | Cumulative timing | Months above; reporting-day numbers below; `Cumulative precipitation (%)`; range/box opacity 0.8, opaque numeric annotations. |
 | Timing boxes | Enlarged unfilled horizontal boxes, thin outlines, no mean dot. |
-| Drought events | Dataset colours; legend distinguishes `Complete` and `Truncated`. |
+| Drought events | Dataset colours; legend distinguishes `Complete` and `Truncated`; each panel titles its y axis `Accumulated SPI deficit`; whole-month duration ticks. |
 | Truncated events | Dense diagonal hatch with thin strokes, not dashed outlines. |
 | Spell exceedance | Square plotting area; `Exceedance Pr. (log)` y-axis; compact padded canvas. |
 | Autocorrelation | Dark point edges and approximately 95% limits, qualified in caption. |
 | Trend intervals | Thick horizontal intervals/caps, close rows, no dataset row labels. |
-| Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`. |
+| Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`; legend in panel a's least occupied corner, lower corners included. |
 | Trend sensitivity | Slope points and confidence bars for each eligible start year; declared only with at least five start years (`SENSITIVITY_MIN_STARTS`); caption names datasets and years. |
 
 - Trend-sensitivity panels use sparse calendar-aligned integer labels, minor ticks at other eligible

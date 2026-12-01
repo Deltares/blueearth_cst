@@ -556,10 +556,13 @@ def drought_events(v: View) -> Figure:
             )
         ax.set_title(f"{chr(97 + i)}) SPI-{k}")
         ax.set_xlabel("Duration (months)")
+        # Whole months: no 2.5-month ticks. Each panel has its own y scale,
+        # so each names it, in the caption's term (accumulated SPI deficit).
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_ylabel("Accumulated SPI deficit")
         ax.set_xlim(left=0)
         ax.set_ylim(bottom=0)
         ax.grid()
-    axs[0, 0].set_ylabel("Severity (dimensionless)")
     event_handles = [
         Line2D(
             [],
@@ -1126,10 +1129,12 @@ def pt_scatter(v: View) -> Figure | str:
     for ax in axs[-1]:
         ax.set_xlabel(f"Temperature anomaly ({UNITS['degc']})")
     fig.supylabel("Precipitation anomaly (%)", fontsize=FS_LABEL, color=INK)
+    # Anomalies cluster around the origin, so any corner may be the free one.
     inside_legend(
         fig,
         axs[0, 0],
         identity_row(v, have, line=False, label=lambda s: f"Precip.: {v.labels[s]}"),
+        corners=("upper right", "upper left", "lower right", "lower left"),
     )
     return fig
 

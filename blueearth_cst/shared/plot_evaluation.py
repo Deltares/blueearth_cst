@@ -703,7 +703,9 @@ def _hydrograph_fdc(ax, prepared, log_scale):
     if log_scale:
         ax.set_yscale("log")
         if positive:
-            ax.set_ylim(bottom=min(positive))
+            # Down to the decade below the lowest flow, so the bottom decade
+            # carries a labelled tick instead of an unlabelled stub.
+            ax.set_ylim(bottom=10 ** np.floor(np.log10(min(positive))))
             zero_labels = []
             for key, label in (("simulated", "sim"), ("observed", "obs")):
                 if prepared[key] is not None:
@@ -764,7 +766,7 @@ def _hydrograph_caption(prepared, station, plot_dir, caveat):
         "a) Daily discharge; b) annual mean; c) mean seasonal cycle; "
         "d) simulated versus observed daily discharge with a dashed 1:1 reference; "
         "e) flow-duration curve on a logarithmic discharge axis. "
-        "Discharge is in m³ s⁻¹. The vermillion solid line shows simulated discharge"
+        "Discharge is in m³ s⁻¹. The Terracotta solid line shows simulated discharge"
         + (
             " and the blue dashed line shows observed discharge. "
             if observed is not None
@@ -1084,7 +1086,7 @@ def _extremes_caption(simulated, station, plot_dir, kind, selection, caveat):
         + selection_text
         + "Year selection excludes partial calendar years, allows at most 3 missing days per month "
         "and 15 per year, and uses simulation values independently of observation availability. "
-        "Observations are blue and dashed; simulations are vermillion and solid. "
+        "Observations are blue and dashed; simulations are Terracotta and solid. "
         "Annual maxima use September–August water years; seven-day minima use calendar years. "
         "Frequency positions use (rank − 0.3)/(n + 0.4), without fitting an extreme-value distribution. "
         + (caveat or "")
