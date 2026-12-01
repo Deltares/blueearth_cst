@@ -7,7 +7,7 @@ from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
 from blueearth_cst.shared.forcing_data import (
     departs_from_reviewed_binding as _departs_from_binding,
 )
-from blueearth_cst.shared.provenance import file_sha256
+from blueearth_cst.shared.forcing_data import extraction_evidence
 
 
 def generation_interpretation(
@@ -46,10 +46,7 @@ def generation_interpretation(
             )
     return UnitInterpretation(
         revision="daily-catalog-hydromt1.3.1-weathergenr2.0.0/2",
-        evidence=(
-            f"selected={climate}; catalogs={[(path, file_sha256(path)) for path in paths]}; "
-            f"extraction_sha256={file_sha256(Path(__file__).parents[1] / 'climate_analysis' / 'extract_historical_climate.py')}"
-        ),
+        evidence=f"selected={climate}; {extraction_evidence(paths)}",
         variables=(
             ("precip", "mm/day"),
             ("temp", "degC"),

@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "282b136acc5ba579e6fa5dc4608a80974be8efa6de056962b1521345eaca2a27",
+      "closure_sha256": "387f88a4e3a408e2c3cc42cd9e33e6e8b3854ced7c680e0b884908139ad85ccb",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
+          "sha256": "22ca215fe3e74cbdd4098bd7c319ee3190e95ff24797686fce6ecf2ccb2c228d"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
@@ -124,12 +124,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "prepared-store admission compares the recorded extraction recipe; admits or refuses, values unchanged"
+        "reason": "t058: line-ending-neutral digests; unit evidence keys on normalized catalog text and the historical-extraction revision"
       },
       "revision": 3
     },
     "indicator-set": {
-      "closure_sha256": "16190c5cb3ffc00ec905b8e1a7484c7da5517be9a626c3faa8e5c02e5fa5db60",
+      "closure_sha256": "59135181c6489a8d2192afda6e85d0829c695b5e89921d4cf82ff8e7eebadc16",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -205,7 +205,7 @@
         },
         {
           "path": "blueearth_cst/experiment/response_inventory.py",
-          "sha256": "f2663dc7f18f5fb04ee2847bf097b3da1265d724fba6cc2541e955b7a3cc2d28"
+          "sha256": "57eec81affd420a03a42818e3f502471b30937b607667aa3200a511f7ca10349"
         },
         {
           "path": "blueearth_cst/experiment/response_series.py",
@@ -365,7 +365,7 @@
         },
         {
           "path": "blueearth_cst/shared/provenance.py",
-          "sha256": "33bf376f4576d5ee73e3123f96dfea549a299cf9c7e7f24f17ecfc0d5a406cfc"
+          "sha256": "4d49773d75befbd7a2b21e42e1351a3dc2ac0df745ec13933f74ebc3bc3b1048"
         },
         {
           "path": "blueearth_cst/shared/response_tables.py",
@@ -386,12 +386,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t058 line-ending-neutral text digest helper in provenance.py"
+        "reason": "t058: line-ending-neutral digests; unit evidence keys on normalized catalog text and the historical-extraction revision"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "86d754ac5741ab59fb9068b6ced8239192daeb15b24ce1d0848a4b08cca4bb83",
+      "closure_sha256": "9917f167141306bff6f75e176defeaa9dd5995335cfd4326eb73c307f8633d06",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -427,7 +427,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
-          "sha256": "ff4fc48d5a8ded2b4b6e0a79768570ed512bc4d013604b47fba817ad1845a5cb"
+          "sha256": "45864fb8e69fc2afc3234100a15bf95506d1bb03e54f7d987adb7a23f827f05b"
         },
         {
           "path": "blueearth_cst/experiment/prepare_cst_parameters.py",
@@ -455,7 +455,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
+          "sha256": "22ca215fe3e74cbdd4098bd7c319ee3190e95ff24797686fce6ecf2ccb2c228d"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
@@ -500,12 +500,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: declare the historical _engine/previous/ links"
+        "reason": "t058: line-ending-neutral digests; unit evidence keys on normalized catalog text and the historical-extraction revision"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "0bba951f881d677063e10d855b82dc165f6dd27d18c0f65547cf65efa391f0d9",
+      "closure_sha256": "b70f6f92d2eebda85955be253102dd7bc534baa6ed0b60a11c12efed5e329be2",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -517,7 +517,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py",
-          "sha256": "917839ed0c734d02cb3b7c2516b88092ece4f20f6072045bdedaa9d38fb636f3"
+          "sha256": "d5c484757bd247329240c88437ddbe664d7d51d27ae3f3d9dc050fadb223b8dc"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -565,7 +565,7 @@
         },
         {
           "path": "blueearth_cst/experiment/response_inventory.py",
-          "sha256": "f2663dc7f18f5fb04ee2847bf097b3da1265d724fba6cc2541e955b7a3cc2d28"
+          "sha256": "57eec81affd420a03a42818e3f502471b30937b607667aa3200a511f7ca10349"
         },
         {
           "path": "blueearth_cst/experiment/response_series.py",
@@ -613,7 +613,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
-          "sha256": "9e0ef06418d33f5ca10a2a9cd436141e2a500e27e9071c7619c798ef731195e0"
+          "sha256": "22ca215fe3e74cbdd4098bd7c319ee3190e95ff24797686fce6ecf2ccb2c228d"
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
@@ -637,7 +637,7 @@
         },
         {
           "path": "blueearth_cst/shared/provenance.py",
-          "sha256": "33bf376f4576d5ee73e3123f96dfea549a299cf9c7e7f24f17ecfc0d5a406cfc"
+          "sha256": "4d49773d75befbd7a2b21e42e1351a3dc2ac0df745ec13933f74ebc3bc3b1048"
         },
         {
           "path": "blueearth_cst/shared/resource_timing.jl",
@@ -666,7 +666,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t058 line-ending-neutral text digest helper in provenance.py"
+        "reason": "t058: line-ending-neutral digests; unit evidence keys on normalized catalog text and the historical-extraction revision"
       },
       "revision": 1
     }

@@ -9,7 +9,7 @@ from pathlib import Path
 # directory by prepending this Snakefile's own directory to sys.path.
 # See dev/records/milestones/r03/model-builder-design.md §3.
 sys.path.insert(0, str(Path(workflow.basedir)))
-from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, file_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
+from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, text_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
 from blueearth_cst.shared.snake_utils import ADVANCED_SETTINGS, catalog_root, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, patch_psutil_windows_benchmark, region_rule, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count
 from blueearth_cst.shared.console_style import install_console_style, open_run_header, RuleRegistry, rule_banner, run_header, run_summary, target_banner, warn_if_project_dir_in_repo, warn_row
 from blueearth_cst.shared.console_style import header_config_path
@@ -79,7 +79,7 @@ display_river_hydrography = get_config(get_config(config, "plotting", {}), "rive
 plot_setup_digest = setup_digest()
 # The source and comparison rules share these artists and captions.
 diagnostic_figure_code_digest = {
-    name: file_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name)
+    name: text_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name)
     for name in ("diagnostic_figures.py", "diagnostic_captions.py", "annual_spatial_render.py")
 }
 CAPTURE_DIGESTS = captured_projection(CAPTURE_RECORD, config, ADVANCED_SETTINGS)
@@ -537,7 +537,7 @@ for _source in CANDIDATE_SOURCES:
                 spells=_diag["climate_index_plot_data"],
             params:
                 source=_source, settings=BASE_DIAGNOSTIC_SETTINGS, m0=DIAGNOSTIC_M0,
-                code_digest=file_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis/climate_index_table.py"),
+                code_digest=text_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis/climate_index_table.py"),
                 climate_indices_code_digest=CLIMATE_INDICES_DIGEST,
             log: EXPORT_CLIMATE_INDICES.log(_source),
             benchmark: EXPORT_CLIMATE_INDICES.benchmark(_source),
@@ -554,7 +554,7 @@ for _source in CANDIDATE_SOURCES:
                 source=_source, m0=DIAGNOSTIC_M0, data_sources=DATA_SOURCES,
                 settings={k: DIAGNOSTIC_SETTINGS[k] for k in ("reference_period", "comparison_period", "max_missing_days_month", "max_missing_days_year")},
                 forcing=climate_cfg.get("forcing") if _source == clim_source else None,
-                code_digest={path: file_sha256(path) for path in ("blueearth_cst/climate_analysis/annual_spatial_anomalies.py", "blueearth_cst/climate_analysis/diagnostics.py", "blueearth_cst/climate_analysis/diagnostic_tables.py", "blueearth_cst/climate_analysis/figure_naming.py")},
+                code_digest={path: text_sha256(path) for path in ("blueearth_cst/climate_analysis/annual_spatial_anomalies.py", "blueearth_cst/climate_analysis/diagnostics.py", "blueearth_cst/climate_analysis/diagnostic_tables.py", "blueearth_cst/climate_analysis/figure_naming.py")},
                 environment=MAP_REFERENCE.params["environment"],
             log: PREPARE_ANNUAL_ANOMALIES.log(_source),
             benchmark: PREPARE_ANNUAL_ANOMALIES.benchmark(_source),
@@ -584,13 +584,13 @@ for _source in CANDIDATE_SOURCES:
             annotation=plot_annotation,
             plot_setup_digest=plot_setup_digest,
             diagnostic_figure_code_digest=diagnostic_figure_code_digest,
-            climate_indices_render_digest=file_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis/climate_index_figures.py") if DIAGNOSTIC_SETTINGS["climate_indices"]["enabled"] else None,
+            climate_indices_render_digest=text_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis/climate_index_figures.py") if DIAGNOSTIC_SETTINGS["climate_indices"]["enabled"] else None,
             settings=SOURCE_RENDER_SETTINGS, source=_source, store_dir=_spec.store_dir,
             comparison_sources=CANDIDATE_SOURCES,
             m0=DIAGNOSTIC_M0, pooled_roots=POOLED_ROOTS,
             subbasin_table_dirs=[f"{_diag['root']}/tables/subbasins"],
             map_reference_params=dict(MAP_REFERENCE.params),
-            **({"annual_render_code_digest": {path: file_sha256(path) for path in ("blueearth_cst/plotting/prepared_maps.py", "blueearth_cst/plotting/export.py")}} if DIAGNOSTIC_SETTINGS["annual_spatial_anomalies"] else {}),
+            **({"annual_render_code_digest": {path: text_sha256(path) for path in ("blueearth_cst/plotting/prepared_maps.py", "blueearth_cst/plotting/export.py")}} if DIAGNOSTIC_SETTINGS["annual_spatial_anomalies"] else {}),
         log: PLOT_DIAGNOSTICS.log(_source),
         benchmark: PLOT_DIAGNOSTICS.benchmark(_source),
         script: "blueearth_cst/climate_analysis/plot_climate_diagnostics.py"
@@ -612,8 +612,8 @@ if COMPARE_LOCATIONS:
             data_sources=DATA_SOURCES,
             forcing={source: climate_cfg.get("forcing") if source == clim_source else None for source in CANDIDATE_SOURCES},
             window=historical_window, comparison=DIAGNOSTIC_SETTINGS["comparison_period"], m0=DIAGNOSTIC_M0,
-            code_digest={name: file_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name) for name in ("rain_gauges.py", "location_comparison.py", "diagnostic_outputs.py", "diagnostic_tables.py")},
-            input_digest={key: file_sha256(rain_gauge_settings[key]) for key in ("stations_path", "precip_path", "temp_path") if rain_gauge_settings and key in rain_gauge_settings},
+            code_digest={name: text_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name) for name in ("rain_gauges.py", "location_comparison.py", "diagnostic_outputs.py", "diagnostic_tables.py")},
+            input_digest={key: text_sha256(rain_gauge_settings[key]) for key in ("stations_path", "precip_path", "temp_path") if rain_gauge_settings and key in rain_gauge_settings},
         log: PREPARE_LOCATIONS.log(),
         benchmark: PREPARE_LOCATIONS.benchmark(),
         script: "blueearth_cst/climate_analysis/location_comparison.py"
@@ -625,7 +625,7 @@ if COMPARE_LOCATIONS:
         output: **{key: directory(path) for key, path in location_inventory["render"].items()},
         params:
             root=COMPARISON_DIR, annotation=plot_annotation, plot_setup_digest=plot_setup_digest,
-            code_digest={name: file_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name) for name in ("plot_location_comparison.py", "figure_naming.py")},
+            code_digest={name: text_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name) for name in ("plot_location_comparison.py", "figure_naming.py")},
         log: PLOT_LOCATIONS.log(),
         benchmark: PLOT_LOCATIONS.benchmark(),
         script: "blueearth_cst/climate_analysis/plot_location_comparison.py"
@@ -694,7 +694,7 @@ def _journal(event):
             toolbox=_JOURNAL_TOOLBOX,
             effective_config_sha256=EFFECTIVE_CONFIG_DIGEST,
             configuration_inputs_sha256=CONFIGURATION_INPUTS_DIGEST,
-            source_config_sha256=file_sha256(config_path),
+            source_config_sha256=text_sha256(config_path),
         ),
     )
 

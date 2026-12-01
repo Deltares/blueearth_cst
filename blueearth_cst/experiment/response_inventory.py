@@ -11,7 +11,7 @@ from blueearth_cst.experiment.content_identity import (
 )
 from blueearth_cst.experiment.simulation_record import atomic_record
 from blueearth_cst.experiment.wflow_response_reader import ResponseRequest
-from blueearth_cst.shared.provenance import file_sha256
+from blueearth_cst.shared.provenance import text_sha256
 from blueearth_cst.shared.response_tables import open_table_responses, read_table_record
 
 
@@ -39,11 +39,14 @@ def _reader_changed(experiment_root, recorded):
 
 
 def response_reader_revision():
-    """Fingerprint the compact reader and neutral validation implementation."""
+    """Fingerprint the compact reader and neutral validation implementation.
+
+    Line endings are folded to LF, so checkouts of one commit agree (t058).
+    """
     directory = Path(__file__).parent
     return content_sha256(
         [
-            {"path": name, "sha256": file_sha256(directory / name)}
+            {"path": name, "sha256": text_sha256(directory / name)}
             for name in (
                 "response_series.py",
                 "../shared/response_tables.py",

@@ -423,7 +423,7 @@ def _era5_catalog_with(adapter, monkeypatch):
     """Install a fake catalog whose single `era5` entry carries `adapter`."""
     _FakeDataCatalog._CATALOG = {"era5": {"data_adapter": adapter}}
     monkeypatch.setattr(pcdc.hydromt, "DataCatalog", _FakeDataCatalog)
-    monkeypatch.setattr(pcdc, "file_sha256", lambda path: "stub")
+    monkeypatch.setattr(pcdc, "extraction_evidence", lambda paths: "stub")
 
 
 def _adapter_plus(**extra):
@@ -514,6 +514,6 @@ def test_chirps_precipitation_branch_stays_exact(monkeypatch):
         },
     }
     monkeypatch.setattr(pcdc.hydromt, "DataCatalog", _FakeDataCatalog)
-    monkeypatch.setattr(pcdc, "file_sha256", lambda path: "stub")
+    monkeypatch.setattr(pcdc, "extraction_evidence", lambda paths: "stub")
     with pytest.raises(ValueError, match="precipitation/time adapter"):
         pcdc.resolved_unit_interpretation(["cat.yml"], "chirps")

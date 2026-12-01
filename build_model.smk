@@ -9,7 +9,7 @@ from pathlib import Path
 # directory by prepending this Snakefile's own directory to sys.path.
 # See dev/records/milestones/r03/model-builder-design.md §3.
 sys.path.insert(0, str(Path(workflow.basedir)))
-from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, file_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
+from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, text_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
 from blueearth_cst.shared.snake_utils import ADVANCED_SETTINGS, DEFAULT_JULIA_THREADS, DEFAULT_WFLOW_OUTVARS, catalog_root, checkout_relative_catalogs, checkout_relative_path, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, historical_window_bounds, julia_prefix, listed, patch_psutil_windows_benchmark, region_rule, resolve_simulation_window, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count
 from blueearth_cst.shared.console_style import defer_warning, install_console_style, open_run_header, RuleRegistry, rule_banner, run_header, run_summary, target_banner, warn_if_project_dir_in_repo
 from blueearth_cst.shared.console_style import header_config_path
@@ -1405,7 +1405,7 @@ for _k in FORCING_KEYS:
             response_record = f"{_hp(_k, 'run_dir')}/_engine/response_tables.json",
         params:
             decimal_places=csv_output["decimal_places"],
-            conversion_digest={path: file_sha256(Path(workflow.basedir) / path) for path in (
+            conversion_digest={path: text_sha256(Path(workflow.basedir) / path) for path in (
                 "blueearth_cst/shared/response_tables.py", "blueearth_cst/shared/csv_output.py",
                 "blueearth_cst/experiment/wflow_response_reader.py")},
         log:
@@ -1432,7 +1432,7 @@ for _k in FORCING_KEYS:
             sources = baseline_indicator_sources,
             forcing_id = _k,
             water_year_start = WATER_YEAR_START,
-            method_pin = file_sha256(Path(workflow.basedir) / "blueearth_cst/experiment/method_revisions.json"),
+            method_pin = text_sha256(Path(workflow.basedir) / "blueearth_cst/experiment/method_revisions.json"),
         log:
             CALCULATE_HISTORICAL_INDICATORS.log(_k),
         benchmark:
@@ -1721,7 +1721,7 @@ def _journal(event):
             toolbox=_JOURNAL_TOOLBOX,
             effective_config_sha256=EFFECTIVE_CONFIG_DIGEST,
             configuration_inputs_sha256=CONFIGURATION_INPUTS_DIGEST,
-            source_config_sha256=file_sha256(config_path),
+            source_config_sha256=text_sha256(config_path),
         ),
     )
 

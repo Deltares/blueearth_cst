@@ -171,22 +171,6 @@ def text_sha256(path: str | Path) -> str:
     return hashlib.sha256(normalize_newlines(Path(path).read_bytes())).hexdigest()
 
 
-def text_sha256_renderings(path: str | Path) -> frozenset[str]:
-    """Digests a record written before :func:`text_sha256` may hold for ``path``.
-
-    The current form (LF), the uniform CRLF rendering a Windows checkout wrote,
-    and the file's raw bytes, which differ from both in a mixed checkout. A
-    comparison against a raw-byte record accepts any of them during the
-    transition and writes :func:`text_sha256` going forward.
-    """
-    data = Path(path).read_bytes()
-    lf = normalize_newlines(data)
-    return frozenset(
-        hashlib.sha256(item).hexdigest()
-        for item in (lf, lf.replace(b"\n", b"\r\n"), data)
-    )
-
-
 def lock_file_sha256(path: str | Path) -> str:
     """Return the SHA-256 of a text lock file with line endings folded to LF.
 
@@ -792,7 +776,7 @@ def referenced_inputs_for_digest(
         path = Path(origin)
         try:
             if path.is_file():
-                entry["sha256"] = file_sha256(path)
+                entry["sha256"] = text_sha256(path)
         except OSError:
             pass
         entries.append(entry)

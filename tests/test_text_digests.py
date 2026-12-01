@@ -10,11 +10,14 @@ from pathlib import Path
 import pytest
 
 from blueearth_cst.climate_analysis import climate_indices
+from blueearth_cst.experiment import response_inventory
+from blueearth_cst.shared import plot_setup
+from blueearth_cst.shared.forcing_data import extraction_evidence
+from blueearth_cst.shared.map_preparation import code_digest
 from blueearth_cst.shared.provenance import (
-    file_sha256,
     lock_file_sha256,
+    referenced_inputs_for_digest,
     text_sha256,
-    text_sha256_renderings,
 )
 
 REPO = Path(__file__).resolve().parents[1]
@@ -49,14 +52,60 @@ def _index_digest(tmp_path: Path, monkeypatch, newline: str) -> str:
     return climate_indices.implementation_digest()
 
 
+def _reader_revision(tmp_path: Path, monkeypatch, newline: str) -> str:
+    """The WF4 response-reader revision of a tree written with ``newline``."""
+    experiment = tmp_path / newline.encode().hex() / "experiment"
+    for name in (
+        "response_series.py",
+        "../shared/response_tables.py",
+        "../shared/csv_output.py",
+    ):
+        _write(experiment / name, newline)
+    monkeypatch.setattr(
+        response_inventory, "__file__", str(experiment / "response_inventory.py")
+    )
+    return response_inventory.response_reader_revision()
+
+
+def _setup_digest(tmp_path: Path, monkeypatch, newline: str) -> str:
+    """The plotting-style rule param of style files written with ``newline``."""
+    directory = tmp_path / newline.encode().hex()
+    for name in ("colors.yml", "style.yml"):
+        _write(directory / name, newline)
+    monkeypatch.setattr(plot_setup, "PLOTTING_DIR", directory)
+    return plot_setup.setup_digest()
+
+
+def _one_file(producer):
+    """Apply a one-file producer to a file written with each newline."""
+    return lambda tmp, mp, nl: producer(_write(tmp / f"{nl.encode().hex()}.yml", nl))
+
+
 @pytest.mark.parametrize(
     "producer",
     [
-        lambda tmp, mp, nl: text_sha256(_write(tmp / f"{nl!r}.py", nl)),
-        lambda tmp, mp, nl: lock_file_sha256(_write(tmp / f"{nl!r}.lock", nl)),
+        _one_file(text_sha256),
+        _one_file(lock_file_sha256),
+        _one_file(code_digest),
+        # The WF4 unit evidence records catalog paths: one path, three contents.
+        lambda tmp, mp, nl: extraction_evidence([_write(tmp / "catalog.yml", nl)]),
+        lambda tmp, mp, nl: referenced_inputs_for_digest(
+            [("catalog", _write(tmp / "catalog.yml", nl))]
+        )[0]["sha256"],
         _index_digest,
+        _reader_revision,
+        _setup_digest,
     ],
-    ids=["text_sha256", "lock_file_sha256", "climate_index_implementation"],
+    ids=[
+        "text_sha256",
+        "lock_file_sha256",
+        "map_code_digest",
+        "wf4_unit_evidence",
+        "configuration_inputs",
+        "climate_index_implementation",
+        "wf4_response_reader_revision",
+        "plot_setup_digest",
+    ],
 )
 def test_identity_digest_ignores_line_endings(producer, tmp_path, monkeypatch):
     digests = {producer(tmp_path, monkeypatch, nl) for nl in ("\n", "\r\n", "\r")}
@@ -72,18 +121,6 @@ def test_index_digest_keys_are_posix_paths(monkeypatch):
     climate_indices.implementation_digest()
     assert "climate_analysis/climate_indices.py" in captured
     assert not [key for key in captured if "\\" in key]
-
-
-def test_renderings_accept_a_raw_record_from_any_checkout(tmp_path):
-    lf = _write(tmp_path / "lf.py", "\n")
-    crlf = _write(tmp_path / "crlf.py", "\r\n")
-    mixed = tmp_path / "mixed.py"
-    mixed.write_bytes(b"first = 1\r\nsecond = 2\n")
-    for written in (lf, crlf):
-        assert file_sha256(written) in text_sha256_renderings(lf)
-        assert file_sha256(written) in text_sha256_renderings(crlf)
-    assert file_sha256(mixed) in text_sha256_renderings(mixed)
-    assert text_sha256(mixed) in text_sha256_renderings(lf)
 
 
 @pytest.mark.parametrize(
@@ -223,12 +260,8 @@ PROVENANCE = "checkout text recorded as provenance only; never compared"
 DEV = "development tooling outside run identity"
 LEGACY = "retired delta-change/1-2 intent; current delta-change/3 does not reach it"
 UNUSED = "no production caller"
-PENDING_IDENTITY = "PENDING t058 ruling: checkout text in WF3/WF4 identity"
-PENDING_PARAM = "PENDING t058 ruling: checkout text in a Snakemake rerun param"
 
 CLASSIFIED = {
-    "analyze_climate.smk:<rules>": (9, PENDING_PARAM),
-    "analyze_projections.smk:<rules>": (1, DATA),
     "blueearth_cst/climate_analysis/annual_spatial_anomalies.py:file_hash": (1, HELPER),
     "blueearth_cst/climate_analysis/annual_spatial_anomalies.py:load_retained": (
         1,
@@ -263,10 +296,6 @@ CLASSIFIED = {
     "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py:plan_preparation_payloads": (
         1,
         DATA,
-    ),
-    "blueearth_cst/climate_analysis/prepare_climate_data_catalog.py:resolved_unit_interpretation": (
-        2,
-        PENDING_IDENTITY,
     ),
     "blueearth_cst/experiment/baseline_qcrit.py:resolve_thresholds": (3, GUARD),
     "blueearth_cst/experiment/batch_staging.py:_fingerprint": (1, OUTPUT),
@@ -307,10 +336,6 @@ CLASSIFIED = {
         1,
         OUTPUT,
     ),
-    "blueearth_cst/experiment/generation_sources.py:generation_interpretation": (
-        2,
-        PENDING_IDENTITY,
-    ),
     "blueearth_cst/experiment/indicator_artifacts.py:_read_indicator_set_v2": (
         4,
         OUTPUT,
@@ -318,10 +343,6 @@ CLASSIFIED = {
     "blueearth_cst/experiment/named_export.py:publish_named_set": (3, OUTPUT),
     "blueearth_cst/experiment/named_export.py:read_current_publication": (3, OUTPUT),
     "blueearth_cst/experiment/reservation_request.py:_local_inputs": (1, DATA),
-    "blueearth_cst/experiment/response_inventory.py:response_reader_revision": (
-        1,
-        PENDING_IDENTITY,
-    ),
     "blueearth_cst/experiment/shared_orography.py:publish_shared_orography": (
         3,
         OUTPUT,
@@ -360,26 +381,14 @@ CLASSIFIED = {
     "blueearth_cst/shared/configuration_archive.py:retain_archive": (1, OUTPUT),
     "blueearth_cst/shared/configuration_archive.py:snapshot_source": (1, OUTPUT),
     "blueearth_cst/shared/data_reuse.py:external_store_record": (2, DATA),
-    "blueearth_cst/shared/forcing_data.py:recipe_unit_interpretation": (
-        1,
-        PENDING_IDENTITY,
-    ),
     "blueearth_cst/shared/grid_output.py:validate_grid": (2, OUTPUT),
     "blueearth_cst/shared/map_preparation.py:_input_identity": (1, DATA),
-    # Python code is CRLF-folded; LOCK_FILES and config/plotting/colors.yml are
-    # hashed raw into the map rule params.
-    "blueearth_cst/shared/map_preparation.py:code_digest": (1, PENDING_PARAM),
     "blueearth_cst/shared/map_reference.py:current_reference_identity": (1, DATA),
     "blueearth_cst/shared/model_digest.py:model_digest_entries": (1, OUTPUT),
     "blueearth_cst/shared/model_registry.py:registration_entries": (1, OUTPUT),
-    "blueearth_cst/shared/plot_setup.py:setup_digest": (1, PENDING_PARAM),
     "blueearth_cst/shared/product_record.py:_region_sha256": (1, DATA),
     "blueearth_cst/shared/product_record.py:inventory": (1, OUTPUT),
     "blueearth_cst/shared/provenance.py:_reference_document": (1, DATA),
-    "blueearth_cst/shared/provenance.py:referenced_inputs_for_digest": (
-        1,
-        PENDING_PARAM,
-    ),
     "blueearth_cst/shared/provenance.py:snapshot_bundle_digest": (1, OUTPUT),
     "blueearth_cst/shared/response_tables.py:open_table_responses": (1, OUTPUT),
     "blueearth_cst/shared/response_tables.py:publish_response_tables": (5, OUTPUT),
@@ -392,12 +401,10 @@ CLASSIFIED = {
         1,
         OUTPUT,
     ),
-    # Generic artifact reference; WF3 also binds pinned catalog and template
-    # snapshots through it into collection_id.
-    "blueearth_cst/shared/workflow_config_snapshot.py:file_reference": (
-        1,
-        PENDING_IDENTITY,
-    ),
+    # Generic artifact reference. WF3 records its pinned catalog and template
+    # snapshots through it in the source documents only; collection_id projects
+    # just basin_cells and the historical store's content digest.
+    "blueearth_cst/shared/workflow_config_snapshot.py:file_reference": (1, OUTPUT),
     "blueearth_cst/shared/workflow_config_snapshot.py:publish_archive": (1, OUTPUT),
     "blueearth_cst/shared/workflow_config_snapshot.py:resolve_file_reference": (
         1,
@@ -409,8 +416,6 @@ CLASSIFIED = {
     ),
     "blueearth_cst/shared/workflow_config_snapshot.py:snapshot_document": (2, DATA),
     "blueearth_cst/shared/workflow_config_snapshot.py:validate_archive": (2, OUTPUT),
-    "blueearth_cst/spatial/rules/basin_overview.smk:<rules>": (2, PENDING_PARAM),
-    "build_model.smk:<rules>": (3, PENDING_PARAM),
     "dev/scripts/fixtures/synthetic_observation_fixtures.py:write_bundle": (1, OUTPUT),
     "dev/scripts/local_e2e_bundle.py:_contracts": (1, DEV),
     "dev/scripts/local_e2e_bundle.py:_inventory": (1, DEV),
