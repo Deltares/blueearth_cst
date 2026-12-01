@@ -321,6 +321,11 @@ def declarations() -> tuple[Declaration, ...]:
         "record",
         "data/climate/historical/_engine/map_reference.json",
     )
+    # WF4's content-addressed orography copies (`shared_orography`); the
+    # pre-t055 folder outside `_engine/` is read for retained experiments.
+    d += _declare(
+        "wf0", "pin", "data/climate/ancillary/_engine/{slug}/{hex12}/{netcdf_name}.nc"
+    )
     d += _declare(
         "wf0", "product", "data/climate/ancillary/{slug}/{hex12}/{netcdf_name}.nc"
     )

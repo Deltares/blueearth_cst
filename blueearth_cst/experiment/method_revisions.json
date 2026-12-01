@@ -391,7 +391,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "9b1924c65d8c312486aa60287a49953084dada5b95d9d20257cff9f8de33aec8",
+      "closure_sha256": "cf87897f165589ffbfa30ec32e0d83b2db597a6855d4213a98513db1923c635a",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -467,7 +467,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "287379e1429598d199ccb064bb01e0fc1302b45528d1e98d3b53452379931dab"
+          "sha256": "25870edac007f3c3b5f1cc27c49710f26b0418aeee41014b8218ddd61bd0c5dd"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -500,12 +500,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: readable historical store folder names (forcing-set name, digest guard)"
+        "reason": "t055: layout declaration for orography copies under _engine"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "31a23eba2d267dff46b375dcde7f8a9b9bd22d2a13311d2b59f7eefeb630632b",
+      "closure_sha256": "95e0ad83094b9845fd948149d0d4b334f2d0e28f5556b7fbc50ba1a92a3798f4",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -581,7 +581,7 @@
         },
         {
           "path": "blueearth_cst/experiment/shared_orography.py",
-          "sha256": "0015f1b7db2403945da7d3f73ec35f4a333e5b4a24247b75fbdb0f9a7edcb84a"
+          "sha256": "de4c5cbbaaaadc3ca2ef5de6f0152c25f283370d65925656144a1fa448cf0e69"
         },
         {
           "path": "blueearth_cst/experiment/simulation_code.py",
@@ -628,6 +628,10 @@
           "sha256": "542b601b441ef19d5645f322b1ea5db4178a255c71aa610631c59a95b83749b0"
         },
         {
+          "path": "blueearth_cst/shared/layout_paths.py",
+          "sha256": "25870edac007f3c3b5f1cc27c49710f26b0418aeee41014b8218ddd61bd0c5dd"
+        },
+        {
           "path": "blueearth_cst/shared/native_locations.py",
           "sha256": "b9487e3e9fafdeea02f0872f20b48d4ccf14a5a0a29fc1e1d80eb3f84a7c4136"
         },
@@ -662,7 +666,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: project-catalog precipitation sources take the recipe route; built-in sources unchanged"
+        "reason": "t055: orography copies move under data/climate/ancillary/_engine/; legacy copies reused"
       },
       "revision": 1
     }

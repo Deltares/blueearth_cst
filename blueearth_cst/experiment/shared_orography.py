@@ -7,11 +7,19 @@ from collections.abc import Callable, Mapping
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
+from blueearth_cst.shared.layout_paths import require_readable_name
 from blueearth_cst.shared.provenance import file_sha256, short_digest
 from blueearth_cst.shared.workflow_config_snapshot import (
     file_reference,
     resolve_file_reference,
 )
+
+#: Accepted folder forms, newest first: ``engine`` is
+#: ``data/climate/ancillary/_engine/<source>/<digest12>/`` (t055), and the
+#: legacy ``short`` (``ancillary/<source>/<digest12>/``) and ``full``
+#: (64-character, before 2026-09-24) forms stay readable because retained
+#: experiments reference them.
+FORMS = ("engine", "short", "full")
 
 
 def _target(
@@ -20,13 +28,12 @@ def _target(
     digest: str,
     basename: str,
     *,
-    full_digest: bool = False,
+    form: str = "engine",
 ) -> Path:
-    """Construct the accepted content-addressed project path.
+    """Construct an accepted content-addressed project path of ``form``.
 
-    The folder is the repo's 12-character digest handle. ``full_digest`` builds
-    the 64-character form written before 2026-09-24, which existing experiments
-    still reference.
+    Content-addressed copies live under the ancillary unit's ``_engine/``, so
+    no digest names a user-facing folder (dev-naming-conventions).
     """
     if not re.fullmatch(r"[a-z][a-z0-9_]*", source_name):
         raise ValueError("orography source name must be a registered simple token")
@@ -40,15 +47,13 @@ def _target(
         or PureWindowsPath(basename).is_reserved()
     ):
         raise ValueError("orography basename is not portable")
-    return (
-        Path(project_root).resolve()
-        / "data"
-        / "climate"
-        / "ancillary"
-        / source_name
-        / (digest if full_digest else short_digest(digest))
-        / basename
-    )
+    if form not in FORMS:
+        raise ValueError(f"unknown orography folder form {form!r}")
+    folder = digest if form == "full" else short_digest(digest)
+    relative = f"{source_name}/{folder}/{basename}"
+    if form == "engine":
+        relative = require_readable_name(f"_engine/{relative}", "orography copy")
+    return Path(project_root).resolve() / "data" / "climate" / "ancillary" / relative
 
 
 def publish_shared_orography(
@@ -62,12 +67,24 @@ def publish_shared_orography(
     """Copy a checked source once, refusing changed bytes at an occupied path.
 
     Returns its project-relative FileRef and physical descriptor. The caller
-    records both in the WF4 forcing-preparation document.
+    records both in the WF4 forcing-preparation document. A copy already in
+    the project under a legacy form is used as is, so a continuing experiment
+    keeps its retained elevation catalog; new copies go under ``_engine/``.
     """
     source = Path(source).resolve(strict=True)
     digest = file_sha256(source)
     descriptor = dict(describe(source))
-    target = _target(project_root, source_name, digest, basename)
+    target = next(
+        (
+            candidate
+            for candidate in (
+                _target(project_root, source_name, digest, basename, form=form)
+                for form in FORMS[1:]
+            )
+            if candidate.is_file() and not candidate.is_symlink()
+        ),
+        _target(project_root, source_name, digest, basename),
+    )
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.parent.resolve().is_relative_to(Path(project_root).resolve()):
         raise ValueError("shared orography directory escapes the project")
@@ -120,9 +137,9 @@ def resolve_shared_orography(
             source_name,
             reference["sha256"],
             basename,
-            full_digest=full,
+            form=form,
         )
-        for full in (False, True)
+        for form in FORMS
     }
     observed = resolve_file_reference(reference, {"project_root": Path(project_root)})
     if observed not in expected or dict(describe(observed)) != dict(descriptor):
