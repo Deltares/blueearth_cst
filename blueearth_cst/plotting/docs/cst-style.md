@@ -212,6 +212,7 @@ These rules apply to every figure family unless a figure-specific decision below
 | Rivers | Darker blue by stream order, width and shade stepped, thin reaches first, white halo. |
 | Basin/divides | Black basin outline over dashed divides, thin white halo; shared divide edges drawn once. |
 | Locations | Purple diamonds; bold names with thin white halo, placed clear of frame, marks and linework. |
+| Subbasin IDs | The keyless subbasin overview writes each `subbasin_id` at a point inside its unit, on the shared label box; the caption says so. |
 | Long names | Underscores shown as spaces; split near middle at `maps.location_label_wrap` characters. |
 | Distance scale | Segmented bar in the clearest inside corner, with distance in kilometres or metres and length corrected for midpoint latitude. |
 | Side panel | At least `SIDE_PANEL_MM` (34 mm) beyond the frame, reserved whenever it holds a key or locator, so those maps share one canvas width (a map with neither, such as the subbasin overview, is cropped to its frame); key and legend title lines wrap at `maps.key_title_wrap` (14) characters, keeping explicit line breaks. |

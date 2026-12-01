@@ -314,6 +314,32 @@ def subbasin_classes(raster):
     )
 
 
+def _label_subbasins(ax, subbasins):
+    """Write each subbasin's ``subbasin_id`` at a point inside it.
+
+    The overview has no key, so without these a reader cannot tell which unit
+    the subbasin figures and tables mean.
+    """
+    from blueearth_cst.plotting.preset import active
+
+    frame = subbasins.to_crs("EPSG:4326") if subbasins.crs is not None else subbasins
+    preset = active()
+    for _, row in frame.iterrows():
+        if row.geometry is None or row.geometry.is_empty:
+            continue
+        point = row.geometry.representative_point()
+        ax.annotate(
+            str(row["subbasin_id"]),
+            (point.x, point.y),
+            ha="center",
+            va="center",
+            fontsize=preset.fonts["tick"],
+            color=preset.colors["ink"],
+            bbox=dict(preset.label_box),
+            zorder=6,
+        )
+
+
 def _neighbour_aware_colours(values, codes, palette):
     """``{code: colour}`` so that no two touching units share a colour.
 
@@ -1156,6 +1182,8 @@ def plot_spatial_maps(
                 context["overlay"] if overview else display_overlay,
                 show_key=not overview,
             )
+            if overview and layers.get("subbasins") is not None:
+                _label_subbasins(fig.axes[0], layers["subbasins"])
         unkeyed = (
             unkeyed_classes(raster, context["frame"], key)
             if isinstance(key, MapClasses) and not overview
@@ -1168,6 +1196,10 @@ def plot_spatial_maps(
             if unkeyed
             else None
         )
+        if overview and layers.get("subbasins") is not None:
+            note = "; ".join(
+                part for part in (note, "Labels give subbasin IDs") if part
+            )
         if figure.variable.endswith("_sl1"):
             # "Surface", not "topsoil": SoilGrids 2017 sl1 is a 0 cm prediction.
             note = "; ".join(
