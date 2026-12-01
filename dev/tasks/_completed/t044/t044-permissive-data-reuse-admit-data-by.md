@@ -34,7 +34,7 @@ The plan was revised after the external review (GPT-6.2-astra, high, verdict "re
 - [x] Phase 5: observations acceptance tests across trials and region changes; WF1 forcing audit
 - [ ] Land on `main` after `test-fast` and `test-contract` on the rebased candidate
 
-Follow-ups: [t045](../../t045/) user datasets in WF0 and as companions; [t046](../../t046/) catalog URI re-rooting; [t047](../../t047/) coarse-grid outlet placement; [t048](../t048/) WF1 cascade after value-neutral store reruns.
+Follow-ups: [t045](../../t045/) user datasets in WF0 and as companions; [t046](../../t046/) catalog URI re-rooting; [t047](../t047/) coarse-grid outlet placement; [t048](../t048/) WF1 cascade after value-neutral store reruns.
 
 ## Work location
 
