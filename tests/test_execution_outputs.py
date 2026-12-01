@@ -325,6 +325,8 @@ def test_new_execution_preserves_existing_outputs(tmp_path):
             env={**os.environ, **outputs.environment(path, record)},
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
         )
         assert result.returncode == 0, result.stdout + result.stderr

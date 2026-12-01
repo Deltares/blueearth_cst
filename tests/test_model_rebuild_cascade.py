@@ -99,6 +99,8 @@ def test_rerunning_build_wflow_model_reschedules_the_whole_toml_chain(tmp_path):
         shell=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=SNAKEDIR,
     )
     combined = (res.stdout or "") + (res.stderr or "")

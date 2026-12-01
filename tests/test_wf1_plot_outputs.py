@@ -148,6 +148,8 @@ def test_delete_all_output_removes_the_declared_plot_outputs(fabricated_project)
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=str(SNAKEDIR),
     )
     combined = (result.stdout or "") + (result.stderr or "")
@@ -249,6 +251,8 @@ def test_delete_all_output_removes_a_basavg_figure(project_with_basavg_outvar):
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=str(SNAKEDIR),
     )
     combined = (result.stdout or "") + (result.stderr or "")

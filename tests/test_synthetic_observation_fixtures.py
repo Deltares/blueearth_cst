@@ -49,6 +49,8 @@ def test_synthetic_generators_round_trip_through_observation_readers(tmp_path):
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
 
@@ -114,6 +116,8 @@ def test_synthetic_generators_place_gauges_and_match_target_means(tmp_path):
             ],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
 

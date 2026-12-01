@@ -88,6 +88,8 @@ def test_real_startup_preserves_log_warnings_and_failures(tmp_path, fail, termin
         ],
         cwd=tmp_path,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         capture_output=True,
         env={
             **{key: value for key, value in os.environ.items() if key != "NO_COLOR"},
@@ -249,7 +251,14 @@ def test_parallel_completion_timeout_and_resume_preserve_outputs(tmp_path, failu
     command = [sys.executable, console.__file__, "all", "--cores", "6"]
     env = {**os.environ, "CST_TEST_PAIR_FAILURE": failure}
     first = subprocess.run(
-        command, cwd=tmp_path, env=env, capture_output=True, text=True, timeout=90
+        command,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=90,
     )
     output = first.stdout + first.stderr
     assert (tmp_path / "injected").exists(), output
@@ -263,6 +272,8 @@ def test_parallel_completion_timeout_and_resume_preserve_outputs(tmp_path, failu
         env={**env, "CST_TEST_PAIR_FAILURE": "off"},
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=90,
     )
     assert resumed.returncode == 0, resumed.stdout + resumed.stderr

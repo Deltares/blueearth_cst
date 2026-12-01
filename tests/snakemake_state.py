@@ -48,6 +48,8 @@ def dry_run_job_stats(
         [sys.executable, "-m", "tests.snakemake_state", str(stats), *args],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=cwd,
         env=env,
     )

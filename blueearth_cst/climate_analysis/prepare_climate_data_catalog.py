@@ -13,9 +13,8 @@ from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
 from blueearth_cst.shared.forcing_data import (
     departs_from_reviewed_binding as _departs_from_reviewed_binding,
 )
-from blueearth_cst.shared.forcing_data import selected_source_entry
+from blueearth_cst.shared.forcing_data import extraction_evidence, selected_source_entry
 from blueearth_cst.shared.forcing_sources import is_catalog_source, is_precip_only
-from blueearth_cst.shared.provenance import file_sha256
 
 
 def resolved_unit_interpretation(
@@ -73,8 +72,7 @@ def resolved_unit_interpretation(
         evidence=(
             "dev/records/milestones/r12/implementation/evidence/p1-forcing-units.md; "
             "dev/records/decisions/0010-check-the-reviewed-variables-not-the-catalog-shape.md; "
-            f"selected={precip_source}; catalogs={[(path, file_sha256(path)) for path in paths]}; "
-            f"extraction_sha256={file_sha256(Path(__file__).parents[1] / 'climate_analysis' / 'extract_historical_climate.py')}"
+            f"selected={precip_source}; {extraction_evidence(paths)}"
         ),
         variables=(
             ("precip", "mm/day"),

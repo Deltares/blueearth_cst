@@ -1327,6 +1327,8 @@ def test_kernel_hashes_agree_across_hash_seeds():
                 check=True,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 env=env,
                 cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             ).stdout.strip()

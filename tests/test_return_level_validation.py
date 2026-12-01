@@ -213,6 +213,8 @@ def _run_relocated(root: Path, body: str):
         cwd=root,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         env={
             "PATH": "",
             "SYSTEMROOT": "",

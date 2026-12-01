@@ -48,6 +48,8 @@ def _dry_run(config_path):
         cwd=REPO,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
 

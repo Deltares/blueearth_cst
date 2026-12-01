@@ -12,7 +12,7 @@ THEMATIC_FIGURE_RECORD = f"{BASIN_SPATIAL_DIR}/_engine/plots/thematic_maps.json"
 # The script path is relative to this include under spatial/rules/.
 SPATIAL_PLOT_SCRIPT = "../../shared/plot_spatial_maps.py"
 SPATIAL_PLOT_CODE_DIGEST = {
-    path: file_sha256(Path(workflow.basedir) / path)
+    path: text_sha256(Path(workflow.basedir) / path)
     for path in ("blueearth_cst/plotting/prepared_maps.py", "blueearth_cst/shared/map_frames.py")
 }
 SPATIAL_OVERLAYS = {
@@ -34,7 +34,7 @@ if DISPLAY_RIVERS:
         params:
             source = display_river_hydrography,
             river_uparea_km2 = SPATIAL_UNITS.params["river_uparea_km2"],
-            river_vectorizer_digest = file_sha256(Path(workflow.basedir) / "blueearth_cst/spatial/products.py"),
+            river_vectorizer_digest = text_sha256(Path(workflow.basedir) / "blueearth_cst/spatial/products.py"),
         log: PREPARE_DISPLAY_RIVERS.log()
         benchmark: PREPARE_DISPLAY_RIVERS.benchmark()
         script: "../prepare_display_rivers.py"

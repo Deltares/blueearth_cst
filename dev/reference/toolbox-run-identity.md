@@ -15,6 +15,7 @@ Prepared data are reused by what can change their values, not by what produced t
 - **Admission by contract:** gridded data pass their data class's contract in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before use. A contract cannot show that two methods are equivalent, so toolbox-made artifacts also carry a method revision. Data of unknown lineage enter only through the [external routes](#external-data-routes), by contract alone.
 - **Cache first:** an expensive producer that Snakemake reschedules validates its existing output and its reuse sources for coverage and returns after local slicing, without opening a source. Snakemake's rerun triggers keep their defaults.
 - **Exact where cheap:** WF2 series area weights, basin masks and station mappings stay exact.
+- **Line endings never key:** a digest of checkout text (code, catalogs, templates, plotting style) that decides identity, reuse, staleness or refusal hashes it through `provenance.text_sha256`, which folds CRLF and bare CR to LF; `lock_file_sha256` and the closure fold agree with it. Binary data and toolbox-written outputs keep `file_sha256`. Snakemake rule params that carry code or style digests use the same form, so they rerun on content, not on checkout. The WF4 forcing unit evidence (`forcing_data.extraction_evidence`) records normalized catalog content and the `historical-extraction` revision, never extraction code bytes, and the response-reader revision is normalized; reading saved responses also accepts the same reader code's pre-t058 raw-byte revisions (`response_inventory._readable_revisions`). t058 changed these once without a transition: every `simulation_id` re-keyed, and rules on CRLF checkouts reran once ([migration note](pre-release-migration.md#line-ending-neutral-digests-t058)). The climate-index digest lists earlier code's digests that give equal values (`climate_indices.EQUIVALENT_IMPLEMENTATIONS`). [`test_text_digests.py`](../../tests/test_text_digests.py) classifies every raw file hash and fails on an unlisted one.
 - **Readable folders, record keys:** a historical store's folder is `<source>_<window>`, plus the forcing set's name for a changed extraction and `_external` for a prepared store ([`layout_paths.historical_store_key`](../../blueearth_cst/shared/layout_paths.py)). Lookup reads each store's record, never its name, so a store serves every project and forcing set whose record matches. One store occupies each name: a changed recipe, revision or coverage replaces it in place, with one log row; a reuse sibling replaced while it is read refuses the reading job's record (`write_store_record`), so the next run slices the new store under its new record.
 
 | Artifact | Keys | Coverage | Provenance only |
@@ -86,7 +87,9 @@ method revision with the code closure it was declared for: the file list, its di
 [`method_revisions.py`](../../blueearth_cst/experiment/method_revisions.py) is the only way an identity
 builder obtains a revision. It recomputes the closure and raises `MethodPinMismatch` naming the changed
 files, so WF3 and WF4 stop at start-up on unrecorded code. A run checks only the producers it computes:
-indicators-only runs check `indicator-set` alone, so a simulation-code edit does not block them.
+indicators-only runs check `indicator-set` alone, so a simulation-code edit does not block them. WF3 and
+WF4 also check `historical-extraction`, whose revision their forcing unit evidence records, even when the
+store is reused.
 
 After editing code in a closure, record the change in the same commit:
 

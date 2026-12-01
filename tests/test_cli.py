@@ -58,7 +58,14 @@ def _dry_run(snakefile, cfg=config_fn, env=None, *, job_stats=None):
         )
     cmd = f"snakemake all -c 1 -s {snakefile} --configfile {cfg} --dry-run"
     return subprocess.run(
-        cmd, shell=True, capture_output=True, text=True, env=env, cwd=SNAKEDIR
+        cmd,
+        shell=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+        cwd=SNAKEDIR,
     )
 
 

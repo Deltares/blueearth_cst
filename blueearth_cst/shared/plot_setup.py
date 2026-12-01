@@ -9,6 +9,8 @@ from typing import Any
 
 import yaml
 
+from blueearth_cst.shared.provenance import normalize_newlines
+
 PLOTTING_DIR = Path(__file__).resolve().parents[2] / "config/plotting"
 
 
@@ -169,11 +171,14 @@ def _check_maps(maps: dict[str, Any], path: Path) -> None:
 
 
 def setup_digest() -> str:
-    """Track appearance files only in renderer params, outside scientific identity."""
+    """Track appearance files only in renderer params, outside scientific identity.
+
+    Line endings are folded to LF, so checkouts of one commit agree (t058).
+    """
     digest = hashlib.sha256()
     for name in ("colors.yml", "style.yml"):
         digest.update(name.encode("utf-8"))
-        digest.update((PLOTTING_DIR / name).read_bytes())
+        digest.update(normalize_newlines((PLOTTING_DIR / name).read_bytes()))
     return digest.hexdigest()
 
 

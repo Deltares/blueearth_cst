@@ -224,6 +224,21 @@ def selected_source_entry(catalog: Any, source: str) -> dict[str, Any]:
     )
 
 
+def extraction_evidence(paths: Sequence[str | Path]) -> str:
+    """Unit-evidence text keyed on what can change values (t058).
+
+    Catalog content with line endings folded to LF and the
+    ``historical-extraction`` method revision; never extraction code bytes,
+    whose edits the revision pin already classifies.
+    """
+    from blueearth_cst.experiment.method_revisions import HISTORICAL, method_revision
+    from blueearth_cst.shared.provenance import text_sha256
+
+    catalogs = [(str(path), text_sha256(path)) for path in paths]
+    revision = method_revision(HISTORICAL)["revision"]
+    return f"catalogs={catalogs}; extraction_revision={revision}"
+
+
 def recipe_unit_interpretation(
     catalogs: str | Path | Sequence[str | Path],
     recipe: ForcingRecipe,
@@ -235,7 +250,6 @@ def recipe_unit_interpretation(
     import hydromt
 
     from blueearth_cst.experiment.forcing_descriptor import UnitInterpretation
-    from blueearth_cst.shared.provenance import file_sha256
 
     paths = [catalogs] if isinstance(catalogs, (str, Path)) else list(catalogs)
     catalog = hydromt.DataCatalog(data_libs=paths)
@@ -280,7 +294,7 @@ def recipe_unit_interpretation(
     return UnitInterpretation(
         revision="recipe-daily/1",
         evidence=f"profiles={profiles}; extraction={recipe.extraction_fingerprint}; "
-        f"catalogs={[(str(path), file_sha256(path)) for path in paths]}",
+        f"{extraction_evidence(paths)}",
         variables=tuple(
             (name, CANONICAL_UNITS[name]) for name in recipe.required_variables
         ),

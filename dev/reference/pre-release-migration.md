@@ -1,6 +1,6 @@
 # Pre-release migration notes
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 Owner notes for cases, settings and output directories written by pre-release toolbox versions. Public
 documentation describes current behaviour only; renamed-setting, deprecation and migration notes live here.
@@ -166,6 +166,15 @@ This rebuilds map fields and their reference without forcing climate extraction.
 - Old native-only results are not upgraded or rewritten: create new historical runs/experiments.
 - Existing native-grid inventories keep their original checksum and reader semantics.
 - Older run records without measured elapsed seconds remain unavailable.
+
+### Line-ending-neutral digests (t058)
+
+Code, catalog and style digests now fold line endings to LF, so checkouts of one commit agree. This changes some identities and rule parameters once:
+
+- **WF4 experiments re-key.** The forcing unit evidence no longer carries the extraction code's bytes or raw catalog bytes; it records the newline-normalized catalog content and the `historical-extraction` method revision, and the response-reader revision is newline-normalized. Every `simulation_id` therefore changes once: continuing an existing experiment's simulation is refused, so simulate with `--new-experiment`. Saved responses stay readable, and new indicator sets can still be computed from them: the reader also accepts the same reader code's pre-t058 revision from a CRLF or an LF checkout.
+- **WF3 collections do not change.** A stochastic `collection_id` keys on the basin cells and the historical store's content only; catalog and template snapshots are recorded, not keyed. Delta collections carry a fixed unit-evidence text.
+- **Rules rerun once per project on a CRLF (Windows) checkout,** because their parameters now carry normalized digests: WF0 climate-index export, annual anomalies, diagnostic and location figures, rain-gauge comparison, basin overview, map preparation and map reference; WF1 forcing conversion and the rules keyed on `method_revisions.json`; and every rule recording `CONFIGURATION_INPUTS_DIGEST` or the source configuration. A rerun follows the hashed file's own line endings: toolbox code and style follow the checkout, while a project configuration, gauge file or referenced catalog holding CRLF reruns its rules once on any checkout. Rules whose code changed in t058 rerun everywhere.
+- **Climate-index results** written since t057 on Windows stay readable; earlier ones, and ones written on Linux before t058, recompute.
 
 ## Delta-change/1 and /2
 

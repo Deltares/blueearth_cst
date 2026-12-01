@@ -185,11 +185,10 @@ def _code_identity(paths: Sequence[str]) -> list[dict[str, str]]:
 
 
 def code_digest(path: str | Path) -> str:
-    """Ignore checkout line endings in Python code; keep lock-file bytes exact."""
-    path = Path(path)
-    if path.suffix != ".py":
-        return file_digest(path)
-    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    """Ignore checkout line endings in code, style and lock files (t058)."""
+    from blueearth_cst.shared.provenance import text_sha256
+
+    return text_sha256(path)
 
 
 def environment_identity() -> dict[str, Any]:

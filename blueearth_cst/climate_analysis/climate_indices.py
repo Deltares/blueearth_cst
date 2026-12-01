@@ -3,11 +3,26 @@
 import json
 from pathlib import Path
 
-from blueearth_cst.shared.provenance import canonical_sha256, file_sha256
+from blueearth_cst.shared.provenance import canonical_sha256, file_sha256, text_sha256
+
+#: Implementation digests of earlier code whose index values equal the current
+#: code's, accepted by :func:`load_index_results`. Each names the change that
+#: left values unchanged; a change to index values is never listed here.
+EQUIVALENT_IMPLEMENTATIONS = {
+    # t058 hashes newline-normalized source under POSIX path keys; these are the
+    # earlier raw-byte, Windows-path digests of the same code (after t057) in a
+    # CRLF and in an LF Windows checkout.
+    "4e754e06f7acf05d1a3b70ba0dcbce8da9dee2864db73ffb27c90ebef8404eaa": "t058 Windows CRLF",
+    "19ff06bb89e323639b43a48aa430ef4e081477c26b803f9031b7c87c57aac479": "t058 Windows LF",
+}
 
 
 def implementation_digest() -> str:
-    """Identify the index kernels, source qualification and table calculation."""
+    """Identify the index kernels, source qualification and table calculation.
+
+    Each file is keyed by its POSIX path and hashed with its line endings
+    folded to LF, so checkouts of one commit agree on every platform.
+    """
     package = Path(__file__).resolve().parents[1]
     paths = sorted((package / "indicators" / "climate").glob("*.py"))
     paths += [
@@ -19,7 +34,7 @@ def implementation_digest() -> str:
         package / "shared" / "interval_end.py",
     ]
     return canonical_sha256(
-        {str(p.relative_to(package)): file_sha256(p) for p in paths}
+        {p.relative_to(package).as_posix(): text_sha256(p) for p in paths}
     )
 
 
@@ -106,7 +121,11 @@ def load_index_results(record_path):
     record = json.loads(record_path.read_text(encoding="utf-8"))
     if record.get("schema_version") != "climate-index-results/1":
         raise ValueError("Unsupported climate-index results record")
-    if record.get("implementation") != implementation_digest():
+    implementation = record.get("implementation")
+    if (
+        implementation != implementation_digest()
+        and implementation not in EQUIVALENT_IMPLEMENTATIONS
+    ):
         raise ValueError(
             "Climate-index results are stale; recalculate with current code"
         )

@@ -152,8 +152,27 @@ def file_sha256(path: str | Path) -> str:
     return digest.hexdigest()
 
 
+def normalize_newlines(data: bytes) -> bytes:
+    """Fold CRLF, then any bare CR, to LF."""
+    return data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
+def text_sha256(path: str | Path) -> str:
+    """Return the SHA-256 of a text file with its line endings folded to LF.
+
+    Source, configuration and catalog files are ``text`` under
+    ``.gitattributes``, so a Windows checkout holds them CRLF, a Linux one LF,
+    and a file rewritten by a tool may hold either, while git reports all of
+    them clean. Line endings cannot change a result, so a digest that keys
+    identity, reuse, staleness or refusal on such a file hashes this form.
+    Binary data (netCDF, rasters) and toolbox-written outputs keep
+    :func:`file_sha256`.
+    """
+    return hashlib.sha256(normalize_newlines(Path(path).read_bytes())).hexdigest()
+
+
 def lock_file_sha256(path: str | Path) -> str:
-    """Return the SHA-256 of a text lock file with CRLF folded to LF.
+    """Return the SHA-256 of a text lock file with line endings folded to LF.
 
     ``pixi.lock`` and ``Manifest.toml`` are ``text`` under ``.gitattributes``,
     so a Windows checkout holds them CRLF and a Linux one LF while git reports
@@ -161,7 +180,7 @@ def lock_file_sha256(path: str | Path) -> str:
     commit must fingerprint alike in every clone, or every identity keyed on it
     re-derives per worktree.
     """
-    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    return text_sha256(path)
 
 
 def collection_canonical_bytes(value: Any) -> bytes:
@@ -757,7 +776,7 @@ def referenced_inputs_for_digest(
         path = Path(origin)
         try:
             if path.is_file():
-                entry["sha256"] = file_sha256(path)
+                entry["sha256"] = text_sha256(path)
         except OSError:
             pass
         entries.append(entry)

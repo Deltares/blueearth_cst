@@ -482,6 +482,8 @@ def test_process_death_at_every_creation_boundary_recovers_twice(
         [sys.executable, str(worker), str(root), str(payload), "create", boundary],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=90,
         env=worker_env(),
     )
@@ -584,6 +586,8 @@ def test_independent_creators_hold_project_ownership(api, prepared, tmp_path, mo
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             env=worker_env(),
         )
         for _ in range(2)

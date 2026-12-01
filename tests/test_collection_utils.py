@@ -51,6 +51,8 @@ def test_intersection_stable_across_hash_seeds():
             [sys.executable, "-c", code],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             env=env,
             check=True,
         )

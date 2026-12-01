@@ -281,13 +281,14 @@ def test_display_reference_reuses_fields_without_scientific_execution(
     assert target.read_bytes() == before
 
 
-def test_code_identity_keeps_lock_file_bytes_exact(tmp_path):
+def test_code_identity_ignores_lock_file_line_endings(tmp_path):
     lock = tmp_path / "Manifest.toml"
     lock.write_bytes(b"version = 1\n")
     before = mp.code_digest(lock)
     lock.write_bytes(b"version = 1\r\n")
+    assert mp.code_digest(lock) == before
+    lock.write_bytes(b"version = 2\n")
     assert mp.code_digest(lock) != before
-    assert mp.code_digest(lock) == mp.file_digest(lock)
 
 
 def test_changed_input_and_corrupt_payload_are_refused(prepared):
