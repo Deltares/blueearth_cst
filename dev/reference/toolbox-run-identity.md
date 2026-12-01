@@ -1,6 +1,6 @@
 # Run identity, reuse, reservations and batching
 
-Last updated: 2026-11-29
+Last updated: 2026-12-01
 
 Use this reference before changing what identifies a scenario collection, a WF4 simulation, an indicator set or a reusable historical climate store, before editing code inside a producer's pinned closure, and when changing experiment reservation or WF4 batch sizing. The [saved-results guide](../../docs/technical-manual/saved-results.md) explains saved products and reuse to users; the [architecture reference](toolbox-architecture.md) owns workflow boundaries. The modules named below own exact schemas and fields.
 
@@ -15,6 +15,7 @@ Prepared data are reused by what can change their values, not by what produced t
 - **Admission by contract:** gridded data pass their data class's contract in [`data_admission.py`](../../blueearth_cst/shared/data_admission.py) before use. A contract cannot show that two methods are equivalent, so toolbox-made artifacts also carry a method revision. Data of unknown lineage enter only through the [external routes](#external-data-routes), by contract alone.
 - **Cache first:** an expensive producer that Snakemake reschedules validates its existing output and its reuse sources for coverage and returns after local slicing, without opening a source. Snakemake's rerun triggers keep their defaults.
 - **Exact where cheap:** WF2 series area weights, basin masks and station mappings stay exact.
+- **Readable folders, record keys:** a historical store's folder is `<source>_<window>`, plus the forcing set's name for a changed extraction and `_external` for a prepared store ([`layout_paths.historical_store_key`](../../blueearth_cst/shared/layout_paths.py)). Lookup reads each store's record, never its name, so a store serves every project and forcing set whose record matches. One store occupies each name: a changed recipe, revision or coverage replaces it in place, with one log row; a reuse sibling replaced while it is read refuses the reading job's record (`write_store_record`), so the next run slices the new store under its new record.
 
 | Artifact | Keys | Coverage | Provenance only |
 |---|---|---|---|
@@ -33,7 +34,7 @@ Four routes admit independently processed data. Each runs a contract, labels the
 | Route | Key | Contract | Record | Reuse |
 |---|---|---|---|---|
 | Historical precipitation from a project-catalog entry | `climate.forcings.<name>.precip_source` naming an entry with `metadata.time_label: interval_end` (`config_composition.catalog_sources`) | canonical daily profile in `forcing_data`, then `admit_historical` | `historical-extraction` record (the toolbox extracts and regrids companions) with `external.catalog_sources`; the entry's binding adds `external_files` (size, modification time) | as any store; an edited entry changes the parse-time binding; an edited file changes the job-time record only, so a rerun of the job, or a sibling, extracts again |
-| Prepared store | `climate.forcings.<name>.prepared_store_dir` | `admit_prepared_store`: `admit_historical` without catalog entries, plus unit labels | `method = EXTERNAL_METHOD`, empty bindings, `external` with file checksums | never: method and bindings differ from every toolbox request; its store key ends in `_external`, one per source in a case; WF0 compares it when only external sets supply the source |
+| Prepared store | `climate.forcings.<name>.prepared_store_dir` | `admit_prepared_store`: `admit_historical` without catalog entries, plus unit labels | `method = EXTERNAL_METHOD`, empty bindings, `external` with file checksums | never: method and bindings differ from every toolbox request; its store key ends in `_external` (after the set's name when the recipe changes the extraction), one per source in a case; WF0 compares it when only external sets supply the source; a failed job's store is cut again from `prepared_store_dir` |
 | User projection catalog | `projections_catalog` whose text differs from the generated catalog (`fetch_gcm_raw.is_user_catalog`) | `admit_projection_raw` on every fresh slice, plus declared `metadata.calendar`, a monthly step and region containment | the usual raw-slice digest | as any raw slice |
 | Change-factor file | `delta_change.factors_path` | `delta_factors.admit_change_factors`; the dry-reference policy in `member_factors` | `external_factors` (path, checksum, capped months) in place of `wf2` | as any delta set, keyed on the file's checksum |
 

@@ -1,16 +1,15 @@
 """Unit tests for dev/scripts/prune_climate_store.py (R09 phase 1).
 
-The historical climate store is keyed `<clim_source>_<window>` and that key is
-retained by R09 (design Finding 3), so changing the source or the window strands
-its predecessor with nothing to report it. This script is that report, and its
-one hard contract is that it deletes NOTHING without `--delete`.
+The historical climate store is keyed `<source>_<window>[_<forcing set>]` and
+that key is retained by R09 (design Finding 3), so changing the source or the
+window strands its predecessor with nothing to report it. This script is that
+report, and its one hard contract is that it deletes NOTHING without `--delete`.
 """
 
 import os
 import sys
 
 import pytest
-import yaml
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "dev", "scripts"))
 import prune_climate_store as pcs  # noqa: E402
@@ -46,23 +45,25 @@ def _store(project_dir, key, payload=b"x" * 32):
     return d
 
 
-def _write_config(tmp_path, cfg):
+def _write_config(tmp_path, cfg, monkeypatch):
+    """The tool composes its config; hand it this one."""
     p = tmp_path / "cfg.yml"
-    p.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    p.write_text("# composed by the test", encoding="utf-8")
+    monkeypatch.setattr(pcs, "load_composed_config", lambda path: cfg)
     return p
 
 
-def test_active_store_key_matches_the_workflow_key():
-    """Derived the same way `snake_utils.climate_store_rule` derives it."""
-    assert pcs.active_store_key(_config("proj")) == ACTIVE
-    # Always `YYYY0101_YYYY1231` now. Under v1 this case ended mid-year and its
-    # key was `chirps_19900101_20100101`; `C-70` retyped the window to whole
-    # inclusive years, so a window that stops in January is no longer something
-    # a config can say.
-    assert (
-        pcs.active_store_key(_config("proj", source="chirps", start=1990, end=2010))
-        == "chirps_19900101_20101231"
+def test_active_store_keys_match_the_workflow_keys():
+    """Derived the same way `wf3_science.climate_store_rule` derives them."""
+    assert pcs.active_store_keys(_config("proj")) == {ACTIVE}
+    assert pcs.active_store_keys(
+        _config("proj", source="chirps", start=1990, end=2010)
+    ) == {"chirps_19900101_20101231"}
+    named = _config("proj")
+    named["climate"].update(
+        forcing={"pet": {"method": "makkink"}}, forcing_name="dry", sources=["era5"]
     )
+    assert pcs.active_store_keys(named) == {f"{ACTIVE}_dry"}
 
 
 def test_a_changed_window_strands_its_predecessor(tmp_path):
@@ -70,7 +71,7 @@ def test_a_changed_window_strands_its_predecessor(tmp_path):
     proj = tmp_path / "proj"
     _store(proj, ACTIVE)
     _store(proj, "era5_19900101_20101231")  # the previous window
-    orphans = pcs.find_orphans(proj, ACTIVE)
+    orphans = pcs.find_orphans(proj, {ACTIVE})
     assert [p.name for p in orphans] == ["era5_19900101_20101231"]
 
 
@@ -78,29 +79,38 @@ def test_a_changed_source_strands_its_predecessor(tmp_path):
     proj = tmp_path / "proj"
     _store(proj, ACTIVE)
     _store(proj, "chirps_20000101_20201231")
-    assert [p.name for p in pcs.find_orphans(proj, ACTIVE)] == [
+    assert [p.name for p in pcs.find_orphans(proj, {ACTIVE})] == [
         "chirps_20000101_20201231"
     ]
+
+
+def test_engine_and_comparison_folders_are_never_stores(tmp_path):
+    """`_engine/previous/` links and `source_comparison/` are not orphans."""
+    proj = tmp_path / "proj"
+    _store(proj, ACTIVE)
+    _store(proj, f"_engine/previous/{ACTIVE}")
+    (proj / pcs.STORE_ROOT / "source_comparison" / "plots").mkdir(parents=True)
+    assert pcs.find_orphans(proj, {ACTIVE}) == []
 
 
 def test_the_active_store_is_never_an_orphan(tmp_path):
     proj = tmp_path / "proj"
     _store(proj, ACTIVE)
-    assert pcs.find_orphans(proj, ACTIVE) == []
+    assert pcs.find_orphans(proj, {ACTIVE}) == []
 
 
-def test_missing_store_root_is_not_an_error(tmp_path, capsys):
-    cfg = _write_config(tmp_path, _config(tmp_path / "proj"))
+def test_missing_store_root_is_not_an_error(tmp_path, capsys, monkeypatch):
+    cfg = _write_config(tmp_path, _config(tmp_path / "proj"), monkeypatch)
     assert pcs.main(["--config", str(cfg)]) == 0
     assert "does not exist" in capsys.readouterr().out
 
 
-def test_dry_run_is_the_default_and_deletes_nothing(tmp_path, capsys):
+def test_dry_run_is_the_default_and_deletes_nothing(tmp_path, capsys, monkeypatch):
     """The hard contract: reporting never destroys."""
     proj = tmp_path / "proj"
     _store(proj, ACTIVE)
     stale = _store(proj, "era5_19900101_20101231")
-    cfg = _write_config(tmp_path, _config(proj))
+    cfg = _write_config(tmp_path, _config(proj), monkeypatch)
 
     assert pcs.main(["--config", str(cfg)]) == 0
     out = capsys.readouterr().out
@@ -110,11 +120,11 @@ def test_dry_run_is_the_default_and_deletes_nothing(tmp_path, capsys):
     assert (stale / "extract_historical.nc").exists()
 
 
-def test_delete_flag_removes_only_the_orphans(tmp_path, capsys):
+def test_delete_flag_removes_only_the_orphans(tmp_path, capsys, monkeypatch):
     proj = tmp_path / "proj"
     active = _store(proj, ACTIVE)
     stale = _store(proj, "era5_19900101_20101231")
-    cfg = _write_config(tmp_path, _config(proj))
+    cfg = _write_config(tmp_path, _config(proj), monkeypatch)
 
     assert pcs.main(["--config", str(cfg), "--delete"]) == 0
     assert not stale.exists()
@@ -122,15 +132,17 @@ def test_delete_flag_removes_only_the_orphans(tmp_path, capsys):
     assert "deleted 1 store(s)" in capsys.readouterr().out
 
 
-def test_an_absent_active_store_is_reported_not_treated_as_an_orphan(tmp_path, capsys):
+def test_an_absent_active_store_is_reported_not_treated_as_an_orphan(
+    tmp_path, capsys, monkeypatch
+):
     """A project whose window just changed has no active store yet; the stale
     one is still the orphan, and the active key is merely noted as pending."""
     proj = tmp_path / "proj"
     stale = _store(proj, "era5_19900101_20101231")
-    cfg = _write_config(tmp_path, _config(proj))
+    cfg = _write_config(tmp_path, _config(proj), monkeypatch)
     assert pcs.main(["--config", str(cfg)]) == 0
     out = capsys.readouterr().out
-    assert "the active store is absent" in out
+    assert f"{ACTIVE}/ is absent" in out
     assert stale.is_dir()
 
 
@@ -149,4 +161,4 @@ def test_a_sub_day_window_is_no_longer_expressible(tmp_path):
     the path is unreachable from a config rather than assume it is live.
     """
     with pytest.raises((TypeError, ValueError)):
-        pcs.active_store_key(_config("proj", start="2000-01-01T06:00:00"))
+        pcs.active_store_keys(_config("proj", start="2000-01-01T06:00:00"))

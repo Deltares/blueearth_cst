@@ -332,7 +332,7 @@ spatial_dir = f"{project_dir}/data/spatial"
 # Variable x kind is a fixed cross-product, fully knowable at parse time.
 # One key per executed recipe: `None` is the single-recipe layout (t014).
 from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
-from blueearth_cst.shared.named_forcings import HistoricalLayout, composed_forcing_ids
+from blueearth_cst.shared.named_forcings import HistoricalLayout, active_forcing_name, composed_forcing_ids
 from blueearth_cst.shared.forcing_labels import forcing_label
 FORCING_IDS = composed_forcing_ids(climate_cfg, my_cfg)
 FORCING_KEYS = (None,) if FORCING_IDS is None else FORCING_IDS
@@ -381,6 +381,7 @@ CLIMATE_STORE = climate_store_rule(
     basin_index=basin_index,
     forcing=climate_cfg.get("forcing"),
     prepared_store_dir=climate_cfg.get("prepared_store_dir"),
+    forcing_name=active_forcing_name(climate_cfg),
 )
 store_dir = CLIMATE_STORE.store_dir
 RECIPE_STORES = {
@@ -397,6 +398,7 @@ RECIPE_STORES = {
         basin_index=basin_index,
         forcing=recipe["forcing"],
         prepared_store_dir=recipe.get("prepared_store_dir"),
+        forcing_name=key or active_forcing_name(climate_cfg),
     )
     for key, recipe in RECIPES.items()
 }

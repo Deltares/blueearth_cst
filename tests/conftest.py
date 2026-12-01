@@ -220,7 +220,15 @@ def model_build_config(config):
 
 
 _INTERNAL_CLIMATE = frozenset(
-    {"sources", "selected", "forcing", "forcing_id", "forcings", "default_forcing"}
+    {
+        "sources",
+        "selected",
+        "forcing",
+        "forcing_id",
+        "forcing_name",
+        "forcings",
+        "default_forcing",
+    }
 )
 
 
@@ -278,14 +286,15 @@ def public_climate(climate: dict) -> dict:
             result["default_forcing"] = climate["default_forcing"]
         return result
     selected = climate.get("selected")
-    sets = {selected: body(selected, climate.get("forcing"))} if selected else {}
+    name = climate.get("forcing_name", selected)
+    sets = {name: body(selected, climate.get("forcing"))} if selected else {}
     for source in climate.get("sources") or []:
-        if source not in sets:
+        if source not in sets and source != selected:
             sets[source] = {"precip_source": source}
     if sets:
         result["forcings"] = sets
         if len(sets) > 1 and selected:
-            result["default_forcing"] = selected
+            result["default_forcing"] = name
     return result
 
 

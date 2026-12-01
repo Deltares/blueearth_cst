@@ -7,12 +7,13 @@ different artifact class in a different tree with a different key, so it gets
 its own script rather than a second mode in that one.
 
 **Why orphans happen here.**
-``data/climate/historical/<clim_source>_<start>_<end>/``
-is a *cache key*, not multi-window support (R09 design Finding 3,
-`dev/records/milestones/r09/migration_project-tree.md`): two experiments sharing a
-source and a window reuse one extraction. The consequence is that changing
-``shared.clim_historical`` or ``shared.historical_window`` mints a NEW key and
-strands the predecessor — with nothing in the repository to report it. Snakemake
+``data/climate/historical/<source>_<start>_<end>[_<forcing set>][_external]/``
+is a readable cache key, not multi-window support (R09 design Finding 3,
+`dev/records/milestones/r09/migration_project-tree.md`): every forcing set and
+comparison sharing a source's default extraction and the window reuse one store.
+Changing ``climate.window``, dropping a forcing set or a dataset mints no key for
+the old folder and strands it. A store job replaces a changed store at the same
+name and removes its forcing set's pre-t055 digest-named folder itself; Snakemake
 cannot clean a directory it no longer declares.
 
 Orphaned stores cannot corrupt a product: every consumer declares the active
@@ -43,45 +44,66 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
-import yaml  # noqa: E402
-
+from blueearth_cst.shared.config_composition import (  # noqa: E402
+    load_composed_config,
+)
+from blueearth_cst.shared.data_reuse import RECORD_RELPATH  # noqa: E402
+from blueearth_cst.shared.layout_paths import historical_store_key  # noqa: E402
+from blueearth_cst.shared.named_forcing_producers import (  # noqa: E402
+    external_store_supply,
+    store_key_owners,
+)
 from blueearth_cst.shared.snake_utils import (  # noqa: E402
     historical_window_bounds,
     slugify_window,
 )
 
-#: The store root, project-root-relative. Kept as one constant because R09 P2
-#: moves it to ``data/climate/historical/`` — one edit, not a search.
+#: The store root, project-root-relative.
 STORE_ROOT = "data/climate/historical"
 
 
-def active_store_key(config: dict) -> str:
-    """The store key the config resolves to, built exactly as the workflow builds it.
+def active_store_keys(config: dict) -> set[str]:
+    """Every store folder the composed config resolves to.
 
-    Mirrors ``snake_utils.climate_store_rule``: ``<clim_source>_<window slug>``,
-    keyed at day resolution. Derived rather than globbed, so a key the workflow
+    The forcing sets' stores (``named_forcing_producers.store_key_owners``,
+    the keys ``climate_store_rule`` builds) and the stores WF0 compares. Derived rather than globbed, so a key the workflows
     would not produce counts as an orphan instead of as a second active store.
     """
-    # v2 (`C-01`, `C-44`, `C-70`): `shared:` dissolved, so the source is
-    # `climate.selected` and the window is `climate.window` -- INCLUSIVE YEARS
-    # rather than ISO timestamps. The store key is still ISO at day resolution,
-    # so the conversion goes through the same helper `climate_store_rule` uses.
-    # Formatting the years here instead would be a second implementation of the
-    # key, free to drift from the one a run actually builds -- and a key that
-    # does not match makes the ACTIVE store look like an orphan, which this tool
-    # offers to delete.
-    start, end = historical_window_bounds(config["climate"]["window"])
-    return f"{config['climate']['selected']}_" + slugify_window(
-        start.isoformat(), end.isoformat()
+    climate = config["climate"]
+    start, end = historical_window_bounds(climate["window"])
+    window = slugify_window(start.isoformat(), end.isoformat())
+    keys = {
+        key.replace("<window>", window) for key in store_key_owners(climate).values()
+    }
+    # WF0's other compared datasets (`analyze_climate.smk`, `_candidate_store`):
+    # the default store, unless only external sets supply the dataset.
+    keys.update(
+        historical_store_key(source, window)
+        for source in climate.get("sources") or ()
+        if source != climate.get("selected")
+        and external_store_supply(climate, source) is None
     )
+    return keys
 
 
-def find_orphans(project_dir: Path, active_key: str) -> list[Path]:
-    """Store dirs under ``data/climate/historical/`` other than the active one."""
+def find_orphans(project_dir: Path, active_keys: set[str]) -> list[Path]:
+    """Stores under ``data/climate/historical/`` that no active key names.
+
+    Only folders holding a store (its extract or record) count; ``_engine/``
+    (including the ``previous/`` links a store job keeps) and other
+    underscore or dot folders, and ``source_comparison/``, are never stores.
+    """
     root = project_dir / STORE_ROOT
     if not root.is_dir():
         return []
-    return sorted(p for p in root.iterdir() if p.is_dir() and p.name != active_key)
+    return sorted(
+        p
+        for p in root.iterdir()
+        if p.is_dir()
+        and not p.name.startswith(("_", "."))
+        and p.name not in active_keys
+        and ((p / "extract_historical.nc").is_file() or (p / RECORD_RELPATH).is_file())
+    )
 
 
 def _dir_size(path: Path) -> int:
@@ -103,26 +125,25 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    with open(args.config, encoding="utf-8") as handle:
-        config = yaml.safe_load(handle)
+    config = load_composed_config(args.config)
 
     project_dir = Path(config["project"]["project_dir"])
-    active = active_store_key(config)
+    active = active_store_keys(config)
     root = project_dir / STORE_ROOT
 
     print(f"project        : {project_dir}")
     print(f"store root     : {root}")
-    print(f"active key     : {active}")
+    print(f"active keys    : {', '.join(sorted(active))}")
 
     if not root.is_dir():
         print(f"nothing to do: {root} does not exist")
         return 0
 
-    if not (root / active).is_dir():
-        print(
-            "    NOTE     the active store is absent; it will be extracted "
-            "on the next run"
-        )
+    for key in sorted(active):
+        if not (root / key).is_dir():
+            print(
+                f"    NOTE     {key}/ is absent; the next run that needs it extracts it"
+            )
 
     orphans = find_orphans(project_dir, active)
     print(f"orphans        : {len(orphans)}")

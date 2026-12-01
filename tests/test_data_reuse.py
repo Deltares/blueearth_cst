@@ -282,8 +282,11 @@ def test_candidates_are_own_store_then_project_then_sources(tmp_path, region_fil
     project, sibling = tmp_path / "trial" / "outputs", tmp_path / "v2" / "outputs"
     data = _dataset("1995-01-02", "2014-12-31")
     own = _store(project, "era5_19950101_20141231", data, record, region_file)
-    other = _store(project, "era5_19900101_20201231", data, record, region_file)
-    _store(project, "chirps_19950101_20141231", data, record, region_file)
+    # Recognized by its record, not its name: a forcing set's folder.
+    other = _store(project, "era5_19900101_20201231_dry", data, record, region_file)
+    chirps = {**record, "clim_source": "chirps"}
+    _store(project, "era5_19950101_20141231_chirps", data, chirps, region_file)
+    (project / data_reuse.HISTORICAL_STORE_DIR / "source_comparison").mkdir()
     remote = _store(sibling, "era5_19950101_20141231", data, record, region_file)
 
     assert data_reuse.candidate_stores(own, [sibling, own.parent], "era5") == [
@@ -438,3 +441,144 @@ def test_project_label_names_trial_and_project_dir(tmp_path):
         tmp_path / "gabon" / "v2" / "outputs" / "data" / "climate" / "historical" / "x"
     )
     assert data_reuse.project_label(path) == "v2/outputs"
+
+
+# --- t055: one store per readable name -----------------------------------------
+
+_FOLDER_RECORD = {
+    "schema": data_reuse.RECORD_SCHEMA,
+    "method": {"producer": "historical-extraction", "revision": 3},
+    "clim_source": "eobs",
+    "forcing_required": True,
+    "extraction_fingerprint": "e030506b0ca5" + "0" * 52,
+    "bindings": {},
+    "window": {"start": "2006-01-01T00:00:00", "end": "2021-12-31T00:00:00"},
+}
+
+
+def _folder(root: Path, name: str, record=_FOLDER_RECORD, payload=b"old") -> Path:
+    """A complete store: data, mask and record (no netCDF needed here)."""
+    store = root / name
+    store.mkdir(parents=True)
+    (store / "extract_historical.nc").write_bytes(payload)
+    (store / "basin_cells.csv").write_bytes(b"cells")
+    data_reuse.write_store_record(store, record)
+    return store
+
+
+def _previous(store: Path) -> Path:
+    return store.parent / data_reuse.PREVIOUS_DIR / store.name
+
+
+def test_a_replaced_store_survives_a_failed_job_and_is_restored(tmp_path):
+    """Snakemake removes a failed job's outputs; the kept links restore them."""
+    store = _folder(tmp_path, "eobs_20060101_20211231_eobs_full_external")
+    data_reuse.retain_previous_store(store)
+    kept = _previous(store) / "extract_historical.nc"
+    assert kept.read_bytes() == b"old"
+    for name in ("extract_historical.nc", "basin_cells.csv"):
+        (store / name).unlink()  # the failed job's cleanup
+    data_reuse.retain_previous_store(store)
+    assert (store / "extract_historical.nc").read_bytes() == b"old"
+    assert data_reuse._read_record(store) == _FOLDER_RECORD
+    # Kept again for this job, until its record is written.
+    assert kept.is_file()
+
+
+def test_an_incomplete_kept_store_is_dropped_not_restored(tmp_path):
+    store = _folder(tmp_path, "eobs_20060101_20211231")
+    data_reuse.retain_previous_store(store)
+    (_previous(store) / data_reuse.RECORD_RELPATH).unlink()
+    for name in ("extract_historical.nc", "basin_cells.csv"):
+        (store / name).unlink()
+    data_reuse.retain_previous_store(store)
+    assert not (store / "extract_historical.nc").exists()
+    assert not _previous(store).exists()
+
+
+def test_without_hard_links_the_store_is_left_unprotected(
+    tmp_path, monkeypatch, capsys
+):
+    store = _folder(tmp_path, "eobs_20060101_20211231")
+
+    def refuse(src, dst):
+        raise OSError(1, "Operation not permitted")
+
+    monkeypatch.setattr(data_reuse.os, "link", refuse)
+    data_reuse.retain_previous_store(store)
+    assert not _previous(store).exists()
+    assert (store / "extract_historical.nc").read_bytes() == b"old"
+    assert "not protected against a failed replacement" in capsys.readouterr().out
+
+
+def test_the_new_record_drops_the_kept_store_and_names_the_replacement(
+    tmp_path, capsys
+):
+    store = _folder(tmp_path, "eobs_20060101_20211231")
+    data_reuse.retain_previous_store(store)
+    longer = {**_FOLDER_RECORD, "window": {**_FOLDER_RECORD["window"], "end": "x"}}
+    (store / "extract_historical.nc").unlink()
+    (store / "extract_historical.nc").write_bytes(b"new")
+    data_reuse.write_store_record(store, longer)
+    assert not _previous(store).exists()
+    assert (store / "extract_historical.nc").read_bytes() == b"new"
+    assert "Replaced the previous eobs_20060101_20211231 store" in (
+        capsys.readouterr().out
+    )
+
+
+def test_the_forcing_sets_digest_named_folder_is_removed_once(tmp_path, capsys):
+    """Rebuilt from the record; a folder of another recipe stays."""
+    legacy = _folder(tmp_path, "eobs_20060101_20211231_e030506b0ca5_external")
+    other = {**_FOLDER_RECORD, "extraction_fingerprint": "f" * 64}
+    unrelated = _folder(tmp_path, "eobs_20060101_20211231_ffffffffffff", other)
+    external = {**_FOLDER_RECORD, "external": {"prepared_store_dir": "/data/eobs"}}
+    data_reuse.write_store_record(legacy, external)
+    store = _folder(tmp_path, "eobs_20060101_20211231_eobs_full_external", external)
+    assert not legacy.exists()
+    assert unrelated.is_dir()
+    assert (store / "extract_historical.nc").is_file()
+    assert "Removed eobs_20060101_20211231_e030506b0ca5_external" in (
+        capsys.readouterr().out
+    )
+
+
+def test_a_served_store_changed_while_read_refuses_the_record(tmp_path):
+    """A reuse sibling replaced mid-read is not a silent new source."""
+    sibling = _folder(tmp_path / "other", "eobs_20060101_20211231")
+    matched = data_reuse._record_text(sibling)
+    data_reuse.write_store_record(
+        sibling, {**_FOLDER_RECORD, "extraction_fingerprint": "f" * 64}
+    )
+    data_reuse._SERVED[:] = [(sibling, matched)]
+    own = tmp_path / "own" / "eobs_20060101_20211231"
+    own.mkdir(parents=True)
+    with pytest.raises(ValueError, match="changed while it was read"):
+        data_reuse.write_store_record(own, _FOLDER_RECORD)
+    assert not (own / data_reuse.RECORD_RELPATH).exists()
+    data_reuse._SERVED.clear()
+
+
+def test_two_forcing_sets_on_one_store_folder_are_refused():
+    from blueearth_cst.shared.named_forcing_producers import store_key_owners
+
+    climate = {
+        "forcings": {
+            "obs": {
+                "selected": "eobs",
+                "forcing": {
+                    "temp_pet_source": "eobs",
+                    "orography_source": "eobs_orography",
+                },
+                "prepared_store_dir": "/data/eobs",
+            },
+            "obs_external": {
+                "selected": "eobs",
+                "forcing": {"pet": {"method": "makkink"}},
+            },
+        }
+    }
+    with pytest.raises(ValueError, match=r"forcings\.obs and climate\.forcings"):
+        store_key_owners(climate)
+    climate["forcings"].pop("obs_external")
+    assert store_key_owners(climate) == {"obs": "eobs_<window>_obs_external"}

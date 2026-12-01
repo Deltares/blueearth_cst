@@ -31,7 +31,8 @@ describe how the source files are read.
 | CMIP6 source stores | Zarr; monthly fields read remotely with HydroMT/xarray and GCS access |
 
 The two historical-climate files reside together under
-`data/climate/historical/<source>_<window>/`. The extractor keeps a rectangular extent with one
+`data/climate/historical/<source>_<window>/` (`<source>_<window>_<forcing set>/` for a forcing set that
+changes the source's extraction). The extractor keeps a rectangular extent with one
 source-grid cell of padding on each side for forcing reprojection. `basin_cells.csv` selects the
 intersecting cells used by the generator; the padding does not enlarge the basin.
 

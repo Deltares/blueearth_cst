@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "1e92da4bbedb0b6110c505a67fc157a9481be9007b98470d551d5bb93a5c65e8",
+      "closure_sha256": "11db26e892c7bf21f18ac9608c1004fed3da961625ee705d90f982a049c02e45",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -95,7 +95,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "dc1c47edd00330bda824387d39ab0f25a09dd7ef382ab41195b65a3e160f03fe"
+          "sha256": "8b5b73e0b42e91aabd2ff09e262a00b9e95d1b6477cb418e20d789c4f93b7237"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -124,12 +124,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "add run_time_bounds for the WF1 [time] window; extraction unchanged"
+        "reason": "t055: readable store folders; record-based candidate lookup, previous-store links and legacy folder removal"
       },
       "revision": 3
     },
     "indicator-set": {
-      "closure_sha256": "89e471f5890f81eeca3d713977df52a7eee63f90404810eb59531a244c9bdc9e",
+      "closure_sha256": "b215d01015f9656db941fbca9c8a185f24b835e3aff0626d0619feab1e1ceaac",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -353,7 +353,7 @@
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
-          "sha256": "c165747803ae2b6f6aafb3fab9fd845e6fa1033072b4aebfe2e921c8ca527c74"
+          "sha256": "6076d2b383e98cda1a331acefddb2bed99a1fb7cbf914cc33568d1a23544f3d4"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -386,12 +386,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
+        "reason": "t055: named_forcings keeps a single forcing set's name for store folders"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "22b3abc30485477e8c661564e8144f003c242a9f6cf42ea1b82c5b26d644dc51",
+      "closure_sha256": "9b1924c65d8c312486aa60287a49953084dada5b95d9d20257cff9f8de33aec8",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -423,7 +423,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "c359e00021aec8268c615aa5b16f4c544cddd9596b5f0824dc3d50a1205975a4"
+          "sha256": "acbcd38cd24f4d98a465c71784fd66b8ccc8c38e8b55f2df22a4aa0147f9b021"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -466,8 +466,16 @@
           "sha256": "7746fd87d3c2cbacda071582c487ce20897c195b7c745d2b51ef0945d5414660"
         },
         {
+          "path": "blueearth_cst/shared/layout_paths.py",
+          "sha256": "287379e1429598d199ccb064bb01e0fc1302b45528d1e98d3b53452379931dab"
+        },
+        {
+          "path": "blueearth_cst/shared/named_forcings.py",
+          "sha256": "6076d2b383e98cda1a331acefddb2bed99a1fb7cbf914cc33568d1a23544f3d4"
+        },
+        {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "13b5cf2bbb9258b76a57861dcaae24a907596b878a996962d9edb27ad27f344e"
+          "sha256": "1491ed621a06b46c7211a875dbb425bb0bee4036a8f9729d97fcbbfff2ed5da9"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -491,8 +499,8 @@
         }
       ],
       "last_record": {
-        "kind": "bump",
-        "reason": "WF3 resamples interval_end store stamps by the day they describe (t054)"
+        "kind": "no-numerical-change",
+        "reason": "t055: readable historical store folder names (forcing-set name, digest guard)"
       },
       "revision": 2
     },

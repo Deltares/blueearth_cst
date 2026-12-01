@@ -23,6 +23,7 @@ from blueearth_cst.shared.forcing_recipe import (
     is_default_extraction,
     normalize_forcing_recipe,
 )
+from blueearth_cst.shared.layout_paths import historical_store_key
 
 DEFAULT_SEED = ADVANCED_SETTINGS["defaults"]["seed"]
 
@@ -414,6 +415,7 @@ def climate_store_rule(
     forcing_required=True,
     forcing=None,
     prepared_store_dir=None,
+    forcing_name=None,
 ) -> ClimateStoreRule:
     """Build the one producer contract for ``data/climate/historical/<key>/``
     (R07 B1).
@@ -483,6 +485,12 @@ def climate_store_rule(
         current region and window and slices it into a store of its own
         (``<key>_external``), recorded as external; no catalog
         source is read. Omitted from params when unset.
+    forcing_name : str, optional
+        The ``climate.forcings`` name of the set this store serves
+        (``named_forcings.active_forcing_name``). Required when ``forcing``
+        changes the source's extraction: the store folder is then
+        ``<source>_<window>_<name>`` (``layout_paths.historical_store_key``),
+        readable and digest-free. Never in params, so it decides no rerun.
 
     Returns
     -------
@@ -495,7 +503,8 @@ def climate_store_rule(
         If ``historical_window`` is not a mapping.
     ValueError
         If either window endpoint is missing, or carries a sub-day component
-        the day-resolution store key cannot represent (``slugify_window``).
+        the day-resolution store key cannot represent (``slugify_window``);
+        or if a changed extraction has no ``forcing_name``.
     """
     if not isinstance(historical_window, Mapping):
         raise TypeError(
@@ -525,17 +534,25 @@ def climate_store_rule(
     # Byte-for-byte the key wf3 built inline before R07 (P3-1 §4/§4c/§4d): two
     # experiments sharing clim_historical + historical_window resolve to the
     # same dir and reuse the extraction.
-    store_key = f"{clim_source}_{slugify_window(starttime, endtime)}"
     recipe = normalize_forcing_recipe(clim_source, forcing)
     changed_extraction = forcing_required and not is_default_extraction(recipe)
-    if changed_extraction:
-        store_key += f"_{recipe.extraction_fingerprint[:12]}"
+    if changed_extraction and not forcing_name:
+        raise ValueError(
+            f"climate_store_rule: the {clim_source} store of a changed extraction "
+            "needs its forcing set's name (forcing_name) for its folder"
+        )
     if prepared_store_dir is not None:
-        # Its own folder, so a toolbox store of the recipe is never replaced
-        # by external data. Readable, with no digest (dev-naming-conventions):
-        # composition admits one external store per source.
         prepared_store_dir = os.fspath(Path(prepared_store_dir).resolve())
-        store_key += "_external"
+    # Readable and digest-free (dev-naming-conventions): a changed extraction is
+    # named by its forcing set, and a prepared store gets its own `_external`
+    # folder, so a toolbox store of the recipe is never replaced by external
+    # data. The extraction fingerprint stays in the store's `_engine/` record.
+    store_key = historical_store_key(
+        clim_source,
+        slugify_window(starttime, endtime),
+        forcing_name=forcing_name if changed_extraction else None,
+        external=prepared_store_dir is not None,
+    )
     # R9 P2 commit 2: the store moves under `data/climate/`, and the KEY IS
     # RETAINED. `<clim_source>_<window>` is a cache key, not multi-window
     # support (R9 design Finding 3): two experiments sharing a source and a

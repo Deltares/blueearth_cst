@@ -315,9 +315,14 @@ def test_store_params_and_path_exclude_preparation_only_changes():
     original = climate_store_rule(*args)
     pressure = climate_store_rule(*args, forcing={"press_correction": False})
     temperature = climate_store_rule(*args, forcing={"temp_correction": False})
-    makkink = climate_store_rule(*args, forcing={"pet": {"method": "makkink"}})
+    makkink = climate_store_rule(
+        *args, forcing={"pet": {"method": "makkink"}}, forcing_name="makkink"
+    )
     assert original == pressure == temperature
     assert original.store_dir != makkink.store_dir
+    assert makkink.store_dir.endswith("/era5_20000101_20161231_makkink")
+    with pytest.raises(ValueError, match="forcing_name"):
+        climate_store_rule(*args, forcing={"pet": {"method": "makkink"}})
     assert original.inputs == makkink.inputs
     assert "press_correction" not in makkink.params["forcing"]
 
@@ -338,6 +343,7 @@ def test_native_grid_projection_preserves_explicit_companion_admission():
         {"start": 2000, "end": 2016},
         "catalog.yml",
         forcing=recipe.settings(),
+        forcing_name="native",
     )
     transmitted = normalize_forcing_recipe("chirps", store.params["forcing"])
     assert transmitted.extraction_dict() == recipe.extraction_dict()

@@ -156,6 +156,7 @@ def historical_binding(config: dict, settings: dict) -> dict:
             "pet_method": None,
         }
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.named_forcings import active_forcing_name
     from blueearth_cst.shared.wf3_science import (
         DEFAULT_BASIN_INDEX,
         DEFAULT_HYDROGRAPHY,
@@ -191,6 +192,7 @@ def historical_binding(config: dict, settings: dict) -> dict:
         historical_window=climate["window"],
         forcing=recipe.settings(),
         prepared_store_dir=climate.get("prepared_store_dir"),
+        forcing_name=active_forcing_name(climate),
     )
     return {
         "path": Path(store.store_dir) / "extract_historical.nc",

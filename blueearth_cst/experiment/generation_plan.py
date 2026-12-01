@@ -192,6 +192,7 @@ def generation_configuration(config, repository, *, stage=True):
     sources = basin.get("sources") or {}
     catalogs = project["catalog"]
     catalogs = [catalogs] if isinstance(catalogs, str) else list(catalogs)
+    from blueearth_cst.shared.named_forcings import active_forcing_name
     from blueearth_cst.shared.workflow_archive_launch import stage_shared_dependency
 
     staged_catalogs = [
@@ -221,6 +222,7 @@ def generation_configuration(config, repository, *, stage=True):
         historical_window=climate["window"],
         forcing=recipe.settings(),
         prepared_store_dir=climate.get("prepared_store_dir"),
+        forcing_name=active_forcing_name(climate),
     )
     _, historical_end = window_year_pair(climate["window"], "climate.window")
     region = region_rule(**shared)

@@ -36,13 +36,13 @@ def forcing_store_sources(climate: Mapping[str, object]) -> frozenset[str]:
 
 def external_store_supply(
     climate: Mapping[str, object], source: str
-) -> tuple[object, str] | None:
-    """``(forcing, prepared_store_dir)`` of the set supplying ``source`` externally.
+) -> tuple[str, object, str] | None:
+    """``(name, forcing, prepared_store_dir)`` of the set supplying ``source`` externally.
 
     WF0 compares one store per dataset. When every declared set selecting
     ``source`` names a ``prepared_store_dir``, nothing extracts that dataset,
-    so its external store (``<source>_<window>_external``) is the one compared,
-    declared with the same recipe as WF1's. Returns None when any set extracts
+    so its external store (``<source>_<window>[_<name>]_external``) is the one
+    compared, declared with the same recipe and name as WF1's. Returns None when any set extracts
     ``source`` or none declares it. Raises ValueError when two sets supply it
     externally, as composition does: one source holds one external store.
     """
@@ -62,7 +62,50 @@ def external_store_supply(
         )
     if extracted or not supplied:
         return None
-    return supplied[0][1], supplied[0][2]
+    return supplied[0]
+
+
+def store_key_owners(climate: Mapping[str, object]) -> dict[str, str]:
+    """The store folder each named forcing set mints, by set name.
+
+    Keys follow ``layout_paths.historical_store_key``: sets with their
+    source's default extraction share ``<source>``, and a changed extraction
+    adds the set's name; ``<window>`` stands for the shared window slug. Raises
+    ValueError naming both sets when two sets with different recipes would
+    write one folder. Recipes resolve as in :func:`_resolved_recipes`.
+    """
+    from blueearth_cst.shared.forcing_recipe import (
+        is_default_extraction,
+        normalize_forcing_recipe,
+    )
+    from blueearth_cst.shared.named_forcings import active_forcing_name
+
+    declared = _resolved_recipes(climate)
+    if not declared and isinstance(climate.get("selected"), str):
+        # One forcing set: composition keeps it in the single-recipe form.
+        declared = {active_forcing_name(climate) or climate["selected"]: climate}
+    owners: dict[str, str] = {}
+    recipes: dict[str, tuple] = {}
+    keys: dict[str, str] = {}
+    for name, recipe in declared.items():
+        source = recipe["selected"]
+        prepared = recipe.get("prepared_store_dir")
+        normalized = normalize_forcing_recipe(source, recipe.get("forcing"))
+        suffix = "" if is_default_extraction(normalized) else f"_{name}"
+        if prepared:
+            suffix += "_external"
+        key = f"{source}_<window>{suffix}"
+        identity = (normalized.extraction_fingerprint, prepared)
+        if key in owners and recipes[key] != identity:
+            raise ValueError(
+                f"climate.forcings.{owners[key]} and climate.forcings.{name} "
+                f"would both write the historical store folder {key!r}; "
+                "rename one forcing set"
+            )
+        owners.setdefault(key, name)
+        recipes.setdefault(key, identity)
+        keys[name] = key
+    return keys
 
 
 def _resolved_recipes(climate: Mapping[str, object]) -> dict[str, Mapping]:
