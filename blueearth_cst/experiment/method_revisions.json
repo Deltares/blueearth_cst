@@ -129,7 +129,7 @@
       "revision": 3
     },
     "indicator-set": {
-      "closure_sha256": "b215d01015f9656db941fbca9c8a185f24b835e3aff0626d0619feab1e1ceaac",
+      "closure_sha256": "16190c5cb3ffc00ec905b8e1a7484c7da5517be9a626c3faa8e5c02e5fa5db60",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -365,7 +365,7 @@
         },
         {
           "path": "blueearth_cst/shared/provenance.py",
-          "sha256": "0164b52da52c2143248589106d79b1cde68e9b8a56ea2b87eff1b51adda934fb"
+          "sha256": "33bf376f4576d5ee73e3123f96dfea549a299cf9c7e7f24f17ecfc0d5a406cfc"
         },
         {
           "path": "blueearth_cst/shared/response_tables.py",
@@ -386,7 +386,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: named_forcings keeps a single forcing set's name for store folders"
+        "reason": "t058 line-ending-neutral text digest helper in provenance.py"
       },
       "revision": 1
     },
@@ -505,7 +505,7 @@
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "87a4453f85a86e593dc943ef74ca1ac5a29965274d248666668a34fe43ad5f1d",
+      "closure_sha256": "0bba951f881d677063e10d855b82dc165f6dd27d18c0f65547cf65efa391f0d9",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -637,7 +637,7 @@
         },
         {
           "path": "blueearth_cst/shared/provenance.py",
-          "sha256": "0164b52da52c2143248589106d79b1cde68e9b8a56ea2b87eff1b51adda934fb"
+          "sha256": "33bf376f4576d5ee73e3123f96dfea549a299cf9c7e7f24f17ecfc0d5a406cfc"
         },
         {
           "path": "blueearth_cst/shared/resource_timing.jl",
@@ -666,7 +666,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: declare the historical _engine/previous/ links"
+        "reason": "t058 line-ending-neutral text digest helper in provenance.py"
       },
       "revision": 1
     }
