@@ -1,5 +1,6 @@
 """Complete retained compact response coverage without native scalar inputs."""
 
+import hashlib
 import tomllib
 from pathlib import Path
 
@@ -11,7 +12,11 @@ from blueearth_cst.experiment.content_identity import (
 )
 from blueearth_cst.experiment.simulation_record import atomic_record
 from blueearth_cst.experiment.wflow_response_reader import ResponseRequest
-from blueearth_cst.shared.provenance import text_sha256
+from blueearth_cst.shared.provenance import (
+    file_sha256,
+    normalize_newlines,
+    text_sha256,
+)
 from blueearth_cst.shared.response_tables import open_table_responses, read_table_record
 
 
@@ -38,22 +43,48 @@ def _reader_changed(experiment_root, recorded):
     )
 
 
+_READER_FILES = (
+    "response_series.py",
+    "../shared/response_tables.py",
+    "../shared/csv_output.py",
+)
+
+
+def _reader_digest(digest_file) -> str:
+    directory = Path(__file__).parent
+    return content_sha256(
+        [
+            {"path": name, "sha256": digest_file(directory / name)}
+            for name in _READER_FILES
+        ]
+    )
+
+
 def response_reader_revision():
     """Fingerprint the compact reader and neutral validation implementation.
 
     Line endings are folded to LF, so checkouts of one commit agree (t058).
     """
-    directory = Path(__file__).parent
-    return content_sha256(
-        [
-            {"path": name, "sha256": text_sha256(directory / name)}
-            for name in (
-                "response_series.py",
-                "../shared/response_tables.py",
-                "../shared/csv_output.py",
-            )
-        ]
-    )
+    return _reader_digest(text_sha256)
+
+
+def _readable_revisions() -> set[str]:
+    """Reader revisions whose retained responses this reader reads.
+
+    The current revision, and the same code's raw-byte revision from before t058
+    in a CRLF checkout and in this checkout (an LF checkout's equals the
+    current one), so saved responses stay readable across the change.
+    """
+
+    def crlf(path: Path) -> str:
+        lf = normalize_newlines(path.read_bytes())
+        return hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest()
+
+    return {
+        response_reader_revision(),
+        _reader_digest(crlf),
+        _reader_digest(file_sha256),
+    }
 
 
 def make_response_request(run_ids, variables, *, decimal_places=5):
@@ -198,11 +229,13 @@ def build_response_inventory_v2(
     intent = read_simulation_intent_v2(root)
     request = intent["documents"]["response_request"]
     validate_response_request(request)
-    if request["reader"] != {
-        "name": "wflow-tables",
-        "revision": response_reader_revision(),
-    }:
-        raise _reader_changed(root, request["reader"])
+    reader = request["reader"]
+    if (
+        set(reader) != {"name", "revision"}
+        or reader["name"] != "wflow-tables"
+        or reader["revision"] not in _readable_revisions()
+    ):
+        raise _reader_changed(root, reader)
     if set(table_records) != set(request["run_ids"]):
         raise MissingResponseRequirement(
             "table runs differ from frozen response request"

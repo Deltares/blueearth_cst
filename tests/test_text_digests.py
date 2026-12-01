@@ -15,6 +15,7 @@ from blueearth_cst.shared import plot_setup
 from blueearth_cst.shared.forcing_data import extraction_evidence
 from blueearth_cst.shared.map_preparation import code_digest
 from blueearth_cst.shared.provenance import (
+    file_sha256,
     lock_file_sha256,
     referenced_inputs_for_digest,
     text_sha256,
@@ -65,6 +66,17 @@ def _reader_revision(tmp_path: Path, monkeypatch, newline: str) -> str:
         response_inventory, "__file__", str(experiment / "response_inventory.py")
     )
     return response_inventory.response_reader_revision()
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_saved_responses_stay_readable_across_t058(newline, tmp_path, monkeypatch):
+    """A reader revision recorded from raw bytes before t058 is still read."""
+    _reader_revision(tmp_path, monkeypatch, newline)
+    legacy = response_inventory._reader_digest(file_sha256)
+    for other in ("\n", "\r\n"):
+        _reader_revision(tmp_path, monkeypatch, other)
+        assert legacy in response_inventory._readable_revisions()
+    assert "0" * 64 not in response_inventory._readable_revisions()
 
 
 def _setup_digest(tmp_path: Path, monkeypatch, newline: str) -> str:
