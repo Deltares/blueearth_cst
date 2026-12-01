@@ -27,6 +27,8 @@ def test_repo_root_invocation_uses_test_owned_state(isolated_snakemake, attempt)
         cwd=Path(__file__).resolve().parents[1],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=90,
     )
     assert result.returncode == 0, result.stdout + result.stderr

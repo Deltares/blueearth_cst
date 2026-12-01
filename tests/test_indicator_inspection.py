@@ -139,7 +139,14 @@ def test_inspection_cli_missing_completion_has_nonzero_exit(tmp_path, debug):
     ]
     if debug:
         command.append("--traceback")
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     assert result.returncode != 0
     assert "missing completion receipt" in result.stderr
     assert ("Traceback" in result.stderr) is debug

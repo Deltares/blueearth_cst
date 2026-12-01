@@ -33,7 +33,12 @@ def repo(tmp_path):
 
 def _cli(root, *args):
     return subprocess.run(
-        [sys.executable, str(SCRIPT), *args], cwd=root, capture_output=True, text=True
+        [sys.executable, str(SCRIPT), *args],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
 
 

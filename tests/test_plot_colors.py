@@ -239,6 +239,8 @@ def test_palette_and_workflow_contract_imports_stay_matplotlib_free():
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=True,
     )
     assert json.loads(result.stdout) == []

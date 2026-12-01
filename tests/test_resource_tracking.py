@@ -91,6 +91,8 @@ def test_trace_tracks_child_and_retains_cpu_after_exit(tmp_path):
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     try:
         assert child.stdout.readline().strip() == "ready"

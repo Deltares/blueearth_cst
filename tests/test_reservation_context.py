@@ -402,6 +402,8 @@ print('admission checks complete')
         cwd=REPOSITORY,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr

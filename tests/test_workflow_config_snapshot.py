@@ -51,6 +51,8 @@ def test_project_lock_contender_waits_without_reading_owned_byte(tmp_path):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
             )
             assert process.stdout.readline().strip() == "waiting"
             with pytest.raises(subprocess.TimeoutExpired):

@@ -1170,6 +1170,8 @@ def test_the_composed_shape_is_visible_through_snakemake_workflow_config(tmp_pat
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=str(tmp_path),
     )
     assert result.returncode == 0, (result.stdout or "") + (result.stderr or "")

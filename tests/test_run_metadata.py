@@ -113,6 +113,8 @@ def test_metadata_repeat_ignores_git_state_but_tracks_configuration_inputs(
             },
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
         )
         assert result.returncode == 0, result.stdout + result.stderr
