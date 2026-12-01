@@ -13,6 +13,7 @@ from blueearth_cst.experiment.indicator_artifacts import ImmutableIndicatorSetEr
 from blueearth_cst.experiment.indicator_inspection import inspect_indicator_set
 from blueearth_cst.experiment.indicator_sets import default_calculations
 from blueearth_cst.shared.provenance import file_sha256
+from blueearth_cst.shared.workflow_config_snapshot import _replace
 from tests._v2_experiment import (
     FIXTURE_ENVIRONMENT,
     build_v2_experiment,
@@ -104,7 +105,7 @@ def test_pre_rename_publication_is_checked_without_rewriting(publication):
         ("environment", "metric_environment.json"),
         ("diagnostics", "metric_diagnostics.json"),
     ):
-        (engine / legacy[key]["path"]).rename(engine / filename)
+        _replace(engine / legacy[key]["path"], engine / filename)
         legacy[key]["path"] = filename
     legacy["metrics_manifest_sha256"] = content_sha256(
         {k: v for k, v in legacy.items() if k != "metrics_manifest_sha256"}
@@ -310,7 +311,8 @@ def test_old_publication_inspection_without_rewriting_inputs(publication):
     document = json.loads(
         json.dumps(document).replace(original_root, old_engine_relative)
     )
-    marker.parent.rename(old_engine)
+    # A just-copied tree can be briefly held by a Windows scanner (WinError 5).
+    _replace(marker.parent, old_engine)
     # Sets before indicator-set/6 carry four-column tables.
     for item in document["tables"]:
         path = root / item["file"]["path"]
