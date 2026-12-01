@@ -176,7 +176,8 @@ def render_forcing_figures(
             if old in inside.dims
         }
     )
-    index = pd.DatetimeIndex(ds.time.values)
+    # The days the interval_end stamps describe, as prepare_forcing plots them.
+    index = described_days(ds.time.values)
     input_period = [str(index.min().date()), str(index.max().date())]
     all_years = np.unique(dg.reporting_year(index, m0))
     full_years = dg.full_years(
@@ -298,7 +299,7 @@ def render_forcing_figures(
                 if kind == "map"
                 else (
                     f"{label} in Wflow forcing on the model grid, reporting years {years[0]}–{years[-1]}. {details} "
-                    f"Input dates: {input_period[0]}–{input_period[1]}; basin support: {basin_cells} model cells. "
+                    f"Forcing days: {input_period[0]}–{input_period[1]}; basin support: {basin_cells} model cells. "
                     f"Reporting years start in month {m0} and carry the start-year label. "
                     + (
                         f"Partial boundary reporting years {', '.join(map(str, partial_years))} are excluded. "
