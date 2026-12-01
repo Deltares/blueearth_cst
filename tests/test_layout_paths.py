@@ -252,3 +252,31 @@ def test_historical_store_key_spellings():
     )
     with pytest.raises(ValueError, match="digest-like"):
         L.historical_store_key("eobs", window, forcing_name="set_0a1b2c3d4e")
+
+
+#: Declarations outside `_engine/` that still carry a digest field, with why.
+#: None is minted by a current producer except the bare-Snakemake WF3 logs.
+DIGEST_NAMED_EXCEPTIONS = {
+    "logs/wf3_generate_scenarios_{hex12}.log": "bare-Snakemake WF3 log, by request",
+    "logs/.wf3_generate_scenarios_{hex12}.log.tally": "its warning tally",
+    "logs/benchmarks/wf3_benchmarks_{hex12}.md": "its benchmark table",
+    "data/climate/ancillary/{slug}/{hex12}/{netcdf_name}.nc": (
+        "pre-t055 orography copies that retained experiments reference"
+    ),
+    "experiments/{experiment}/results/indicator_sets/{hex12}/{indicator_table}.csv": (
+        "pre-named indicator-set results, read only"
+    ),
+}
+
+
+def test_no_declaration_outside_engine_names_a_digest():
+    """A new declared path outside `_engine/` with a digest field fails here."""
+    digest_fields = {"hex12", "hex32", "hex64"}
+    named = {
+        item.path
+        for item in DECLARED
+        if not item.in_engine
+        and "_parts/" not in item.path
+        and digest_fields & set(L._FIELD.findall(item.path))
+    }
+    assert named == set(DIGEST_NAMED_EXCEPTIONS)
