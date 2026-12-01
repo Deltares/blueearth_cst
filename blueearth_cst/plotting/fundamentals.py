@@ -385,10 +385,14 @@ def inside_legend(
     handles: list,
     bands: Sequence = (),
     lines: Sequence = (),
-) -> None:
-    """Stack legend entries on translucent white in the less occupied top corner."""
+) -> str | None:
+    """Stack legend entries on translucent white in the less occupied top corner.
+
+    Returns the corner taken (``"upper right"`` or ``"upper left"``), or None
+    when there is nothing to show.
+    """
     if not handles:
-        return
+        return None
     legend = ax.legend(
         handles=handles,
         loc="upper right",
@@ -427,4 +431,6 @@ def inside_legend(
                     sum(box.contains(x, y) for x, y in positions) * points.shape[0]
                 )
         scores.append((overlap, location))
-    legend.set_loc(min(scores, key=lambda item: item[0])[1])
+    corner = min(scores, key=lambda item: item[0])[1]
+    legend.set_loc(corner)
+    return corner

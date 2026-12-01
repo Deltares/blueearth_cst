@@ -316,10 +316,14 @@ def annual_series(
             displayed = years[finite]
     f.year_ticks(ax, displayed)
     ax.margins(y=0.08)
-    draw_annual_trends(ax, trends)
-    ax.set_ylabel(ylabel)
+    # Several series share a stacked inside legend (cst-style default); the
+    # slope labels then keep clear of its corner.
     handles, _ = ax.get_legend_handles_labels()
-    f.top_legend(fig, handles if len(lines) > 1 else [])
+    corner = (
+        f.inside_legend(fig, ax, handles, lines=ax.lines) if len(lines) > 1 else None
+    )
+    draw_annual_trends(ax, trends, reserved=(corner,) if corner else ())
+    ax.set_ylabel(ylabel)
     f.time_series_grid(ax)
     return fig
 

@@ -27,6 +27,7 @@ from blueearth_cst.plotting.prepared_maps import (
     draw_raster_panels,
 )
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.map_frames import basin_frame, map_caption
 from blueearth_cst.shared.map_reference import (
     drawing_frame,
@@ -212,7 +213,7 @@ def render_pages(
             record["year_dates"][str(eligible[-1])][1],
         ]
         methods_text = map_caption(
-            f"Annual {label.lower()} anomalies ({units}) on the {source.upper()} native grid",
+            f"Annual {label.lower()} anomalies ({units}) on the {dataset_name(source)} native grid",
             source,
             [
                 f"Annual {'totals' if variable == 'precip' else 'daily means'} minus each cell's arithmetic mean over {len(eligible)} eligible reference reporting years ({ref_dates[0]} to {ref_dates[1]}); every eligible reference year is required at each cell",
@@ -231,7 +232,7 @@ def render_pages(
             ],
         )
         text = (
-            f"Annual {label.lower()} anomalies ({units}) from {source.upper()} "
+            f"Annual {label.lower()} anomalies ({units}) from {dataset_name(source)} "
             f"for {years[0]}–{years[-1]}, relative to the {eligible[0]}–{eligible[-1]} mean. "
             + (
                 "Brown indicates drier and teal wetter conditions."
@@ -243,7 +244,7 @@ def render_pages(
             text += f" White marks the near-zero band (±{neutral:g} {units})."
         if any(count < int(support.sum()) for count in counts):
             text += " Gray denotes unavailable estimates."
-        title = f"Annual {label.lower()} anomalies — {source.upper()} ({years[0]}–{years[-1]}), reference {eligible[0]}–{eligible[-1]}"
+        title = f"Annual {label.lower()} anomalies — {dataset_name(source)} ({years[0]}–{years[-1]}), reference {eligible[0]}–{eligible[-1]}"
         if len(record["pages"]) > 1:
             title += f", page {int(page)}"
         # Full-page grid: 5 columns × 6 rows; years label the panels.

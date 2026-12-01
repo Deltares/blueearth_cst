@@ -31,6 +31,7 @@ from blueearth_cst.plotting.fundamentals import (
     year_ticks,
 )
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.plot_preset import CST_PRESET
 
 
@@ -216,7 +217,7 @@ def render_indices(
     reference = options["reference_period"]
     window = identity["settings"]["analysis_window"]
     common = (
-        f"{source.upper()}; reference calendar years {reference['start']}–{reference['end']}. "
+        f"{dataset_name(source)}; reference calendar years {reference['start']}–{reference['end']}. "
         f"Reporting start years {window['start']}–{window['end']}; "
         f"annual start month {identity['start_month']}. "
         "Mean-temperature counts use T < 0°C and "
@@ -323,7 +324,8 @@ def render_indices(
                         columns=columns,
                     ),
                     filename,
-                    f"{source.upper()} {period} climate indices — {scope_title}{shown}",
+                    f"{dataset_name(source)} {period} climate indices — "
+                    f"{scope_title}{shown}",
                     "Indices of daily equal-weight basin-cell means, not spatial means of cell indices. "
                     "Only available metrics are shown; y scales are metric-specific and unit titles "
                     "are shared within compatible rows. Years are labelled by start year, with empty "
@@ -358,7 +360,7 @@ def render_indices(
                 figure_filename(
                     source, "climate_indices", "wet_spell_exceedance", "basin_avg"
                 ),
-                f"{source.upper()} complete wet-spell exceedance "
+                f"{dataset_name(source)} complete wet-spell exceedance "
                 f"({window['start']}–{window['end']})",
                 "Empirical survival probabilities for complete basin-series wet spells over the retained record. "
                 "Gap- and edge-censored segments are excluded; this can bias duration distributions.",

@@ -395,12 +395,18 @@ def anomaly(v: View) -> Figure:
             for s in v.sources
         ]
     )
-    values = np.abs(values[np.isfinite(values)])
-    typical = float(np.percentile(values, 95)) if values.size else 0.0
+    values = values[np.isfinite(values)]
+    typical = float(np.percentile(np.abs(values), 95)) if values.size else 0.0
     boundaries = _monthly_anomaly_boundaries(typical)
     base = plt.get_cmap(PRECIP_ANOMALY_COLORMAP)
     cmap = ListedColormap(capped_colors(base, len(boundaries) - 2)).with_extremes(
         bad=MISSING, under=base(0.0), over=base(1.0)
+    )
+    # The key shows a rectangular extension on each side some cell exceeds.
+    below = bool(values.size) and values.min() < boundaries[0]
+    above = bool(values.size) and values.max() > boundaries[-1]
+    cmap.colorbar_extend = (
+        "both" if below and above else "min" if below else "max" if above else False
     )
     # Out-of-range cells take the cmap's under/over colours (darkest ends).
     norm = BoundaryNorm(boundaries, cmap.N)
@@ -679,6 +685,13 @@ def extremes(indicator: str | tuple[str, ...]) -> Callable[[View], Figure]:
                 )  # NaN breaks the line
             ax.set_ylabel(EXTREME_LABELS[name])
             ax.margins(y=0.08)
+            # A single panel stacks its legend inside, in the freer upper corner,
+            # before the slope labels choose theirs.
+            corner = (
+                inside_legend(fig, ax, identity_row(v), lines=ax.lines)
+                if count == 1
+                else None
+            )
             trend_key = {"SDII": "sdii", "Wet days": "wet_days"}.get(name, name)
             unit = (
                 "mm d⁻¹ decade⁻¹"
@@ -696,7 +709,11 @@ def extremes(indicator: str | tuple[str, ...]) -> Callable[[View], Figure]:
                 unit,
                 digits=2 if name == "SDII" else 1,
                 # Panel a's upper left holds the legend set below.
-                reserved=("upper left",) if i == 0 and count > 1 else (),
+                reserved=("upper left",)
+                if i == 0 and count > 1
+                else (corner,)
+                if corner
+                else (),
             )
             time_series_grid(ax)
             if count > 1:
@@ -715,8 +732,6 @@ def extremes(indicator: str | tuple[str, ...]) -> Callable[[View], Figure]:
             inside_legend(fig, axs[0, 0], identity_row(v))
             if (legend := axs[0, 0].get_legend()) is not None:
                 legend.set_loc("upper left")
-        else:
-            top_legend(fig, identity_row(v))
         return fig
 
     return chart

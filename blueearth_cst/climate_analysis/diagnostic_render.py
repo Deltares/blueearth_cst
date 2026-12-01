@@ -33,6 +33,7 @@ from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.fundamentals import new_fig
 from blueearth_cst.plotting.prepared_maps import RasterMap, draw_raster_map
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.map_frames import (
     basin_frame,
     map_caption,
@@ -302,6 +303,12 @@ def load_result(root, source, *, table_dir=None, table_paths=None):
     }
 
 
+def _recorded_label(metadata: dict, source: str) -> str:
+    """A recipe label the compute step recorded, else the dataset's display name."""
+    recorded = metadata.get("source_labels", {}).get(source)
+    return recorded if recorded and recorded != source.upper() else dataset_name(source)
+
+
 def render(
     paths,
     settings,
@@ -388,7 +395,7 @@ def render(
         labels={
             s: "CHIRPS"
             if s in {"chirps", "chirps_global"}
-            else metadata.get("source_labels", {}).get(s, s.upper())
+            else _recorded_label(metadata, s)
             for s in sources
         },
         styles=artists.dataset_styles(sources),

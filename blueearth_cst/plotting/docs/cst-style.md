@@ -100,7 +100,8 @@ Axis labels name both ratios because their meaning is otherwise ambiguous. No re
   `Relative to [reference-period] (symbol)`, using the actual period, e.g.
   `Relative to 1985–2014 (°C)` or `Relative to 1985–2014 (%)`. Absolute axes use units alone.
   Abbreviate variables as `Precip.`, `Temp.` and `PET`. Display `CHIRPS` in labels and legends; keep
-  version details in source records.
+  version details in source records. Other datasets take their display name from
+  `shared/forcing_labels.dataset_name` (`E-OBS`, not `EOBS`), and unknown sources are upper-cased.
 - Keep grids subtle. Label multiple panels `a)`, `b)`, etc. and explain them in captions. Default to
   no displayed figure title. In `title` mode add it above the figure without changing plotting area;
   preserve agreed panel labels in every annotation mode.
@@ -116,7 +117,8 @@ The results viewer follows the guided Egypt explorer. Use equal physical axis le
 ## Legends, labels and points
 
 - Default to a stacked legend in the less crowded upper corner inside the axes. Use white background,
-  alpha 0.88 and no border. In-plot labels use the same background with padding 1.2 and no edge.
+  alpha 0.88 and no border. Annual comparison charts place it first and keep their slope labels out of
+  its corner. In-plot labels use the same background with padding 1.2 and no edge.
 - Trend-interval, SPI-fit and trend-sensitivity legends sit outside to the right,
   top-aligned with the panels. Narrow panels as needed without changing overall canvas width.
 - Keep slope labels off their lines and point labels clear of map features. Annual-chart slope labels
@@ -181,7 +183,8 @@ These rules apply to every figure family unless a figure-specific decision below
   colourbar title: `Precip.`, `anomaly`, `(mm)`. Comparison datasets sit side by side on a
   180 × 80 mm canvas, months across and years down, with year labels on the first panel only.
   Use the full layout width and zero extra inter-panel spacing, retaining preset padding and text sizes.
-  Draw faint grid lines at month and year cell boundaries. Omit the monthly-percentile companion. Missing cells stay gray. Remove unavailable
+  Draw faint grid lines at month and year cell boundaries. The key shows a rectangular extension on
+  each side that some cell exceeds. Omit the monthly-percentile companion. Missing cells stay gray. Remove unavailable
   legend rows and explain missing values in captions.
 - SPI heatmaps use boundaries `-3, -2, -1, 1, 2, 3`, no zero tick, and a colourbar 80% of the
   plotting-area height. `diagnostic_figures.spi` sets canvas height to 0.8 times its standard stack

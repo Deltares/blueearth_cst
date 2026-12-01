@@ -29,6 +29,7 @@ from blueearth_cst.plotting.fundamentals import (
 )
 from blueearth_cst.plotting.panel_layout import arrange_panels
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.plot_preset import CST_PRESET
 
 
@@ -245,7 +246,7 @@ def render(
                         "observed": "Observed",
                         "chirps": "CHIRPS",
                         "chirps_global": "CHIRPS global",
-                    }.get(name, name.upper())
+                    }.get(name, dataset_name(name))
                     for name in names
                 }
                 styles = source_styles(sources)
@@ -257,9 +258,9 @@ def render(
                     for source in sources:
                         carrier = temperature_labels.get(source, source)
                         labels[source] = (
-                            carrier.upper()
+                            dataset_name(carrier)
                             if carrier == source
-                            else f"{carrier.upper()} (on {source.upper()} grid)"
+                            else f"{dataset_name(carrier)} (on {dataset_name(source)} grid)"
                         )
                         styles[source] = native_styles[carrier]
                 styles["observed"] = ("#333333", "o")
