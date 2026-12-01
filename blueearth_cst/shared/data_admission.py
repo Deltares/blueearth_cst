@@ -303,7 +303,9 @@ def admit_prepared_store(
     store: each required variable must carry a canonical label or one the
     reviewed ERA5 adapter leaves on converted values (:data:`HISTORICAL_BOUNDS`
     catch values left in those source units). A precipitation value in the
-    wrong scale but labelled mm/day is not detected.
+    wrong scale but labelled mm/day is not detected. A store that records its
+    extraction recipe must match ``recipe`` (:func:`recorded_recipe_failures`);
+    one that records none is admitted with a notice row.
     """
     variables = historical_variables(recipe, forcing_required)
     failures = admit_historical(
@@ -314,9 +316,77 @@ def admit_prepared_store(
         cells=cells,
         window=window,
     )
+    recipe_failures, unverified = recorded_recipe_failures(
+        dataset.attrs, recipe, forcing_required
+    )
     if any(failure.startswith("variables:") for failure in failures):
-        return failures
-    return _label_failures(dataset, variables) + failures
+        return recipe_failures + failures
+    failures = recipe_failures + _label_failures(dataset, variables) + failures
+    if not failures and unverified is not None:
+        from blueearth_cst.shared.snake_utils import log_row
+
+        log_row(
+            f"Prepared store recipe not verified: {unverified}; admitted by contract",
+            module="extract",
+        )
+    return failures
+
+
+_ABSENT = "absent"
+
+
+def _same_json(left: Any, right: Any) -> bool:
+    """JSON equality that keeps booleans apart from numbers."""
+    return type(left) is type(right) and left == right
+
+
+def recorded_recipe_failures(
+    attrs: Mapping[str, Any], recipe: ForcingRecipe, forcing_required: bool = True
+) -> tuple[list[str], str | None]:
+    """Compare a store's recorded extraction recipe with the configured ``recipe``.
+
+    The record is the store's ``forcing_extraction`` attribute, which the
+    recipe route writes and every slice keeps. The comparison covers the
+    extraction projection (``ForcingRecipe.extraction_dict``): the fields that
+    change stored values. Preparation-only settings (pressure correction, a
+    same-source lapse correction) are outside it and never refuse. A store
+    serving precipitation only is compared on ``precip_source`` alone.
+
+    Returns ``(failures, unverified)``: one failure naming every differing
+    field, or none; ``unverified`` is why no comparison was possible (no or
+    unreadable record), else None.
+    """
+    import json
+
+    raw = attrs.get("forcing_extraction")
+    if raw is None:
+        return [], "no forcing_extraction attribute"
+    try:
+        recorded = json.loads(raw)
+    except (TypeError, ValueError):
+        return [], "forcing_extraction attribute is not JSON"
+    configured = recipe.extraction_dict()
+    schema = configured["schema_version"]
+    if not isinstance(recorded, dict) or recorded.get("schema_version") != schema:
+        found = recorded.get("schema_version") if isinstance(recorded, dict) else None
+        return [], f"forcing_extraction schema {found!r} is not {schema}"
+    if historical_variables(recipe, forcing_required) == ("precip",):
+        keys = ["precip_source"]
+    else:
+        keys = sorted((set(recorded) | set(configured)) - {"schema_version"})
+    differing = [
+        f"{key} store {recorded.get(key, _ABSENT)}, set {configured.get(key, _ABSENT)}"
+        for key in keys
+        if not _same_json(recorded.get(key, _ABSENT), configured.get(key, _ABSENT))
+    ]
+    if not differing:
+        return [], None
+    return [
+        "recipe: the store was extracted with another forcing recipe ("
+        + "; ".join(differing)
+        + "); relabel the forcing set to the store's recipe or point "
+        "prepared_store_dir at a store extracted with this one"
+    ], None
 
 
 #: Plausibility guards for monthly CMIP6 source variables after the catalog

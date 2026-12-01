@@ -192,6 +192,93 @@ def test_a_broken_prepared_store_fails_a_named_check(
     assert not (store / "extract_historical.nc").exists()
 
 
+UNVERIFIED = "Prepared store recipe not verified"
+
+
+def _record_recipe(path: Path, recipe) -> None:
+    """Stamp the extraction attribute the recipe route writes on ``path``."""
+    with xr.open_dataset(path) as ds:
+        stamped = ds.load()
+    stamped.attrs["forcing_extraction"] = recipe.extraction_bytes().decode().strip()
+    stamped.to_netcdf(path)
+
+
+@pytest.mark.parametrize(
+    ("recorded", "refusal"),
+    [
+        ({}, None),
+        # Preparation-only: outside the extraction projection, never refuses.
+        ({"press_correction": False, "temp_correction": False}, None),
+        (
+            {"temp_pet_source": "eobs", "orography_source": "eobs_orography"},
+            "recipe: .*temp_pet_source store eobs, set era5",
+        ),
+    ],
+    ids=["matching", "preparation-only", "other-companion"],
+)
+def test_a_recorded_recipe_must_match_the_forcing_set(
+    tmp_path, catalog, capsys, recorded, refusal
+):
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+
+    prepared = _prepared(tmp_path, catalog, bbox=SMALL)
+    _record_recipe(
+        prepared / "extract_historical.nc", normalize_forcing_recipe("era5", recorded)
+    )
+    sm = _prepared_job(tmp_path / "v3" / "outputs", catalog, SMALL, prepared)
+
+    if refusal is None:
+        _run(sm)
+    else:
+        with pytest.raises(ValueError, match=f"prepared store .*prepared .*{refusal}"):
+            _run(sm)
+        assert not Path(sm.output.climate_nc).exists()
+    assert UNVERIFIED not in capsys.readouterr().out
+
+
+def test_an_unrecorded_store_is_admitted_with_one_notice(tmp_path, catalog, capsys):
+    prepared = _prepared(tmp_path, catalog, bbox=SMALL)
+    capsys.readouterr()
+
+    _run(_prepared_job(tmp_path / "v3" / "outputs", catalog, SMALL, prepared))
+
+    rows = [row for row in capsys.readouterr().out.splitlines() if UNVERIFIED in row]
+    assert len(rows) == 1 and "no forcing_extraction attribute" in rows[0]
+
+
+def test_the_germany_ruhr_store_refuses_e_obs_temperature():
+    """The t056 case: an E-OBS-rain store with ERA5 companions."""
+    from blueearth_cst.shared.data_admission import recorded_recipe_failures
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+
+    stored = normalize_forcing_recipe("eobs", {"orography_source": "era5_orography"})
+    attrs = {"forcing_extraction": stored.extraction_bytes().decode().strip()}
+    e_obs_temperature = normalize_forcing_recipe(
+        "eobs",
+        {
+            "temp_pet_source": "eobs",
+            "orography_source": "eobs_orography",
+            "pet": {"method": "makkink"},
+        },
+    )
+
+    assert recorded_recipe_failures(attrs, stored) == ([], None)
+    failures, unverified = recorded_recipe_failures(attrs, e_obs_temperature)
+    assert unverified is None
+    assert "temp_pet_source store era5, set eobs" in failures[0]
+
+    # A precipitation-only store consumes no companion field.
+    chirps = normalize_forcing_recipe("chirps")
+    attrs = {"forcing_extraction": chirps.extraction_bytes().decode().strip()}
+    uncorrected = normalize_forcing_recipe("chirps", {"temp_correction": False})
+    assert recorded_recipe_failures(attrs, uncorrected, forcing_required=False) == (
+        [],
+        None,
+    )
+    failures, _ = recorded_recipe_failures(attrs, uncorrected)
+    assert "temp_correction store True, set False" in failures[0]
+
+
 def test_prepared_store_dir_stays_out_of_the_recipe():
     from blueearth_cst.shared.forcing_recipe import resolve_climate_forcing
 
