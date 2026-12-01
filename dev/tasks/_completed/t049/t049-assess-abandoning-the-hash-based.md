@@ -2,11 +2,16 @@
 title: Assess abandoning the hash-based identity system
 type: todo-item
 sequence: 49
-status: active
+status: closed
 area: pipeline
 queue:
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-01
+outcome: shipped
+closed_at: '2026-12-01T15:32:57.526341+00:00'
+result: Permissive reuse adopted (t044); full replacement of the hash-based identity
+  system not pursued. Assessment retained in the task folder.
+last_event: 1
 ---
 
 > [!note] Overview
@@ -19,3 +24,18 @@ updated: 2026-11-29
 ## Progress
 
 - [ ] <first step>
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-01T15:32:57.526341+00:00",
+    "action": "close",
+    "result": "Permissive reuse adopted (t044); full replacement of the hash-based identity system not pursued. Assessment retained in the task folder.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
