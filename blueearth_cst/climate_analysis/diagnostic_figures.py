@@ -25,17 +25,18 @@ from blueearth_cst.plotting import prepared_charts as pc
 from blueearth_cst.plotting.fundamentals import MM as MM
 from blueearth_cst.plotting.fundamentals import MONTH_ABBR as MONTH_ABBR
 from blueearth_cst.plotting.fundamentals import add_caption as add_caption
+from blueearth_cst.plotting.fundamentals import (
+    band_key,
+    round_up_to_ladder,
+    time_series_grid,
+    time_series_style,
+)
 from blueearth_cst.plotting.fundamentals import blank as blank
 from blueearth_cst.plotting.fundamentals import colourbar as colourbar
 from blueearth_cst.plotting.fundamentals import five_year_ticks as five_year_ticks
 from blueearth_cst.plotting.fundamentals import heatmap_frame as heatmap_frame
 from blueearth_cst.plotting.fundamentals import inside_legend as inside_legend
 from blueearth_cst.plotting.fundamentals import new_fig as new_fig
-from blueearth_cst.plotting.fundamentals import (
-    round_up_to_ladder,
-    time_series_grid,
-    time_series_style,
-)
 from blueearth_cst.plotting.fundamentals import top_legend as top_legend
 from blueearth_cst.plotting.fundamentals import year_ticks as year_ticks
 from blueearth_cst.plotting.fundamentals import ygrid as ygrid
@@ -826,13 +827,12 @@ def acf(v: View) -> Figure:
     ax.set_ylabel("Autocorrelation (r)")
     time_series_grid(ax)
 
-    confidence = Patch(
-        facecolor=MUTED,
-        alpha=BAND_ALPHA,
-        edgecolor="none",
-        label="95% confidence limits",
-    )
-    inside_legend(fig, ax, [*identity_row(v, line=False), confidence], bands)
+    # A single series has no key: the caption explains the limits (cst-style).
+    if n > 1:
+        confidence = band_key(
+            [v.color(s) for s in v.sources], "95% confidence limits", BAND_ALPHA
+        )
+        inside_legend(fig, ax, [*identity_row(v, line=False), confidence], bands)
     return fig
 
 

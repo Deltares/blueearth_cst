@@ -262,7 +262,12 @@ def render(
                             if carrier == source
                             else f"{dataset_name(carrier)} (on {dataset_name(source)} grid)"
                         )
-                        styles[source] = native_styles[carrier]
+                        # A borrowed carrier wears its own colour, unless that
+                        # carrier is also drawn natively here: two series in
+                        # one colour could not be told apart (ERA5 on the
+                        # E-OBS grid beside ERA5), so it keeps its grid's.
+                        if carrier == source or carrier not in sources:
+                            styles[source] = native_styles[carrier]
                 styles["observed"] = ("#333333", "o")
                 monthly = location_table(root, "monthly", location.id, variable)
                 value = "total_mm" if variable == "precip" else "mean_degC"

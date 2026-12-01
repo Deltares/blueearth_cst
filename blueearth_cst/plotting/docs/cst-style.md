@@ -142,6 +142,11 @@ These rules apply to every figure family unless a figure-specific decision below
   of dataset colour and source opacity. A single category (one season, one scenario, one source) has
   no legend; name it in the caption, e.g. `Season: JJA (Jun–Aug).` Bands and reference lines on a
   single-series chart (for example the 10–90th percentile band) are explained by the caption, not a key.
+  On a comparison, the band key shows one swatch per series in that series' colour
+  (`fundamentals.band_key`), never a neutral gray the bands do not use.
+- **Borrowed temperature carriers.** A location series whose temperature is borrowed from another
+  dataset (`ERA5 (on E-OBS grid)`) takes the carrier's colour only when the carrier is not also drawn
+  natively; otherwise it keeps its grid dataset's colour so the two stay distinguishable.
 - **Short names on panels, long names in captions.** Panel titles use the index's short name
   (`R10mm`, `Rx1day`, `R95p fraction`). The caption spells out each short name and defines any
   non-standard index, including thresholds and the reference period it depends on.
