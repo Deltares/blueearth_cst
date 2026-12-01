@@ -7,7 +7,6 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
-|        | [t054][]                 | WF3 reads interval_end store stamps literally and loses the first year          | pipeline | active (0/1)  |
 |        | [t053][]                 | Delta-change coverage check refuses interval_end stores at the window start     | pipeline | backlog (0/1) |
 |        | [t049][]                 | Assess abandoning the hash-based identity system                                | pipeline | active (0/1)  |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
@@ -25,7 +24,6 @@ cssclasses: [todo-board]
 |        | [t034][]                 | Review scientific explanations and contributor guidance                         | docs     | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication                                    | docs     | someday       |
 
-[t054]: tasks/t054/t054-wf3-reads-interval-end-store-stamps.md
 [t053]: tasks/t053/t053-delta-change-coverage-check-refuses.md
 [t049]: tasks/t049/t049-assess-abandoning-the-hash-based.md
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
