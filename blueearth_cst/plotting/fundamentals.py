@@ -397,12 +397,17 @@ def inside_legend(
     bands: Sequence = (),
     lines: Sequence = (),
     corners: Sequence[str] = ("upper right", "upper left"),
+    clear_of_markers: bool = False,
 ) -> str | None:
     """Stack legend entries on translucent white in the least occupied corner.
 
     ``corners`` are tried in order of preference, the top two by default.
     Returns the corner taken, or None when there is nothing to show. A tuple handle (one swatch per series, see
     :func:`band_key`) is drawn side by side under its first member's label.
+
+    ``clear_of_markers`` scores scatter markers by their drawn extent, not
+    their centre, and removes the legend (returning None) when every corner
+    would still cover one, so the caller can place it outside the axes.
     """
     if not handles:
         return None
@@ -442,10 +447,25 @@ def inside_legend(
             offsets = collection.get_offsets()
             if offsets.size:
                 positions = collection.get_offset_transform().transform(offsets)
+                # Marker radius in pixels (sizes are areas in pt²).
+                sizes = (
+                    np.asarray(collection.get_sizes())
+                    if clear_of_markers and hasattr(collection, "get_sizes")
+                    else np.array([])
+                )
+                radius = (
+                    float(np.sqrt(sizes.max())) / 2 * fig.dpi / 72
+                    if sizes.size
+                    else 0.0
+                )
+                covered = box.padded(radius) if radius else box
                 overlap += (
-                    sum(box.contains(x, y) for x, y in positions) * points.shape[0]
+                    sum(covered.contains(x, y) for x, y in positions) * points.shape[0]
                 )
         scores.append((overlap, location))
-    corner = min(scores, key=lambda item: item[0])[1]
+    best, corner = min(scores, key=lambda item: item[0])
+    if clear_of_markers and best > 0:
+        legend.remove()
+        return None
     legend.set_loc(corner)
     return corner

@@ -522,7 +522,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 | Spell exceedance | Square plotting area; `Exceedance Pr. (log)` y-axis; compact padded canvas. |
 | Autocorrelation | Dark point edges and approximately 95% limits, qualified in caption. |
 | Trend intervals | Thick horizontal intervals/caps, close rows, no dataset row labels. |
-| Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`; legend in panel a's least occupied corner, lower corners included. |
+| Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`; legend in a corner of panel a that covers no marker (judged by marker extent), lower corners included; when every corner would hide a point, one row above the panels instead (exception to the inside-legend default). |
 | Trend sensitivity | Slope points and confidence bars for each eligible start year; declared only with at least five start years (`SENSITIVITY_MIN_STARTS`); caption names datasets and years. |
 
 - Trend-sensitivity panels use sparse calendar-aligned integer labels, minor ticks at other eligible

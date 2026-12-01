@@ -1137,12 +1137,25 @@ def pt_scatter(v: View) -> Figure | str:
         ax.set_xlabel(f"Temperature anomaly ({UNITS['degc']})")
     fig.supylabel("Precipitation anomaly (%)", fontsize=FS_LABEL, color=INK)
     # Anomalies cluster around the origin, so any corner may be the free one.
-    inside_legend(
+    # When every corner of panel a would hide a point, the key goes above the
+    # panels in one row instead (cst-style: Seasonal P–T).
+    handles = identity_row(
+        v, have, line=False, label=lambda s: f"Precip.: {v.labels[s]}"
+    )
+    corner = inside_legend(
         fig,
         axs[0, 0],
-        identity_row(v, have, line=False, label=lambda s: f"Precip.: {v.labels[s]}"),
+        handles,
         corners=("upper right", "upper left", "lower right", "lower left"),
+        clear_of_markers=True,
     )
+    if handles and corner is None:
+        fig.legend(
+            handles=handles,
+            loc="outside upper center",
+            ncols=len(handles),
+            frameon=False,
+        )
     return fig
 
 
