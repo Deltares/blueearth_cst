@@ -2,11 +2,17 @@
 title: Remove digests from user-facing output names and enforce the rule
 type: todo-item
 sequence: 55
-status: active
+status: closed
 area: pipeline
 queue:
 created: 2026-12-01
 updated: 2026-12-01
+outcome: shipped
+closed_at: '2026-12-01T17:35:23.496773+00:00'
+result: Readable store and ancillary names (<source>_<window>_<forcing set>[_external]);
+  one store per name with hardlink-protected replacement; require_readable_name check
+  plus DAG-wide output-name contract test; naming doc updated.
+last_event: 1
 ---
 
 > [!note] Overview
@@ -19,3 +25,18 @@ updated: 2026-12-01
 ## Progress
 
 - [ ] <first step>
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-01T17:35:23.496773+00:00",
+    "action": "close",
+    "result": "Readable store and ancillary names (<source>_<window>_<forcing set>[_external]); one store per name with hardlink-protected replacement; require_readable_name check plus DAG-wide output-name contract test; naming doc updated.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
