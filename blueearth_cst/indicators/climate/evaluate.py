@@ -13,6 +13,9 @@ from blueearth_cst.indicators.climate.reference import (
     exceedance_probability,
 )
 
+#: Shortest warm run, in days, that is a heatwave.
+HEATWAVE_MIN_DAYS = 3
+
 EVENT_COLUMNS = [
     "location_id",
     "event_type",
@@ -135,7 +138,7 @@ def evaluate(
                     observations > q, known, minimum_duration=6
                 )
                 events["heatwave"] = detect_events(
-                    observations > q, known, minimum_duration=3
+                    observations > q, known, minimum_duration=HEATWAVE_MIN_DAYS
                 )
             coordinates = (
                 dict(zip(spatial, np.unravel_index(location, shape), strict=True))
@@ -230,8 +233,22 @@ def evaluate(
                         metrics["longest_heatwave"][pindex, location] = max(
                             (e.overlap(lo, hi) for e in catalogue), default=0
                         )
+                        # A count is unknown when a censored warm run could add or
+                        # move an event start in this period: a left-censored run
+                        # may have started earlier, and a right-censored run that
+                        # starts here, still short of a heatwave, may become one.
+                        # A right-censored run already HEATWAVE_MIN_DAYS long has
+                        # a known start and is counted.
                         censored = any(
-                            e.overlap(lo, hi) and (e.left_censored or e.right_censored)
+                            e.overlap(lo, hi)
+                            and (
+                                e.left_censored
+                                or (
+                                    e.right_censored
+                                    and lo <= e.start < hi
+                                    and e.duration < HEATWAVE_MIN_DAYS
+                                )
+                            )
                             for e in warm_segments
                         )
                         if (

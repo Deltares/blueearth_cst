@@ -170,6 +170,31 @@ def test_short_censored_warm_fragment_cannot_establish_zero_event_count():
     assert "event_id" in events.columns
 
 
+@pytest.mark.parametrize(
+    ("warm_days", "expected_count"),
+    [(3, 1), (2, np.nan)],
+    ids=["heatwave-at-record-end-counts", "short-fragment-at-record-end-unknown"],
+)
+def test_a_warm_run_into_the_record_end_withholds_the_count_only_while_short(
+    warm_days, expected_count
+):
+    """A run already a heatwave has a known start; a shorter one may still become one."""
+    reference = fit_reference(temperature_data(), 2000, 2002)
+    dates = pd.date_range("2003-01-01", "2003-12-31")
+    values = np.zeros(len(dates))
+    values[-warm_days:] = 25
+    data = xr.Dataset(
+        {
+            "temp_max": xr.DataArray(
+                values, dims="time", coords={"time": dates}, attrs={"units": "degC"}
+            )
+        }
+    )
+    result, _ = evaluate(data, reference, annual_periods(2003, 2003))
+    np.testing.assert_equal(result.heatwave_count.item(), expected_count)
+    assert result.heatwave_days.item() == (warm_days if warm_days >= 3 else 0)
+
+
 def test_bootstrap_spatial_blocks_preserve_every_location():
     data = (
         temperature_data()

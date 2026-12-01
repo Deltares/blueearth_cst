@@ -238,6 +238,13 @@ def render_indices(
             "amount as a percentage of total wet-day precipitation, computed per year "
             "(and season) against that period's own total, so values do not sum across years."
         ),
+        "heatwaves": (
+            "Heatwaves are runs of at least 3 days with maximum temperature above the "
+            "calendar-day reference 90th percentile; counts allocate each event to the period "
+            "it starts in. A count is unavailable where a warm run reaching the record edge or "
+            "a data gap could add or move an event start; heatwave days and the longest "
+            "heatwave there count observed days only and are lower bounds."
+        ),
     }
 
     # A single configured season is named in the caption instead of a legend.
