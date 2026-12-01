@@ -391,7 +391,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "c1b83bf0868bf356eeeee45b992ed17bce73343a3fc9c2912c69361b7dff760f",
+      "closure_sha256": "22b3abc30485477e8c661564e8144f003c242a9f6cf42ea1b82c5b26d644dc51",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -471,7 +471,7 @@
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
-          "sha256": "a14394c4c33ce8badb037cefc9b473970c5743946951f12cb718adb099656c81"
+          "sha256": "bc8fa2738c34e0b36479a48b8bc47f131064e3383d352531fe94b3dc328d0098"
         },
         {
           "path": "blueearth_cst/weathergen/global.R",
@@ -483,7 +483,7 @@
         },
         {
           "path": "blueearth_cst/weathergen/member_helpers.R",
-          "sha256": "60402865fb381d21ca0153e14f304766bbf5ae3e90c3dcef33f909bc59fcac2b"
+          "sha256": "a83e79d274a0338546d054b5192dbc83c6843658d02bfc7408e0edbe1a21bea9"
         },
         {
           "path": "blueearth_cst/weathergen/read_member_grid.R",
@@ -491,10 +491,10 @@
         }
       ],
       "last_record": {
-        "kind": "no-numerical-change",
-        "reason": "climate_store_rule names prepared-store folders <key>_external instead of a path digest; stored values unchanged"
+        "kind": "bump",
+        "reason": "WF3 resamples interval_end store stamps by the day they describe (t054)"
       },
-      "revision": 1
+      "revision": 2
     },
     "wf4-simulation": {
       "closure_sha256": "31a23eba2d267dff46b375dcde7f8a9b9bd22d2a13311d2b59f7eefeb630632b",

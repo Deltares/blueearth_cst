@@ -36,6 +36,24 @@ STORE = (
 )
 
 
+#: A 2006-2021 window as the historical store holds it since t052: interval_end
+#: stamps 2006-01-02..2022-01-01.
+WINDOW_STAMPS = (
+    'stamps <- seq(as.Date("2006-01-02"), as.Date("2022-01-01"), by = "day"); '
+)
+
+
+def _weathergenr_available() -> bool:
+    """Whether Rscript can load weathergenr, which one case below calls."""
+    if shutil.which("Rscript") is None:
+        return False
+    probe = "quit(status=as.integer(!requireNamespace('weathergenr', quietly=TRUE)))"
+    result = subprocess.run(
+        ["Rscript", "--vanilla", "-e", probe], capture_output=True, timeout=60
+    )
+    return result.returncode == 0
+
+
 def _r(body):
     result = subprocess.run(
         ["Rscript", "--vanilla", "-e", f'source("{SCRIPT.as_posix()}"); {body}'],
@@ -153,3 +171,36 @@ def test_perturbation_row_shows_ranges_and_varying_variance():
         "g$precip_variance_change <- 10; cat(format_perturbation(g))"
     )
     assert out == "temp +0.0..+2.2 degC, precip +0.0%, precip var +10.0%"
+
+
+def test_described_days_turn_store_stamps_into_window_days():
+    out = _out(
+        WINDOW_STAMPS + "d <- described_days(stamps); "
+        'cat(format(range(d)), length(d), class(d), sep = " ")'
+    )
+    assert out == "2006-01-01 2021-12-31 5844 Date"
+
+
+def test_described_days_refuses_datetimes():
+    # On a POSIXct, `- 1` subtracts a second, not a day.
+    result = _r('described_days(as.POSIXct("2006-01-02", tz = "UTC"))')
+    assert result.returncode != 0
+    assert "needs a Date vector, not POSIXct" in result.stderr
+
+
+@pytest.mark.skipif(
+    not _weathergenr_available(), reason="Rscript with weathergenr is required"
+)
+def test_sixteen_year_store_gives_sixteen_generator_years():
+    # weathergenr's own steps, in generate_weather's order: leap-day removal,
+    # then complete years. Read literally, the stamps lose 2006 (364 days) and
+    # the one-day 2022 -- the germany-ruhr "at least 16 observations" failure.
+    out = _out(
+        WINDOW_STAMPS + "kept <- function(d) { "
+        "cal <- weathergenr::normalize_calendar("
+        "d, list(data.frame(v = seq_along(d)))); "
+        "y <- weathergenr::build_historical_dates(cal$dates, 1L)$complete_wyears; "
+        "paste(min(y), max(y), length(y)) }; "
+        'cat(kept(stamps), "|", kept(described_days(stamps)))'
+    )
+    assert out == "2007 2021 15 | 2006 2021 16"
