@@ -63,6 +63,17 @@ def test_identity_digest_ignores_line_endings(producer, tmp_path, monkeypatch):
     assert len(digests) == 1
 
 
+def test_index_digest_keys_are_posix_paths(monkeypatch):
+    """Windows and POSIX checkouts key the same files the same way."""
+    captured = {}
+    monkeypatch.setattr(
+        climate_indices, "canonical_sha256", lambda value: captured.update(value)
+    )
+    climate_indices.implementation_digest()
+    assert "climate_analysis/climate_indices.py" in captured
+    assert not [key for key in captured if "\\" in key]
+
+
 def test_renderings_accept_a_raw_record_from_any_checkout(tmp_path):
     lf = _write(tmp_path / "lf.py", "\n")
     crlf = _write(tmp_path / "crlf.py", "\r\n")
