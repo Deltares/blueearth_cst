@@ -440,9 +440,10 @@ square plotting area and existing 0.002 display cutoff.
 
 ### WF1 peaks and lows signatures
 
-- Keep three panels, regular-weight inside letters with equal physical top-left offsets, an inside
-  daily-series legend stacked inside the upper-right corner, common type/frames/grids and borderless
-  label backgrounds. Panel c shows the full simulation record, calendar-year ticks and pale gray bands
+- Keep three panels, regular-weight inside letters with equal physical top-left offsets, a
+  one-row daily-series legend above panel c, right-aligned (inside, it covered the record peaks),
+  common type/frames/grids and borderless label backgrounds. The scatter's R² label sits under the
+  panel letter, or in the lower-right corner when overestimated points occupy the upper left. Panel c shows the full simulation record, calendar-year ticks and pale gray bands
   over wet/dry calendar years. Wet years have mean simulated flow strictly above its 75th percentile;
   dry years strictly below its 25th. Use complete calendar years with the hydrograph completeness
   thresholds, independently of observed gaps. Preserve warm-up and observation-overlap selection.

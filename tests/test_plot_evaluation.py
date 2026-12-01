@@ -368,4 +368,6 @@ def test_a_discharge_label_names_the_observations_in_every_sheet(tmp_path, monke
     )
     assert "Synthetic observations (m³ s⁻¹)" in texts
     assert "Synthetic observations" in texts
-    assert not any(text.startswith("Observed") for text in texts)
+    # Every legend, including the signature daily panel c, uses the display label.
+    assert not any(text.lower().startswith("observed") for text in texts)
+    assert "simulated" not in texts

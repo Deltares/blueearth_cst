@@ -178,7 +178,9 @@ def _figure_size(height_mm):
     )
 
 
-def _draw_series(ax, simulated, observed, x_sim=None, x_obs=None):
+def _draw_series(
+    ax, simulated, observed, x_sim=None, x_obs=None, observed_label="Observed"
+):
     """Observed then simulated, so the dense simulated line reads on top."""
     from blueearth_cst.plotting.fundamentals import time_series_grid, time_series_style
 
@@ -191,14 +193,14 @@ def _draw_series(ax, simulated, observed, x_sim=None, x_obs=None):
             x_obs if x_obs is not None else observed["time"],
             observed,
             **observed_style,
-            label="observed",
+            label=observed_label,
             zorder=3,
         )
     ax.plot(
         x_sim if x_sim is not None else simulated["time"],
         simulated,
         **time_series_style("simulated", COLOR_SIMULATED),
-        label="simulated",
+        label="Simulated",
         zorder=4,
     )
     time_series_grid(ax)
@@ -881,6 +883,7 @@ def plot_extremes(
     """
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
+    import numpy as np
     import pandas as pd
     from matplotlib import gridspec
 
@@ -964,18 +967,27 @@ def plot_extremes(
         ax_scatter.set_ylim(-0.025 * high, high)
         ax_scatter.set_xlabel(f"{observed_label} (m³ s⁻¹)")
         ax_scatter.set_ylabel("Simulated (m³ s⁻¹)")
-        ax_scatter.text(
-            0.975,
-            0.84 if peaks else 0.975,
+        # Off the 1:1 line, which leaves through the upper-right corner where the
+        # peaks sheet also keeps its legend: under the panel letter (upper left)
+        # unless overestimated points sit there, else the lower-right corner.
+        x_frac = (np.asarray(obs_extreme) / high + 0.025) / 1.025
+        y_frac = (np.asarray(sim_extreme) / high + 0.025) / 1.025
+        upper_left = int(((x_frac < 0.4) & (y_frac > 0.72)).sum())
+        lower_right = int(((x_frac > 0.6) & (y_frac < 0.15)).sum())
+        corner = (0, 1) if upper_left <= lower_right else (1, 0)
+        ax_scatter.annotate(
             f"R$^2$ = {r_squared(obs_extreme, sim_extreme):.2f}",
-            transform=ax_scatter.transAxes,
-            ha="right",
-            va="top",
+            xy=corner,
+            xycoords="axes fraction",
+            xytext=(5, -17) if corner == (0, 1) else (-5, 5),
+            textcoords="offset points",
+            ha="left" if corner == (0, 1) else "right",
+            va="top" if corner == (0, 1) else "bottom",
             fontsize=cst.FS_NOTE,
             bbox=cst.LABEL_BOX,
         )
 
-        _draw_series(ax_year, simulated, observed)
+        _draw_series(ax_year, simulated, observed, observed_label=observed_label)
         for i, year in enumerate(selected_years):
             ax_year.axvspan(
                 pd.Timestamp(year, 1, 1),
@@ -1018,12 +1030,16 @@ def plot_extremes(
                 zorder=5,
             )
         artists.time_series_grid(ax_year)
+        # One row above the axes, right-aligned: inside, the legend covered the
+        # record's largest peaks whichever corner it took.
         ax_year.legend(
-            loc="upper right",
-            ncol=1,
-            frameon=True,
-            edgecolor="none",
-            framealpha=0.88,
+            loc="lower right",
+            bbox_to_anchor=(1.0, 1.0),
+            ncol=3,
+            frameon=False,
+            borderaxespad=0.2,
+            handletextpad=0.4,
+            columnspacing=1.2,
         )
         stem = f"signatures_{'peaks' if peaks else 'lows'}_{station.wflow_id}"
         selection = {
