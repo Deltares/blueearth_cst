@@ -53,9 +53,10 @@ What is NOT drawn, and why, is as much a decision as what is:
   RENDER time with a printed reason rather than by an exclusion list, because
   which layers are degenerate depends on the basin, not on the code.
 
-Soil is drawn at the TOPSOIL slice (``sl1``, 0-5 cm) only. SoilGrids ships seven
+Soil is drawn at the SURFACE slice (``sl1``, the 0 cm prediction depth of
+SoilGrids 2017) only. SoilGrids ships seven
 depth slices of six properties; forty-two near-identical maps is not a
-deliverable, and the topsoil is the slice that governs infiltration and the
+deliverable, and the surface is the slice that governs infiltration and the
 land-surface exchange this toolbox is built around. A deeper slice is one
 registry entry away.
 
@@ -242,12 +243,12 @@ FIGURE_TITLES = {
     "subbasins": "Basin and subbasin delineation",
     "land_cover_basin": "Basin land cover",
     "lai_clim_basin": "Basin leaf area index climatology",
-    "soil_clay_basin": "Basin topsoil clay content",
-    "soil_silt_basin": "Basin topsoil silt content",
-    "soil_sand_basin": "Basin topsoil sand content",
-    "soil_organic_carbon_basin": "Basin topsoil organic carbon",
-    "soil_ph_basin": "Basin topsoil pH",
-    "soil_bulk_density_basin": "Basin topsoil bulk density",
+    "soil_clay_basin": "Basin surface clay content",
+    "soil_silt_basin": "Basin surface silt content",
+    "soil_sand_basin": "Basin surface sand content",
+    "soil_organic_carbon_basin": "Basin surface organic carbon",
+    "soil_ph_basin": "Basin surface pH",
+    "soil_bulk_density_basin": "Basin surface bulk density",
     "soil_depth_to_bedrock_basin": "Basin depth to bedrock",
 }
 
@@ -370,6 +371,10 @@ LEAF_AREA_INDEX_STYLE = RasterStyle(
 #: would say they are different kinds of thing. Red-orange is the mineral family
 #: the USDA texture triangle already puts clay in.
 TEXTURE_PALETTE = "OrRd"
+#: ...and one CLASS SET, so the same red is the same percentage on all three
+#: maps. Fixed 10 % classes to 70 % hold most fractions; richer cells take the
+#: over colour and the key points upward.
+TEXTURE_LEVELS = (0, 10, 20, 30, 40, 50, 60, 70)
 
 #: Organic carbon. Pale straw to dark brown is the SOC convention (ISRIC's own
 #: legends, the FAO GSOCmap), and it is the one soil property whose colour
@@ -450,6 +455,7 @@ def _texture_style(fraction):
     """One particle-size fraction's style, on the shared texture ramp."""
     return RasterStyle(
         label=f"{fraction} content (mass %)",
+        levels=TEXTURE_LEVELS,
         palette=TEXTURE_PALETTE,
         zero_baseline=True,
     )
@@ -1162,6 +1168,11 @@ def plot_spatial_maps(
             if unkeyed
             else None
         )
+        if figure.variable.endswith("_sl1"):
+            # "Surface", not "topsoil": SoilGrids 2017 sl1 is a 0 cm prediction.
+            note = "; ".join(
+                part for part in (note, "SoilGrids layer sl1, the 0 cm depth") if part
+            )
         record = {
             "title": FIGURE_TITLES[figure.stem],
             "caption": _spatial_caption(

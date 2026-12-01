@@ -160,7 +160,9 @@ These rules apply to every figure family unless a figure-specific decision below
 - **Sequential map keys.** Historical precipitation and PET reference keys take the smallest step of
   5, 10, 20, 50 or 100 mm/year that keeps the pooled span within eight classes, as temperature does with
   0.2, 0.5 and 1 °C. Thematic spatial keys break at a clip quantile or fixed levels, so they permit an
-  upward extension with a distinct over colour (soil pH, centred on 7, permits both).
+  upward extension with a distinct over colour (soil pH, centred on 7, permits both). The clay, silt
+  and sand maps share one fixed class set, 10 % steps to 70 %, so a colour means the same fraction on
+  all three; soil maps say "surface" and cite SoilGrids sl1 (0 cm) rather than "topsoil".
   Colour-bar maps use equal classes on a round step (`map_classes`),
   not equal-area quantile breaks; equal-area remains an explicit per-style option. Steps come from
   1, 1.5, 2, 2.5, 5 × 10ⁿ but carry no decimals unless the range needs them: a step is never finer
