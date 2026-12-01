@@ -5,25 +5,29 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #      | ID                       | Item                                                                            | Area     | Status        |
-| ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
-|        | [t055][]                 | Remove digests from user-facing output names and enforce the rule               | pipeline | active (0/1)  |
-|        | [t053][]                 | Delta-change coverage check refuses interval_end stores at the window start     | pipeline | backlog (0/1) |
-|        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
-|        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |
-|        | [t036][]                 | Check live documentation against current workflows                              | docs     | active (0/1)  |
-|        | [t007][]                 | Review repository publication checks                                            | tooling  | backlog (0/1) |
-|        | [t001][]                 | Align workflow and processing-step names                                        | pipeline | backlog (0/1) |
-|        | [t029][]                 | Provide a sample dataset bundle                                                 | data     | backlog (0/1) |
-|        | [t028][]                 | Validate waterbody overlays on basin maps                                       | figures  | blocked (0/1) |
-|        | [t026][]                 | Verify WF4 member log attribution                                               | pipeline | blocked (0/1) |
-|        | [t035][]                 | Evaluate extracting shared plotting code                                        | code     | someday       |
-|        | [t033][]                 | Evaluate bounded forcing windows for WF4                                        | code     | someday       |
-|        | [t032][]                 | Clarify names for generation input snapshots                                    | pipeline | someday       |
-|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                                     | code     | someday       |
-|        | [t034][]                 | Review scientific explanations and contributor guidance                         | docs     | someday       |
-|        | [t030][]                 | Recheck example notebooks before publication                                    | docs     | someday       |
+| #      | ID                       | Item                                                                                 | Area     | Status        |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------ | -------- | ------------- |
+|        | [t057][]                 | Germany-ruhr plotting batch 2: recheck open items and deferred X2/X5/X7/X9           | figures  | active (0/1)  |
+|        | [t056][]                 | Refuse a prepared store whose recorded recipe contradicts the configured forcing set | pipeline | backlog (0/1) |
+|        | [t055][]                 | Remove digests from user-facing output names and enforce the rule                    | pipeline | active (0/1)  |
+|        | [t053][]                 | Delta-change coverage check refuses interval_end stores at the window start          | pipeline | backlog (0/1) |
+|        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                             | pipeline | backlog (0/1) |
+|        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions      | pipeline | backlog (0/1) |
+|        | [t036][]                 | Check live documentation against current workflows                                   | docs     | active (0/1)  |
+|        | [t007][]                 | Review repository publication checks                                                 | tooling  | backlog (0/1) |
+|        | [t001][]                 | Align workflow and processing-step names                                             | pipeline | backlog (0/1) |
+|        | [t029][]                 | Provide a sample dataset bundle                                                      | data     | backlog (0/1) |
+|        | [t028][]                 | Validate waterbody overlays on basin maps                                            | figures  | blocked (0/1) |
+|        | [t026][]                 | Verify WF4 member log attribution                                                    | pipeline | blocked (0/1) |
+|        | [t035][]                 | Evaluate extracting shared plotting code                                             | code     | someday       |
+|        | [t033][]                 | Evaluate bounded forcing windows for WF4                                             | code     | someday       |
+|        | [t032][]                 | Clarify names for generation input snapshots                                         | pipeline | someday       |
+|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                                          | code     | someday       |
+|        | [t034][]                 | Review scientific explanations and contributor guidance                              | docs     | someday       |
+|        | [t030][]                 | Recheck example notebooks before publication                                         | docs     | someday       |
 
+[t057]: tasks/t057/t057-germany-ruhr-plotting-batch-2-recheck.md
+[t056]: tasks/t056/t056-refuse-a-prepared-store-whose-recorded.md
 [t055]: tasks/t055/t055-remove-digests-from-user-facing-output.md
 [t053]: tasks/t053/t053-delta-change-coverage-check-refuses.md
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
