@@ -391,7 +391,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "cf87897f165589ffbfa30ec32e0d83b2db597a6855d4213a98513db1923c635a",
+      "closure_sha256": "206538d6a75a09349332b30f43d79132f29d7c02936ebc950ca8c62c43cae611",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -467,7 +467,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "25870edac007f3c3b5f1cc27c49710f26b0418aeee41014b8218ddd61bd0c5dd"
+          "sha256": "f267c86b4937b884c9a6dbafc9fe014c134305b2136d62f365cd33cb27fe5645"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -500,12 +500,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: layout declaration for orography copies under _engine"
+        "reason": "t055: execution-directory grammar counts collisions"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "95e0ad83094b9845fd948149d0d4b334f2d0e28f5556b7fbc50ba1a92a3798f4",
+      "closure_sha256": "b7694dfbf40e9733c23c7320372940f628bef5347e6db2acc9e27b582faa888a",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -629,7 +629,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "25870edac007f3c3b5f1cc27c49710f26b0418aeee41014b8218ddd61bd0c5dd"
+          "sha256": "f267c86b4937b884c9a6dbafc9fe014c134305b2136d62f365cd33cb27fe5645"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -666,7 +666,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: orography copies move under data/climate/ancillary/_engine/; legacy copies reused"
+        "reason": "t055: execution-directory grammar counts collisions"
       },
       "revision": 1
     }

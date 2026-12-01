@@ -76,12 +76,16 @@ def bind_directory(path: Path, record: dict[str, Any]) -> None:
             relative = f"logs/{parent}"
             (root / relative).mkdir(parents=True, exist_ok=True)
     else:
-        relative = f"logs/{_directory_name(record)}"
-        try:
-            (root / relative).mkdir(parents=True, exist_ok=False)
-        except FileExistsError:
-            relative += f"__{record['invocation_id'][:12]}"
-            (root / relative).mkdir(parents=True, exist_ok=False)
+        base = f"logs/{_directory_name(record)}"
+        relative, counter = base, 2
+        # A second run started in the same second gets `__2`, `__3`: readable,
+        # never a digest (dev-naming-conventions).
+        while True:
+            try:
+                (root / relative).mkdir(parents=True, exist_ok=False)
+                break
+            except FileExistsError:
+                relative, counter = f"{base}__{counter}", counter + 1
     directory = (root / relative).resolve()
     if not directory.is_relative_to((root / "logs").resolve()):
         raise ValueError("execution directory must be beneath project logs")
@@ -95,7 +99,7 @@ def bind_directory(path: Path, record: dict[str, Any]) -> None:
 
 _DRY_RUN = re.compile(
     r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z__(?P<scope>[a-z0-9-]+)__dry-run"
-    r"(?:__[0-9a-f]{12})?"
+    r"(?:__[0-9]+|__[0-9a-f]{12})?"
 )
 
 

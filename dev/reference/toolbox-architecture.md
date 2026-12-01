@@ -85,8 +85,8 @@ or experiment rather than in one project-wide slot.
 
 Each invocation record (`invocation/1`) identifies `invocation_id`, optional `parent_invocation_id`,
 workflow, entry point, command, targets, working directory and `requested_workflows`. Parent and child
-linkage is explicit; a nearby timestamp is not enough to infer membership. Name collisions add an
-invocation suffix. `elapsed_seconds` is measured with a monotonic clock owned by the launcher process; a
+linkage is explicit; a nearby timestamp is not enough to infer membership. Name collisions add a
+counter (`__2`). `elapsed_seconds` is measured with a monotonic clock owned by the launcher process; a
 supervisor may supply an observed child duration, including preparation before child-record creation. No
 raw monotonic clock origin is stored. Internal resolved fields such as `selected` and `temp_pet_source`
 remain in resolved records where needed; they are not written back as deprecated settings in generated

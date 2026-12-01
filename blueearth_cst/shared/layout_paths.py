@@ -60,12 +60,13 @@ GRAMMARS: dict[str, str] = {
     "number": "[0-9]+",
     "run": "run_[0-9]+",
     # `execution_outputs._directory_name`: `<YYYY-MM-DD_HH-MM-SSZ>__<scope>`,
-    # an optional `__dry-run` and an `__<id12>` collision suffix; a child
-    # without a recorded directory falls back to `<stamp>-<invocation id>`.
+    # an optional `__dry-run` and an `__<n>` collision counter (`__<id12>`
+    # before t055); a child without a recorded directory falls back to
+    # `<stamp>-<invocation id>`.
     "execution": (
         r"(?:[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}"
         rf"|[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}_[0-9]{{2}}-[0-9]{{2}}-[0-9]{{2}}Z__{_LOG_SCOPE}"
-        r"(?:__dry-run)?(?:__[0-9a-f]{12})?)"
+        r"(?:__dry-run)?(?:__[0-9]+|__[0-9a-f]{12})?)"
     ),
     # `snake_utils.validate_experiment_name`.
     "experiment_name": "[a-z0-9_]+",

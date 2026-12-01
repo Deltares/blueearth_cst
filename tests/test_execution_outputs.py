@@ -136,9 +136,10 @@ def test_retry_directories_and_child_parts_are_isolated(tmp_path, monkeypatch):
     second, retry = _start(tmp_path, workflow=None)
     assert child["execution_directory"] == parent["execution_directory"]
     assert retry["execution_directory"] != parent["execution_directory"]
-    assert retry["execution_directory"] == (
-        parent["execution_directory"] + f"__{retry['invocation_id'][:12]}"
-    )
+    # A readable counter, never a digest (dev-naming-conventions).
+    assert retry["execution_directory"] == parent["execution_directory"] + "__2"
+    _, third = _start(tmp_path, workflow=None)
+    assert third["execution_directory"] == parent["execution_directory"] + "__3"
     for key, value in outputs.environment(child_path, child).items():
         monkeypatch.setenv(key, value)
     paths = outputs.workflow_paths(
