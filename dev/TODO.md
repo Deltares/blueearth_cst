@@ -7,6 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
+|        | [t058][]                 | Code identity digests must ignore line endings                                  | pipeline | active (0/1)  |
 |        | [t057][]                 | Germany-ruhr plotting batch 2: recheck open items and deferred X2/X5/X7/X9      | figures  | active (0/1)  |
 |        | [t053][]                 | Delta-change coverage check refuses interval_end stores at the window start     | pipeline | backlog (0/1) |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
@@ -24,6 +25,7 @@ cssclasses: [todo-board]
 |        | [t034][]                 | Review scientific explanations and contributor guidance                         | docs     | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication                                    | docs     | someday       |
 
+[t058]: tasks/t058/t058-code-identity-digests-must-ignore-line.md
 [t057]: tasks/t057/t057-germany-ruhr-plotting-batch-2-recheck.md
 [t053]: tasks/t053/t053-delta-change-coverage-check-refuses.md
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
