@@ -226,12 +226,13 @@ SPATIAL_UNITS = spatial_units_rule(
 # contract, so WF0 must too (t014).
 #
 # A source that only external forcing sets supply (prepared_store_dir) is not
-# extracted: its `<source>_<window>_external` store is compared instead,
+# extracted: its `<source>_<window>[_<set>]_external` store is compared instead,
 # declared with WF1's recipe and full contract.
 from blueearth_cst.shared.named_forcing_producers import (
     external_store_supply,
     forcing_store_sources,
 )
+from blueearth_cst.shared.named_forcings import active_forcing_name
 from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
 from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
@@ -240,9 +241,10 @@ _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
 def _candidate_store(source):
     supply = None if source == clim_source else external_store_supply(climate_cfg, source)
     if supply is not None:
-        forcing, prepared = supply
+        name, forcing, prepared = supply
         full = True
     else:
+        name = active_forcing_name(climate_cfg) if source == clim_source else None
         forcing = climate_cfg.get("forcing") if source == clim_source else None
         prepared = climate_cfg.get("prepared_store_dir") if source == clim_source else None
         full = source in _FORCING_STORE_SOURCES
@@ -258,6 +260,7 @@ def _candidate_store(source):
         forcing=forcing,
         prepared_store_dir=prepared,
         forcing_required=full or source not in PRECIP_ONLY_SOURCES,
+        forcing_name=name,
     )
 
 

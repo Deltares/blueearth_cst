@@ -2301,6 +2301,11 @@ def _resolve_named_map(
                 else {}
             ),
         }
+    if validate:
+        from blueearth_cst.shared.named_forcing_producers import store_key_owners
+
+        # Readable store folders: two sets may not mint one at the same time.
+        store_key_owners({"forcings": resolved})
     return {"forcings": resolved, "default_forcing": default}
 
 

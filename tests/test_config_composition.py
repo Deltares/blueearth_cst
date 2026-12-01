@@ -344,8 +344,13 @@ def test_composed_document_equals_the_monolith_it_was_split_from(tmp_path):
     wf1["engine"] = {"build_config": wf1.pop("hydromt")["build_config_path"]}
     wf1["simulation_window"] = wf1.pop("run_period")
     # The one declared deviation: the public forcing sets compose to the
-    # internal single-recipe climate form (named_forcings.internal_climate).
-    assert composed["climate"] == {"sources": ["era5"], "selected": "era5"}
+    # internal single-recipe climate form (named_forcings.internal_climate),
+    # keeping the set's name for its store folder.
+    assert composed["climate"] == {
+        "sources": ["era5"],
+        "selected": "era5",
+        "forcing_name": "era5",
+    }
     monolith["climate"] = composed["climate"]
     # And the analyze_projections defaults (t037): the generated catalog and a
     # reference period equal to `climate.window`, when it is declared.

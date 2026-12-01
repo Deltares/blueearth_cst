@@ -1,6 +1,5 @@
 """P1 source archive: exact captured bytes and recoverable publication."""
 
-import hashlib
 import json
 import shutil
 from copy import deepcopy
@@ -422,8 +421,8 @@ def test_contradictory_candidate_refuses_recovery_reader_and_next_writer(
     assert path.read_bytes() == b"corrupt"
 
 
-def test_duplicate_basenames_are_disambiguated_by_source_digest(tmp_path):
-    """Distinct source paths with the same basename get deterministic suffixes."""
+def test_duplicate_basenames_are_disambiguated_by_source_id(tmp_path):
+    """Distinct source paths with the same basename get readable suffixes."""
     first = tmp_path / "a" / "settings.yml"
     second = tmp_path / "b" / "settings.yml"
     first.parent.mkdir()
@@ -435,8 +434,7 @@ def test_duplicate_basenames_are_disambiguated_by_source_digest(tmp_path):
     )
     paths = source_archive_paths(sources)
     assert paths["a"] == "catalogs/settings.yml"
-    digest = hashlib.sha256(str(second).encode() + b"\0two\n").hexdigest()[:12]
-    assert paths["b"] == f"catalogs/settings-{digest}.yml"
+    assert paths["b"] == "catalogs/settings-b.yml"
 
 
 def test_projection_store_index_travels_with_its_catalog(tmp_path):

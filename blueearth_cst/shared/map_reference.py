@@ -145,6 +145,7 @@ def historical_map_reference_rule(
         is_catalog_source,
     )
     from blueearth_cst.shared.named_forcing_producers import external_store_supply
+    from blueearth_cst.shared.named_forcings import active_forcing_name
 
     specs = []
     for name in names:
@@ -153,8 +154,10 @@ def historical_map_reference_rule(
         # external forcing sets supply it (analyze_climate.smk).
         supply = None if name == selected else external_store_supply(climate, name)
         if supply is not None:
-            forcing, prepared, full = supply[0], supply[1], True
+            forcing_name, forcing, prepared = supply
+            full = True
         else:
+            forcing_name = active_forcing_name(climate) if name == selected else None
             forcing = climate.get("forcing") if name == selected else None
             prepared = climate.get("prepared_store_dir") if name == selected else None
             full = name == selected
@@ -171,6 +174,7 @@ def historical_map_reference_rule(
             forcing_required=full or name not in PRECIP_ONLY_SOURCES,
             forcing=recipe.settings(),
             prepared_store_dir=prepared,
+            forcing_name=forcing_name,
         )
         specs.append(
             SourceMapSpec(

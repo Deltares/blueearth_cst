@@ -178,11 +178,23 @@ their own engine directory. Document the base directory used to resolve relative
 directory name outside an `_engine/` folder. Name a user-facing path by readable identity (source,
 window, forcing set, station or location ID), reduced to `snake_case`, and keep any digest that
 distinguishes or verifies it in the unit's `_engine/` record. When readable names would collide, raise
-an error naming the colliding inputs; never fall back to a digest. Content-addressed caches live under
-`_engine/`. Every new feature that mints output names applies this rule. Existing violations awaiting
-migration: the historical store key suffix `_<extraction fingerprint>`
-(`shared/wf3_science.climate_store_rule`) and `data/climate/ancillary/<source>/<hex12>/`
-(`shared/layout_paths.py`).
+an error naming the colliding inputs, or count (`__2`, `-2`) where the names carry no identity; never
+fall back to a digest. Content-addressed caches live under `_engine/`. Transient `_parts/` folders that
+a log merge consumes are machine state too. Every new feature that mints output names applies this rule.
+
+Three checks enforce it. `layout_paths.require_readable_name` refuses a minted name with a digest-like
+token: eight or more hexadecimal characters mixing letters and digits, in any segment before `_engine/`
+or `_parts/`, so dates, run numbers and CMIP names never match. Producers call it where they mint names
+(historical store keys, orography copies, archived source names). `tests/test_output_names_contract.py`
+parses every workflow's DAG for representative configurations and sweeps each declared output, log and
+benchmark path. `test_layout_paths.py::test_no_declaration_outside_engine_names_a_digest` refuses any
+new layout declaration outside `_engine/` with a digest field; its exception list holds read-only legacy
+shapes and the bare-Snakemake WF3 logs, which no readable name identifies (the runner writes
+`logs/<execution>/wf3.log`).
+
+A historical store is `<source>_<window>`, plus the forcing set's name when the set changes the source's
+extraction and `_external` for a prepared store. One store occupies each name: a changed store replaces
+it in place ([run identity](toolbox-run-identity.md#reuse-policy)).
 
 Generated graphics use `plots/`. Readable captions belong to `plots/figure_captions.md`, while
 user-facing JSON data and provenance remain with their data products. The

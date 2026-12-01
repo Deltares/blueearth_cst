@@ -329,5 +329,6 @@ def test_wf0_compares_a_source_only_external_sets_supply(others, expected):
     if expected is None:
         assert supply is None
     else:
-        assert supply[1] == expected[0] and supply[0] is not None
+        assert supply[0] == "eobs_full"
+        assert supply[2] == expected[0] and supply[1] is not None
     assert external_store_supply(climate, "era5") is None

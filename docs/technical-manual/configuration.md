@@ -287,7 +287,9 @@ and refuses a case that declares one.
 regrids a companion), such as another trial's `data/climate/historical/<store>/`. The set's other keys
 still state what the store must contain. No catalog dataset is read: the store is checked over the
 current basin and climate window, cut to the basin's cells and written to a folder of its own beside the
-toolbox stores, `<dataset>_<window>_external/`. A case holds one external store per dataset; a second
+toolbox stores, `<dataset>_<window>_external/`, or `<dataset>_<window>_<set>_external/` when the set
+changes the dataset's extraction (for example E-OBS temperature). A case holds one external store per
+dataset; a second
 forcing set supplying the same dataset externally is refused. When only external sets supply a dataset,
 historical climate analysis compares that external store instead of extracting the dataset. The data may
 come from an earlier toolbox extraction or from outside the toolbox, as long as the files follow the store
@@ -304,8 +306,13 @@ set's store must carry that set's extraction attributes.
 #### Extraction record {#extraction-identity}
 
 The extraction record contains sources, required variables and corrections performed during extraction.
-Non-default extraction settings select a separate store. Preparation-only pressure settings, and
-same-source elevation/lapse settings, do not change that store or the generator's record of inputs.
+Non-default extraction settings select a separate store named after the forcing set,
+`data/climate/historical/<dataset>_<window>_<set>/`. Folder names never carry digests; the store's
+`_engine/extraction_record.json` identifies its contents. Each folder holds one store: changing the set's
+extraction settings replaces it on the next run, and a run that fails while replacing it restores the
+previous store on the next run (a prepared store is cut again from `prepared_store_dir` instead).
+Preparation-only pressure settings, and same-source elevation/lapse settings, do not change that store or
+the generator's record of inputs.
 
 Scenario simulation compares extraction settings with the selected collection's archived creator settings and
 applies the current preparation settings. Non-default preparation records use version 3; saved version-2
@@ -335,7 +342,7 @@ python scripts/run_workflows.py --config showcase/project_config.yml --reuse-dat
 
 Sources are only read.
 
-- A historical climate store is reused when it was extracted with the same extraction method revision, from the same datasets as the current catalogs resolve them and for the same forcing set, and it holds the grid cells around the basin and the dates of the climate window. The basin outline need not match: the cells are cut from the store, and the cells the basin touches are recalculated from the current basin. The result equals a fresh extraction.
+- A historical climate store is reused when it was extracted with the same extraction method revision, from the same datasets as the current catalogs resolve them and with the same extraction settings, whatever its forcing set or folder is called, and it holds the grid cells around the basin and the dates of the climate window. The basin outline need not match: the cells are cut from the store, and the cells the basin touches are recalculated from the current basin. The result equals a fresh extraction.
 - The same check runs within one trial before any dataset is read. After a toolbox update that does not change extraction results, or a basin change that stays within the stored cells, the existing store is cut down instead. A larger basin, an earlier or later window, or another dataset reads the datasets again.
 - Datasets are compared as the catalogs resolve them, including their data location, so reuse works between trials whose catalogs point at the same data.
 - Stores without an extraction record, or extracted with another extraction method revision, are never reused. Stores written before extraction records named a method revision are extracted again once, except ERA5 stores, whose values the change left unchanged; those are reused.

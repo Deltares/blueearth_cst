@@ -59,12 +59,12 @@ def test_wf4_elevation_binding_is_shared_and_relocatable(tmp_path, monkeypatch):
     )
     assert identity["schema_version"] == "forcing-preparation-identity/2"
     elevation = preparation["ancillary"][0]["file"]
-    assert elevation["path"].startswith("data/climate/ancillary/era5/")
+    assert elevation["path"].startswith("data/climate/ancillary/_engine/era5/")
     catalog_path = resolve_file_reference(
         preparation["catalog"], {"project_root": project}
     )
     uri = yaml.safe_load(catalog_path.read_text())["elevation"]["uri"]
-    assert uri.startswith("../../../../data/climate/ancillary/era5/")
+    assert uri.startswith("../../../../data/climate/ancillary/_engine/era5/")
     assert (
         resolve_wf4_preparation(
             project,

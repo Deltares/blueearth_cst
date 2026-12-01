@@ -50,8 +50,8 @@ def internal_climate(climate: Mapping[str, object]) -> dict[str, object]:
 
     The internal form carries ``sources`` (WF0's comparison datasets) and either
     the single-recipe ``forcing`` (one forcing set, so the historical layout is
-    ``historical/default`` and identities match the former single-recipe form)
-    or ``forcings`` with an optional ``default_forcing`` (several sets). Call it
+    ``historical/default`` and identities match the former single-recipe form,
+    with its name in ``forcing_name``) or ``forcings`` with an optional ``default_forcing`` (several sets). Call it
     once, on a raw project climate section; a section without ``forcings`` is
     returned unchanged.
     """
@@ -77,12 +77,29 @@ def internal_climate(climate: Mapping[str, object]) -> dict[str, object]:
     result = {key: value for key, value in climate.items() if key not in NAMED_KEYS}
     result["sources"] = comparison_datasets(raw)
     if len(raw) == 1:
-        result["forcing"] = dict(next(iter(raw.values())))
+        name, body = next(iter(raw.items()))
+        result["forcing"] = dict(body)
+        # Names a changed extraction's store folder (`active_forcing_name`).
+        result["forcing_name"] = name
         return result
     result["forcings"] = {key: dict(body) for key, body in raw.items()}
     if default is not None:
         result["default_forcing"] = default
     return result
+
+
+def active_forcing_name(climate: Mapping[str, object]) -> str | None:
+    """The name of the forcing set a composed climate section resolves to.
+
+    ``forcing_id`` for several sets, ``forcing_name`` for one, and
+    ``default_forcing`` for a public named section; ``None`` without names.
+    Only store folder names read it; it enters no identity.
+    """
+    for key in ("forcing_id", "forcing_name", "default_forcing"):
+        value = climate.get(key)
+        if isinstance(value, str):
+            return value
+    return None
 
 
 def _forcing_id(value: object, field: str) -> str:

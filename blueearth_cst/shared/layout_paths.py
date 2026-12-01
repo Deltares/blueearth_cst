@@ -60,12 +60,13 @@ GRAMMARS: dict[str, str] = {
     "number": "[0-9]+",
     "run": "run_[0-9]+",
     # `execution_outputs._directory_name`: `<YYYY-MM-DD_HH-MM-SSZ>__<scope>`,
-    # an optional `__dry-run` and an `__<id12>` collision suffix; a child
-    # without a recorded directory falls back to `<stamp>-<invocation id>`.
+    # an optional `__dry-run` and an `__<n>` collision counter (`__<id12>`
+    # before t055); a child without a recorded directory falls back to
+    # `<stamp>-<invocation id>`.
     "execution": (
         r"(?:[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}"
         rf"|[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}_[0-9]{{2}}-[0-9]{{2}}-[0-9]{{2}}Z__{_LOG_SCOPE}"
-        r"(?:__dry-run)?(?:__[0-9a-f]{12})?)"
+        r"(?:__dry-run)?(?:__[0-9]+|__[0-9a-f]{12})?)"
     ),
     # `snake_utils.validate_experiment_name`.
     "experiment_name": "[a-z0-9_]+",
@@ -91,6 +92,85 @@ GRAMMARS: dict[str, str] = {
 
 #: Fields the caller binds to literal values when generating rules.
 BOUND = ("experiment", "clim_project", "model")
+
+#: Segments below which names are machine state and may carry digests: a
+#: unit's ``_engine/`` and the transient ``_parts/`` working folders that a log
+#: merge consumes (`dev-naming-conventions.md`, "No digests in names").
+DIGEST_EXEMPT_SEGMENTS = ("_engine", "_parts")
+_NAME_TOKENS = re.compile(r"[_.\-]+")
+_HEX_RUN = re.compile(r"[0-9a-fA-F]{8,}")
+
+
+def digest_tokens(path: str) -> list[str]:
+    """Digest-like tokens in the readable part of a project-relative ``path``.
+
+    Each segment before the first exempt one is split on ``_``, ``-`` and
+    ``.``; a token is digest-like when it is eight or more hexadecimal
+    characters with at least one letter and one digit. Dates (``20060101``),
+    run and realization numbers (``run_01``) and numeric station IDs are all
+    digits, and CMIP or catalog names (``GFDL-ESM4``, ``era5``) contain
+    non-hexadecimal letters or are shorter, so none can match. A 12-character
+    digest is all digits with probability 0.4 %; the declaration and DAG sweep
+    tests catch a producer by its other names.
+    """
+    found = []
+    for segment in re.split(r"[\\/]", path):
+        if segment in DIGEST_EXEMPT_SEGMENTS:
+            break
+        for token in _NAME_TOKENS.split(segment):
+            if (
+                _HEX_RUN.fullmatch(token)
+                and any(char.isdigit() for char in token)
+                and any(char.isalpha() for char in token)
+            ):
+                found.append(token)
+    return found
+
+
+def require_readable_name(path: str, what: str) -> str:
+    """Return ``path``, refusing a digest-like name outside ``_engine/``.
+
+    Call it where a producer mints a project-relative output name, with the
+    relative part only: a user's own project directory is not checked.
+
+    Raises:
+        ValueError: If ``path`` carries a digest-like token (``digest_tokens``).
+    """
+    tokens = digest_tokens(path)
+    if tokens:
+        raise ValueError(
+            f"{what} {path!r} carries digest-like {', '.join(tokens)}; names "
+            "outside _engine/ must be readable (source, window, forcing set). "
+            "Keep the digest in the unit's _engine/ record."
+        )
+    return path
+
+
+def historical_store_key(
+    source: str,
+    window: str,
+    *,
+    forcing_name: str | None = None,
+    external: bool = False,
+) -> str:
+    """The folder name of one historical store under ``data/climate/historical/``.
+
+    ``<source>_<window>`` for the source's default extraction, shared by every
+    forcing set and comparison candidate that uses it. A changed extraction
+    adds the forcing set's name (``climate.forcings.<name>``), and a prepared
+    store adds ``_external``. The window token separates the source from the
+    name, so a keyed store never equals another source's default key.
+
+    Raises:
+        ValueError: If the key carries a digest-like token.
+    """
+    key = f"{source}_{window}"
+    if forcing_name is not None:
+        key += f"_{forcing_name}"
+    if external:
+        key += "_external"
+    return require_readable_name(key, "historical store key")
+
 
 _FIELD = re.compile(r"\{([^{}]*)\}")
 
@@ -241,6 +321,16 @@ def declarations() -> tuple[Declaration, ...]:
         "wf0",
         "record",
         "data/climate/historical/_engine/map_reference.json",
+    )
+    # Hard links of a store its job may replace, kept until the new record is
+    # written or restored after a failed job (`data_reuse.retain_previous_store`).
+    d += _declare(
+        "wf0", "pin", "data/climate/historical/_engine/previous/{store}/{rest}"
+    )
+    # WF4's content-addressed orography copies (`shared_orography`); the
+    # pre-t055 folder outside `_engine/` is read for retained experiments.
+    d += _declare(
+        "wf0", "pin", "data/climate/ancillary/_engine/{slug}/{hex12}/{netcdf_name}.nc"
     )
     d += _declare(
         "wf0", "product", "data/climate/ancillary/{slug}/{hex12}/{netcdf_name}.nc"

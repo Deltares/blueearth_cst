@@ -49,13 +49,13 @@ from typing import Any, Mapping, Union
 
 import yaml
 
+from blueearth_cst.shared.layout_paths import require_readable_name
 from blueearth_cst.shared.provenance import (
     collection_sha256,
     configuration_inputs_digest,
     effective_config_digest,
     environment_file_hashes,
     file_sha256,
-    short_digest,
 )
 
 SCHEMA_VERSION = 1
@@ -310,8 +310,9 @@ def source_archive_paths(sources: Sequence[CapturedSource]) -> dict[str, str]:
 
     Original locations remain in the record and ``SOURCES.md``. Names are
     compared case-insensitively on every platform so archives stay portable.
-    Reserved names and colliding basenames gain a deterministic suffix from
-    their original path and bytes; equal bytes at different paths stay distinct.
+    Reserved names and colliding basenames gain the source's ID as a suffix
+    (then a counter), never a digest; equal bytes at different paths stay
+    distinct.
     """
     if not sources:
         raise ValueError("an archive needs at least the project source")
@@ -326,20 +327,17 @@ def source_archive_paths(sources: Sequence[CapturedSource]) -> dict[str, str]:
         key = candidate.casefold()
         original = str(source.original_path)
         if key in occupied and occupied[key] != original:
-            digest = short_digest(
-                hashlib.sha256(
-                    original.encode("utf-8") + b"\0" + source.data
-                ).hexdigest()
-            )
+            label = re.sub(r"[^A-Za-z0-9_]+", "_", source.id).strip("_") or "source"
             stem = source.original_path.stem
             suffix = source.original_path.suffix
-            candidate = f"{bucket}{stem}-{digest}{suffix}"
+            candidate = f"{bucket}{stem}-{label}{suffix}"
             key = candidate.casefold()
             counter = 2
             while key in occupied and occupied[key] != original:
-                candidate = f"{bucket}{stem}-{digest}-{counter}{suffix}"
+                candidate = f"{bucket}{stem}-{label}-{counter}{suffix}"
                 key = candidate.casefold()
                 counter += 1
+            require_readable_name(candidate, "archived source name")
         occupied[key] = original
         paths[source.id] = candidate
     return paths

@@ -21,6 +21,12 @@ a request when its ``cst_raw_digest`` (the acquisition identity, without the
 polygon) equals the expected one, it passes ``admit_projection_raw`` and its
 recorded native cells contain the request's; it is then cut to those cells.
 
+Stores are found by their record, never by folder name: folder names are
+readable (``layout_paths.historical_store_key``) and one store occupies each.
+A job keeps the store it may replace as hard links under ``_engine/previous/``
+until its new record is written (``retain_previous_store``,
+``write_store_record``).
+
 Reuse never enters a Snakemake rule's ``params`` or declared outputs, so
 setting or clearing a source changes no rerun decision and no run identity.
 """
@@ -30,6 +36,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -412,16 +419,58 @@ def output_cell_slices(dataset, bbox, buffer: int):
     return slice(r0, r1), slice(c0, c1), None
 
 
+#: Hard links of the store a job may replace, beside the stores but under
+#: ``_engine/``, so no lookup, pruner or tree inventory finds them as a store.
+PREVIOUS_DIR = Path("_engine") / "previous"
+
+#: The files a store job writes: its declared outputs and its record.
+_STORE_FILES = (
+    "extract_historical.nc",
+    "basin_cells.csv",
+    "orography.nc",
+    RECORD_RELPATH,
+)
+
+#: ``(store, record text)`` of the other store this job's slice was cut from;
+#: ``write_store_record`` checks it is unchanged. One store job per process.
+_SERVED: list[tuple[Path, str | None]] = []
+
+
 def write_store_record(store_dir: str | os.PathLike, record: Mapping[str, Any]) -> Path:
-    """Write ``record`` atomically under ``store_dir``."""
-    path = Path(store_dir) / RECORD_RELPATH
+    """Write ``record`` atomically under ``store_dir`` and settle the folder.
+
+    The store job's last step, after its files are complete and admitted.
+    Refuses (ValueError, before writing) when the other store the slice was
+    cut from changed while it was read: its record is removed before its
+    files are replaced and written after them, so a changed record means the
+    slice may mix two stores. Then drops the previous store the job kept
+    (``retain_previous_store``), logging one row when the new store replaced
+    a different one, and removes this forcing set's legacy digest-named folder.
+    """
+    store = Path(store_dir)
+    for served, text in _SERVED:
+        if served.resolve() != store.resolve() and _record_text(served) != text:
+            raise ValueError(
+                f"{project_label(served)}/{served.name} changed while it was "
+                "read; rerun to slice the replacement"
+            )
+    _SERVED.clear()
+    path = store / RECORD_RELPATH
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(
         json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     os.replace(tmp, path)
+    _settle_store_folder(store, record)
     return path
+
+
+def _record_text(store_dir: Path) -> str | None:
+    try:
+        return (store_dir / RECORD_RELPATH).read_text(encoding="utf-8")
+    except OSError:
+        return None
 
 
 def _read_record(store_dir: Path) -> dict[str, Any] | None:
@@ -431,6 +480,118 @@ def _read_record(store_dir: Path) -> dict[str, Any] | None:
         return None
 
 
+def _log(message: str, level: str = "INFO") -> None:
+    from blueearth_cst.shared.snake_utils import log_row
+
+    log_row(message, module="extract", level=level)
+
+
+def _is_complete(store: Path) -> bool:
+    """Whether ``store`` holds its data, its mask and a readable record."""
+    return (
+        (store / "extract_historical.nc").is_file()
+        and (store / "basin_cells.csv").is_file()
+        and _read_record(store) is not None
+    )
+
+
+def retain_previous_store(store_dir: str | os.PathLike) -> None:
+    """Keep the store a job may replace recoverable if the job fails.
+
+    Snakemake removes a failed job's existing outputs, so the store at a
+    readable name would be lost with a failed replacement. At the job's start
+    its files are hard-linked under ``_engine/previous/<name>/`` (no data is
+    copied); ``write_store_record`` drops the links once the new store is
+    complete. A kept store from a failed run is restored first when the
+    readable store is missing or incomplete and the kept one is complete with
+    a readable record, and dropped otherwise. When a link fails (another
+    volume, FAT, permissions) the store is left unprotected and one row says
+    so. Prepared stores are re-sliced from ``prepared_store_dir`` instead.
+    """
+    own = Path(store_dir)
+    previous = own.parent / PREVIOUS_DIR / own.name
+    if previous.is_dir():
+        if not _is_complete(own) and _is_complete(previous):
+            for relative in _STORE_FILES:
+                kept = previous / relative
+                if kept.is_file():
+                    (own / relative).parent.mkdir(parents=True, exist_ok=True)
+                    os.replace(kept, own / relative)
+            _log(f"Restored the {own.name} store a failed run had replaced")
+        shutil.rmtree(previous)
+    if not _is_complete(own):
+        return
+    try:
+        for relative in _STORE_FILES:
+            if (own / relative).is_file():
+                (previous / relative).parent.mkdir(parents=True, exist_ok=True)
+                os.link(own / relative, previous / relative)
+    except OSError as error:
+        shutil.rmtree(previous, ignore_errors=True)
+        _log(
+            f"The {own.name} store is not protected against a failed "
+            f"replacement: hard links are unavailable ({error.strerror or error})",
+            level="WARNING",
+        )
+
+
+def _settle_store_folder(store: Path, record: Mapping[str, Any]) -> None:
+    """Leave one store under this name and none under its legacy name."""
+    previous = store.parent / PREVIOUS_DIR / store.name
+    if previous.is_dir():
+        old = _read_record(previous)
+        differing = [
+            field
+            for field in (*MATCH_FIELDS, "window", "box", "external")
+            if old is not None and old.get(field) != record.get(field)
+        ]
+        if differing:
+            _log(
+                f"Replaced the previous {store.name} store "
+                f"(it differed in {', '.join(differing)})"
+            )
+        shutil.rmtree(previous)
+    legacy = _legacy_store(store, record)
+    if legacy is not None:
+        shutil.rmtree(legacy)
+        _log(f"Removed {legacy.name}: the same forcing set's store is {store.name}")
+
+
+def _legacy_store(store: Path, record: Mapping[str, Any]) -> Path | None:
+    """This store's folder under the digest-named key used before t055.
+
+    The name ``<source>_<window>_<fingerprint[:12]>[_external]`` is rebuilt
+    from the record, never parsed from a folder; it is returned only when its
+    own record names the same source, contract, extraction and external
+    supply, so it held the same forcing set's data.
+    """
+    source = record.get("clim_source")
+    fingerprint = record.get("extraction_fingerprint")
+    window = record.get("window") or {}
+    if not (
+        isinstance(source, str)
+        and isinstance(fingerprint, str)
+        and isinstance(window.get("start"), str)
+        and isinstance(window.get("end"), str)
+    ):
+        return None
+    external = bool((record.get("external") or {}).get("prepared_store_dir"))
+    slug = "_".join(window[key][:10].replace("-", "") for key in ("start", "end"))
+    name = f"{source}_{slug}_{fingerprint[:12]}" + ("_external" if external else "")
+    legacy = store.parent / name
+    if name == store.name or legacy.is_symlink() or not legacy.is_dir():
+        return None
+    old = _read_record(legacy)
+    if old is None or any(
+        old.get(field) != record.get(field)
+        for field in ("clim_source", "forcing_required", "extraction_fingerprint")
+    ):
+        return None
+    if bool((old.get("external") or {}).get("prepared_store_dir")) != external:
+        return None
+    return legacy
+
+
 def candidate_stores(
     store_dir: str | os.PathLike, sources: Sequence[Path], clim_source: str
 ) -> list[Path]:
@@ -438,9 +599,15 @@ def candidate_stores(
 
     The job's own store first (Snakemake keeps it, as its outputs are flagged
     ``update()``), then this project's other stores of the source (other
-    windows or forcing sets), then those of each reuse source.
+    windows or forcing sets), then those of each reuse source. Stores are
+    recognized by their record's ``clim_source``, never by folder name;
+    ``_engine/`` and other folders without a store record are skipped. Called
+    at the job's start, it first keeps the own store recoverable
+    (``retain_previous_store``).
     """
     own = Path(store_dir).resolve()
+    _SERVED.clear()
+    retain_previous_store(own)
     found = [own] if (own / "extract_historical.nc").is_file() else []
     for root in (own.parent, *(Path(s) / HISTORICAL_STORE_DIR for s in sources)):
         if not root.is_dir():
@@ -449,12 +616,22 @@ def candidate_stores(
             resolved = path.resolve()
             if (
                 path.is_dir()
-                and path.name.startswith(f"{clim_source}_")
+                and not path.name.startswith(("_", "."))
                 and resolved != own
                 and resolved not in found
+                and _record_source(path) == clim_source
             ):
                 found.append(resolved)
     return found
+
+
+def _record_source(store: Path) -> str | None:
+    """The ``clim_source`` a store's record names."""
+    record = _read_record(store)
+    if record is None:
+        return None
+    source = record.get("clim_source")
+    return source if isinstance(source, str) else None
 
 
 def covering_stores(
@@ -494,7 +671,11 @@ def covering_stores(
     slice_start, slice_end = window_stamps(starttime, endtime)
     for store in candidates:
         label = f"{project_label(store)}/{store.name}"
-        candidate = _read_record(store)
+        text = _record_text(store)
+        try:
+            candidate = json.loads(text) if text is not None else None
+        except ValueError:
+            candidate = None
         if candidate is None:
             reasons.append(f"{label}: no extraction record")
             continue
@@ -532,6 +713,8 @@ def covering_stores(
             continue
         have_start, have_end = times[0].normalize(), times[-1].normalize()
         if candidate["window"] == record["window"]:
+            # `write_store_record` checks the served store's record is unchanged.
+            _SERVED[:] = [(store, text)]
             yield store, have_start, (rows, columns), have_end
             continue
         own_start, _ = window_stamps(
@@ -543,7 +726,10 @@ def covering_stores(
         if have_start > slice_start or have_end < slice_end:
             reasons.append(f"{label}: holds {have_start.date()}..{have_end.date()}")
             continue
+        _SERVED[:] = [(store, text)]
         yield store, slice_start, (rows, columns), slice_end
+    # Exhausted: no candidate served, so the job extracts.
+    _SERVED.clear()
 
 
 def project_label(path: str | os.PathLike) -> str:

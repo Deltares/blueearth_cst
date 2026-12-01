@@ -202,3 +202,95 @@ def test_fixed_placements_leave_the_known_list():
 def test_placement_rule(path, kind, flagged):
     item = L.Declaration("wf1", path, kind)
     assert (L.misplaced([item]) == [item]) is flagged
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "data/climate/historical/eobs_20060101_20211231_eobs_full_external",
+        "data/climate/historical/era5_19810101_20201231/extract_historical.nc",
+        "experiments/stress_test_02/simulations/run_0001/output_q.csv",
+        "data/climate/projections/cmip6/raw/NOAA-GFDL_GFDL-ESM4_ssp585.nc",
+        "scenarios/_engine/data/e030506b0ca5/inputs/historical.nc",
+        "logs/2026-11-30_19-12-52Z__all-workflows/wf3.log",
+        "logs/2026-11-30_19-12-52Z__wf3/_parts/wf3-0123456789abcdef0123456789abcdef/x",
+        "data/climate/historical/deadbeef_20000101_20201231",
+    ],
+)
+def test_readable_names_pass_the_digest_guard(path):
+    assert L.require_readable_name(path, "test") == path
+
+
+@pytest.mark.parametrize(
+    ("path", "token"),
+    [
+        (
+            "data/climate/historical/eobs_20060101_20211231_e030506b0ca5_external",
+            "e030506b0ca5",
+        ),
+        ("data/climate/ancillary/era5/77aa8f51a556/era5_orography.nc", "77aa8f51a556"),
+        ("config/build_model/catalogs/settings-0a1b2c3d4e5f.yml", "0a1b2c3d4e5f"),
+        ("logs/2026-11-30_19-12-52Z__wf3__0123456789ab", "0123456789ab"),
+        ("logs/wf3_generate_scenarios_ABCDEF012345.log", "ABCDEF012345"),
+    ],
+)
+def test_digest_like_tokens_are_refused(path, token):
+    assert L.digest_tokens(path) == [token]
+    with pytest.raises(ValueError, match=token):
+        L.require_readable_name(path, "test")
+
+
+def test_historical_store_key_spellings():
+    window = "20060101_20211231"
+    assert L.historical_store_key("era5", window) == "era5_20060101_20211231"
+    assert (
+        L.historical_store_key("eobs", window, forcing_name="eobs_full", external=True)
+        == "eobs_20060101_20211231_eobs_full_external"
+    )
+    assert L.historical_store_key("eobs", window, external=True) == (
+        "eobs_20060101_20211231_external"
+    )
+    with pytest.raises(ValueError, match="digest-like"):
+        L.historical_store_key("eobs", window, forcing_name="set_0a1b2c3d4e")
+
+
+#: Declarations outside `_engine/` that still carry a digest field, with why.
+#: None is minted by a current producer except the bare-Snakemake WF3 logs.
+DIGEST_NAMED_EXCEPTIONS = {
+    "logs/wf3_generate_scenarios_{hex12}.log": "bare-Snakemake WF3 log, by request",
+    "logs/.wf3_generate_scenarios_{hex12}.log.tally": "its warning tally",
+    "logs/benchmarks/wf3_benchmarks_{hex12}.md": "its benchmark table",
+    "data/climate/ancillary/{slug}/{hex12}/{netcdf_name}.nc": (
+        "pre-t055 orography copies that retained experiments reference"
+    ),
+    "experiments/{experiment}/results/indicator_sets/{hex12}/{indicator_table}.csv": (
+        "pre-named indicator-set results, read only"
+    ),
+}
+
+
+def test_no_declaration_outside_engine_names_a_digest():
+    """A new declared path outside `_engine/` with a digest field fails here."""
+    digest_fields = {"hex12", "hex32", "hex64"}
+    named = {
+        item.path
+        for item in DECLARED
+        if not item.in_engine
+        and "_parts/" not in item.path
+        and digest_fields & set(L._FIELD.findall(item.path))
+    }
+    assert named == set(DIGEST_NAMED_EXCEPTIONS)
+
+
+def test_previous_store_links_are_declared_engine_pins():
+    """A failed job's kept store is machine state, never a store or orphan."""
+    path = (
+        "data/climate/historical/_engine/previous/era5_20000101_20201231/"
+        "_engine/extraction_record.json"
+    )
+    kinds = {
+        item.kind
+        for item, pattern in L.bind(DECLARED, clim_project="cmip6", experiments=[])
+        if pattern.fullmatch(path)
+    }
+    assert kinds == {"pin"}

@@ -154,6 +154,7 @@ def _current_preparation():
     source = project["climate"]["selected"]
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
     from blueearth_cst.shared.wf3_science import climate_store_rule, DEFAULT_HYDROGRAPHY, DEFAULT_BASIN_INDEX
+    from blueearth_cst.shared.named_forcings import active_forcing_name
     recipe = normalize_forcing_recipe(source, project["climate"].get("forcing"))
     basin = project["basin"]
     sources = basin.get("sources") or {}
@@ -162,6 +163,7 @@ def _current_preparation():
         hydrography=sources.get("hydrography", DEFAULT_HYDROGRAPHY),
         basin_index=sources.get("basin_index", DEFAULT_BASIN_INDEX), forcing=recipe.settings(),
         prepared_store_dir=project["climate"].get("prepared_store_dir"),
+        forcing_name=active_forcing_name(project["climate"]),
     )
     # Warnings print under the run header, not above it (`defer_rows`).
     with captured_output(replay=defer_rows):
