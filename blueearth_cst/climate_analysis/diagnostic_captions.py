@@ -1,6 +1,7 @@
 """Unnumbered scientific captions reused by Markdown, JSON and optional PNG bands."""
 
 from blueearth_cst.climate_analysis.diagnostic_figures import View
+from blueearth_cst.shared.forcing_labels import dataset_name
 
 DESCRIPTIONS = {
     "seasonal": (
@@ -96,9 +97,33 @@ TITLES = {
 }
 
 
-def title(name: str, sources: list[str], period, support: str) -> str:
-    """Use the WF0 plot — dataset (years) format; support stays in captions."""
-    return f"{TITLES[name]} — {', '.join(sources)} ({period[0]}–{period[-1]})"
+def title(
+    name: str, sources: list[str], period, support: str, *, regridded: bool = False
+) -> str:
+    """Use the WF0 plot — dataset (years) format; support stays in captions.
+
+    ``regridded`` drops "Native-grid" from a map borrowed onto another
+    dataset's grid; its source label names that grid instead.
+    """
+    text = TITLES[name]
+    if regridded:
+        text = text.removeprefix("Native-grid ").capitalize()
+    return f"{text} — {', '.join(sources)} ({period[0]}–{period[-1]})"
+
+
+def pt_temperature_label(view: View) -> str | None:
+    """The dataset behind the P–T scatter's temperature anomalies, if any."""
+    source = next(
+        (
+            view.results[s].get("t_source")
+            for s in view.sources
+            if view.results[s].get("pt") is not None
+        ),
+        None,
+    )
+    if not source:
+        return None
+    return view.temp_label(source) if source in view.labels else dataset_name(source)
 
 
 def caption(name: str, view: View) -> str:
@@ -114,9 +139,13 @@ def caption(name: str, view: View) -> str:
         if name == "temperature"
         else view.sources
     )
-    sources = ", ".join(view.labels[source] for source in plotted)
+    label = view.temp_label if name == "temperature" else view.labels.__getitem__
+    sources = ", ".join(label(source) for source in plotted)
     text = descriptions.get(name, DESCRIPTIONS[name])
     text += f" {sources}, {view.years[0]}–{view.years[-1]}."
+    temperature = pt_temperature_label(view) if name == "pt" else None
+    if temperature and sources != temperature:
+        text += f" Temperature: {temperature}."
     if name in {"anomaly", "spi", "pt"}:
         text += f" Reference period: {view.reference[0]}–{view.reference[1]}."
     if name in {"extreme-intensity", "extreme-Wet days", "spell"}:
@@ -131,7 +160,8 @@ def caption_details(name: str, view: View) -> str:
         if name == "temperature"
         else view.sources
     )
-    sources = ", ".join(view.labels[s] for s in plotted)
+    label = view.temp_label if name == "temperature" else view.labels.__getitem__
+    sources = ", ".join(label(s) for s in plotted)
     identity = f"{sources}; "
     period = f"{view.years[0]}–{view.years[-1]}"
     support = (
@@ -186,14 +216,7 @@ def caption_details(name: str, view: View) -> str:
             pairs.append(f"{view.labels[s]} {values.min()}–{values.max()}")
         detail += f" Valid monthly observation pairs per lag: {', '.join(pairs)}."
     if name == "pt":
-        t_source = next(
-            (
-                view.results[s]["t_source"]
-                for s in view.sources
-                if view.results[s]["pt"] is not None
-            ),
-            None,
-        )
-        if t_source:
-            detail += f" Temperature source: {t_source}."
+        temperature = pt_temperature_label(view)
+        if temperature:
+            detail += f" Temperature source: {temperature}."
     return f"{detail} {context}"

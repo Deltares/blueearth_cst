@@ -2,7 +2,12 @@
 
 import pytest
 
-from blueearth_cst.shared.forcing_labels import dataset_name, forcing_label
+from blueearth_cst.shared.forcing_labels import (
+    dataset_name,
+    forcing_label,
+    variable_label,
+)
+from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
 
 
 @pytest.mark.parametrize(
@@ -29,3 +34,22 @@ def test_forcing_label_names_rain_and_differing_companion(source, forcing, label
 def test_dataset_name_spells_e_obs_and_upper_cases_unknown_sources():
     assert dataset_name("eobs") == "E-OBS"
     assert dataset_name("mswep") == "MSWEP"
+
+
+ERA5_ON_EOBS = normalize_forcing_recipe(
+    "eobs", {"temp_pet_source": "era5", "orography_source": "era5_orography"}
+).to_dict()
+
+
+@pytest.mark.parametrize(
+    ("variable", "recipe", "label"),
+    [
+        ("precip", ERA5_ON_EOBS, "E-OBS"),
+        ("temp", ERA5_ON_EOBS, "ERA5 (on E-OBS grid)"),
+        ("pet", ERA5_ON_EOBS, "ERA5 (on E-OBS grid)"),
+        # Without a recorded recipe the store keeps its own name, never a guess.
+        ("temp", None, "E-OBS"),
+    ],
+)
+def test_variable_label_names_the_recorded_temperature_carrier(variable, recipe, label):
+    assert variable_label("eobs", variable, recipe) == label

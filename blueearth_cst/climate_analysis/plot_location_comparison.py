@@ -29,7 +29,7 @@ from blueearth_cst.plotting.fundamentals import (
 )
 from blueearth_cst.plotting.panel_layout import arrange_panels
 from blueearth_cst.plotting.preset import use_preset
-from blueearth_cst.shared.forcing_labels import dataset_name
+from blueearth_cst.shared.forcing_labels import carried_label, dataset_name
 from blueearth_cst.shared.plot_preset import CST_PRESET
 
 
@@ -251,11 +251,7 @@ def render(
                     )
                     for source in sources:
                         carrier = temperature_labels.get(source, source)
-                        labels[source] = (
-                            dataset_name(carrier)
-                            if carrier == source
-                            else f"{dataset_name(carrier)} (on {dataset_name(source)} grid)"
-                        )
+                        labels[source] = carried_label(carrier, source)
                         # A borrowed carrier wears its own colour, unless that
                         # carrier is also drawn natively here: two series in
                         # one colour could not be told apart (ERA5 on the

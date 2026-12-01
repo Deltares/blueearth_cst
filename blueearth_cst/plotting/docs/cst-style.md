@@ -147,6 +147,11 @@ These rules apply to every figure family unless a figure-specific decision below
 - **Borrowed temperature carriers.** A location series whose temperature is borrowed from another
   dataset (`ERA5 (on E-OBS grid)`) takes the carrier's colour only when the carrier is not also drawn
   natively; otherwise it keeps its grid dataset's colour so the two stay distinguishable.
+  Every temperature or PET label (legend, title, caption; basin, subbasin, location, map and P–T
+  figures) names the store's recorded `temp_pet_source` through `forcing_labels.variable_label`,
+  never the precipitation dataset. A borrowed map is not "native": its title drops `Native-grid` and
+  its caption reads "on the 0.1° E-OBS grid from ERA5". The P–T title and caption name the
+  temperature dataset when it differs from the precipitation source.
 - **Short names on panels, long names in captions.** Panel titles use the index's short name
   (`R10mm`, `Rx1day`, `R95p fraction`). The caption spells out each short name and defines any
   non-standard index, including thresholds and the reference period it depends on.

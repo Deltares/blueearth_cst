@@ -19,7 +19,7 @@ from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.plot_preset import CST_PRESET
 
 
-def render_subbasins(sm, settings, sources):
+def render_subbasins(sm, settings, sources, temperature_labels=None):
     """Render optional per-source area averages from retained subbasin tables."""
     return render_retained_subbasins(
         sm.params.subbasin_table_dirs,
@@ -28,13 +28,25 @@ def render_subbasins(sm, settings, sources):
         sources,
         int(sm.params.m0),
         getattr(sm.params, "annotation", "none"),
+        temperature_labels=temperature_labels,
     )
 
 
 def render_retained_subbasins(
-    table_dirs, target, settings, sources, m0, annotation="none"
+    table_dirs,
+    target,
+    settings,
+    sources,
+    m0,
+    annotation="none",
+    *,
+    temperature_labels=None,
 ):
-    """Render the same optional subbasin products without a workflow runtime object."""
+    """Render the same optional subbasin products without a workflow runtime object.
+
+    ``temperature_labels`` names the dataset behind each source's temperature
+    when the store borrows it (``diagnostic_render.temperature_labels``).
+    """
     if len(sources) != 1:
         raise ValueError(
             "Subbasin figures require one source; comparisons now use locations"
@@ -102,6 +114,7 @@ def render_retained_subbasins(
             support=f"{id_}, equal-weight intersecting native cells",
             max_missing_month=settings["max_missing_days_month"],
             max_missing_year=settings["max_missing_days_year"],
+            temp_labels=temperature_labels,
         )
         for form, variable, context in (
             ("seasonal", "precip", "monthly_clim_band"),
@@ -118,7 +131,7 @@ def render_retained_subbasins(
                 figure_title = title(
                     form,
                     [
-                        view.labels[s]
+                        view.temp_label(s) if variable == "temp" else view.labels[s]
                         for s in (carriers if variable == "temp" else sources)
                     ],
                     period,
@@ -137,7 +150,7 @@ def render_retained_subbasins(
                 "title": title(
                     form,
                     [
-                        view.labels[s]
+                        view.temp_label(s) if variable == "temp" else view.labels[s]
                         for s in (carriers if variable == "temp" else sources)
                     ],
                     period,

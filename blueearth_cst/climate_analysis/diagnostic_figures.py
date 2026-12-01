@@ -190,12 +190,19 @@ class View:
     anom_bounds: list[float] | None = None  # fixed per case
     max_missing_month: int = 0
     max_missing_year: int = 0
+    # Temperature/PET dataset per source when it differs from ``labels``
+    # (``ERA5 (on E-OBS grid)``), from the store's recorded recipe.
+    temp_labels: dict[str, str] | None = None
 
     def color(self, s: str) -> str:
         return self.styles[s][0]
 
     def marker(self, s: str) -> str:
         return self.styles[s][1]
+
+    def temp_label(self, s: str) -> str:
+        """The dataset behind source ``s``'s temperature, else its own label."""
+        return (self.temp_labels or {}).get(s, self.labels[s])
 
 
 def dodge(j: int, n: int) -> float:
@@ -243,7 +250,7 @@ def _climatology(v: View, key: str, ylabel: str, zero: bool) -> Figure:
     return pc.monthly_cycle(
         [
             pc.MonthlyBand(
-                v.labels[s],
+                v.temp_label(s) if key == "tclim" else v.labels[s],
                 v.color(s),
                 v.marker(s),
                 v.results[s][key]["mean"].to_numpy(),

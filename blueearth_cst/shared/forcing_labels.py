@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+from blueearth_cst.shared.forcing_recipe import (
+    ForcingRecipe,
+    normalize_forcing_recipe,
+    read_forcing_recipe,
+)
 
 #: Display names of catalog datasets. ``forcing_recipe.climate_forcing_summary``
 #: keeps its own copy for console rows (it sits in method-pinned closures).
@@ -19,6 +23,47 @@ DATASET_NAMES = {
 def dataset_name(source: str) -> str:
     """Display name of one dataset (``eobs`` -> ``E-OBS``); others upper-cased."""
     return DATASET_NAMES.get(source, source.upper())
+
+
+def carried_label(carrier: str, grid: str) -> str:
+    """A field from ``carrier`` on ``grid``'s cells: ``ERA5 (on E-OBS grid)``.
+
+    A dataset on its own grid keeps its plain display name.
+    """
+    if carrier == grid:
+        return dataset_name(grid)
+    return f"{dataset_name(carrier)} (on {dataset_name(grid)} grid)"
+
+
+def variable_label(
+    source: str,
+    variable: str,
+    recipe: ForcingRecipe | Mapping[str, object] | None = None,
+) -> str:
+    """Display name of the dataset behind one variable of ``source``'s store.
+
+    Precipitation comes from ``source`` itself. Temperature and PET come from
+    the recorded recipe's ``temp_pet_source`` (direct PET from ``pet_source``),
+    regridded to ``source``'s grid when that differs. Without a recorded
+    recipe the store's own name is kept, never a guessed carrier.
+
+    Args:
+        source: The store's (precipitation) dataset key, e.g. ``eobs``.
+        variable: ``precip``, ``temp`` or ``pet``.
+        recipe: The store's recorded forcing recipe, a ``ForcingRecipe`` or
+            its archived mapping, or None when none was recorded.
+
+    Returns:
+        The display label, e.g. ``ERA5 (on E-OBS grid)``.
+    """
+    if variable == "precip" or recipe is None:
+        return dataset_name(source)
+    if isinstance(recipe, Mapping):
+        recipe = read_forcing_recipe(recipe)
+    carrier = recipe.temp_pet_source
+    if variable == "pet" and recipe.pet_mode == "direct":
+        carrier = recipe.pet_source
+    return carried_label(carrier, source)
 
 
 def forcing_label(
