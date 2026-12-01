@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import xarray as xr
-from matplotlib.ticker import MaxNLocator, NullLocator
+from matplotlib.ticker import MaxNLocator
 
 from blueearth_cst.climate_analysis.climate_indices import (
     load_index_results,
@@ -97,24 +97,12 @@ def _series(data, metadata, *, seasonal=False, color=None, source="", columns=3)
                 marker="o",
                 **time_series_style("", color),
             )
+        # Canonical year labels with an annual minor tick for every other year.
         year_ticks(ax, display_years)
-        step = (
-            10
-            if len(display_years) > 20
-            else 5
-            if len(display_years) > 10
-            else 2
-            if len(display_years) > 4
-            else 1
-        )
-        ax.set_xticks(
-            np.arange(
-                int(np.ceil(display_years[0] / step)) * step,
-                display_years[-1] + 1,
-                step,
-            )
-        )
-        ax.xaxis.set_minor_locator(NullLocator())
+        finite = data[metric].values[np.isfinite(data[metric].values)]
+        if finite.size and np.all(finite == np.round(finite)):
+            # Counts and whole-day durations: no fractional ticks such as 2.5.
+            ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         bottom = row == (len(metadata) - 1 - column) // columns
         ax.set_xlabel("Year" if bottom else "")
         ax.tick_params(
@@ -126,7 +114,9 @@ def _series(data, metadata, *, seasonal=False, color=None, source="", columns=3)
             length=2.5,
             width=0.5,
         )
-        ax.tick_params(axis="x", which="minor", bottom=False, top=False)
+        ax.tick_params(
+            axis="x", which="minor", bottom=bottom, top=False, length=1.5, width=0.5
+        )
         ax.margins(y=0.1)
         time_series_grid(ax)
     for ax in list(axes.flat)[len(metadata) :]:

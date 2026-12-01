@@ -326,7 +326,9 @@ meaning belongs in the caption.
   agreement sample size.
 - Single-dataset temporal plots omit empty leading/trailing periods and retain internal gaps.
   Comparison plots retain their broader display range. Climate-index sheets share a y-axis unit title
-  per compatible row and a `Year` title below each occupied column; only labelled year values have ticks.
+  per compatible row and a `Year` title below each occupied column. Their year ticks follow the
+  canonical year-label rule (`fundamentals.year_ticks`) with annual minor ticks on the bottom panel of
+  each column; metrics whose values are all whole numbers (counts, whole-day durations) get integer ticks.
   Mixed-unit rows retain separate unit labels.
 
 ### Climate-index scopes and availability
