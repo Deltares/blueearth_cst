@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "11db26e892c7bf21f18ac9608c1004fed3da961625ee705d90f982a049c02e45",
+      "closure_sha256": "282b136acc5ba579e6fa5dc4608a80974be8efa6de056962b1521345eaca2a27",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -91,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
-          "sha256": "e1a32364ce9b8415cff334f745964a324fe6e28ab81fc10cee56489e74ad32fa"
+          "sha256": "ce6a3b6701fd762d3ec51bb5e586bb89915b23d46a566c1607324500db291ba8"
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
@@ -124,7 +124,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: readable store folders; record-based candidate lookup, previous-store links and legacy folder removal"
+        "reason": "prepared-store admission compares the recorded extraction recipe; admits or refuses, values unchanged"
       },
       "revision": 3
     },

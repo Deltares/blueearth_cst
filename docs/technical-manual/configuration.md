@@ -298,6 +298,16 @@ around the basin, finite values over the basin and plausible values. Unit labels
 those the reviewed ERA5 conversion leaves (K, Pa, J m**-2) on converted values; values left in those
 units fail the plausibility check. A precipitation scale error under a mm/day label is not detected.
 
+A store extracted with non-default settings records them in its `forcing_extraction` attribute. When
+present, they must match the forcing set's [extraction record](#extraction-identity): datasets,
+required variables and, for a companion regridded from another dataset, its elevation correction and
+elevation dataset. Settings outside that record, such as pressure correction, are not compared; a store
+used only for rainfall comparison is compared on its rainfall dataset alone. A mismatch lists each
+differing setting: rename the forcing set to describe the store, or point `prepared_store_dir` at a
+store extracted with the set's settings. A store without the attribute, such as one from a default
+extraction or from outside the toolbox, is admitted with a log row saying its settings could not be
+verified.
+
 A failed check stops the run and names it. The store's record marks it as external data with its file
 checksum. It never counts as a toolbox extraction, so [data reuse](#data-reuse) does not offer it to
 other trials or forcing sets. Model building reads it like any store of its forcing set; a non-default
