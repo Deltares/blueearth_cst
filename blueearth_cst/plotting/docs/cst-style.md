@@ -1,6 +1,6 @@
 # CST scientific plot style
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 Use this reference for CST figure appearance and interpretation in WF0, WF1 and WF2. Shared rules apply
 unless a figure-specific exception says otherwise. Plotting changes must preserve calculations and
