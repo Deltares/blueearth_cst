@@ -1,6 +1,6 @@
 # CST scientific plot style
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 Use this reference for CST figure appearance and interpretation in WF0, WF1 and WF2. Shared rules apply
 unless a figure-specific exception says otherwise. Plotting changes must preserve calculations and
@@ -100,7 +100,8 @@ Axis labels name both ratios because their meaning is otherwise ambiguous. No re
   `Relative to [reference-period] (symbol)`, using the actual period, e.g.
   `Relative to 1985–2014 (°C)` or `Relative to 1985–2014 (%)`. Absolute axes use units alone.
   Abbreviate variables as `Precip.`, `Temp.` and `PET`. Display `CHIRPS` in labels and legends; keep
-  version details in source records.
+  version details in source records. Other datasets take their display name from
+  `shared/forcing_labels.dataset_name` (`E-OBS`, not `EOBS`), and unknown sources are upper-cased.
 - Keep grids subtle. Label multiple panels `a)`, `b)`, etc. and explain them in captions. Default to
   no displayed figure title. In `title` mode add it above the figure without changing plotting area;
   preserve agreed panel labels in every annotation mode.
@@ -116,7 +117,8 @@ The results viewer follows the guided Egypt explorer. Use equal physical axis le
 ## Legends, labels and points
 
 - Default to a stacked legend in the less crowded upper corner inside the axes. Use white background,
-  alpha 0.88 and no border. In-plot labels use the same background with padding 1.2 and no edge.
+  alpha 0.88 and no border. Annual comparison charts place it first and keep their slope labels out of
+  its corner. In-plot labels use the same background with padding 1.2 and no edge.
 - Trend-interval, SPI-fit and trend-sensitivity legends sit outside to the right,
   top-aligned with the panels. Narrow panels as needed without changing overall canvas width.
 - Keep slope labels off their lines and point labels clear of map features. Annual-chart slope labels
@@ -140,6 +142,11 @@ These rules apply to every figure family unless a figure-specific decision below
   of dataset colour and source opacity. A single category (one season, one scenario, one source) has
   no legend; name it in the caption, e.g. `Season: JJA (Jun–Aug).` Bands and reference lines on a
   single-series chart (for example the 10–90th percentile band) are explained by the caption, not a key.
+  On a comparison, the band key shows one swatch per series in that series' colour
+  (`fundamentals.band_key`), never a neutral gray the bands do not use.
+- **Borrowed temperature carriers.** A location series whose temperature is borrowed from another
+  dataset (`ERA5 (on E-OBS grid)`) takes the carrier's colour only when the carrier is not also drawn
+  natively; otherwise it keeps its grid dataset's colour so the two stay distinguishable.
 - **Short names on panels, long names in captions.** Panel titles use the index's short name
   (`R10mm`, `Rx1day`, `R95p fraction`). The caption spells out each short name and defines any
   non-standard index, including thresholds and the reference period it depends on.
@@ -153,7 +160,9 @@ These rules apply to every figure family unless a figure-specific decision below
 - **Sequential map keys.** Historical precipitation and PET reference keys take the smallest step of
   5, 10, 20, 50 or 100 mm/year that keeps the pooled span within eight classes, as temperature does with
   0.2, 0.5 and 1 °C. Thematic spatial keys break at a clip quantile or fixed levels, so they permit an
-  upward extension with a distinct over colour (soil pH, centred on 7, permits both).
+  upward extension with a distinct over colour (soil pH, centred on 7, permits both). The clay, silt
+  and sand maps share one fixed class set, 10 % steps to 70 %, so a colour means the same fraction on
+  all three; soil maps say "surface" and cite SoilGrids sl1 (0 cm) rather than "topsoil".
   Colour-bar maps use equal classes on a round step (`map_classes`),
   not equal-area quantile breaks; equal-area remains an explicit per-style option. Steps come from
   1, 1.5, 2, 2.5, 5 × 10ⁿ but carry no decimals unless the range needs them: a step is never finer
@@ -181,7 +190,8 @@ These rules apply to every figure family unless a figure-specific decision below
   colourbar title: `Precip.`, `anomaly`, `(mm)`. Comparison datasets sit side by side on a
   180 × 80 mm canvas, months across and years down, with year labels on the first panel only.
   Use the full layout width and zero extra inter-panel spacing, retaining preset padding and text sizes.
-  Draw faint grid lines at month and year cell boundaries. Omit the monthly-percentile companion. Missing cells stay gray. Remove unavailable
+  Draw faint grid lines at month and year cell boundaries. The key shows a rectangular extension on
+  each side that some cell exceeds. Omit the monthly-percentile companion. Missing cells stay gray. Remove unavailable
   legend rows and explain missing values in captions.
 - SPI heatmaps use boundaries `-3, -2, -1, 1, 2, 3`, no zero tick, and a colourbar 80% of the
   plotting-area height. `diagnostic_figures.spi` sets canvas height to 0.8 times its standard stack
@@ -202,6 +212,7 @@ These rules apply to every figure family unless a figure-specific decision below
 | Rivers | Darker blue by stream order, width and shade stepped, thin reaches first, white halo. |
 | Basin/divides | Black basin outline over dashed divides, thin white halo; shared divide edges drawn once. |
 | Locations | Purple diamonds; bold names with thin white halo, placed clear of frame, marks and linework. |
+| Subbasin IDs | The keyless subbasin overview writes each `subbasin_id` at a point inside its unit, on the shared label box; the caption says so. |
 | Long names | Underscores shown as spaces; split near middle at `maps.location_label_wrap` characters. |
 | Distance scale | Segmented bar in the clearest inside corner, with distance in kilometres or metres and length corrected for midpoint latitude. |
 | Side panel | At least `SIDE_PANEL_MM` (34 mm) beyond the frame, reserved whenever it holds a key or locator, so those maps share one canvas width (a map with neither, such as the subbasin overview, is cropped to its frame); key and legend title lines wrap at `maps.key_title_wrap` (14) characters, keeping explicit line breaks. |
@@ -326,7 +337,9 @@ meaning belongs in the caption.
   agreement sample size.
 - Single-dataset temporal plots omit empty leading/trailing periods and retain internal gaps.
   Comparison plots retain their broader display range. Climate-index sheets share a y-axis unit title
-  per compatible row and a `Year` title below each occupied column; only labelled year values have ticks.
+  per compatible row and a `Year` title below each occupied column. Their year ticks follow the
+  canonical year-label rule (`fundamentals.year_ticks`) with annual minor ticks on the bottom panel of
+  each column; metrics whose values are all whole numbers (counts, whole-day durations) get integer ticks.
   Mixed-unit rows retain separate unit labels.
 
 ### Climate-index scopes and availability
@@ -359,12 +372,18 @@ horizontal guides. Preserve its empirical step geometry, probability scale and c
 do not smooth or add interpolated values.
 Dry-spell exceedance uses the same line/step/grid styling, retaining its logarithmic probability axis,
 square plotting area and existing 0.002 display cutoff.
+Both name their length axis, `Wet-spell length (days)` and `Dry-spell length (days)`, an exception to
+unit-only axis titles because a bare `days` does not say what is counted; ticks are whole days and the
+y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 ### Rain-gauge comparisons
 
 - Use the shared CST preset for coverage, annual totals, monthly climatology and daily agreement.
   Annual overlays use each source's complete reporting-year totals without fitted trends. Monthly climatology
   averages complete matched months; individual and joint daily coverage are shown separately.
+- Monthly agreement panels state r and the paired-month count in the panel heading, never in a box
+  inside the axes, where it hid points. Location titles read
+  `[Monthly precipitation climatology] at [Place] — [datasets] ([start]–[end])`, without raw tokens.
 - Retain zero amounts, common-day scatter masks, native-cell support and unavailable-period notes.
   Apply the standard time-series template. Captions carry station identity,
   contributing source names, common counts and interval attribution.
@@ -440,9 +459,10 @@ square plotting area and existing 0.002 display cutoff.
 
 ### WF1 peaks and lows signatures
 
-- Keep three panels, regular-weight inside letters with equal physical top-left offsets, an inside
-  daily-series legend stacked inside the upper-right corner, common type/frames/grids and borderless
-  label backgrounds. Panel c shows the full simulation record, calendar-year ticks and pale gray bands
+- Keep three panels, regular-weight inside letters with equal physical top-left offsets, a
+  one-row daily-series legend above panel c, right-aligned (inside, it covered the record peaks),
+  common type/frames/grids and borderless label backgrounds. The scatter's R² label sits under the
+  panel letter, or in the lower-right corner when overestimated points occupy the upper left. Panel c shows the full simulation record, calendar-year ticks and pale gray bands
   over wet/dry calendar years. Wet years have mean simulated flow strictly above its 75th percentile;
   dry years strictly below its 25th. Use complete calendar years with the hydrograph completeness
   thresholds, independently of observed gaps. Preserve warm-up and observation-overlap selection.
@@ -492,12 +512,12 @@ square plotting area and existing 0.002 display cutoff.
 | Monthly climatology | Inside stacked legend in less crowded upper corner. |
 | Cumulative timing | Months above; reporting-day numbers below; `Cumulative precipitation (%)`; range/box opacity 0.8, opaque numeric annotations. |
 | Timing boxes | Enlarged unfilled horizontal boxes, thin outlines, no mean dot. |
-| Drought events | Dataset colours; legend distinguishes `Complete` and `Truncated`. |
+| Drought events | Dataset colours; legend distinguishes `Complete` and `Truncated`; each panel titles its y axis `Accumulated SPI deficit`; whole-month duration ticks. |
 | Truncated events | Dense diagonal hatch with thin strokes, not dashed outlines. |
 | Spell exceedance | Square plotting area; `Exceedance Pr. (log)` y-axis; compact padded canvas. |
 | Autocorrelation | Dark point edges and approximately 95% limits, qualified in caption. |
 | Trend intervals | Thick horizontal intervals/caps, close rows, no dataset row labels. |
-| Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`. |
+| Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`; legend in panel a's least occupied corner, lower corners included. |
 | Trend sensitivity | Slope points and confidence bars for each eligible start year; declared only with at least five start years (`SENSITIVITY_MIN_STARTS`); caption names datasets and years. |
 
 - Trend-sensitivity panels use sparse calendar-aligned integer labels, minor ticks at other eligible

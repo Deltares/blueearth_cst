@@ -11,7 +11,6 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 from matplotlib.text import Annotation
 from numpy.typing import NDArray
 
@@ -316,10 +315,14 @@ def annual_series(
             displayed = years[finite]
     f.year_ticks(ax, displayed)
     ax.margins(y=0.08)
-    draw_annual_trends(ax, trends)
-    ax.set_ylabel(ylabel)
+    # Several series share a stacked inside legend (cst-style default); the
+    # slope labels then keep clear of its corner.
     handles, _ = ax.get_legend_handles_labels()
-    f.top_legend(fig, handles if len(lines) > 1 else [])
+    corner = (
+        f.inside_legend(fig, ax, handles, lines=ax.lines) if len(lines) > 1 else None
+    )
+    draw_annual_trends(ax, trends, reserved=(corner,) if corner else ())
+    ax.set_ylabel(ylabel)
     f.time_series_grid(ax)
     return fig
 
@@ -375,13 +378,9 @@ def monthly_cycle(
         ax.margins(y=0.08)
     ax.set_ylabel(ylabel)
     f.time_series_grid(ax)
-    spread = Patch(
-        facecolor=active().colors["muted"],
-        alpha=active().band_alpha,
-        edgecolor="none",
-        label=band_label,
-    )
-    # One series needs no key: the caption names the source and the band.
+    # The band swatch repeats each band's colour; one series needs no key:
+    # the caption names the source and the band.
+    spread = f.band_key([band.color for band in bands], band_label, active().band_alpha)
     if len(bands) > 1:
         f.inside_legend(fig, ax, [*_identity_handles(bands), spread], fills, lines)
     return fig

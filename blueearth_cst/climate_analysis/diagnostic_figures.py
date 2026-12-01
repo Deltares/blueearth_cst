@@ -25,17 +25,18 @@ from blueearth_cst.plotting import prepared_charts as pc
 from blueearth_cst.plotting.fundamentals import MM as MM
 from blueearth_cst.plotting.fundamentals import MONTH_ABBR as MONTH_ABBR
 from blueearth_cst.plotting.fundamentals import add_caption as add_caption
+from blueearth_cst.plotting.fundamentals import (
+    band_key,
+    round_up_to_ladder,
+    time_series_grid,
+    time_series_style,
+)
 from blueearth_cst.plotting.fundamentals import blank as blank
 from blueearth_cst.plotting.fundamentals import colourbar as colourbar
 from blueearth_cst.plotting.fundamentals import five_year_ticks as five_year_ticks
 from blueearth_cst.plotting.fundamentals import heatmap_frame as heatmap_frame
 from blueearth_cst.plotting.fundamentals import inside_legend as inside_legend
 from blueearth_cst.plotting.fundamentals import new_fig as new_fig
-from blueearth_cst.plotting.fundamentals import (
-    round_up_to_ladder,
-    time_series_grid,
-    time_series_style,
-)
 from blueearth_cst.plotting.fundamentals import top_legend as top_legend
 from blueearth_cst.plotting.fundamentals import year_ticks as year_ticks
 from blueearth_cst.plotting.fundamentals import ygrid as ygrid
@@ -395,12 +396,18 @@ def anomaly(v: View) -> Figure:
             for s in v.sources
         ]
     )
-    values = np.abs(values[np.isfinite(values)])
-    typical = float(np.percentile(values, 95)) if values.size else 0.0
+    values = values[np.isfinite(values)]
+    typical = float(np.percentile(np.abs(values), 95)) if values.size else 0.0
     boundaries = _monthly_anomaly_boundaries(typical)
     base = plt.get_cmap(PRECIP_ANOMALY_COLORMAP)
     cmap = ListedColormap(capped_colors(base, len(boundaries) - 2)).with_extremes(
         bad=MISSING, under=base(0.0), over=base(1.0)
+    )
+    # The key shows a rectangular extension on each side some cell exceeds.
+    below = bool(values.size) and values.min() < boundaries[0]
+    above = bool(values.size) and values.max() > boundaries[-1]
+    cmap.colorbar_extend = (
+        "both" if below and above else "min" if below else "max" if above else False
     )
     # Out-of-range cells take the cmap's under/over colours (darkest ends).
     norm = BoundaryNorm(boundaries, cmap.N)
@@ -549,10 +556,13 @@ def drought_events(v: View) -> Figure:
             )
         ax.set_title(f"{chr(97 + i)}) SPI-{k}")
         ax.set_xlabel("Duration (months)")
+        # Whole months: no 2.5-month ticks. Each panel has its own y scale,
+        # so each names it, in the caption's term (accumulated SPI deficit).
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_ylabel("Accumulated SPI deficit")
         ax.set_xlim(left=0)
         ax.set_ylim(bottom=0)
         ax.grid()
-    axs[0, 0].set_ylabel("Severity (dimensionless)")
     event_handles = [
         Line2D(
             [],
@@ -679,6 +689,13 @@ def extremes(indicator: str | tuple[str, ...]) -> Callable[[View], Figure]:
                 )  # NaN breaks the line
             ax.set_ylabel(EXTREME_LABELS[name])
             ax.margins(y=0.08)
+            # A single panel stacks its legend inside, in the freer upper corner,
+            # before the slope labels choose theirs.
+            corner = (
+                inside_legend(fig, ax, identity_row(v), lines=ax.lines)
+                if count == 1
+                else None
+            )
             trend_key = {"SDII": "sdii", "Wet days": "wet_days"}.get(name, name)
             unit = (
                 "mm d⁻¹ decade⁻¹"
@@ -696,7 +713,11 @@ def extremes(indicator: str | tuple[str, ...]) -> Callable[[View], Figure]:
                 unit,
                 digits=2 if name == "SDII" else 1,
                 # Panel a's upper left holds the legend set below.
-                reserved=("upper left",) if i == 0 and count > 1 else (),
+                reserved=("upper left",)
+                if i == 0 and count > 1
+                else (corner,)
+                if corner
+                else (),
             )
             time_series_grid(ax)
             if count > 1:
@@ -715,8 +736,6 @@ def extremes(indicator: str | tuple[str, ...]) -> Callable[[View], Figure]:
             inside_legend(fig, axs[0, 0], identity_row(v))
             if (legend := axs[0, 0].get_legend()) is not None:
                 legend.set_loc("upper left")
-        else:
-            top_legend(fig, identity_row(v))
         return fig
 
     return chart
@@ -747,6 +766,7 @@ def spell(v: View) -> Figure:
     ax.set_ylim(0.0015, 1.2)
     ax.set_xlim(0.5, xmax + 0.5)
     ax.set_xlabel("Dry-spell length (days)")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.set_ylabel("Exceedance Pr. (log)")
     time_series_grid(ax)
     inside_legend(fig, ax, list(ax.lines) if len(v.sources) > 1 else [], lines=ax.lines)
@@ -810,13 +830,12 @@ def acf(v: View) -> Figure:
     ax.set_ylabel("Autocorrelation (r)")
     time_series_grid(ax)
 
-    confidence = Patch(
-        facecolor=MUTED,
-        alpha=BAND_ALPHA,
-        edgecolor="none",
-        label="95% confidence limits",
-    )
-    inside_legend(fig, ax, [*identity_row(v, line=False), confidence], bands)
+    # A single series has no key: the caption explains the limits (cst-style).
+    if n > 1:
+        confidence = band_key(
+            [v.color(s) for s in v.sources], "95% confidence limits", BAND_ALPHA
+        )
+        inside_legend(fig, ax, [*identity_row(v, line=False), confidence], bands)
     return fig
 
 
@@ -1110,10 +1129,12 @@ def pt_scatter(v: View) -> Figure | str:
     for ax in axs[-1]:
         ax.set_xlabel(f"Temperature anomaly ({UNITS['degc']})")
     fig.supylabel("Precipitation anomaly (%)", fontsize=FS_LABEL, color=INK)
+    # Anomalies cluster around the origin, so any corner may be the free one.
     inside_legend(
         fig,
         axs[0, 0],
         identity_row(v, have, line=False, label=lambda s: f"Precip.: {v.labels[s]}"),
+        corners=("upper right", "upper left", "lower right", "lower left"),
     )
     return fig
 

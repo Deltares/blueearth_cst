@@ -15,6 +15,7 @@ from blueearth_cst.climate_analysis.figure_naming import figure_filename
 from blueearth_cst.plotting.export import export_figure
 from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.plot_preset import CST_PRESET
 
 
@@ -87,7 +88,7 @@ def render_retained_subbasins(
         view = artists.View(
             sources,
             {
-                s: "CHIRPS" if s in {"chirps", "chirps_global"} else s.upper()
+                s: "CHIRPS" if s in {"chirps", "chirps_global"} else dataset_name(s)
                 for s in sources
             },
             artists.dataset_styles(sources),

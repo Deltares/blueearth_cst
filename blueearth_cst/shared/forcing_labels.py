@@ -16,6 +16,11 @@ DATASET_NAMES = {
 }
 
 
+def dataset_name(source: str) -> str:
+    """Display name of one dataset (``eobs`` -> ``E-OBS``); others upper-cased."""
+    return DATASET_NAMES.get(source, source.upper())
+
+
 def forcing_label(
     precip_source: str, forcing: Mapping[str, object] | None = None
 ) -> str:

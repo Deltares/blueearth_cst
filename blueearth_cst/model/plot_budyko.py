@@ -44,7 +44,18 @@ def render(
     summary = pd.read_csv(summary_path, keep_default_na=False)
     available = summary.loc[summary.available.eq(True)]
     forcing = forcing_label or "the selected historical forcing"
-    title = f"Observed catchment water balance — {forcing} precipitation and PET"
+    # The years the plotted stations retain (cst-style: titles state a period).
+    years = sorted(
+        {
+            int(year)
+            for listed_years in available.retained_years
+            for year in json.loads(listed_years or "[]")
+        }
+    )
+    period = f" ({years[0]}–{years[-1]})" if years else ""
+    title = (
+        f"Observed catchment water balance — {forcing} precipitation and PET{period}"
+    )
     caption = (
         f"Observed runoff coefficient (Q/P) against aridity index (PET/P) per gauged catchment, "
         f"with P and PET from {forcing} over complete water years matched to the discharge record. "

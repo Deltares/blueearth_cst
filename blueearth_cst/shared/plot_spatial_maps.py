@@ -53,9 +53,10 @@ What is NOT drawn, and why, is as much a decision as what is:
   RENDER time with a printed reason rather than by an exclusion list, because
   which layers are degenerate depends on the basin, not on the code.
 
-Soil is drawn at the TOPSOIL slice (``sl1``, 0-5 cm) only. SoilGrids ships seven
+Soil is drawn at the SURFACE slice (``sl1``, the 0 cm prediction depth of
+SoilGrids 2017) only. SoilGrids ships seven
 depth slices of six properties; forty-two near-identical maps is not a
-deliverable, and the topsoil is the slice that governs infiltration and the
+deliverable, and the surface is the slice that governs infiltration and the
 land-surface exchange this toolbox is built around. A deeper slice is one
 registry entry away.
 
@@ -242,12 +243,12 @@ FIGURE_TITLES = {
     "subbasins": "Basin and subbasin delineation",
     "land_cover_basin": "Basin land cover",
     "lai_clim_basin": "Basin leaf area index climatology",
-    "soil_clay_basin": "Basin topsoil clay content",
-    "soil_silt_basin": "Basin topsoil silt content",
-    "soil_sand_basin": "Basin topsoil sand content",
-    "soil_organic_carbon_basin": "Basin topsoil organic carbon",
-    "soil_ph_basin": "Basin topsoil pH",
-    "soil_bulk_density_basin": "Basin topsoil bulk density",
+    "soil_clay_basin": "Basin surface clay content",
+    "soil_silt_basin": "Basin surface silt content",
+    "soil_sand_basin": "Basin surface sand content",
+    "soil_organic_carbon_basin": "Basin surface organic carbon",
+    "soil_ph_basin": "Basin surface pH",
+    "soil_bulk_density_basin": "Basin surface bulk density",
     "soil_depth_to_bedrock_basin": "Basin depth to bedrock",
 }
 
@@ -313,6 +314,32 @@ def subbasin_classes(raster):
     )
 
 
+def _label_subbasins(ax, subbasins):
+    """Write each subbasin's ``subbasin_id`` at a point inside it.
+
+    The overview has no key, so without these a reader cannot tell which unit
+    the subbasin figures and tables mean.
+    """
+    from blueearth_cst.plotting.preset import active
+
+    frame = subbasins.to_crs("EPSG:4326") if subbasins.crs is not None else subbasins
+    preset = active()
+    for _, row in frame.iterrows():
+        if row.geometry is None or row.geometry.is_empty:
+            continue
+        point = row.geometry.representative_point()
+        ax.annotate(
+            str(row["subbasin_id"]),
+            (point.x, point.y),
+            ha="center",
+            va="center",
+            fontsize=preset.fonts["tick"],
+            color=preset.colors["ink"],
+            bbox=dict(preset.label_box),
+            zorder=6,
+        )
+
+
 def _neighbour_aware_colours(values, codes, palette):
     """``{code: colour}`` so that no two touching units share a colour.
 
@@ -370,6 +397,10 @@ LEAF_AREA_INDEX_STYLE = RasterStyle(
 #: would say they are different kinds of thing. Red-orange is the mineral family
 #: the USDA texture triangle already puts clay in.
 TEXTURE_PALETTE = "OrRd"
+#: ...and one CLASS SET, so the same red is the same percentage on all three
+#: maps. Fixed 10 % classes to 70 % hold most fractions; richer cells take the
+#: over colour and the key points upward.
+TEXTURE_LEVELS = (0, 10, 20, 30, 40, 50, 60, 70)
 
 #: Organic carbon. Pale straw to dark brown is the SOC convention (ISRIC's own
 #: legends, the FAO GSOCmap), and it is the one soil property whose colour
@@ -450,6 +481,7 @@ def _texture_style(fraction):
     """One particle-size fraction's style, on the shared texture ramp."""
     return RasterStyle(
         label=f"{fraction} content (mass %)",
+        levels=TEXTURE_LEVELS,
         palette=TEXTURE_PALETTE,
         zero_baseline=True,
     )
@@ -1150,6 +1182,8 @@ def plot_spatial_maps(
                 context["overlay"] if overview else display_overlay,
                 show_key=not overview,
             )
+            if overview and layers.get("subbasins") is not None:
+                _label_subbasins(fig.axes[0], layers["subbasins"])
         unkeyed = (
             unkeyed_classes(raster, context["frame"], key)
             if isinstance(key, MapClasses) and not overview
@@ -1162,6 +1196,15 @@ def plot_spatial_maps(
             if unkeyed
             else None
         )
+        if overview and layers.get("subbasins") is not None:
+            note = "; ".join(
+                part for part in (note, "Labels give subbasin IDs") if part
+            )
+        if figure.variable.endswith("_sl1"):
+            # "Surface", not "topsoil": SoilGrids 2017 sl1 is a 0 cm prediction.
+            note = "; ".join(
+                part for part in (note, "SoilGrids layer sl1, the 0 cm depth") if part
+            )
         record = {
             "title": FIGURE_TITLES[figure.stem],
             "caption": _spatial_caption(

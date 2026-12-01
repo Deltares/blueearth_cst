@@ -22,6 +22,7 @@ from blueearth_cst.plotting.export import export_figure
 from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.prepared_charts import PreparedLine, series_panel
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.plot_evaluation import (
     COLOR_OBSERVED,
     DASH_OBSERVED,
@@ -49,7 +50,7 @@ def render(
     }
     styles["__observed__"] = (COLOR_OBSERVED, DASH_OBSERVED, "")
     labels = {
-        name: name.upper() if name.lower() in SOURCE_STYLE else name
+        name: dataset_name(name.lower()) if name.lower() in SOURCE_STYLE else name
         for name in metadata["runs"]
     }
     # ``observations.river_discharge.label`` (e.g. synthetic test data).

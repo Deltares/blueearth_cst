@@ -939,13 +939,18 @@ def wrap_key_title(title: str | None) -> str | None:
     """Wrap each line of a key title at ``maps.key_title_wrap`` characters.
 
     Existing line breaks (e.g. a units line) are kept; words are never split.
+    A parenthesised units line stays whole: its mathtext markup counts
+    characters the reader never sees, and a unit split over two lines
+    ("(m²" / "m⁻²)") reads as two things.
     A fixed title width keeps the side panel, and so the canvas, one width.
     """
     if not title:
         return title
     width = active().maps["key_title_wrap"]
     return "\n".join(
-        textwrap.fill(line, width, break_long_words=False) or line
+        line
+        if line.startswith("(") and line.endswith(")")
+        else textwrap.fill(line, width, break_long_words=False) or line
         for line in title.split("\n")
     )
 

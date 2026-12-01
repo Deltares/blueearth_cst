@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import xarray as xr
-from matplotlib.ticker import NullLocator
+from matplotlib.ticker import MaxNLocator
 
 from blueearth_cst.climate_analysis.climate_indices import (
     load_index_results,
@@ -31,6 +31,7 @@ from blueearth_cst.plotting.fundamentals import (
     year_ticks,
 )
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.plot_preset import CST_PRESET
 
 
@@ -97,24 +98,12 @@ def _series(data, metadata, *, seasonal=False, color=None, source="", columns=3)
                 marker="o",
                 **time_series_style("", color),
             )
+        # Canonical year labels with an annual minor tick for every other year.
         year_ticks(ax, display_years)
-        step = (
-            10
-            if len(display_years) > 20
-            else 5
-            if len(display_years) > 10
-            else 2
-            if len(display_years) > 4
-            else 1
-        )
-        ax.set_xticks(
-            np.arange(
-                int(np.ceil(display_years[0] / step)) * step,
-                display_years[-1] + 1,
-                step,
-            )
-        )
-        ax.xaxis.set_minor_locator(NullLocator())
+        finite = data[metric].values[np.isfinite(data[metric].values)]
+        if finite.size and np.all(finite == np.round(finite)):
+            # Counts and whole-day durations: no fractional ticks such as 2.5.
+            ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         bottom = row == (len(metadata) - 1 - column) // columns
         ax.set_xlabel("Year" if bottom else "")
         ax.tick_params(
@@ -126,7 +115,9 @@ def _series(data, metadata, *, seasonal=False, color=None, source="", columns=3)
             length=2.5,
             width=0.5,
         )
-        ax.tick_params(axis="x", which="minor", bottom=False, top=False)
+        ax.tick_params(
+            axis="x", which="minor", bottom=bottom, top=False, length=1.5, width=0.5
+        )
         ax.margins(y=0.1)
         time_series_grid(ax)
     for ax in list(axes.flat)[len(metadata) :]:
@@ -226,7 +217,7 @@ def render_indices(
     reference = options["reference_period"]
     window = identity["settings"]["analysis_window"]
     common = (
-        f"{source.upper()}; reference calendar years {reference['start']}–{reference['end']}. "
+        f"{dataset_name(source)}; reference calendar years {reference['start']}–{reference['end']}. "
         f"Reporting start years {window['start']}–{window['end']}; "
         f"annual start month {identity['start_month']}. "
         "Mean-temperature counts use T < 0°C and "
@@ -247,6 +238,13 @@ def render_indices(
             f"percentile of wet-day (≥{wet:g} mm) precipitation; R95p fraction: that "
             "amount as a percentage of total wet-day precipitation, computed per year "
             "(and season) against that period's own total, so values do not sum across years."
+        ),
+        "heatwaves": (
+            "Heatwaves are runs of at least 3 days with maximum temperature above the "
+            "calendar-day reference 90th percentile; counts allocate each event to the period "
+            "it starts in. A count is unavailable where a warm run reaching the record edge or "
+            "a data gap could add or move an event start; heatwave days and the longest "
+            "heatwave there count observed days only and are lower bounds."
         ),
     }
 
@@ -326,7 +324,8 @@ def render_indices(
                         columns=columns,
                     ),
                     filename,
-                    f"{source.upper()} {period} climate indices — {scope_title}{shown}",
+                    f"{dataset_name(source)} {period} climate indices — "
+                    f"{scope_title}{shown}",
                     "Indices of daily equal-weight basin-cell means, not spatial means of cell indices. "
                     "Only available metrics are shown; y scales are metric-specific and unit titles "
                     "are shared within compatible rows. Years are labelled by start year, with empty "
@@ -350,14 +349,19 @@ def render_indices(
                 where="pre",
                 **time_series_style("", hue),
             )
-            ax.set(xlabel="days", ylabel="P(duration ≥ days)", ylim=(0, 1))
+            # Named like the dry-spell exceedance sibling; spell lengths are whole days.
+            ax.set(
+                xlabel="Wet-spell length (days)", ylabel="Exceedance Pr.", ylim=(0, 1)
+            )
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
             time_series_grid(ax)
             save(
                 fig,
                 figure_filename(
                     source, "climate_indices", "wet_spell_exceedance", "basin_avg"
                 ),
-                f"{source.upper()} complete wet-spell exceedance",
+                f"{dataset_name(source)} complete wet-spell exceedance "
+                f"({window['start']}–{window['end']})",
                 "Empirical survival probabilities for complete basin-series wet spells over the retained record. "
                 "Gap- and edge-censored segments are excluded; this can bias duration distributions.",
             )

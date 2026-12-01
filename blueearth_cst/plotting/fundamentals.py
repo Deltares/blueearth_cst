@@ -11,7 +11,9 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from matplotlib.transforms import Affine2D, Bbox
 
 from blueearth_cst.plotting.preset import active
@@ -379,18 +381,35 @@ def add_caption(
         fig.set_dpi(original_dpi)
 
 
+def band_key(colors: Sequence, label: str, alpha: float) -> tuple:
+    """One legend entry for per-series bands: a swatch in each band's colour."""
+    patches = tuple(
+        Patch(facecolor=color, alpha=alpha, edgecolor="none") for color in colors
+    )
+    patches[0].set_label(label)
+    return patches
+
+
 def inside_legend(
     fig: Figure,
     ax: plt.Axes,
     handles: list,
     bands: Sequence = (),
     lines: Sequence = (),
-) -> None:
-    """Stack legend entries on translucent white in the less occupied top corner."""
+    corners: Sequence[str] = ("upper right", "upper left"),
+) -> str | None:
+    """Stack legend entries on translucent white in the least occupied corner.
+
+    ``corners`` are tried in order of preference, the top two by default.
+    Returns the corner taken, or None when there is nothing to show. A tuple handle (one swatch per series, see
+    :func:`band_key`) is drawn side by side under its first member's label.
+    """
     if not handles:
-        return
+        return None
     legend = ax.legend(
         handles=handles,
+        labels=[(h[0] if isinstance(h, tuple) else h).get_label() for h in handles],
+        handler_map={tuple: HandlerTuple(ndivide=None, pad=0.1)},
         loc="upper right",
         ncols=1,
         frameon=True,
@@ -404,7 +423,7 @@ def inside_legend(
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     scores = []
-    for location in ("upper right", "upper left"):
+    for location in corners:
         legend.set_loc(location)
         box = legend.get_window_extent(renderer)
         xx, yy = np.meshgrid(
@@ -427,4 +446,6 @@ def inside_legend(
                     sum(box.contains(x, y) for x, y in positions) * points.shape[0]
                 )
         scores.append((overlap, location))
-    legend.set_loc(min(scores, key=lambda item: item[0])[1])
+    corner = min(scores, key=lambda item: item[0])[1]
+    legend.set_loc(corner)
+    return corner

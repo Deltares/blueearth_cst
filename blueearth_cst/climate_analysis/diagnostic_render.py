@@ -16,19 +16,24 @@ from blueearth_cst.climate_analysis.diagnostic_captions import (
     caption_details,
     title,
 )
-from blueearth_cst.climate_analysis.diagnostic_outputs import sensitivity_omission
+from blueearth_cst.climate_analysis.diagnostic_outputs import (
+    FORMS,
+    sensitivity_omission,
+)
 from blueearth_cst.climate_analysis.diagnostic_settings import carries_temp
 from blueearth_cst.climate_analysis.diagnostic_tables import table_renames, write_json
 from blueearth_cst.climate_analysis.diagnostics import (
     monthly_reference_diagnostics,
     sen_trend,
 )
+from blueearth_cst.climate_analysis.figure_naming import figure_filename
 from blueearth_cst.climate_analysis.table_files import FILE_OF, relative_path, split
 from blueearth_cst.plotting.export import export_figure
 from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.fundamentals import new_fig
 from blueearth_cst.plotting.prepared_maps import RasterMap, draw_raster_map
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
 from blueearth_cst.shared.map_frames import (
     basin_frame,
     map_caption,
@@ -298,6 +303,12 @@ def load_result(root, source, *, table_dir=None, table_paths=None):
     }
 
 
+def _recorded_label(metadata: dict, source: str) -> str:
+    """A recipe label the compute step recorded, else the dataset's display name."""
+    recorded = metadata.get("source_labels", {}).get(source)
+    return recorded if recorded and recorded != source.upper() else dataset_name(source)
+
+
 def render(
     paths,
     settings,
@@ -384,7 +395,7 @@ def render(
         labels={
             s: "CHIRPS"
             if s in {"chirps", "chirps_global"}
-            else metadata.get("source_labels", {}).get(s, s.upper())
+            else _recorded_label(metadata, s)
             for s in sources
         },
         styles=artists.dataset_styles(sources),
@@ -718,6 +729,19 @@ def render(
     omitted = sensitivity_omission(settings, comparison=len(sources) > 1)
     if omitted and "sensitivity" not in paths["figures"]:
         log_row(f"{listed(sources)}: {omitted}", module="diagnostics")
+        # An earlier, longer period may have drawn it: a file left here would
+        # read as a current figure, so the omission removes it.
+        from blueearth_cst.climate_analysis.annual_spatial_render import retire_file
+
+        # The inventory's own figure folder (comparisons nest under basin_average/).
+        stale = Path(paths["render"]["captions_md"]).parent / figure_filename(
+            "comparison" if len(sources) > 1 else sources[0],
+            *FORMS["sensitivity"],
+            "basin_avg",
+        )
+        relative = stale.absolute().relative_to(out_root.absolute())
+        if retire_file(out_root, relative):
+            log_row(f"Removed stale {relative.as_posix()}", module="diagnostics")
     if len(sources) == 1 and not carries_temp(sources[0]):
         log_row(
             f"{sources[0]}: no native temperature; temperature and precipitation–temperature figures not requested",
