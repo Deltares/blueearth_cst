@@ -45,6 +45,15 @@ def render(
     available = summary.loc[summary.available.eq(True)]
     automatic = int(summary.station_name.astype(str).str.startswith("auto_").sum())
     forcing = forcing_label or "the selected historical forcing"
+    # A mixed recipe's label already names its PET dataset ("E-OBS with ERA5
+    # temperature and PET"), so only a single-dataset label takes the suffix.
+    mixed = forcing_label is not None and " with " in forcing_label
+    sources = (
+        forcing
+        if forcing_label is None or mixed
+        else f"{forcing} precipitation and PET"
+    )
+    origin = f"the forcing ({forcing})" if mixed else forcing
     # The years the plotted stations retain (cst-style: titles state a period).
     years = sorted(
         {
@@ -54,12 +63,11 @@ def render(
         }
     )
     period = f" ({years[0]}–{years[-1]})" if years else ""
-    title = (
-        f"Observed catchment water balance — {forcing} precipitation and PET{period}"
-    )
+    title = f"Observed catchment water balance — {sources}{period}"
     caption = (
         f"Observed runoff coefficient (Q/P) against aridity index (PET/P) per gauged catchment, "
-        f"with P and PET from {forcing} over complete water years matched to the discharge record. "
+        f"with P and PET from {origin} over complete water years matched to the "
+        "discharge record. "
         "Labels give the station and number of years. The dashed line is the water limit (Q/P = 1) "
         "and the dotted line the energy limit (Q/P = 1 − PET/P), both assuming long-term equilibrium. "
         "Departures can reflect short records, storage change, transfers, regulation, catchment area "
