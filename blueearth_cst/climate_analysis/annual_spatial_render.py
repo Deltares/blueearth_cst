@@ -346,15 +346,23 @@ def retire_pages(
     for relative in sorted(candidates):
         if relative in current or not pattern.fullmatch(relative):
             continue
-        path = root / relative
-        if any(
-            part.is_symlink() or getattr(part, "is_junction", lambda: False)()
-            for part in [path, *path.parents]
-            if part != root
-        ):
-            continue
-        if path.resolve().is_relative_to(root) and path.is_file():
-            path.unlink()
+        retire_file(root, relative)
+
+
+def retire_file(out_root: str | Path, relative: str | Path) -> bool:
+    """Delete one regular file under ``out_root``, never through a link; True if removed."""
+    root = Path(out_root).resolve()
+    path = root / relative
+    if any(
+        part.is_symlink() or getattr(part, "is_junction", lambda: False)()
+        for part in [path, *path.parents]
+        if part != root
+    ):
+        return False
+    if path.resolve().is_relative_to(root) and path.is_file():
+        path.unlink()
+        return True
+    return False
 
 
 def retained_enabled(root: str | Path) -> bool:

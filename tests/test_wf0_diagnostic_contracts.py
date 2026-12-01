@@ -324,6 +324,35 @@ def test_comparison_split_tables_and_single_temperature_carrier_render(tmp_path)
     assert Path(next(iter(records))).name == "temp_monthly_cycle_basin.png"
 
 
+def test_an_omitted_sensitivity_figure_removes_a_stale_earlier_render(tmp_path):
+    """A figure from an earlier, longer period must not survive as if current."""
+    sources = ["era5", "chirps"]
+    settings = parse_settings(None, {"start": 2000, "end": 2002}, sources)
+    dates = pd.date_range("2000-01-01", "2002-12-31")
+    results, stores = {}, []
+    for source in sources:
+        daily = pd.DataFrame({"precip": 3.0, "temp": 20.0}, index=dates)
+        _, results[source] = compute(daily, settings, 1, (2000, 2002))
+        stores.append(tmp_path / source)
+        source_paths = diagnostic_source_outputs(stores[-1], source, settings)
+        write_tables(
+            source_paths, {source: results[source]}, settings, 1, (2000, 2002), {}
+        )
+    paths = diagnostic_comparison_outputs(tmp_path / "comparison", sources, settings)
+    write_tables(paths, results, settings, 1, (2000, 2002), {})
+    assert "sensitivity" not in paths["figures"]
+    plots = Path(paths["render"]["captions_md"]).parent
+    stale = plots / "precip_trend_sensitivity_basin.png"
+    kept = plots / "unrelated.png"
+    for path in (stale, kept):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"png")
+    paths["figures"] = {"temperature": paths["figures"]["temperature"]}
+    render(paths, settings, 1, sources, stores)
+    assert not stale.exists()
+    assert kept.exists()
+
+
 @pytest.mark.parametrize("legacy_folder", ["tables", "tables/basin-average"])
 def test_comparison_rerender_reads_legacy_table_layout(
     tmp_path, monkeypatch, legacy_folder
