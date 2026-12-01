@@ -197,7 +197,16 @@ def caption(filename, record, window_id="", counts=None):
             "scenario; the cloud shows ensemble spread, not a joint probability."
         ]
         if "combined" in filename:
-            text.append("Lines join each model and scenario across periods.")
+            ordered = sorted(windows, key=lambda w: w["used"][0])
+            text.append(
+                "Lines join each model and scenario across periods"
+                + (
+                    f"; open circles mark {_span(ordered[0]['used'])} and filled "
+                    f"circles {_span(ordered[-1]['used'])}."
+                    if len(ordered) > 1
+                    else "."
+                )
+            )
     elif filename == "sign-agreement.png":
         text = [
             "Fraction of models sharing the sign of the multi-model median change in "

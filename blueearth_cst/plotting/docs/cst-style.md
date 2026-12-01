@@ -583,6 +583,9 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 - Change clouds have square plotting areas and circular, slightly transparent, dark-edged points for
   every scenario. Colour distinguishes scenarios; stack the inset legend in the clearer upper corner.
+  The combined-periods cloud draws the earliest period as open circles and the latest filled, with a
+  gray key entry for each, so the direction along each model's line reads (exception to filled points).
+  Spatial matrix column headers use the SSP display labels (`projection_figures.scenario_label`).
   Axes read `Mean precipitation change (%)` and `Mean temperature change (°C)`; captions state periods.
 - Sign-agreement matrices have temperature and precipitation percentage-change panels, four discrete
   agreement classes with paired blue/red swatches, cells about 7 × 3.6 mm, and horizontal two-line

@@ -13,6 +13,23 @@ from collections.abc import Sequence
 # Re-export for existing callers; the shared YAML owns the IPCC mapping.
 from blueearth_cst.shared.plot_colors import SCENARIO_COLORS as SCENARIO_COLORS
 
+
+def scenario_label(scenario: str) -> str:
+    """Display name of a CMIP6 experiment (``ssp126`` -> ``SSP1-2.6``).
+
+    Experiments outside the IPCC palette keep their literal ID.
+    """
+    if scenario == "ssp534-over":
+        return "SSP5-3.4-OS"
+    if scenario == "ssp370-lowNTCF":
+        return "SSP3-7.0-LowNTCF"
+    return (
+        f"SSP{scenario[3]}-{int(scenario[4:]) / 10:.1f}"
+        if scenario in SCENARIO_COLORS
+        else scenario
+    )
+
+
 # Logical product keys remain independent of their public output filenames.
 FIGURE_FILENAMES = {
     "availability.png": "cmip6_ensemble_coverage.png",
