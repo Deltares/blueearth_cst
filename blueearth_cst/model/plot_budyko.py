@@ -16,7 +16,7 @@ from blueearth_cst.plotting.figure_titles import (
     figure_inventory_paths,
     write_figure_titles,
 )
-from blueearth_cst.plotting.location_labels import map_display_label
+from blueearth_cst.plotting.location_labels import station_display_label
 from blueearth_cst.plotting.prepared_charts import TREND_DASH
 from blueearth_cst.plotting.preset import active, use_preset
 from blueearth_cst.shared import plot_style
@@ -43,6 +43,7 @@ def render(
     plots.mkdir(parents=True, exist_ok=True)
     summary = pd.read_csv(summary_path, keep_default_na=False)
     available = summary.loc[summary.available.eq(True)]
+    automatic = int(summary.station_name.astype(str).str.startswith("auto_").sum())
     forcing = forcing_label or "the selected historical forcing"
     # The years the plotted stations retain (cst-style: titles state a period).
     years = sorted(
@@ -103,7 +104,8 @@ def render(
             label_y = max(station.runoff_coefficient, previous_label_y + 0.06 * ymax)
             previous_label_y = label_y
             ax.annotate(
-                f"{map_display_label(str(station.station_name))} ({station.year_count} y)",
+                f"{station_display_label(station.station_name, automatic)} "
+                f"({station.year_count} y)",
                 (station.aridity_index, station.runoff_coefficient),
                 xytext=(station.aridity_index + 0.04 * xmax, label_y),
                 textcoords="data",
@@ -123,7 +125,7 @@ def render(
                 0.04,
                 "Unavailable:\n"
                 + "\n".join(
-                    f"{map_display_label(str(r.station_name))}: {r.reason}"
+                    f"{station_display_label(r.station_name, automatic)}: {r.reason}"
                     for r in unavailable.itertuples()
                 ),
                 transform=ax.transAxes,

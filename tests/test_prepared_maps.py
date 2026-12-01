@@ -653,6 +653,20 @@ def test_map_labels_read_underscores_as_spaces(name, expected):
     assert not wrap_label(map_display_label(name), 6).endswith("_")
 
 
+@pytest.mark.parametrize(
+    "name,count,expected",
+    [
+        ("auto_01", 1, "outlet"),
+        ("auto_02", 2, "outlet 02"),
+        ("villigst", 1, "villigst"),
+    ],
+)
+def test_chart_station_labels_name_automatic_outlets_as_maps_do(name, count, expected):
+    from blueearth_cst.plotting.location_labels import station_display_label
+
+    assert station_display_label(name, count) == expected
+
+
 def test_point_labels_avoid_rivers_when_a_clear_offset_exists():
     """IDs stay raw in data; the drawn label is the display form and leaves the river."""
     import matplotlib.pyplot as plt

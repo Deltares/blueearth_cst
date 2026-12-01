@@ -71,3 +71,23 @@ def location_label(properties: Mapping[str, Any], column="station_name") -> str:
             if text:
                 return text
     return ""
+
+
+def station_display_label(name: str, automatic_count: int) -> str:
+    """A station name as figures show it: automatic outlets read as on maps.
+
+    ``auto_NN`` names (CST's automatic outlets) become ``outlet`` when it is the
+    only one, else ``outlet NN``; other names show underscores as spaces.
+    Tables, IDs and data keep the original spelling.
+
+    Args:
+        name: The station or location name as recorded.
+        automatic_count: How many automatic outlets the figure's set holds.
+
+    Returns:
+        The display label.
+    """
+    text = str(name)
+    if text.startswith("auto_"):
+        return "outlet" if automatic_count == 1 else f"outlet {text[5:]}"
+    return map_display_label(text)

@@ -1,6 +1,6 @@
 # CST scientific plot style
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 Use this reference for CST figure appearance and interpretation in WF0, WF1 and WF2. Shared rules apply
 unless a figure-specific exception says otherwise. Plotting changes must preserve calculations and
@@ -253,7 +253,7 @@ These rules apply to every figure family unless a figure-specific decision below
   marker, label or inset, then a river, then the basin outline or a divide. `prepared_maps.LABEL_*`
   constants hold the offsets and weights. Map labels show underscores as spaces; data, tables and
   captions keep the identifier.
-- Label a single automatic outlet `outlet`. For multiple automatic outlets in the same map overlay, number them in location order as `outlet 01`, `outlet 02`, and so on. Supplied station names keep their usual map formatting.
+- Label a single automatic outlet `outlet`. For multiple automatic outlets in the same map overlay, number them in location order as `outlet 01`, `outlet 02`, and so on. Supplied station names keep their usual map formatting. Chart labels and location titles apply the same rule to `auto_NN` names (`location_labels.station_display_label`); captions keep the identifier.
 - Map captions use `map_frames.map_caption`: quantity and units, period, native grid spacing when the
   field records it, then the product credit, e.g. "Mean annual precipitation (mm/year) for 1991–2020
   on the native 0.25° grid from ERA5 (Hersbach et al., 2019)." Add only material map-specific notes
@@ -345,6 +345,7 @@ meaning belongs in the caption.
   per compatible row and a `Year` title below each occupied column. Their year ticks follow the
   canonical year-label rule (`fundamentals.year_ticks`) with annual minor ticks on the bottom panel of
   each column; metrics whose values are all whole numbers (counts, whole-day durations) get integer ticks.
+  A constant whole-number series spans its value ±1, so it never shows fractional ticks.
   Mixed-unit rows retain separate unit labels.
 
 ### Climate-index scopes and availability
@@ -520,7 +521,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 | Drought events | Dataset colours; legend distinguishes `Complete` and `Truncated`; each panel titles its y axis `Accumulated SPI deficit`; whole-month duration ticks. |
 | Truncated events | Dense diagonal hatch with thin strokes, not dashed outlines. |
 | Spell exceedance | Square plotting area; `Exceedance Pr. (log)` y-axis; compact padded canvas. |
-| Autocorrelation | Dark point edges and approximately 95% limits, qualified in caption. |
+| Autocorrelation | Dark point edges and approximately 95% limits, qualified in caption. Identical limits (equal pair counts) draw one neutral gray band with a gray key swatch, an exception to per-series band keys. |
 | Trend intervals | Thick horizontal intervals/caps, close rows, no dataset row labels. |
 | Seasonal P–T | Square panels; `Temperature anomaly (°C)` / `Precipitation anomaly (%)`; legend in a corner of panel a that covers no marker (judged by marker extent), lower corners included; when every corner would hide a point, one row above the panels instead (exception to the inside-legend default). |
 | Trend sensitivity | Slope points and confidence bars for each eligible start year; declared only with at least five start years (`SENSITIVITY_MIN_STARTS`); caption names datasets and years. |

@@ -149,9 +149,10 @@ class Station:
     def caption(self):
         """The identity line at the head of every sheet.
 
-        The wflow_id is set off by the wider separator because it is the KEY;
-        what follows it is context, and a project without a location registry or
-        without user station names still gets a correct, shorter line.
+        The wflow_id leads because it is the KEY; what follows in brackets is
+        context, and a project without a location registry or without user
+        station names still gets a correct, shorter line. Captions keep the
+        identifiers (cst-style), so ``auto_01`` is not renamed here.
         """
         context = []
         if self.subbasin_id is not None:
@@ -159,7 +160,7 @@ class Station:
         if self.station_name:
             context.append(str(self.station_name))
         head = f"wflow_id {self.wflow_id}"
-        return f"{head}  ·  {' · '.join(context)}" if context else head
+        return f"{head} ({', '.join(context)})" if context else head
 
 
 # ===========================================================================
@@ -1077,7 +1078,7 @@ def _extremes_caption(simulated, station, plot_dir, kind, selection, caveat):
         f"{'High' if peaks else 'Low'} flows at {station.caption}, {'–'.join(period)}. "
         f"a) {extreme.capitalize()} discharge against return period in years on a probability scale; "
         "vertical guides mark labeled return periods. Blue + symbols denote observations and "
-        "terracotta + symbols simulations, ranked independently. "
+        "Terracotta + symbols simulations, ranked independently. "
         f"b) Simulated versus observed {extreme} discharge; the dashed line denotes "
         "1:1 agreement and R² is squared Pearson correlation. "
         + ("The black diamond marks the period mean. " if peaks else "")

@@ -786,21 +786,33 @@ def acf(v: View) -> Figure:
     n = len(v.sources)
     rmax = 0.0
     bands = []
+    bounds = {
+        s: 1.96 / np.sqrt(v.results[s]["acf"]["pairs"].where(lambda p: p > 0))
+        for s in v.sources
+    }
+    # Equal pair counts give identical limits: stacked tinted copies would
+    # blend into a colour no key shows, so draw one neutral band instead.
+    first = next(iter(bounds.values()))
+    shared = n > 1 and all(
+        b.index.equals(first.index) and np.allclose(b, first, equal_nan=True)
+        for b in bounds.values()
+    )
     for j, s in enumerate(v.sources):
         a = v.results[s]["acf"]
         lags = a.index.to_numpy() + dodge(j, n)
-        bound = 1.96 / np.sqrt(a["pairs"].where(a["pairs"] > 0))
-        bands.append(
-            ax.fill_between(
-                a.index.to_numpy(),
-                -bound,
-                bound,
-                color=v.color(s),
-                alpha=BAND_ALPHA,
-                linewidth=0,
-                zorder=1,
+        bound = bounds[s]
+        if not shared or j == 0:
+            bands.append(
+                ax.fill_between(
+                    a.index.to_numpy(),
+                    -bound,
+                    bound,
+                    color=MUTED if shared else v.color(s),
+                    alpha=BAND_ALPHA,
+                    linewidth=0,
+                    zorder=1,
+                )
             )
-        )
         style = time_series_style(s, v.color(s))
         ax.vlines(
             lags,
@@ -840,7 +852,9 @@ def acf(v: View) -> Figure:
     # A single series has no key: the caption explains the limits (cst-style).
     if n > 1:
         confidence = band_key(
-            [v.color(s) for s in v.sources], "95% confidence limits", BAND_ALPHA
+            [MUTED] if shared else [v.color(s) for s in v.sources],
+            "95% confidence limits",
+            BAND_ALPHA,
         )
         inside_legend(fig, ax, [*identity_row(v, line=False), confidence], bands)
     return fig

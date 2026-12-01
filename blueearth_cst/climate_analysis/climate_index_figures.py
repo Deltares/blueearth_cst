@@ -104,6 +104,10 @@ def _series(data, metadata, *, seasonal=False, color=None, source="", columns=3)
         if finite.size and np.all(finite == np.round(finite)):
             # Counts and whole-day durations: no fractional ticks such as 2.5.
             ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+            if finite.min() == finite.max():
+                # A constant series autoscales to ±0.1 and gets 0.025 steps;
+                # a ±1 span keeps whole-number ticks around the value.
+                ax.set_ylim(finite[0] - 1, finite[0] + 1)
         bottom = row == (len(metadata) - 1 - column) // columns
         ax.set_xlabel("Year" if bottom else "")
         ax.tick_params(
@@ -242,9 +246,11 @@ def render_indices(
         "heatwaves": (
             "Heatwaves are runs of at least 3 days with maximum temperature above the "
             "calendar-day reference 90th percentile; counts allocate each event to the period "
-            "it starts in. A count is unavailable where a warm run reaching the record edge or "
-            "a data gap could add or move an event start; heatwave days and the longest "
-            "heatwave there count observed days only and are lower bounds."
+            "it starts in. A run reaching the record end counts once it has 3 days, because its "
+            "start is known; a count is unavailable where a run touching the record start or a "
+            "data gap, or a shorter run at the record end, could add or move an event start. "
+            "Heatwave days and the longest heatwave of a censored run count observed days only "
+            "and are lower bounds."
         ),
     }
 
@@ -259,9 +265,9 @@ def render_indices(
     def save(fig, key, title, explanation, definition=""):
         path = Path(paths[key]) if key in paths else output_dir / key
         path.parent.mkdir(parents=True, exist_ok=True)
+        # The title already gives the displayed years; do not repeat them.
         journal_caption = (
-            f"{title}. {window['start']}–{window['end']}; "
-            f"reference period {reference['start']}–{reference['end']}. "
+            f"{title}. Reference period {reference['start']}–{reference['end']}. "
             + (
                 "Indices are calculated from basin-mean daily values."
                 if "Indices of daily" in explanation
