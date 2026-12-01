@@ -391,7 +391,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "206538d6a75a09349332b30f43d79132f29d7c02936ebc950ca8c62c43cae611",
+      "closure_sha256": "86d754ac5741ab59fb9068b6ced8239192daeb15b24ce1d0848a4b08cca4bb83",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -467,7 +467,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "f267c86b4937b884c9a6dbafc9fe014c134305b2136d62f365cd33cb27fe5645"
+          "sha256": "1ce1e19ed2ba3678c5eeb8a166cdc0ccd0c6f4001c0e52d16a8069327a44cc28"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -500,12 +500,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: execution-directory grammar counts collisions"
+        "reason": "t055: declare the historical _engine/previous/ links"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "b7694dfbf40e9733c23c7320372940f628bef5347e6db2acc9e27b582faa888a",
+      "closure_sha256": "87a4453f85a86e593dc943ef74ca1ac5a29965274d248666668a34fe43ad5f1d",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -629,7 +629,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "f267c86b4937b884c9a6dbafc9fe014c134305b2136d62f365cd33cb27fe5645"
+          "sha256": "1ce1e19ed2ba3678c5eeb8a166cdc0ccd0c6f4001c0e52d16a8069327a44cc28"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -666,7 +666,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t055: execution-directory grammar counts collisions"
+        "reason": "t055: declare the historical _engine/previous/ links"
       },
       "revision": 1
     }

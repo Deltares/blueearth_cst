@@ -280,3 +280,17 @@ def test_no_declaration_outside_engine_names_a_digest():
         and digest_fields & set(L._FIELD.findall(item.path))
     }
     assert named == set(DIGEST_NAMED_EXCEPTIONS)
+
+
+def test_previous_store_links_are_declared_engine_pins():
+    """A failed job's kept store is machine state, never a store or orphan."""
+    path = (
+        "data/climate/historical/_engine/previous/era5_20000101_20201231/"
+        "_engine/extraction_record.json"
+    )
+    kinds = {
+        item.kind
+        for item, pattern in L.bind(DECLARED, clim_project="cmip6", experiments=[])
+        if pattern.fullmatch(path)
+    }
+    assert kinds == {"pin"}

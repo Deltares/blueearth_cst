@@ -322,6 +322,11 @@ def declarations() -> tuple[Declaration, ...]:
         "record",
         "data/climate/historical/_engine/map_reference.json",
     )
+    # Hard links of a store its job may replace, kept until the new record is
+    # written or restored after a failed job (`data_reuse.retain_previous_store`).
+    d += _declare(
+        "wf0", "pin", "data/climate/historical/_engine/previous/{store}/{rest}"
+    )
     # WF4's content-addressed orography copies (`shared_orography`); the
     # pre-t055 folder outside `_engine/` is read for retained experiments.
     d += _declare(
