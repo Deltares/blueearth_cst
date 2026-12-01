@@ -359,6 +359,9 @@ horizontal guides. Preserve its empirical step geometry, probability scale and c
 do not smooth or add interpolated values.
 Dry-spell exceedance uses the same line/step/grid styling, retaining its logarithmic probability axis,
 square plotting area and existing 0.002 display cutoff.
+Both name their length axis, `Wet-spell length (days)` and `Dry-spell length (days)`, an exception to
+unit-only axis titles because a bare `days` does not say what is counted; ticks are whole days and the
+y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 ### Rain-gauge comparisons
 

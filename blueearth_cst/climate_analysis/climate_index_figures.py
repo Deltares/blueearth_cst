@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import xarray as xr
-from matplotlib.ticker import NullLocator
+from matplotlib.ticker import MaxNLocator, NullLocator
 
 from blueearth_cst.climate_analysis.climate_indices import (
     load_index_results,
@@ -350,14 +350,19 @@ def render_indices(
                 where="pre",
                 **time_series_style("", hue),
             )
-            ax.set(xlabel="days", ylabel="P(duration ≥ days)", ylim=(0, 1))
+            # Named like the dry-spell exceedance sibling; spell lengths are whole days.
+            ax.set(
+                xlabel="Wet-spell length (days)", ylabel="Exceedance Pr.", ylim=(0, 1)
+            )
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
             time_series_grid(ax)
             save(
                 fig,
                 figure_filename(
                     source, "climate_indices", "wet_spell_exceedance", "basin_avg"
                 ),
-                f"{source.upper()} complete wet-spell exceedance",
+                f"{source.upper()} complete wet-spell exceedance "
+                f"({window['start']}–{window['end']})",
                 "Empirical survival probabilities for complete basin-series wet spells over the retained record. "
                 "Gap- and edge-censored segments are excluded; this can bias duration distributions.",
             )

@@ -747,6 +747,7 @@ def spell(v: View) -> Figure:
     ax.set_ylim(0.0015, 1.2)
     ax.set_xlim(0.5, xmax + 0.5)
     ax.set_xlabel("Dry-spell length (days)")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.set_ylabel("Exceedance Pr. (log)")
     time_series_grid(ax)
     inside_legend(fig, ax, list(ax.lines) if len(v.sources) > 1 else [], lines=ax.lines)
