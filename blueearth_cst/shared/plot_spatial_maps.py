@@ -100,6 +100,7 @@ SPATIAL_DIRNAME = "data/spatial"
 SPATIAL_MAPS_FILENAME = "spatial_maps.nc"
 HYDROGRAPHY_FILENAME = "hydrography.nc"
 DISPLAY_RIVERS_FILE = "_engine/plots/display_rivers.geojson"
+OBSERVATION_POINTS_FILE = "_engine/plots/observation_points.json"
 BASIN_OVERVIEW_RECORD_FILE = "_engine/plots/basin_overview.json"
 BASIN_OVERVIEW_FILES = ("elevation_basin.png", "subbasins.png")
 #: Vector layers drawn over every figure, mapped to the template's arguments.
@@ -676,7 +677,30 @@ def load_spatial_map_layers(spatial_dir, filename=SPATIAL_MAPS_FILENAME):
     missing = [name for name in ("basins", "rivers") if name not in layers]
     if missing:
         raise FileNotFoundError(f"{geoms_dir} is missing {missing}")
+    observation_path = spatial_dir / OBSERVATION_POINTS_FILE
+    if observation_path.is_file():
+        layers["observation_points"] = json.loads(
+            observation_path.read_text(encoding="utf-8")
+        )
     return maps, layers
+
+
+def _observation_points(rain_stations, discharge_series):
+    """Retain the coordinates and series IDs needed for offline map rendering."""
+    rain = []
+    if rain_stations:
+        from blueearth_cst.climate_analysis.rain_gauges import read_stations
+
+        for row in read_stations(rain_stations).itertuples():
+            rain.append(
+                {"name": getattr(row, "name", "") or row.id, "x": row.x, "y": row.y}
+            )
+    discharge = []
+    if discharge_series:
+        from blueearth_cst.model.observation_validation import discharge_station_ids
+
+        discharge = sorted(discharge_station_ids(discharge_series))
+    return {"rain": rain, "discharge": discharge}
 
 
 SPATIAL_ELEVATION_VARIABLE = "elevation"
@@ -912,6 +936,39 @@ def _spatial_context(layers, basin_mask):
 
     outline = _outer_boundary(layers["basins"])
     frame = basin_frame(layers["basins"])
+    locations = features(layers.get("gauges"))
+    observations = layers.get("observation_points", {})
+    discharge = set(observations.get("discharge", []))
+    for location in locations:
+        props = location["properties"]
+        if props.get("wflow_id") in discharge:
+            props["gauge_type"] = "discharge"
+            discharge.remove(props["wflow_id"])
+    if discharge:
+        raise ValueError(
+            f"Discharge series have no mapped location for wflow_id {sorted(discharge)}"
+        )
+    for station in observations.get("rain", []):
+        x, y = station["x"], station["y"]
+        locations.append(
+            {
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [x, y]},
+                "properties": {"station_name": station["name"], "gauge_type": "rain"},
+            }
+        )
+    if observations.get("rain"):
+        from blueearth_cst.shared.map_frames import frame_from_extent
+
+        west, east, south, north = frame.extent
+        dx, dy = (east - west) * 0.03, (north - south) * 0.03
+        for station in observations["rain"]:
+            x, y = station["x"], station["y"]
+            west, east = min(west, x - dx), max(east, x + dx)
+            south, north = min(south, y - dy), max(north, y + dy)
+        frame = frame_from_extent(
+            (max(-180, west), min(180, east), max(-90, south), min(90, north))
+        )
     return {
         "outline": outline,
         "frame": frame,
@@ -920,7 +977,7 @@ def _spatial_context(layers, basin_mask):
                 "basins": features(outline),
                 "subbasins": features(layers.get("subbasins")),
                 "rivers": features(layers.get("rivers")),
-                "locations": features(layers.get("gauges")),
+                "locations": locations,
             }
         ),
         "locator": spatial_locator(frame.extent),
@@ -1279,6 +1336,13 @@ if __name__ == "__main__":
 
                     display_rivers = gpd.read_file(sm.input.display_rivers[0])
                 if sm.rule == "plot_basin_map":
+                    observation_path = Path(sm.output.observation_points)
+                    observation_path.parent.mkdir(parents=True, exist_ok=True)
+                    points = _observation_points(
+                        next(iter(sm.input.rain_stations), None),
+                        next(iter(sm.input.discharge_series), None),
+                    )
+                    observation_path.write_text(json.dumps(points), encoding="utf-8")
                     plot_elevation_basin(
                         spatial_dir,
                         annotation=annotation,

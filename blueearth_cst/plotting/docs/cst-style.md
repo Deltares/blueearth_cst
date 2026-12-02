@@ -217,6 +217,7 @@ These rules apply to every figure family unless a figure-specific decision below
 | Rivers | Darker blue by stream order, width and shade stepped, thin reaches first, white halo. |
 | Basin/divides | Black basin outline over dashed divides, thin white halo; shared divide edges drawn once. |
 | Locations | Purple diamonds; bold names with thin white halo, placed clear of frame, marks and linework. |
+| Gauge locations on basin overview and thematic maps | Rain gauges use triangles at station coordinates. Discharge gauges use squares at reporting locations matched by `wflow_id`. Each label includes the gauge type. |
 | Subbasin IDs | The keyless subbasin overview writes each `subbasin_id` at a point inside its unit, on the shared label box; the caption says so. |
 | Long names | Underscores shown as spaces; split near middle at `maps.location_label_wrap` characters. |
 | Distance scale | Segmented bar in the clearest inside corner, with distance in kilometres or metres and length corrected for midpoint latitude. |

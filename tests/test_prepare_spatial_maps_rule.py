@@ -117,6 +117,7 @@ def test_basin_overview_is_shared_without_the_thematic_stack(tmp_path, river_sou
     assert all(not path.endswith("/spatial_maps.nc") for path in overview.input)
     assert set(overview.output.figures) <= set(climate.globals["WF0_TERMINALS"])
     thematic = model_workflow.get_rule("plot_thematic_maps")
+    assert thematic.input.observation_points == overview.output.observation_points
     assert list(overview.input.display_rivers) == list(thematic.input.display_rivers)
     if river_source is not None:
         display = climate.get_rule("prepare_display_rivers")

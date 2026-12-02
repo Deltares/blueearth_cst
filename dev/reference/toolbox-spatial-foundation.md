@@ -46,6 +46,8 @@ positions connect back to these identifiers.
 
 ## Basin maps
 
+The shared overview reads rainfall station coordinates from `observations.met_stations.stations_path` and discharge station IDs from the header of `observations.river_discharge.path`. Discharge IDs identify existing reporting locations on the routing grid. The overview retains the overlay inputs in `_engine/plots/observation_points.json` for thematic maps and offline figure rendering. Projects with neither observation source show the usual outlet and points of interest.
+
 WF0 and WF1 share the basin overview rule. It renders `elevation_basin.png` and `subbasins.png` from the elevation and subbasin identifier grids in `hydrography.nc` and the shared vector overlays. WF1 also plots land cover, leaf area and soils from `spatial_maps.nc`. Both map rules write their own caption records. `write_spatial_figure_index` alone publishes the combined titles and captions in the workflow DAG, keeping existing thematic entries during a WF0-only run.
 
 Draw the basin-area map from the shared spatial foundation, not from `staticmaps.nc` or a
