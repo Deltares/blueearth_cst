@@ -352,6 +352,17 @@ def test_shared_dependency_stages_once_across_workflows(tmp_path):
     assert Path(locations_a).is_relative_to(
         project_root / "config/_engine/execution_configs/_shared"
     )
+    # WF0 and WF1 both include basin_overview.smk, whose plot_basin_map takes
+    # the discharge file as input: one staged path, or the rule reruns on
+    # every switch between the two workflows (t063).
+    discharge_a, discharge_b = (
+        yaml.safe_load(path.read_bytes())["observations"]["river_discharge"]["path"]
+        for path in (execution_a, execution_b)
+    )
+    assert discharge_a == discharge_b
+    assert Path(discharge_a).is_relative_to(
+        project_root / "config/_engine/execution_configs/_shared"
+    )
 
 
 def test_execution_config_schema_moves_immutable_bundle_directory(
