@@ -3104,7 +3104,9 @@ def test_console_target_counts_resolved_inputs(name):
     )
     lines = out.splitlines()
     assert len(lines) == 1
-    assert lines[0].endswith("Requested outputs: 2/2 provided")
+    assert lines[0].endswith(f" - {name} - Requested outputs: 2/2 provided")
+    # A status row, not a job: no RUN marker promising a DONE duration.
+    assert "RUN" not in lines[0]
     assert "a/x.csv" not in out and "logs/wf1.log" not in out
 
 

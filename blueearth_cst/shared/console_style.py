@@ -2256,8 +2256,14 @@ class _ConsoleHandler(logging.StreamHandler):
             return None
         message = self._trim_summary(fields.get("rule_name"), message)
         if rule_name in _PLAN_EXCLUDED_RULES and fields.get("input") is not None:
+            # A target does no work, so its row is a STATUS row in the log-row
+            # grammar (`HH:MM:SS - all - ...`), not a RUN line: the RUN marker
+            # promises a job whose DONE line will carry a duration.
             count = len(fields["input"])
-            message = f"Requested outputs: {count}/{count} provided"
+            return self._paint(f"{self._now()} - ", _ANSI_DIM) + self._paint(
+                f"{rule_name} - Requested outputs: {count}/{count} provided",
+                _ANSI_BODY,
+            )
         if rule_name in _INDICATOR_RULE_LABELS:
             context = _console_wildcards(fields.get("wildcards"))
             message = f"{rule_id(_RULE_NUMBERS[rule_name])} {_INDICATOR_RULE_LABELS[rule_name]}"
