@@ -7,6 +7,8 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
+|        | [t064][]                 | Local era5_orography catalog entry for WF0/WF1                                  | pipeline | backlog (0/1) |
+|        | [t063][]                 | Stop WF0/WF1 alternation reruns of plot_basin_map and era5 extraction           | pipeline | active (0/1)  |
 |        | [t053][]                 | Delta-change coverage check refuses interval_end stores at the window start     | pipeline | backlog (0/1) |
 |        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |
@@ -23,6 +25,8 @@ cssclasses: [todo-board]
 |        | [t034][]                 | Review scientific explanations and contributor guidance                         | docs     | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication                                    | docs     | someday       |
 
+[t064]: tasks/t064/t064-local-era5-orography-catalog-entry-for.md
+[t063]: tasks/t063/t063-stop-wf0-wf1-alternation-reruns-of-plot.md
 [t053]: tasks/t053/t053-delta-change-coverage-check-refuses.md
 [t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
 [t045]: tasks/t045/t045-admit-user-catalog-datasets-in-wf0.md
