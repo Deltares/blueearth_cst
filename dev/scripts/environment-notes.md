@@ -297,8 +297,8 @@ workflow already does. Julia writes caches into a session-local first depot and 
 packages/artifacts from the existing depots. R uses the lending Pixi library; invoke it with
 `--vanilla` to avoid personal startup files. The helper clears ambient `R_LIBS`/`R_LIBS_SITE` and disables the
 personal R library. Matplotlib, XDG/Cartopy, Numba, PROJ and Ruff caches live in
-`.tmp/session-runtime/`; pytest retains
-its existing unique, session-local `.tmp/pytest/run-*` directories. Give application outputs explicit
+`.tmp/cache/session-runtime/`; pytest retains
+its existing unique, session-local `.tmp/cache/pytest/run-*` directories. Give application outputs explicit
 session-local paths. External data mirrors remain external resources and must not be modified by
 checks. Existing fixture copies remain independent; do not execute workflows into another session's
 `test_local` tree.

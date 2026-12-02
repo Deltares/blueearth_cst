@@ -31,21 +31,23 @@ pixi run python dev/scripts/check_snakemake_access.py
 ### Worktree-local pytest scratch
 
 - `tests/conftest.py` uses `dev/scripts/pytest_temp.py` to place bare pytest and Pixi task fixtures
-  in `.tmp/pytest/run-<unique-id>/` per checkout. Xdist workers nest below that root; reusable cache
-  is `.tmp/pytest/cache/`. Concurrent default runs do not clear each other's fixtures. This covers
+  in `.tmp/cache/pytest/run-<unique-id>/` per checkout. Xdist workers nest below that root; reusable cache
+  is `.tmp/cache/pytest/cache/`. Concurrent default runs do not clear each other's fixtures. This covers
   `tmp_path`, `tmpdir` and `tmp_path_factory`, not application calls to `tempfile`.
 - On Windows, inherited workspace ACLs allow the restricted token where Python's `0700` mode would
   deny it; moving an inaccessible directory does not repair its ACL. POSIX retains pytest's private
   permissions. The adapter uses pytest internals: check its fixture test with `-n 2` after upgrades.
   Existing inaccessible roots are left alone.
-- Each new default run prunes only this checkout's `.tmp/pytest/run-*` roots untouched for two days
+- Each new default run prunes only this checkout's `.tmp/cache/pytest/run-*` roots untouched for two days
   (`STALE_RUN_SECONDS`), skipping links and undeletable roots. Copy runs needed longer elsewhere.
   Pytest's ordinary three-run retention does not apply to these unique roots.
   Explicit `--basetemp` runs and xdist workers never prune. Do not delete the shared parent during testing.
 
-- Use the default fixture location for ordinary checks. When a check needs `--basetemp`, create a dedicated run directory such as `dev/tasks/<task-id>/.tmp/pytest/<run>` for a board task or `.tmp/job/pytest/<run>` for standalone work. Create the parent first. Pytest clears the supplied directory before use, so give concurrent runs distinct paths. The [scratch placement rule](dev-repository-layout.md#task-temporary-material) also applies to test logs.
+- Use the default fixture location for ordinary checks. For an explicit `--basetemp` inside checkout scratch, pytest checks the [task or job placement](dev-repository-layout.md#task-temporary-material) before clearing the supplied directory. Create the parent first and give concurrent runs distinct paths.
 
 ## Recording gates and verifying landing
+
+On a board-task branch, the landing evidence verifier refuses verification if the task has a directory directly under `.tmp/job/`. Review that directory and preserve needed results under the owning task before retrying.
 
 Use tracked [`verify_landing.py`](../scripts/verify_landing.py) for formal gate reuse. A fresh
 landing check can verify itself; ordinary focused checks need no receipt. Keep evidence/logs in

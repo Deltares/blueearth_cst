@@ -133,8 +133,8 @@ The generators and their shared helper live in `fixtures/`. Generate repeatable 
 
 ```powershell
 $registry = 'path/to/case/outputs/data/spatial/location_registry.csv'
-pixi run python dev/scripts/fixtures/generate_synthetic_discharge.py --locations $registry --start 2000-01-02 --end 2003-01-01 --seed 42 --out .tmp/scratchpad/synthetic-discharge
-pixi run python dev/scripts/fixtures/generate_synthetic_rain_gauges.py --locations $registry --start 2000-01-02 --end 2003-01-01 --seed 42 --out .tmp/scratchpad/synthetic-rain-gauges
+pixi run python dev/scripts/fixtures/generate_synthetic_discharge.py --locations $registry --start 2000-01-02 --end 2003-01-01 --seed 42 --out .tmp/job/synthetic-discharge
+pixi run python dev/scripts/fixtures/generate_synthetic_rain_gauges.py --locations $registry --start 2000-01-02 --end 2003-01-01 --seed 42 --out .tmp/job/synthetic-rain-gauges
 ```
 
 - [`generate_synthetic_discharge.py`](fixtures/generate_synthetic_discharge.py) writes `synthetic-observed-discharge.csv` in the `observations.river_discharge` format (semicolon-separated, daily mean m³/s, columns keyed by `wflow_id`). On its own it uses shared and local storms with fast and slow recessions. Pass `--reference <output_q.csv>` to retain the general timing and scale of a Wflow simulation while varying peak timing and magnitude, adding persistent residuals, and changing the low-flow response.

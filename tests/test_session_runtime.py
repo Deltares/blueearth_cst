@@ -136,7 +136,7 @@ def test_session_caches_and_context_replace_ambient_checkout(roots, monkeypatch)
     assert env["JULIA_PROJECT"] == str(source)
     assert "R_LIBS" not in env
     for variable in ("MPLCONFIGDIR", "XDG_CACHE_HOME", "RUFF_CACHE_DIR"):
-        assert Path(env[variable]).is_relative_to(source / ".tmp/session-runtime")
+        assert Path(env[variable]).is_relative_to(source / ".tmp/cache/session-runtime")
     assert env["PIXI_NO_INSTALL"] == "true"
     assert env["PIXI_FROZEN"] == "true"
     assert str(Path.home() / ".julia") in env["JULIA_DEPOT_PATH"]

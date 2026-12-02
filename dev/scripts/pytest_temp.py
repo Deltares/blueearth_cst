@@ -14,6 +14,8 @@ import pytest
 from _pytest.pathlib import make_numbered_dir, rm_rf
 from _pytest.tmpdir import TempPathFactory
 
+from dev.scripts.scratch_paths import ROOT, validate_output
+
 # Runs younger than this stay for debugging and protect concurrent invocations.
 STALE_RUN_SECONDS = 2 * 24 * 3600
 
@@ -39,14 +41,16 @@ class WorktreeTempFactory(TempPathFactory):
         if self._basetemp is not None:
             return self._basetemp
         if self._given_basetemp is not None:
+            base = self._given_basetemp
+            if base.absolute().is_relative_to(ROOT / ".tmp") or base.absolute().is_relative_to(ROOT / "dev/tasks"):
+                validate_output(ROOT, base, fixture=bool(os.environ.get("PYTEST_XDIST_WORKER")))
             if os.name != "nt":
                 return super().getbasetemp()
-            base = self._given_basetemp
             if base.exists():
                 rm_rf(base)
             base.mkdir()
         else:
-            parent = Path(__file__).resolve().parents[2] / ".tmp" / "pytest"
+            parent = Path(__file__).resolve().parents[2] / ".tmp" / "cache" / "pytest"
             parent.mkdir(parents=True, exist_ok=True)
             prune_stale_runs(parent)
             base = parent / f"run-{uuid4().hex}"

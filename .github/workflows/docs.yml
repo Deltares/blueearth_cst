@@ -74,10 +74,10 @@ jobs:
       - name: Build the complete manuals and website
         if: steps.revision.outputs.publish == 'true'
         run: |
-          pixi run python dev/scripts/build_publications.py --source-root . --output .tmp/publications/build
+          pixi run python dev/scripts/build_publications.py --source-root . --output .tmp/job/publications/build
           mkdir -p docs/site/manuals
-          cp .tmp/publications/build/manuals/*.html docs/site/manuals/
-          cp .tmp/publications/build/manuals/*.pdf docs/site/manuals/
+          cp .tmp/job/publications/build/manuals/*.html docs/site/manuals/
+          cp .tmp/job/publications/build/manuals/*.pdf docs/site/manuals/
           pixi run docs-build
           test -s docs/site/_site/index.html
           for manual in user-guide technical-manual; do
