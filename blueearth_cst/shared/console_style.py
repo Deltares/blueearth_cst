@@ -1258,7 +1258,17 @@ def _engine_command_line():
         # first pass stopping at `simulations_only` is an internal split.
         argv = ["all" if arg in _PRE_CHECKPOINT_TARGETS else arg for arg in argv]
     argv = sanitize_argv(argv)
+    # Forward slashes in absolute Windows paths: PowerShell, cmd and every
+    # program here accept them, and the command then reads like every other
+    # path on this console while staying copy-pasteable.
+    argv = [
+        arg.replace("\\", "/") if _WINDOWS_ABSOLUTE.match(str(arg)) else arg
+        for arg in argv
+    ]
     return shell_command(argv, multiline=True)
+
+
+_WINDOWS_ABSOLUTE = re.compile(r"^[A-Za-z]:\\")
 
 
 # Arguments either shell passes through verbatim when unquoted. A whitelist:

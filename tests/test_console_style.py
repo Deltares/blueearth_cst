@@ -175,6 +175,16 @@ def test_a_command_without_a_configfile_stays_on_one_line():
     assert output == "snakemake all -c 3"
 
 
+def test_engine_command_prints_windows_paths_with_forward_slashes(presentation):
+    """Copy-pasteable in PowerShell and spelled like every other console path."""
+    cs.set_engine_command(
+        ["snakemake", "all", "--configfile", r"C:\cases\ruhr\project.yml"]
+    )
+    output = "\n".join(line for line, _ in cs.opening_block("wf1", "/project"))
+    assert "C:/cases/ruhr/project.yml" in output
+    assert "\\cases" not in output
+
+
 def test_child_command_display_preserves_credential_redaction(presentation):
     cs.set_engine_command(
         [

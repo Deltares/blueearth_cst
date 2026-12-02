@@ -251,6 +251,8 @@ _SITE_PACKAGES_RE = re.compile(r"[A-Za-z]:[\\/](?:[^\\/\s]+[\\/])*?site-packages
 
 _REMOTE_PREFIXES = (("gs://cmip6/CMIP6/", "<cmip6>/"),)
 
+_SITE_PACKAGES_TAIL_RE = re.compile(r"<site-packages>/[^\s\"'<>|,;)\]}]*")
+
 _STRIPPED_TAIL_RE = r"[^\s\"'<>|,;)\]}]*"
 
 
@@ -413,6 +415,9 @@ def _relativize_paths(text, project_root, tokens=()):
     above is still true of an UNDECLARED one.
     """
     text = _SITE_PACKAGES_RE.sub("<site-packages>/", text)
+    # One separator after the marker: a Windows tail kept its backslashes and
+    # read `<site-packages>/hydromt_wflow\data\lulc\...`.
+    text = _SITE_PACKAGES_TAIL_RE.sub(lambda m: m[0].replace("\\", "/"), text)
     # Before the local rewrites: a remote URI shares none of their structure, so
     # nothing below can match it and nothing above can be hidden by it.
     for prefix, token in _REMOTE_PREFIXES:

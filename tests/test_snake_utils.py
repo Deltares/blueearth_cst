@@ -2435,9 +2435,10 @@ def test_an_installed_dependency_path_collapses_to_its_package():
         r"Parsing data catalog from C:\workspace\blueearth_cst\.pixi"
         r"\envs\default\Lib\site-packages\hydromt_wflow\data\parameters_data.yml"
     )
+    # One separator after the marker, whatever the platform spelled.
     assert _rel(line) == (
-        r"Parsing data catalog from <site-packages>/hydromt_wflow\data"
-        r"\parameters_data.yml"
+        "Parsing data catalog from <site-packages>/hydromt_wflow/data"
+        "/parameters_data.yml"
     )
 
 
@@ -2486,7 +2487,7 @@ def test_site_packages_is_matched_before_the_repo():
     from blueearth_cst.shared.snake_utils import _REPO_ROOT
 
     line = f"x {_REPO_ROOT}{os.sep}.pixi{os.sep}envs{os.sep}default{os.sep}Lib{os.sep}site-packages{os.sep}hydromt{os.sep}a.py"
-    assert _rel(line) == f"x <site-packages>/hydromt{os.sep}a.py"
+    assert _rel(line) == "x <site-packages>/hydromt/a.py"
 
 
 @windows_path_spelling
