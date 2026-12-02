@@ -350,6 +350,20 @@ def _labels_for(form: str, view, sources, recipes: dict) -> list[str]:
     return names
 
 
+def _reported_by_comparison(settings, sources) -> bool:
+    """Whether the comparison rule states this source's omission for every source.
+
+    The trend-sensitivity omission is a property of the PERIOD: with a
+    comparison over the same period, the per-source rows repeated the
+    comparison's row once per source.
+    """
+    if len(sources) != 1 or not settings.get("compared"):
+        return False
+    return sensitivity_omission(settings, comparison=True) == sensitivity_omission(
+        settings
+    )
+
+
 def render(
     paths,
     settings,
@@ -790,16 +804,19 @@ def render(
         for item in records.values()
         if item["availability"] != "available"
     )
+    # The figure FOLDER, by full path (log_row prints it under <climate>): the
+    # captions JSON under _engine/ is a machine file with an unstated base.
     log_row(
         f"Wrote {plural(len(records), 'diagnostic figure')} for {listed(sources)} "
-        f"→ {Path(paths['render']['captions_json']).relative_to(out_root).as_posix()}",
+        f"→ {Path(paths['render']['captions_md']).parent.as_posix()}",
         module="diagnostics",
     )
     for reason, count in unavailable.items():
         log_row(f"{plural(count, 'figure')}: {reason}", module="diagnostics")
     omitted = sensitivity_omission(settings, comparison=len(sources) > 1)
     if omitted and "sensitivity" not in paths["figures"]:
-        log_row(f"{listed(sources)}: {omitted}", module="diagnostics")
+        if not _reported_by_comparison(settings, sources):
+            log_row(f"{listed(sources)}: {omitted}", module="diagnostics")
         # An earlier, longer period may have drawn it: a file left here would
         # read as a current figure, so the omission removes it.
         from blueearth_cst.climate_analysis.annual_spatial_render import retire_file

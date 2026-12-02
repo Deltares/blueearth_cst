@@ -273,10 +273,31 @@ def test_unavailable_records_keep_table_headers_and_round_trip(tmp_path, kind, c
         assert series["availability"].startswith("Unavailable")
         assert "no usable data or reference fit" in series["caption"]
         output = capsys.readouterr().out
-        assert (
-            "Wrote 12 diagnostic figures for chirps → _engine/plots/figure_captions.json"
-        ) in output
+        # The figure folder, not the engine captions JSON.
+        assert "Wrote 12 diagnostic figures for chirps → " in output
+        row = next(line for line in output.splitlines() if "diagnostic figures" in line)
+        assert row.endswith("/plots") and "figure_captions.json" not in row
         assert "no native temperature" in output
+
+
+@pytest.mark.parametrize("compared, expected", [(True, True), (False, False)])
+def test_sensitivity_omission_is_left_to_the_comparison(compared, expected):
+    """A same-period comparison states the omission once for every source."""
+    from blueearth_cst.climate_analysis.diagnostic_render import (
+        _reported_by_comparison,
+    )
+
+    period = {"start": 2006, "end": 2021}
+    settings = {
+        "source_period": period,
+        "comparison_period": period,
+        "compared": compared,
+    }
+    assert _reported_by_comparison(settings, ["era5"]) is expected
+    assert _reported_by_comparison(settings, ["era5", "eobs"]) is False
+    # A different source period is a different fact, so it is still stated.
+    shorter = settings | {"source_period": {"start": 2008, "end": 2021}}
+    assert _reported_by_comparison(shorter, ["era5"]) is False
 
 
 def test_comparison_split_tables_and_single_temperature_carrier_render(tmp_path):

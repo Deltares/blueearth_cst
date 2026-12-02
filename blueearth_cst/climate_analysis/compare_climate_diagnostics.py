@@ -1,5 +1,6 @@
 """Rule 0.05: matched-period comparison, recomputed from retained daily series."""
 
+import calendar
 import json
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def run(sm):
     period = tuple(settings["comparison_period"][k] for k in ("start", "end"))
     log_row(
         f"Comparing {plural(len(sources), 'source')} over reporting years "
-        f"{period[0]}–{period[1]}; reporting year starts in month {m0}",
+        f"{period[0]}–{period[1]}; reporting year starts in {calendar.month_abbr[m0]}",
         module="compare",
     )
     daily = {
@@ -119,21 +120,17 @@ def run(sm):
     agreement["n_common_valid_years"] = len(common)
     # Formerly agreement.md (dropped in layout 3, R15): the years themselves.
     agreement["common_valid_years"] = " ".join(map(str, common))
-    agreement_reference = (
-        Path(paths["compute"]["agreement"]).relative_to(paths["root"]).as_posix()
-    )
+    # Full path: log_row prints it under <climate>, so the base is stated.
+    agreement_reference = Path(paths["compute"]["agreement"]).as_posix()
     log_row(
         (
-            f"Source agreement uses {plural(len(common), 'common valid reporting year')}; "
+            "Source agreement (consistency, not accuracy) uses "
+            f"{plural(len(common), 'common valid reporting year')}; "
             f"period and counts → {agreement_reference}"
             if len(common)
             else "Numerical source agreement unavailable: no common valid reporting years; "
             f"details → {agreement_reference}"
         ),
-        module="compare",
-    )
-    log_row(
-        "Source agreement measures consistency between datasets; it does not establish accuracy",
         module="compare",
     )
     Path(paths["compute"]["agreement"]).parent.mkdir(parents=True, exist_ok=True)
