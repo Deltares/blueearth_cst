@@ -1177,18 +1177,17 @@ def _cloud_axes(ax, xlim, ylim, box=None, xlabel=True, ylabel=True):
     ax.tick_params(axis="both", length=3)
 
 
-def _key_rows(height_mm):
-    """Model-key lines that fit one column of a canvas this tall."""
-    return max(1, int((height_mm - 14) / (KEY_STEP / 72 * 25.4)))
-
-
-def _key_figure(height_mm, panels, width_mm, numbers):
+def _key_figure(height_mm, panels, width_mm, numbers, reserved=1):
     """Cloud panels (a mosaic of names) beside a full-height model-key column.
 
     The key column widens by one key width per further column of models, so
     long ensembles are listed in full rather than cut at the canvas edge.
+    ``reserved`` key lines above the models (the key title and any legend)
+    reduce the rows each column holds. Returns the figure, its axes and the
+    key's column count, which :func:`_model_key` then fills.
     """
-    columns = -(-len(numbers) // _key_rows(height_mm))
+    rows = int((height_mm - 14) / (KEY_STEP / 72 * 25.4)) - reserved
+    columns = -(-len(numbers) // max(1, rows))
     key = KEY_WIDTH_MM * columns
     ncols = len(panels[0])
     fig, axes = plt.subplot_mosaic(
@@ -1202,7 +1201,7 @@ def _key_figure(height_mm, panels, width_mm, numbers):
         w_pad=preset.padding["x"] * MM, h_pad=preset.padding["y"] * MM
     )
     axes["key"].set_axis_off()
-    return fig, axes
+    return fig, axes, columns
 
 
 def _key_top(fig, ax, key):
@@ -1212,8 +1211,11 @@ def _key_top(fig, ax, key):
     return (ax.get_position().y1 - box.y0) / box.height
 
 
-def _model_key(ax, numbers, top=1.0):
-    """Numbered model key from ``top`` (axes fraction) down, every model listed."""
+def _model_key(ax, numbers, columns, top=1.0):
+    """Numbered model key from ``top`` (axes fraction) down, every model listed.
+
+    ``columns`` is the count :func:`_key_figure` made room for.
+    """
     ax.text(
         0,
         top,
@@ -1227,8 +1229,7 @@ def _model_key(ax, numbers, top=1.0):
     )
     height = ax.get_position().height * ax.figure.get_size_inches()[1] * 72
     step = KEY_STEP / height
-    rows = max(1, int((top - 0.01) / step) - 1)
-    columns = -(-len(numbers) // rows)
+    rows = -(-len(numbers) // columns)
     for i, (number, label) in enumerate(numbers.values()):
         x = (i // rows) / columns
         y = top - (i % rows + 1) * step - 0.01
@@ -1283,13 +1284,13 @@ def change_cloud(models, summary=None, *, scenarios=None, numbers=None):
     paired = _paired(models)
     scen = _scenarios(paired, scenarios)
     box = _noise_box(summary, "annual", scen)
-    fig, axes = _key_figure(110, [["cloud"]], W_MID, numbers)
+    fig, axes, columns = _key_figure(110, [["cloud"]], W_MID, numbers)
     ax = axes["cloud"]
     z = 3.0
     for s in scen:
         z = _numbered(ax, paired.loc[paired.scenario == s], numbers, _color(s), z)
     _cloud_axes(ax, *_cloud_limits(paired, [box] if box else []), box=box)
-    _model_key(axes["key"], numbers, _key_top(fig, ax, axes["key"]))
+    _model_key(axes["key"], numbers, columns, _key_top(fig, ax, axes["key"]))
     inside_legend(fig, ax, _scenario_handles(scen))
     return fig
 
@@ -1325,7 +1326,9 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
     ncols = min(2, max(1, len(scen)))
     nrows = max(1, -(-len(scen) // ncols))
     names = [[f"p{r * ncols + c}" for c in range(ncols)] for r in range(nrows)]
-    fig, axes = _key_figure(10 + 70 * nrows, names, W_FULL, numbers)
+    # The period key (title and up to three entries) sits above the models.
+    reserved = 3 + min(len(windows), 3)
+    fig, axes, columns = _key_figure(10 + 70 * nrows, names, W_FULL, numbers, reserved)
     limits = _cloud_limits(paired)
     for i, name in enumerate(n for row in names for n in row):
         ax = axes[name]
@@ -1365,11 +1368,13 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
         ),
         _point(f"{span(windows[-1])} (model no.)", np.sqrt(NUMBER_AREA) * 0.75, MUTED),
     ]
-    _key_column(fig, axes["key"], axes[names[0][0]], handles, "Period", numbers)
+    _key_column(
+        fig, axes["key"], axes[names[0][0]], handles, "Period", numbers, columns
+    )
     return fig
 
 
-def _key_column(fig, key, first, handles, title, numbers):
+def _key_column(fig, key, first, handles, title, numbers, columns):
     """A titled legend level with the first panel's top, the model key below."""
     legend = key.legend(
         handles=handles,
@@ -1384,7 +1389,7 @@ def _key_column(fig, key, first, handles, title, numbers):
     legend.get_title().set_color(INK)
     fig.canvas.draw()
     below = legend.get_window_extent().transformed(key.transAxes.inverted()).y0
-    _model_key(key, numbers, below - 0.03)
+    _model_key(key, numbers, columns, below - 0.03)
 
 
 def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None):
@@ -1401,7 +1406,7 @@ def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None)
         for season, data in paired.items()
     }
     names = [["DJF", "MAM"], ["JJA", "SON"]]
-    fig, axes = _key_figure(140, names, W_FULL, numbers)
+    fig, axes, columns = _key_figure(140, names, W_FULL, numbers, 3 + len(scen))
     limits = _cloud_limits(pd.concat(paired.values()), [b for b in boxes.values() if b])
     for i, season in enumerate(SEASONS):
         ax, data = axes[season], paired[season]
@@ -1422,7 +1427,13 @@ def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None)
                 color=MUTED,
             )
     _key_column(
-        fig, axes["key"], axes["DJF"], _scenario_handles(scen), "Scenario", numbers
+        fig,
+        axes["key"],
+        axes["DJF"],
+        _scenario_handles(scen),
+        "Scenario",
+        numbers,
+        columns,
     )
     return fig
 

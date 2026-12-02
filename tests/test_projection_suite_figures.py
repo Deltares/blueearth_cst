@@ -660,7 +660,11 @@ def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
 
 
 def test_change_clouds_number_and_key_every_model_at_scale():
-    """20+ models, five scenarios and three windows: nothing dropped or clipped."""
+    """20+ models, five scenarios and three windows: nothing dropped or clipped.
+
+    Two scenarios leave one short panel row, so the key wraps into a second
+    column below the period key; its columns must not overlap.
+    """
     from blueearth_cst.projections.projection_suite_figures import (
         change_cloud,
         combined_change_cloud,
@@ -672,9 +676,11 @@ def test_change_clouds_number_and_key_every_model_at_scale():
     numbers = model_numbers(rows)
     # Case-insensitive source_id order, independent of the model key.
     assert [label for _, label in numbers.values()][:3] == ["am00", "am02", "am04"]
-    for fig, panels in (
-        (change_cloud(rows.loc[rows.window_id == "2041-2060"]), 1),
-        (combined_change_cloud(rows), len(scenarios)),
+    two = rows.loc[rows.scenario.isin(["ssp245", "ssp585"])]
+    for fig, panels, points in (
+        (change_cloud(rows.loc[rows.window_id == "2041-2060"]), 1, 24 * 5),
+        (combined_change_cloud(rows), len(scenarios), 24 * 5),
+        (combined_change_cloud(two), 2, 24 * 2),
     ):
         fig.canvas.draw()
         drawn = [ax for ax in fig.axes if ax.get_visible() and ax.axison]
@@ -684,12 +690,13 @@ def test_change_clouds_number_and_key_every_model_at_scale():
             t.get_text() for t in key.texts
         }
         canvas = fig.bbox
-        for text in key.texts:
-            box = text.get_window_extent()
+        boxes = [text.get_window_extent() for text in key.texts]
+        for i, box in enumerate(boxes):
             assert canvas.x0 <= box.x0 and box.x1 <= canvas.x1
             assert canvas.y0 <= box.y0 and box.y1 <= canvas.y1
+            assert not any(box.overlaps(other) for other in boxes[i + 1 :])
         numerals = [t.get_text() for ax in drawn for t in ax.texts]
-        assert len(numerals) == 24 * len(scenarios)
+        assert len(numerals) == points
         plt.close(fig)
     fig = combined_change_cloud(rows)
     key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
