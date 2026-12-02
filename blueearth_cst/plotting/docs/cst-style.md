@@ -409,14 +409,14 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   the reference frame; historical candidate cells intersecting it define pooled classes. Borrowed
   CHIRPS temperature/PET do not contribute.
 - Display native sources at basin bounds with spatial-map padding, clipped to native outer cell edges
-  to avoid blank space. Masked model-grid maps keep full padding. Compute ticks and midpoint-latitude
+  to avoid blank space. Model-grid maps share the spatial-sheet frame and adapted Positron background outside the model footprint. Show reporting points on all three sheets and rain gauges on precipitation only, using the spatial-sheet point symbols and key. Label both ends of the scale bar. Compute ticks and midpoint-latitude
   aspect from that viewport; without basin geometry, use the reference frame. Colours do not imply
   equal periods, eligibility or PET methods: state those differences in captions.
 - Reference scales permit both extensions; keys show them per the spatial-map extension rule.
   Report strict under/over counts in captions only when nonzero, but always in map metadata. Include the upper boundary in the
-  last class. Missing cells are gray; outside-model and uncovered areas are white. With no finite
+  last class. Missing cells within the model are gray. With no finite
   historical scale, hatch finite cells neutrally and omit the numerical colourbar. Never infer a
-  scale from model forcing or invent 0–1. Omit fine forcing-cell outlines; outside basin stays white,
+  scale from model forcing or invent 0–1. Omit fine forcing-cell outlines. The offline fallback leaves the area outside the model white and
   unavailable within-basin summaries gray.
 - Use WF0 start-year labels, completeness rules, Sen trends and monthly means with 10–90th percentile
   bands. Allow at most three missing days per month and fifteen per reporting year, even if WF0 was

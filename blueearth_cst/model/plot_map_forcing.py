@@ -29,6 +29,7 @@ def plot_forcing(
     annotation: str = "none",
     reference_record: Optional[dict] = None,
     toml_name: str = "wflow_sbm.toml",
+    observation_points=None,
 ):
     """Write the canonical climate figure set for the wflow forcing.
 
@@ -45,10 +46,11 @@ def plot_forcing(
         the model's own gauge layer (see ``geoms_dir``).
     geoms_dir : str | Path, optional
         ``data/spatial/geoms/`` — the ENGINE-NEUTRAL vector foundation from rule
-        1.02, and the SAME layers the source-grid maps draw. Both climate map
-        families read it so the two differ only in the raster underneath, which
-        is what makes "what did downscaling change?" answerable by putting the
-        two directories side by side.
+        1.02. The spatial sheet uses its basin outline, rivers and reporting
+        locations. Precipitation also shows the configured rain gauges.
+    observation_points : dict, optional
+        Rain-station coordinates and discharge location IDs from the configured
+        observation files. Retained renders can read the spatial inventory.
     anchor : str, optional
         Year-end reporting anchor. The figures use WF0's start-year labels,
         full-year coverage and default tolerated gaps (3 days/month, 15/year).
@@ -117,6 +119,14 @@ def plot_forcing(
     if not isinstance(offset, pd.offsets.YearEnd):
         raise ValueError(f"Expected a year-end reporting anchor, got {anchor!r}")
     m0 = offset.month % 12 + 1
+    sheet = None
+    if geoms_dir and (Path(geoms_dir) / "basins.geojson").is_file():
+        from blueearth_cst.plotting.preset import use_preset
+        from blueearth_cst.shared.plot_preset import CST_PRESET
+        from blueearth_cst.shared.plot_spatial_maps import forcing_sheet_context
+
+        with use_preset(CST_PRESET):
+            sheet = forcing_sheet_context(Path(geoms_dir), observation_points)
     with xr.open_mfdataset(str(forcing_path), chunks={"time": 365}) as forcing:
         return render_forcing_figures(
             forcing,
@@ -127,12 +137,14 @@ def plot_forcing(
             reference=reference,
             validate_current=validate_current,
             annotation=annotation,
+            sheet=sheet,
         )
 
 
 if __name__ == "__main__":
     if "snakemake" in globals():
         sm = globals()["snakemake"]
+        from blueearth_cst.shared.plot_spatial_maps import _observation_points
         from blueearth_cst.shared.snake_utils import (
             tee_to_log,
             water_year_end_anchor,
@@ -152,6 +164,10 @@ if __name__ == "__main__":
                 toml_name=getattr(sm.params, "toml_name", "wflow_sbm.toml"),
                 gauges_fn=getattr(sm.input, "output_locations", None),
                 geoms_dir=sm.params.geoms_dir,
+                observation_points=_observation_points(
+                    next(iter(sm.input.rain_stations), None),
+                    next(iter(sm.input.discharge_series), None),
+                ),
                 anchor=water_year_end_anchor(sm.params.water_year_start),
                 map_reference=sm.input.map_reference,
                 map_reference_params=dict(sm.params.map_reference_params),

@@ -13,6 +13,7 @@ from blueearth_cst.climate_analysis import diagnostics as dg
 from blueearth_cst.climate_analysis.diagnostic_render import (
     MAP_QUANTITIES,
     load_map_overlays,
+    native_spacing,
     prepared_map,
 )
 from blueearth_cst.climate_analysis.diagnostic_settings import DEFAULTS
@@ -164,10 +165,11 @@ def render_forcing_figures(
     reference: dict,
     validate_current,
     annotation: str = "none",
+    sheet=None,
 ) -> list[Path]:
     """Write nine canonical figures using the validated historical reference."""
     validate_current()
-    features = load_map_overlays(overlays)
+    features = sheet["overlay"] if sheet else load_map_overlays(overlays)
     fields, results, years = prepare_forcing(ds, inside, m0)
     map_inside = inside.rename(
         {
@@ -230,16 +232,33 @@ def render_forcing_figures(
             with use_preset(CST_PRESET):
                 if kind == "map":
                     field = fields[variable]
+                    map_features = features
+                    if sheet and variable != "precip":
+                        map_features = {
+                            **features,
+                            "locations": [
+                                point
+                                for point in features["locations"]
+                                if point["properties"].get("gauge_type") != "rain"
+                            ],
+                        }
                     fig, map_info, map_notes = prepared_map(
                         field,
                         fields[f"{variable}_valid_years"],
                         reference,
                         variable,
-                        features,
+                        map_features,
+                        sheet_frame=sheet["frame"] if sheet else None,
+                        sheet_background=sheet["background"] if sheet else None,
                         cell_edges=False,
                         inside=map_inside,
                     )
                     map_info["field_period"] = [int(years[0]), int(years[-1])]
+                    if sheet and variable == "precip" and sheet["station_note"]:
+                        map_notes.append(sheet["station_note"])
+                    spacing = native_spacing(field)
+                    if spacing:
+                        map_notes.append(f"Wflow grid spacing: {spacing}")
                     map_info["source_role"] = "model forcing"
                     map_info["field_completeness"] = {
                         "max_missing_days_month": max_month,

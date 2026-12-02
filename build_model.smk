@@ -1654,6 +1654,8 @@ for _k in FORCING_KEYS:
         name: _rule_name("plot_model_forcing", _k)
         message: PLOT_MODEL_FORCING.banner(part=_k)
         input:
+            rain_stations = [_rain_stations] if _rain_stations else [],
+            discharge_series = [_discharge_series] if _discharge_series else [],
             forcing_path = _hp(_k, "forcing"),
             wflow_toml = [] if _k is None else [_hp(_k, "toml")],
             map_reference = MAP_REFERENCE.outputs["reference"],
