@@ -20,7 +20,7 @@ Three things live here and deliberately not in the drawing code
 * the **class tables** for the nominal layers, taken from the source product's
   published legend where one exists.
 
-Two things every figure here does NOT have, and both are deliberate:
+Map annotations:
 
 * **no title.** The colourbar label or the class legend already names the
   quantity, and a title over the map costs panel height on every sheet. The
@@ -28,11 +28,8 @@ Two things every figure here does NOT have, and both are deliberate:
   quantity (``soil_ph_basin``) rather than as a position in a set. The one
   thing the title did carry and a filename cannot — the product credit — moved
   to the caption; see ``map_frames.SOURCE_CREDITS``.
-* **no overlay key.** Rivers, the basin outline, the divides and the points of
-  interest are still DRAWN — that is what ties ten rasters to one basin — but
-  they get no legend entries. The styling reads without one (black outline,
-  dashed divides, blue rivers stepped by order, labelled points), and a key on
-  every sheet would spend the room the land-cover legend needs.
+* **location key.** Present point types share symbols across the spatial set.
+  Thematic sheets stack their keys; elevation also carries a regional locator.
 
 What is NOT drawn, and why, is as much a decision as what is:
 
@@ -474,6 +471,7 @@ ELEVATION_STYLE = RasterStyle(
     palette=None,
     classification="equal_interval",
     zero_baseline=True,
+    high_clip=0.93,
     relief=True,
 )
 
@@ -889,6 +887,10 @@ def spatial_locator(extent):
     Window and city selection follow the spatial profile. A city is kept only
     when its label fits inside the window, largest first.
     """
+    import math
+
+    from shapely.geometry import Point
+
     from blueearth_cst.plotting.prepared_maps import PANEL_LOCATOR_WIDTH, LocatorMap
     from blueearth_cst.shared import map_classes as classes
     from blueearth_cst.shared.map_frames import features
@@ -897,8 +899,38 @@ def spatial_locator(extent):
         print(f"note: locator inset skipped, no basemap at {classes.BASEMAP_PATH}")
         return None
     window = classes._locator_window(extent)
+    west, east, south, north = extent
+    centre = Point((west + east) / 2, (south + north) / 2)
+    parts = classes._read_basemap("country_parts", extent)
+    home = parts[parts.geometry.covers(centre)]
+    country_label = None
+    if len(home) == 1:
+        country = home.iloc[0]
+        x0, y0, x1, y1 = country.geometry.bounds
+        x0, x1 = min(west, x0), max(east, x1)
+        y0, y1 = min(south, y0), max(north, y1)
+        latitude = (y0 + y1) / 2
+        cosine = math.cos(math.radians(latitude))
+        height = 1.18 * max(y1 - y0, (x1 - x0) * cosine)
+        # Very large countries still need a regional inset for a small basin.
+        if height <= window[3] - window[2] and abs(latitude) + height / 2 < 85:
+            cx = (x0 + x1) / 2
+            width = height / cosine
+            window = (
+                cx - width / 2,
+                cx + width / 2,
+                latitude - height / 2,
+                latitude + height / 2,
+            )
+            p = country.geometry.representative_point()
+            country_label = (p.x, p.y, country["name"])
     cities = classes._locator_cities(window)
-    limit = classes._LOCATOR_MAX_CITIES
+    limit = 3
+    if country_label:
+        cities = classes._read_basemap("places", window)
+        cities = cities[cities.geometry.within(country.geometry)].sort_values(
+            "pop_max", ascending=False
+        )
     west, east, south, north = window
     # Label width in degrees at the inset's 4.5 pt text on a ~150 mm map frame.
     deg_per_pt = (east - west) / (PANEL_LOCATOR_WIDTH * 150 / 25.4 * 72)
@@ -909,7 +941,7 @@ def spatial_locator(extent):
         label_deg = (2 + 0.6 * 4.5 * len(city["name"])) * deg_per_pt
         if (
             west + margin <= x
-            and x + label_deg <= east - margin
+            and (x + label_deg <= east - margin or x - label_deg >= west + margin)
             and south + margin <= y <= north - margin
         ):
             places.append((x, y, city["name"]))
@@ -920,10 +952,11 @@ def spatial_locator(extent):
         land=features(classes._read_basemap("land", window)),
         borders=features(classes._read_basemap("borders", window)),
         places=places,
+        country_label=country_label,
     )
 
 
-def _spatial_context(layers, basin_mask):
+def _spatial_context(layers, basin_mask, *, with_locator=True):
     """What every map of the set shares: frame, overlays, locator, basin mask."""
     import numpy as np
 
@@ -931,6 +964,7 @@ def _spatial_context(layers, basin_mask):
         as_lat_lon,
         basin_frame,
         features,
+        frame_from_extent,
         overlay_features,
     )
 
@@ -958,8 +992,6 @@ def _spatial_context(layers, basin_mask):
             }
         )
     if observations.get("rain"):
-        from blueearth_cst.shared.map_frames import frame_from_extent
-
         west, east, south, north = frame.extent
         dx, dy = (east - west) * 0.03, (north - south) * 0.03
         for station in observations["rain"]:
@@ -969,8 +1001,25 @@ def _spatial_context(layers, basin_mask):
         frame = frame_from_extent(
             (max(-180, west), min(180, east), max(-90, south), min(90, north))
         )
+    west, east, south, north = frame.extent
+    dx, dy = east - west, north - south
+    frame = frame_from_extent(
+        (
+            max(-180, west - 0.025 * dx),
+            min(180, east + 0.025 * dx),
+            max(-90, south - 0.10 * dy),
+            min(90, north + 0.025 * dy),
+        )
+    )
     return {
         "outline": outline,
+        "station_note": (
+            "Rain gauges labelled synthetic in the station metadata are illustrative"
+            if any(
+                s["name"].endswith(" (synthetic)") for s in observations.get("rain", [])
+            )
+            else None
+        ),
         "frame": frame,
         "overlay": overlay_features(
             {
@@ -980,9 +1029,37 @@ def _spatial_context(layers, basin_mask):
                 "locations": locations,
             }
         ),
-        "locator": spatial_locator(frame.extent),
+        "locator": spatial_locator(frame.extent) if with_locator else None,
         "inside": None if basin_mask is None else np.asarray(as_lat_lon(basin_mask)),
     }
+
+
+def _spatial_backgrounds(spatial_dir, context):
+    from shapely.geometry import box
+
+    from blueearth_cst.plotting.positron import background
+
+    cache = Path(spatial_dir) / "_engine" / "plots" / "positron"
+    stations = {
+        str(p["properties"].get("station_name", ""))
+        .removesuffix(" (synthetic)")
+        .casefold()
+        for p in context["overlay"]["locations"]
+    }
+    extent = context["frame"].extent
+    west, east, south, north = extent
+    dx, dy = (east - west) * 0.035, (north - south) * 0.04
+    interior = box(west + dx, south + dy, east - dx, north - dy)
+    outline = context["outline"].geometry.iloc[0]
+    allowed = interior.difference(
+        outline.buffer(max(dx, dy)).simplify(min(dx, dy) * 0.1)
+    )
+    main = background(
+        cache, extent, names=sorted(stations), label_area=allowed.__geo_interface__
+    )
+    locator = context["locator"]
+    inset = background(cache, locator.display_extent, locator=True) if locator else None
+    return main, inset
 
 
 def _export_map(
@@ -1043,7 +1120,7 @@ def plot_elevation_basin(
 
     The basin overview: the elevation ramp (equal-interval, zero-based) draped
     over a hillshade of the same grid, keyed by its colourbar, with the locator
-    inside the map. The relief is prepared here, the template only draws it.
+    in the side panel. The relief is prepared here, the template only draws it.
     """
     import numpy as np
     import xarray as xr
@@ -1085,12 +1162,18 @@ def plot_elevation_basin(
         rgba=np.asarray(relief.values, dtype=float),
     )
     with use_preset(CST_PRESET):
+        from blueearth_cst.plotting.positron import outside_raster
+
+        main, inset = _spatial_backgrounds(spatial_dir, context)
         fig = draw_raster_map(
             raster,
             context["frame"],
             scale,
             context["overlay"],
             locator=context["locator"],
+            spatial_keys=True,
+            background=outside_raster(main, context["frame"].extent, raster),
+            locator_background=inset,
         )
     river_source = _display_river_source(display_rivers)
     record = {
@@ -1098,6 +1181,7 @@ def plot_elevation_basin(
         "caption": _spatial_caption(
             "Basin elevation (m a.s.l.) over hillshaded relief",
             elevation,
+            context["station_note"],
             river_hydrography=river_source,
         ),
     }
@@ -1176,7 +1260,11 @@ def plot_spatial_maps(
 
     maps, layers = load_spatial_map_layers(spatial_dir, maps_filename)
     basin_mask = _basin_mask(maps)
-    context = _spatial_context(layers, basin_mask)
+    context = _spatial_context(layers, basin_mask, with_locator=False)
+    from blueearth_cst.plotting.positron import outside_raster
+
+    main, _ = _spatial_backgrounds(spatial_dir, context)
+    background = None
     display_overlay = (
         {**context["overlay"], "rivers": features(display_rivers)}
         if display_rivers is not None
@@ -1223,7 +1311,7 @@ def plot_spatial_maps(
         )
         # The template (plotting/docs/cst-style.md, Spatial map template): no title,
         # the source credited in the caption, the key in the side panel. The
-        # subbasin overview carries no key; only the elevation map has a locator.
+        # subbasin overview carries only the location key; elevation has a locator.
         raster = RasterMap(
             np.asarray(as_lat_lon(layer).values, dtype=float),
             *grid_edges(layer),
@@ -1231,6 +1319,8 @@ def plot_spatial_maps(
             cell_edges=False,
         )
         key = _key_for(figure, layer)
+        if (background is None or raster.inside is None) and main is not None:
+            background = outside_raster(main, context["frame"].extent, raster)
         with use_preset(CST_PRESET):
             fig = draw_raster_map(
                 raster,
@@ -1238,6 +1328,8 @@ def plot_spatial_maps(
                 key,
                 context["overlay"] if overview else display_overlay,
                 show_key=not overview,
+                spatial_keys=True,
+                background=background,
             )
             if overview and layers.get("subbasins") is not None:
                 _label_subbasins(fig.axes[0], layers["subbasins"])
@@ -1267,7 +1359,7 @@ def plot_spatial_maps(
             "caption": _spatial_caption(
                 _caption_lead(FIGURE_TITLES[figure.stem], figure.style),
                 layer,
-                note,
+                "; ".join(filter(None, (note, context["station_note"]))) or None,
                 river_hydrography=None if overview else river_source,
             ),
         }

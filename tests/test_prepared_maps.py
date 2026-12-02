@@ -143,6 +143,36 @@ def _raster(values):
     )
 
 
+def test_spatial_points_have_a_present_only_key_below_the_class_legend():
+    import matplotlib.pyplot as plt
+    from matplotlib.legend import Legend
+
+    from blueearth_cst.plotting.prepared_maps import draw_raster_map
+
+    rain = {
+        "geometry": {"type": "Point", "coordinates": (1, 0.5)},
+        "properties": {"gauge_type": "rain", "station_name": "Example (synthetic)"},
+    }
+    fig = draw_raster_map(
+        _raster([10, 20, 30, 10]),
+        _FRAME,
+        _classes(),
+        {"locations": [rain]},
+        spatial_keys=True,
+    )
+    try:
+        fig.canvas.draw()
+        ax = fig.axes[0]
+        (points,) = [artist for artist in ax.artists if isinstance(artist, Legend)]
+        assert [label.get_text() for label in points.get_texts()] == ["Rain\ngauge"]
+        assert points.legend_handles[0].get_marker() == "^"
+        assert points.get_window_extent().y1 < ax.get_legend().get_window_extent().y0
+        assert "Example" in {label.get_text() for label in ax.texts}
+        assert not ax.child_axes
+    finally:
+        plt.close(fig)
+
+
 def test_compact_map_keeps_callers_canvas_and_omits_repeated_decorations():
     import matplotlib.pyplot as plt
 

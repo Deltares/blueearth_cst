@@ -217,14 +217,16 @@ These rules apply to every figure family unless a figure-specific decision below
 | Rivers | Darker blue by stream order, width and shade stepped, thin reaches first, white halo. |
 | Basin/divides | Black basin outline over dashed divides, thin white halo; shared divide edges drawn once. |
 | Locations | Purple diamonds; bold names with thin white halo, placed clear of frame, marks and linework. |
-| Gauge locations on basin overview and thematic maps | Rain gauges use triangles at station coordinates. Discharge gauges use squares at reporting locations matched by `wflow_id`. Each label includes the gauge type. |
-| Subbasin IDs | The keyless subbasin overview writes each `subbasin_id` at a point inside its unit, on the shared label box; the caption says so. |
+| Points on spatial sheets | Name-only labels with short leaders. Magenta triangles identify rain gauges, green squares discharge gauges matched by `wflow_id`, charcoal crosses outlets, and diamonds other reporting points. A gauge at an outlet uses the discharge symbol. Only present types appear in the key. |
+| Subbasin IDs | The subbasin overview labels each unit with its `subbasin_id` and uses the side panel for the location key. |
 | Long names | Underscores shown as spaces; split near middle at `maps.location_label_wrap` characters. |
 | Distance scale | Segmented bar in the clearest inside corner, with distance in kilometres or metres and length corrected for midpoint latitude. |
-| Side panel | At least `SIDE_PANEL_MM` (34 mm) beyond the frame, reserved whenever it holds a key or locator, so those maps share one canvas width (a map with neither, such as the subbasin overview, is cropped to its frame); key and legend title lines wrap at `maps.key_title_wrap` (14) characters, keeping explicit line breaks. |
-| Locator | Elevation map only; square, in the side panel above any key, never inside the map frame. The basin mark is reserved: a city label tries right then left of its point, else is dropped. |
-| Keys | Side panel, bottom-aligned with frame; colourbar/class title above. |
-| Source credit | Caption, never a figure footnote. |
+| Side panel | Reserve at least `SIDE_PANEL_MM` (34 mm) for sheets with a key or locator. Key titles wrap at `maps.key_title_wrap` (14 characters) and retain explicit line breaks. |
+| Locator | Elevation sheet only. Square Positron locator with the main frame outlined in red and up to three city labels. A country-sized view is used where the basin and its surrounding country fit at a useful scale. |
+| Keys | On spatial sheets, use the standard tick font for the untitled location key. Elevation places it beside the colour bar under the locator. Other sheets stack the thematic key above the location key. Subbasins use the location key alone. |
+| Source credit | Thematic data source in the caption. Credit Positron and its providers inside the lower map margin when that background is drawn. |
+
+Spatial sheets use a subdued Positron background outside the basin footprint. The frame adds 2.5% of its current span at each side and at the top, and 10% at the bottom for credit clearance. Elevation uses the existing basin-derived breaks and samples the brown ramp through 93% of its length. Rendered backgrounds are reused from the case-local cache described in the [basemap reference](../../../config/basemap/README.md).
 
 - Elevation and thematic maps can draw a native-resolution river overlay via [the project configuration](../../../docs/technical-manual/configuration.md#shared-fields). For an alternate overlay, credit the river source in the caption and identify reporting locations as placed on the routing grid. The subbasin map draws the routing network.
 - Elevation uses the parent-basin footprint. Cells can have valid elevation and lie inside the outline even when they drain outside the selected subbasin outlets.
