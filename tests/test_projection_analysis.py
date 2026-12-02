@@ -294,3 +294,53 @@ def test_precipitation_sd_members_enable_member_ratio_comparison():
         {"member_ratios": members}, ["2036-2065"]
     ).set_index("filename")
     assert result.loc["cmip6_precip_temp_variability_ratio_basin.png", "available"]
+
+
+def test_robustness_classes_use_each_models_own_variability():
+    """All four classes, a cell without half-widths, and the 66%/80% edges."""
+    base = {
+        "window_id": "2041-2060",
+        "reference_start": 1995,
+        "reference_end": 2014,
+        "future_start": 2041,
+        "future_end": 2060,
+        "variable": "temp",
+        "statistic": "mean",
+        "quantity": "change",
+        "units": "degC",
+        "family": "F",
+    }
+    cells = {
+        # (scenario, period): model changes, half-widths (NaN: none)
+        ("robust", "annual"): ([2, 2, 2, 2, -1], [1] * 5),  # 4/5 exceed, 4/5 sign
+        ("agreed", "annual"): ([0.5, 0.5, 0.5, 2, 2], [1] * 5),  # 2/5 exceed
+        ("conflict", "annual"): ([2, 2, -2, -2, 2], [1] * 5),  # 5/5, 3/5 sign
+        ("none", "annual"): ([0.5, -0.5, 0.5, 2, -2], [1] * 5),
+        ("unknown", "annual"): ([2, 2, 2], [np.nan] * 3),
+        # Two of three models carry a half-width; both exceed it.
+        ("partial", "annual"): ([2, 2, 0.1], [1, 1, np.nan]),
+    }
+    rows, variability = [], []
+    for (scenario, period), (values, halves) in cells.items():
+        for i, (value, half) in enumerate(zip(values, halves, strict=True)):
+            cell = dict(base, scenario=scenario, period=period, model=f"M/{i}")
+            rows.append(dict(cell, value=value))
+            variability.append(dict(cell, noise_halfwidth=half))
+    table = analysis.sign_agreement(
+        pd.DataFrame(rows), pd.DataFrame(variability)
+    ).set_index("scenario")
+    assert table.robustness.to_dict() == {
+        "robust": "robust",
+        "agreed": "agreed_sign",
+        "conflict": "conflicting",
+        "none": "no_robust_change",
+        "unknown": "",
+        "partial": "robust",
+    }
+    assert table.loc["partial", ["n", "n_variability"]].tolist() == [3, 2]
+    assert table.loc["partial", "exceed_fraction"] == 1.0
+    assert np.isnan(table.loc["unknown", "exceed_fraction"])
+    assert table.loc["robust", "exceed_fraction"] == pytest.approx(0.8)
+    # Without half-widths the table keeps its columns and assigns no class.
+    plain = analysis.sign_agreement(pd.DataFrame(rows))
+    assert plain.robustness.eq("").all() and plain.n_variability.eq(0).all()

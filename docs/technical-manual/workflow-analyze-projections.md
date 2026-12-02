@@ -135,8 +135,12 @@ Results are saved under `data/climate/projections/<ensemble>/` in the output dir
 - Basin-average monthly changes are summarized by box plots.
 - Spatial sheets summarize members by cell-wise median and keep their counts in captions. Every available
   combination is shown, including ensembles smaller than ten models.
-- Maps use native GCM cells, clipped to the basin outline for display without interpolation. A small basin may
-  fall entirely inside one coarse cell.
+- Maps use native GCM cells, clipped to the basin outline for display without interpolation. When the median
+  model has fewer than four cells overlapping the basin, no spatial maps are drawn; `figure_captions.md` lists
+  them under Not produced with the median cell count.
+- Temperature–precipitation change clouds number each model, with a key beside the plot, and show the range
+  expected from interannual variability alone as a grey box. Each window has an annual and a four-season
+  cloud; the full-period cloud has one panel per scenario.
 - Annual temperature changes use day-weighted means; annual precipitation changes compare duration integrals,
   rather than averaging monthly percentages. Monthly precipitation factors are kept as future/reference
   ratios; display changes are `100 × (factor − 1)`.
@@ -193,9 +197,16 @@ analysis finished successfully.
 - **Historical variability bands.** Grey bands show a 90% range of differences between window means
   expected from historical variability, assuming independent years. Positive serial correlation
   would widen the bands; they do not measure uncertainty in the projected change.
-- **Sign agreement.** Agreement reports the fraction of models sharing the sign of the multi-model
-  median after averaging members within models. It describes consistency of direction, not magnitude,
-  significance or independent evidence, because related models are counted separately.
+- **Robustness of change.** `sign_agreement.csv` reports the fraction of models sharing the sign of
+  the multi-model median after averaging members within models (`fraction`), the fraction whose change
+  exceeds their own variability range (`exceed_fraction`, over the `n_variability` models with one) and
+  a class (`robustness`). A change is robust when at least 66% of models exceed their variability and
+  at least 80% share the sign; `agreed_sign` keeps the sign agreement without the exceedance,
+  `conflicting` the exceedance without the agreement, and `no_robust_change` neither. The classes
+  follow IPCC AR6 WGI Atlas approach C with the agreed-sign class added; each model's variability is
+  the 90% range of its mean change from the detrended reference-period standard deviation, not a
+  pre-industrial control. They describe consistency, not significance or independent evidence,
+  because related models are counted separately.
 - **Dry periods and sparse ensembles.** Percentage changes exclude reference precipitation below
   the dry threshold (default 0.1 mm/day); CV also excludes dry future means. Hatching flags periods
   where at least half the models are excluded by this criterion, and affected summary plots omit

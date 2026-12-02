@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
+from matplotlib.colors import to_hex
 
 from blueearth_cst.projections import projection_analysis as analysis
 from blueearth_cst.projections import projection_figures as contract
@@ -77,7 +78,9 @@ def _suite_template():
         ),
         "model_changes": models,
         "change_summary": analysis.ensemble_summary(models),
-        "sign_agreement": analysis.sign_agreement(models),
+        "sign_agreement": analysis.sign_agreement(
+            models, analysis.model_variability(changes)
+        ),
         "climatology": analysis.climatology(changes),
         "climatology_summary": analysis.climatology_summary(
             analysis.climatology(changes)
@@ -798,3 +801,58 @@ def test_spatial_maps_are_omitted_for_basins_few_native_cells_cover(suite, tmp_p
     assert f"- period_2036_2065/cmip6_*_change_map_*.png: {reason}" in (
         plots / "figure_captions.md"
     ).read_text(encoding="utf-8")
+
+
+def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
+    from blueearth_cst.projections.projection_suite_figures import (
+        AGREED_FILLS,
+        NO_ROBUST_FILL,
+        ROBUST_FILLS,
+        unclassified_cells,
+    )
+
+    tables, record = suite
+    name = "cmip6_precip_temp_sign_agreement_basin.png"
+    agreement = tables["sign_agreement"]
+    shown = agreement.statistic.eq("mean") & agreement.period.isin(
+        ["annual", "DJF", "MAM", "JJA", "SON"]
+    )
+    temp = shown & agreement.variable.eq("temp") & agreement.quantity.eq("change")
+    precip = (
+        shown & agreement.variable.eq("precip") & agreement.quantity.eq("change_pct")
+    )
+    classes = ["robust", "agreed_sign", "conflicting", "no_robust_change", ""]
+    agreement.loc[temp, "robustness"] = classes
+    agreement.loc[temp, "median_sign"] = "+"
+    agreement.loc[precip, "robustness"] = "robust"
+    agreement.loc[precip, "median_sign"] = "−"
+    # A dry-excluded cell is hatched whatever its class.
+    agreement.loc[agreement.index[precip][0], "n"] = 0
+    assert unclassified_cells(tables, "2036-2065")
+    fig = render_product(name, tables, record, window_id="2036-2065")
+    panel_temp, panel_precip = fig.axes
+    fills = [
+        to_hex(p.get_facecolor())
+        for p in panel_temp.patches
+        if to_hex(p.get_facecolor()) != "#ffffff"
+    ]
+    assert fills == [ROBUST_FILLS["+"], AGREED_FILLS["+"], NO_ROBUST_FILL]
+    assert [t.get_text() for t in panel_temp.texts] == ["+", "+"]
+    assert [t.get_text() for t in panel_precip.texts] == ["−"] * 4
+    labels = [t.get_text() for t in fig.legends[0].get_texts()]
+    assert labels == [
+        "Robust change (+ / −)",
+        "Conflicting signals",
+        "Excluded (too few models)",
+        "Agreed sign, within variability",
+        "No robust change",
+    ]
+    plt.close(fig)
+    text = caption(name, record, "2036-2065", {"unclassified": True})
+    for phrase in (
+        "Robust: at least 66% of models exceed",
+        "IPCC AR6 WGI Atlas approach C",
+        "1985–2014 interannual standard deviation",
+        "Hatched cells: no model with a variability estimate.",
+    ):
+        assert phrase in text

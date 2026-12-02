@@ -30,6 +30,7 @@ from blueearth_cst.projections.projection_suite_figures import (
     dry_shading,
     grid_support,
     render_product,
+    unclassified_cells,
 )
 from blueearth_cst.shared.plot_preset import CST_PRESET
 from blueearth_cst.shared.snake_utils import (
@@ -225,6 +226,8 @@ def render_suite(
         window_id = row.get("window_id") or ""
         counts = figure_counts(row["filename"], tables, window_id)
         counts["mostly_dry"] = dry_shading(row["filename"], tables, record, window_id)
+        if figure_key(row["filename"]) == "sign-agreement.png":
+            counts["unclassified"] = unclassified_cells(tables, window_id)
         counts.update(grid_support(row["filename"], tables, window_id, scenarios))
         if figure_key(row["filename"]) == "availability.png":
             coverage = tables["coverage"]

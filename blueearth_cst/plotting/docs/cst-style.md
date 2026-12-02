@@ -607,13 +607,19 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   numbered point (exception to filled points), so the direction along each line reads.
   Spatial matrix column headers use the SSP display labels (`projection_figures.scenario_label`).
   Axes read `Mean precipitation change (%)` and `Mean temperature change (°C)`; captions state periods.
-- Sign-agreement matrices have temperature and precipitation percentage-change panels, four discrete
-  agreement classes with paired blue/red swatches, cells about 7 × 3.6 mm, and horizontal two-line
-  SSP labels (SSP1 over 2.6). Rows are Annual and seasons. Panel titles use 6 pt; ticks, signs and
-  legend use 5 pt, an exception to 7/6 pt. Show only median sign per cell, with text colour chosen
-  by fill luminance; k/n stays in `sign_agreement.csv`. Hatch precipitation cells retaining at most
-  half the scenario's models, omit sign and label `Excluded (too few models)`. Directional agreement
-  is neither probability nor significance; state this in the caption.
+- Robustness matrices (`sign-agreement.png`) have temperature and precipitation percentage-change
+  panels, cells about 7 × 3.6 mm, and horizontal two-line SSP labels (SSP1 over 2.6). Rows are Annual
+  and seasons. Panel titles use 6 pt; ticks, signs and legend use 5 pt, an exception to 7/6 pt. Each
+  cell shows the `robustness` class from `sign_agreement.csv` (thresholds
+  `ROBUST_EXCEED_FRACTION` 0.66 and `ROBUST_SIGN_FRACTION` 0.80 in `projection_analysis.py`):
+  robust change saturated blue/red with a white median sign; agreed sign, within variability in the
+  paler 80–90% tint with a dark sign; conflicting signals white with gray cross-hatching; no robust
+  change neutral gray without a sign. The legend is a 2 × 2 grid read row-wise in that order; the
+  conflicting swatch has a thin hatch-coloured edge. Hatch precipitation cells retaining at most half
+  the scenario's models, and cells with no class (no model with a variability half-width), omit sign
+  and add `Excluded (too few models)` to the legend; the dry rule takes precedence. Counts and shares
+  stay in the table. Robustness is neither probability nor significance; the caption gives the class
+  definitions and the departure from IPCC AR6 approach C.
 - Coverage is a compact one-line-per-model table with model, family, institution, country and
   historical-reference column, on alternating pale rows. Filled tiles mark loaded members; print a
   count only above one. Empty cells mean none. Deduplicate loaded historical reference series. Omit

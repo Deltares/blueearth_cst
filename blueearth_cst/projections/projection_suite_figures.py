@@ -148,6 +148,29 @@ def _mostly_dry(rows):
     return excluded > 0 and kept <= excluded
 
 
+def unclassified_cells(tables, window_id=""):
+    """Whether the robustness matrix hatches a cell for want of a class.
+
+    Counts shown cells only (annual and seasonal mean change), leaving the
+    dry-excluded precipitation cells to :func:`dry_shading`.
+    """
+    data = tables.get("sign_agreement", pd.DataFrame())
+    if data.empty or "robustness" not in data:
+        return False
+    data = data.loc[
+        (data.window_id == window_id)
+        & (data.statistic == "mean")
+        & data.period.isin(STRIP_PERIODS)
+        & (
+            ((data.variable == "temp") & (data.quantity == "change"))
+            | ((data.variable == "precip") & (data.quantity == "change_pct"))
+        )
+    ]
+    return bool(
+        (~data.robustness.apply(lambda c: isinstance(c, str) and c != "")).any()
+    )
+
+
 def dry_shading(filename, tables, record, window_id=""):
     """Whether a product shades any mostly-dry period (the artists' own rules)."""
     key = figure_key(filename)
@@ -1409,8 +1432,64 @@ def _standard_width(needed_mm):
     return next((w for w in (W_COL1, W_MID, W_FULL) if w >= needed_mm), W_FULL)
 
 
+#: Robustness-class fills: robust cells saturated with a light sign, agreed-sign
+#: cells in the agreement palette's paler 80–90% tint with a dark sign, cells
+#: without robust change neutral grey, conflicting cells white and hatched.
+ROBUST_FILLS = {"+": "#3d6fa5", "−": "#a8403f"}
+AGREED_FILLS = {"+": "#8fb0d3", "−": "#d98f8f"}
+NO_ROBUST_FILL = "#e3e7ea"
+CONFLICT_HATCH = "#7a868e"
+SIGN_DARK = "#173442"
+
+
+def _conflict_cell(xy, width, height, **kw):
+    """White, dark cross-hatched: models exceed variability but disagree in sign."""
+    patch = Rectangle(
+        xy,
+        width,
+        height,
+        facecolor="white",
+        edgecolor=CONFLICT_HATCH,
+        hatch="xxx",
+        lw=0,
+        **kw,
+    )
+    patch.set_hatch_linewidth(0.6)
+    return patch
+
+
+def _robustness_handles(any_excluded):
+    """Legend swatches in class order, read row-wise in two columns."""
+    conflict = _conflict_cell((0, 0), 1, 1)
+    # A thin hatch-coloured edge closes the swatch, so the hatch does not
+    # read as clipped where it meets the handle box.
+    conflict.set(lw=0.4)
+    entries = [
+        (
+            (Patch(facecolor=ROBUST_FILLS["+"]), Patch(facecolor=ROBUST_FILLS["−"])),
+            "Robust change (+ / −)",
+        ),
+        (
+            (Patch(facecolor=AGREED_FILLS["+"]), Patch(facecolor=AGREED_FILLS["−"])),
+            "Agreed sign, within variability",
+        ),
+        (conflict, "Conflicting signals"),
+        (Patch(facecolor=NO_ROBUST_FILL), "No robust change"),
+    ]
+    if any_excluded:
+        entries.append((_dry_cell((0, 0), 1, 1), "Excluded (too few models)"))
+    # Matplotlib fills legend columns first; reorder so rows read in order.
+    order = [*range(0, len(entries), 2), *range(1, len(entries), 2)]
+    return [entries[i][0] for i in order], [entries[i][1] for i in order]
+
+
 def agreement_matrix(agreement, scenarios=None):
-    """Prepared model sign counts, with discrete direction/agreement encoding."""
+    """Prepared robustness classes of mean change, one cell per period/scenario.
+
+    The class (``robustness``) combines the share of models exceeding their
+    own variability with the share sharing the median sign. Dry-excluded
+    precipitation cells and cells without a class are hatched, with no sign.
+    """
     data = agreement.loc[agreement.statistic == "mean"]
     scen = _scenarios(data, scenarios)
     quantities = (
@@ -1418,8 +1497,6 @@ def agreement_matrix(agreement, scenarios=None):
         ("precip", "change_pct", "Precipitation"),
     )
     periods = [p for p in STRIP_PERIODS if p in set(data.period)]
-    positive = ("#eef3f8", "#c6d6e8", "#8fb0d3", "#3d6fa5")
-    negative = ("#f8eeee", "#ecc9c9", "#d98f8f", "#a8403f")
     # Cells carry only the median sign, under two-line scenario labels
     # ("SSP1" / "2.6"), annual then seasons. The canvas snaps to a standard
     # width and cells stretch to fill it, so text keeps the same proportion to
@@ -1436,7 +1513,7 @@ def agreement_matrix(agreement, scenarios=None):
     ys = [
         i + (0.45 if i and periods[0] == "annual" else 0) for i in range(len(periods))
     ]
-    any_dry = False
+    any_excluded = False
     for b, (ax, (variable, quantity, title)) in enumerate(
         zip(axes.flat, quantities, strict=True)
     ):
@@ -1456,50 +1533,40 @@ def agreement_matrix(agreement, scenarios=None):
                 if rows.empty:
                     continue
                 row = rows.iloc[0]
-                median = row["median"]
-                sign = "+" if median > 0 else "−" if median < 0 else ""
-                k = int(
-                    np.clip(
-                        np.digitize(row.fraction, [0, 0.6, 0.8, 0.9, 1.0001]) - 1, 0, 3
-                    )
-                )
+                category = row.get("robustness")
+                category = category if isinstance(category, str) else ""
                 # At most half the scenario's largest support: the dry rule left
-                # too few precipitation models for agreement to mean much.
+                # too few precipitation models for agreement to mean much. It
+                # takes precedence over the class.
                 sparse = variable == "precip" and row.n <= 0.5 * support[s]
-                any_dry |= sparse
-                fill = (
-                    "white"
-                    if sparse
-                    else (positive if sign == "+" else negative)[k]
-                    if sign and np.isfinite(row.fraction)
-                    else "#eeeeee"
+                ax.add_patch(
+                    Rectangle((j, y), 1, 1, facecolor="white", edgecolor="white", lw=1)
                 )
+                if sparse or not category:
+                    # Excluded: hatched with no sign, so no direction is read
+                    # into it, and not flat gray, which reads like no change.
+                    any_excluded = True
+                    ax.add_patch(_dry_cell((j + 0.04, y + 0.06), 0.92, 0.88))
+                    continue
+                if category == "conflicting":
+                    ax.add_patch(_conflict_cell((j + 0.04, y + 0.06), 0.92, 0.88))
+                    continue
+                sign = row.median_sign if row.median_sign in ("+", "−") else ""
+                fills = {"robust": ROBUST_FILLS, "agreed_sign": AGREED_FILLS}
+                fill = fills.get(category, {}).get(sign, NO_ROBUST_FILL)
                 ax.add_patch(
                     Rectangle((j, y), 1, 1, facecolor=fill, edgecolor="white", lw=1)
                 )
-                if sparse:
-                    # Excluded: hatched with no sign, so no direction is read
-                    # into it, and not flat gray, which reads like the palest
-                    # agreement class.
-                    ax.add_patch(_dry_cell((j + 0.04, y + 0.06), 0.92, 0.88))
-                    continue
-                rgb = to_rgb(fill)
-                linear = [
-                    c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-                    for c in rgb
-                ]
-                luminance = sum(
-                    c * w for c, w in zip(linear, (0.2126, 0.7152, 0.0722), strict=True)
-                )
-                ax.text(
-                    j + 0.5,
-                    y + 0.5,
-                    sign,
-                    ha="center",
-                    va="center",
-                    fontsize=small,
-                    color="white" if luminance < 0.179 else "#173442",
-                )
+                if fill != NO_ROBUST_FILL:
+                    ax.text(
+                        j + 0.5,
+                        y + 0.5,
+                        sign,
+                        ha="center",
+                        va="center",
+                        fontsize=small,
+                        color="white" if category == "robust" else SIGN_DARK,
+                    )
         ax.set(xlim=(0, len(scen)), ylim=(ys[-1] + 1, 0))
         ax.set_xticks(
             np.arange(len(scen)) + 0.5,
@@ -1519,30 +1586,23 @@ def agreement_matrix(agreement, scenarios=None):
         ax.grid(False)
         for spine in ax.spines.values():
             spine.set_visible(False)
-    handles = [
-        (
-            Patch(facecolor=positive[k], edgecolor=MUTED if k == 0 else "none"),
-            Patch(facecolor=negative[k], edgecolor=MUTED if k == 0 else "none"),
-        )
-        for k in range(4)
-    ]
-    labels = ["<60%", "60–80%", "80–90%", "≥90%"]
-    if any_dry:
-        handles.append(_dry_cell((0, 0), 1, 1))
-        labels.append("Excluded (too few models)")
+    handles, labels = _robustness_handles(any_excluded)
     legend = fig.legend(
         handles,
         labels,
         handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)},
         loc="upper left",
         bbox_to_anchor=(0.01, 0.995),
-        ncols=3,
+        ncols=2,
         frameon=False,
         alignment="left",
+        handlelength=3.0,
+        handleheight=1.6,
         fontsize=small,
         title_fontsize=small,
-        title="Models sharing the median sign (+ blue, − red)",
+        title="Robustness of the multi-model change",
     )
+    legend.get_title().set_color(INK)
     # Reserve exactly the legend's height: the "outside" legend slot leaves a
     # wide band above titles that sit over top-side tick labels.
     legend.set_in_layout(False)

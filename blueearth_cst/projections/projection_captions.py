@@ -31,7 +31,7 @@ TITLES = {
     "variability-member-ratios.png": "Annual interannual variability ratios by ensemble member",
     "change-factor-cloud.png": "Annual temperature and precipitation change",
     "change-factor-cloud-seasonal.png": "Seasonal temperature and precipitation change",
-    "sign-agreement.png": "Model agreement on the sign of annual and seasonal change",
+    "sign-agreement.png": "Robustness of annual and seasonal change",
     "change-factor-cloud-combined.png": "Annual temperature and precipitation change across future periods",
 }
 
@@ -220,15 +220,28 @@ def caption(filename, record, window_id="", counts=None):
                 f"alone{', per season' if seasonal else ''}."
             )
     elif filename == "sign-agreement.png":
+        hatched = [
+            reason
+            for reason, flag in (
+                ("too few models above the dry threshold", counts.get("mostly_dry")),
+                ("no model with a variability estimate", counts.get("unclassified")),
+            )
+            if flag
+        ]
         text = [
-            "Fraction of models sharing the sign of the multi-model median change in "
-            f"temperature (a) and precipitation (b), {_period(window)} (blue: increase; red: "
-            "decrease). Agreement is not significance.",
-            *(
-                ["Hatched cells: too few models above the dry threshold."]
-                if counts.get("mostly_dry")
-                else []
-            ),
+            "Robustness of the multi-model median change in temperature (a) and "
+            f"precipitation (b), {_period(window)}; signs give its direction (blue: "
+            "increase; red: decrease). Robust: at least 66% of models exceed their own "
+            "interannual variability and at least 80% share the median sign; agreed "
+            "sign, within variability: at least 80% share the sign but fewer than 66% "
+            "exceed it; conflicting: at least 66% exceed it but fewer than 80% agree; "
+            "no robust change: otherwise. The classes follow IPCC AR6 WGI Atlas "
+            "approach C, except that the agreed-sign class is an addition here, which "
+            "approach C merges into no change or no robust signal; each model's "
+            "variability is the 90% range of the mean change from its own detrended "
+            f"{_span(window['reference'])} interannual standard deviation, rather "
+            "than from a pre-industrial control. Agreement is not significance.",
+            *([f"Hatched cells: {' or '.join(hatched)}."] if hatched else []),
         ]
     elif filename.startswith("seasonal-cycle-"):
         unit = "°C" if temperature else "mm d⁻¹"
