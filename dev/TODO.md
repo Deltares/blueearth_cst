@@ -7,10 +7,8 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
-|        | [t065][]                 | Read E-OBS at encoded chunking; keep per-source catalog roots                   | pipeline | active (0/5)  |
 |        | [t064][]                 | Local era5_orography catalog entry for WF0/WF1                                  | pipeline | backlog (0/1) |
 |        | [t053][]                 | Delta-change coverage check refuses interval_end stores at the window start     | pipeline | backlog (0/1) |
-|        | [t046][]                 | Relative catalog URIs re-rooted on the last catalog root                        | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |
 |        | [t036][]                 | Check live documentation against current workflows                              | docs     | active (0/1)  |
 |        | [t007][]                 | Review repository publication checks                                            | tooling  | backlog (0/1) |
@@ -25,10 +23,8 @@ cssclasses: [todo-board]
 |        | [t034][]                 | Review scientific explanations and contributor guidance                         | docs     | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication                                    | docs     | someday       |
 
-[t065]: tasks/t065/t065-read-e-obs-at-encoded-chunking-keep-per.md
 [t064]: tasks/t064/t064-local-era5-orography-catalog-entry-for.md
 [t053]: tasks/t053/t053-delta-change-coverage-check-refuses.md
-[t046]: tasks/t046/t046-relative-catalog-uris-re-rooted-on-the.md
 [t045]: tasks/t045/t045-admit-user-catalog-datasets-in-wf0.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
 [t007]: tasks/t007/t007-review-repository-publication-checks.md
