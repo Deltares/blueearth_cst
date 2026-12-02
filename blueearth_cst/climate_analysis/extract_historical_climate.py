@@ -345,7 +345,7 @@ def _read_source(data_catalog, source, *, requested, **kwargs):
 
 
 def _align_chunks_to_store(data_catalog, sources):
-    """Return a catalog whose ``sources`` read at the store's ENCODED chunking.
+    """Make ``sources`` in ``data_catalog`` read at the store's ENCODED chunking.
 
     ``{}`` asks xarray for the encoded chunking, whatever the backend, rather
     than naming sizes this function cannot know. It reaches ``open_mfdataset``
@@ -394,20 +394,19 @@ def _align_chunks_to_store(data_catalog, sources):
     caller names every source the extraction MIGHT read, and a chirps-only
     catalog legitimately has no era5.
 
-    In hydromt 1.x the source schema changed: chunks lives under
-    ``driver.options`` instead of the old top-level ``driver_kwargs``.
+    Each named source is replaced by a deep copy in ``data_catalog`` itself,
+    which keeps the root its own catalog resolved. The earlier
+    ``to_dict()``/``from_dict()`` round trip re-rooted every relative ``uri``
+    on the last catalog's root (t046). The caller's catalog is modified and
+    returned.
     """
-    as_dict = data_catalog.to_dict()
     for name in dict.fromkeys(sources):
-        source = as_dict.get(name)
-        if source is None:
+        if name is None or not data_catalog.contains_source(name):
             continue
-        driver = source.setdefault("driver", {})
-        if isinstance(driver, str):
-            driver = {"name": driver}
-            source["driver"] = driver
-        driver.setdefault("options", {})["chunks"] = {}
-    return hydromt.DataCatalog().from_dict(as_dict)
+        aligned = data_catalog.get_source(name).model_copy(deep=True)
+        aligned.driver.options.chunks = {}
+        data_catalog.add_source(name, aligned)
+    return data_catalog
 
 
 #: Bytes of HDF5 chunk cache each netCDF variable this extraction opens may keep.

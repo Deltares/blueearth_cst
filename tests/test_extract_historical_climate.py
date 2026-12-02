@@ -10,8 +10,10 @@ requested -- is the second half of the file, below the fakes.
 
 from __future__ import annotations
 
+import copy
 import re
 import types
+from pathlib import Path
 
 import dask
 import numpy as np
@@ -170,6 +172,34 @@ class _FakeDataset:
         return _Delayed()
 
 
+class _FakeOptions:
+    """Driver options whose attribute writes land in the source's spec dict."""
+
+    def __init__(self, store):
+        object.__setattr__(self, "_store", store)
+
+    def __getattr__(self, name):
+        return self._store[name]
+
+    def __setattr__(self, name, value):
+        self._store[name] = value
+
+
+class _FakeSource:
+    """A catalog source backed by a deep-copied spec dict, as `get_source` returns."""
+
+    def __init__(self, spec):
+        self.spec = copy.deepcopy(spec)
+        driver = self.spec.setdefault("driver", {})
+        self.driver = types.SimpleNamespace(
+            options=_FakeOptions(driver.setdefault("options", {}))
+        )
+        self.metadata = self.spec.get("metadata")
+
+    def model_copy(self, deep=False):
+        return _FakeSource(self.spec)
+
+
 class _RecordingDataCatalog:
     """Records calls so tests can assert what was requested from hydromt."""
 
@@ -187,6 +217,15 @@ class _RecordingDataCatalog:
     def from_dict(self, d):
         type(self)._CATALOG = d
         return self
+
+    def contains_source(self, name):
+        return name in type(self)._CATALOG
+
+    def get_source(self, name):
+        return _FakeSource(type(self)._CATALOG[name])
+
+    def add_source(self, name, source):
+        type(self)._CATALOG[name] = source.spec
 
     def get_rasterdataset(self, source, **kwargs):
         self.get_rasterdataset_calls.append({"source": source, **kwargs})
@@ -250,20 +289,6 @@ def fake_era5_catalog():
             "data_type": "RasterDataset",
             "uri": "/data/era5.nc",
             "driver": {"name": "netcdf", "options": {"chunks": "default"}},
-        }
-    }
-    yield
-    _RecordingDataCatalog._CATALOG = {}
-
-
-@pytest.fixture
-def fake_era5_string_driver_catalog():
-    """Source where 'driver' is a bare string (older catalog format)."""
-    _RecordingDataCatalog._CATALOG = {
-        "era5": {
-            "data_type": "RasterDataset",
-            "uri": "/data/era5.nc",
-            "driver": "netcdf",
         }
     }
     yield
@@ -451,7 +476,7 @@ def test_era5_path_aligns_driver_options_chunks_to_the_store(
         endtime="2010-12-31T00:00:00",
     )
 
-    # The function calls from_dict on a patched catalog. Inspect what was set.
+    # The function replaces the source with an aligned copy. Inspect what was set.
     patched = _RecordingDataCatalog._CATALOG["era5"]
     assert patched["driver"]["options"]["chunks"] == {}
     # An empty dict is falsy, and the value has to SURVIVE as one: hydromt dumps
@@ -461,29 +486,42 @@ def test_era5_path_aligns_driver_options_chunks_to_the_store(
     assert "chunks" in patched["driver"]["options"]
 
 
-def test_era5_path_normalizes_string_driver_to_dict(
-    tmp_path, fake_era5_string_driver_catalog
-):
-    """When the source's 'driver' is a bare string, the function must wrap it
-    in {'name': <str>} before adding options.chunks. Regression for hydromt
-    1.x catalog format support."""
-    region = tmp_path / "region.geojson"
-    region.write_text("{}")
-    out_nc = tmp_path / "out.nc"
+def test_aligning_chunks_keeps_each_catalogs_root(tmp_path):
+    """Overlay catalogs with different roots keep their own roots (t046).
 
-    ehc.prep_historical_climate(
-        region_fn=region,
-        fn_out=out_nc,
-        data_libs="dummy.yml",
-        clim_source="era5",
-        starttime="2010-01-01T00:00:00",
-        endtime="2010-12-31T00:00:00",
+    The earlier `to_dict()`/`from_dict()` round trip resolved every relative
+    uri on the LAST catalog's root, so an era5 overlay listed before an E-OBS
+    overlay read era5 under the E-OBS folder. Real hydromt, no fakes.
+    """
+    import hydromt as real_hydromt
+
+    def overlay(name, root, uri):
+        path = tmp_path / f"{name}.yml"
+        path.write_text(
+            f"meta:\n  roots:\n    - {root.as_posix()}\n"
+            f"{name}:\n  data_type: RasterDataset\n  uri: '{uri}'\n"
+            "  driver:\n    name: raster_xarray\n"
+            "    options:\n      chunks: {latitude: 100, longitude: 100, time: 100}\n"
+        )
+        return str(path)
+
+    roots = {name: tmp_path / f"{name}_root" for name in ("era5", "eobs")}
+    for root in roots.values():
+        root.mkdir()
+    catalog = real_hydromt.DataCatalog(
+        data_libs=[
+            overlay("era5", roots["era5"], "era5_{year}.nc"),
+            overlay("eobs", roots["eobs"], "{variable}.nc"),
+        ]
     )
 
-    patched = _RecordingDataCatalog._CATALOG["era5"]
-    assert isinstance(patched["driver"], dict)
-    assert patched["driver"]["name"] == "netcdf"
-    assert patched["driver"]["options"]["chunks"] == {}
+    aligned = ehc._align_chunks_to_store(catalog, ["era5", "eobs", "absent"])
+
+    for name, root in roots.items():
+        source = aligned.get_source(name)
+        assert Path(source.full_uri).parent == root
+        assert source.driver.options.model_dump(exclude_unset=True)["chunks"] == {}
+    assert not aligned.contains_source("absent")
 
 
 def test_chirps_global_branch_requests_precip_only_from_chirps(
