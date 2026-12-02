@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "b4e98cf40c87238113a73fdbe8440a285607623ad6319accf3332819347410a3",
+      "closure_sha256": "0afe7b099326a3a39e7af707de4cf3b2a57b31bbd16cd1e97c15f02683fb68ef",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -103,7 +103,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "5d914644061eda43cac4766290be2a0f8c9f9cf37561df33a4fe92972c20d34e"
+          "sha256": "888ae91fac403f93ec326a0033e60b522db80671a4bddf1a7ecc358321ab61e1"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
@@ -124,7 +124,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t060: compare the DEM coverage guard in the DEM's CRS"
+        "reason": "forcing_recipe: console-only forcing_datasets_row helper and shared dataset label map (t062)"
       },
       "revision": 3
     },
@@ -391,7 +391,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "9917f167141306bff6f75e176defeaa9dd5995335cfd4326eb73c307f8633d06",
+      "closure_sha256": "4f2d7e5d94a474c7ec503a0096edf2d3079f571e9361e10b5e27017d318cd124",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -459,7 +459,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "5d914644061eda43cac4766290be2a0f8c9f9cf37561df33a4fe92972c20d34e"
+          "sha256": "888ae91fac403f93ec326a0033e60b522db80671a4bddf1a7ecc358321ab61e1"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
@@ -500,12 +500,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t058: line-ending-neutral digests; unit evidence keys on normalized catalog text and the historical-extraction revision"
+        "reason": "forcing_recipe: console-only forcing_datasets_row helper and shared dataset label map (t062)"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "2c33db5db1ec9b97db8886e5637de14e6ac27d4e19ba6b90be01df0fe0ea5b79",
+      "closure_sha256": "57a695e325f8f73ef92837fb9a8833bcf0d5c6f5e6da580d34d7b4eaa4cd57ec",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -617,7 +617,7 @@
         },
         {
           "path": "blueearth_cst/shared/forcing_recipe.py",
-          "sha256": "5d914644061eda43cac4766290be2a0f8c9f9cf37561df33a4fe92972c20d34e"
+          "sha256": "888ae91fac403f93ec326a0033e60b522db80671a4bddf1a7ecc358321ab61e1"
         },
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
@@ -666,7 +666,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t058: saved responses stay readable under the pre-t058 reader revision of unchanged reader code"
+        "reason": "forcing_recipe: console-only forcing_datasets_row helper and shared dataset label map (t062)"
       },
       "revision": 1
     }
