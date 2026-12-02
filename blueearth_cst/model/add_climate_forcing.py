@@ -54,6 +54,25 @@ from blueearth_cst.shared.progress import DaskFrameRelay
 from blueearth_cst.shared.setup_time_horizon import prep_hydromt_update_forcing_config
 
 
+def _forcing_set_label(sm) -> str:
+    """The forcing SET a row reports: ``eobs_rain``, not its rainfall source.
+
+    A named recipe writes under ``historical/<set>/``; the single-recipe
+    layout (``historical/default/``) keeps the source name.
+    """
+    parts = Path(str(getattr(sm.params, "path_forcing", ""))).parts
+    if len(parts) > 2 and parts[0] == "historical" and parts[1] != "default":
+        return parts[1]
+    return str(sm.params.clim_source)
+
+
+def _last_described_day(endtime) -> str:
+    """The last DAY a run covers: the day before its interval_end ``endtime``."""
+    from datetime import date, timedelta
+
+    return (date.fromisoformat(str(endtime)[:10]) - timedelta(days=1)).isoformat()
+
+
 def _as_list(data_catalog):
     """The catalogs as a plain list, whether one path or several came in."""
     if isinstance(data_catalog, (list, tuple)):
@@ -360,10 +379,11 @@ if __name__ == "__main__":
                     getattr(sm.params, "forcing", None),
                 )
             log_row(
-                # Dates only: the run window is whole days, so the `T00:00:00`
-                # both stamps carry is 18 chars of constant on a row that was
-                # 142 wide.
-                f"{sm.params.clim_source} for {str(sm.params.starttime)[:10]}"
-                f"...{str(sm.params.endtime)[:10]} → {sm.output.forcing_path}",
+                # Dates only, as the DAYS described: `endtime` is the last
+                # day's interval_end stamp, so the last day is the one before
+                # it (2022-01-01 -> 2021-12-31), and `..` as on every other row.
+                f"{_forcing_set_label(sm)} for {str(sm.params.starttime)[:10]}"
+                f"..{_last_described_day(sm.params.endtime)} → "
+                f"{sm.output.forcing_path}",
                 module="forcing",
             )
