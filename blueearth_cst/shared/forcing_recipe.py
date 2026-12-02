@@ -141,6 +141,39 @@ def resolve_climate_forcing(
     return result, recipe
 
 
+_DATASET_LABELS = {
+    "era5": "ERA5",
+    "chirps": "CHIRPS",
+    "chirps_global": "CHIRPS Global",
+    "eobs": "E-OBS",
+    "era5_orography": "ERA5 orography",
+    "eobs_orography": "E-OBS orography",
+}
+
+
+def forcing_datasets_row(climate: Mapping[str, object], *, required: bool) -> str:
+    """One set's datasets on one row: rainfall; temperature (and PET); elevation.
+
+    The compact form of the first three :func:`climate_forcing_summary` rows,
+    for a console listing several forcing sets side by side.
+    """
+    _, recipe = resolve_climate_forcing(climate, required=required, notices=False)
+    if recipe is None:
+        return "no rainfall dataset selected"
+    companion = (
+        "temperature and PET" if recipe.pet_mode == "computed" else "temperature"
+    )
+
+    def label(name: str) -> str:
+        return _DATASET_LABELS.get(name, name)
+
+    return (
+        f"rainfall {label(recipe.precip_source)}; "
+        f"{companion} {label(recipe.temp_pet_source)}; "
+        f"elevation {label(recipe.orography_source)}"
+    )
+
+
 def climate_forcing_summary(
     climate: Mapping[str, object], *, required: bool
 ) -> tuple[str, ...]:
@@ -163,14 +196,7 @@ def climate_forcing_summary(
         return "configured" if any(key in authored for key in keys) else "default"
 
     def source(name: str) -> str:
-        return {
-            "era5": "ERA5",
-            "chirps": "CHIRPS",
-            "chirps_global": "CHIRPS Global",
-            "eobs": "E-OBS",
-            "era5_orography": "ERA5 orography",
-            "eobs_orography": "E-OBS orography",
-        }.get(name, name)
+        return _DATASET_LABELS.get(name, name)
 
     companion = (
         "Temperature and PET dataset"

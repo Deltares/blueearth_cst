@@ -951,16 +951,65 @@ def _consumer_forcing_rows(config_path: str, workflow_name: str) -> tuple[str, .
     forcing_id = composed["climate"].get("forcing_id")
     rows: tuple[str, ...] = ()
     if forcing_id is not None:
-        from blueearth_cst.shared.named_forcings import legacy_view
-
-        role = (
-            "default"
-            if forcing_id == composed["climate"]["default_forcing"]
-            else "selected"
+        from blueearth_cst.shared.named_forcings import (
+            composed_forcing_ids,
+            legacy_view,
         )
+
+        default = composed["climate"]["default_forcing"]
+        ids = (
+            composed_forcing_ids(
+                composed["climate"], composed["workflows"][workflow_name]
+            )
+            if workflow_name == "build_model"
+            else None
+        ) or (forcing_id,)
+        if len(ids) > 1:
+            # WF1 builds every listed set: name each, then one datasets row per
+            # set, so the section no longer reads as if only the default ran.
+            return _several_forcing_rows(climate, ids, default)
+        role = "default" if forcing_id == default else "selected"
         rows = (f"Historical forcing: {forcing_id} ({role})",)
         climate = legacy_view(climate, forcing_id)
     return (*rows, *climate_forcing_summary(climate, required=True))
+
+
+def _several_forcing_rows(
+    climate: Mapping[str, Any], ids: tuple[str, ...], default: str
+) -> tuple[str, ...]:
+    """Forcing rows for several sets: names, per-set datasets, shared methods.
+
+    Method rows (temperature adjustment, PET, required inputs) print once when
+    every set agrees, and per set, prefixed with its id, where they differ.
+    """
+    from blueearth_cst.shared.forcing_recipe import (
+        climate_forcing_summary,
+        forcing_datasets_row,
+    )
+    from blueearth_cst.shared.named_forcings import legacy_view
+
+    ordered = (default, *(name for name in ids if name != default))
+    names = ", ".join(
+        f"{name} (default)" if name == default else name for name in ordered
+    )
+    rows = [f"Historical forcing: {names}"]
+    methods = {}
+    for name in ordered:
+        view = legacy_view(climate, name)
+        rows.append(f"{name}: {forcing_datasets_row(view, required=True)}")
+        # The first three summary rows are the datasets compacted above.
+        methods[name] = climate_forcing_summary(view, required=True)[3:]
+    shared = [
+        row for row in methods[default] if all(row in m for m in methods.values())
+    ]
+    rows.extend(shared)
+    for name in ordered:
+        rows.extend(
+            f"{name} {row[0].lower()}{row[1:]}"
+            for row in methods[name]
+            if row not in shared
+        )
+    return tuple(rows)
 
 
 def _closing_block(

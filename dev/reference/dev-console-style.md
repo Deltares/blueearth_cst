@@ -78,6 +78,8 @@ block. Destructive rebuilds retain their full validation before erasing outputs.
 The forcing settings appear once per invocation within the first consumer's opening block, after
 **Snakemake command** and before the work plan. The section uses the same cyan heading and aligned
 label–value rows as the other workflow sections. Narrow terminals stack the values under the labels.
+When WF1 builds several forcing sets, the section names each set, gives one datasets row per set,
+and prints method rows once when every set shares them (per set, prefixed with its id, otherwise).
 When WF3 reuses an existing collection without launching a generation pass, it prints the section
 before the reuse verdict. The preparation progress line stays at the admission boundary.
 Timestamped subsystem rows report processing within a workflow; repeated configuration reads do
