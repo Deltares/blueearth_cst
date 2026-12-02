@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from dev.scripts import pytest_temp, scratch_paths
 from dev.scripts.pytest_temp import STALE_RUN_SECONDS, prune_stale_runs
 
 
@@ -16,7 +17,7 @@ def test_temporary_directories_are_local_writable_and_isolated(
     base = tmp_path_factory.getbasetemp()
     explicit = pytestconfig.getoption("basetemp")
     if explicit is None:
-        assert base.is_relative_to(root / ".tmp" / "pytest")
+        assert base.is_relative_to(root / ".tmp" / "cache" / "pytest")
     else:
         assert base == Path(explicit).resolve()
     first = tmp_path_factory.mktemp("same")
@@ -54,3 +55,17 @@ def test_prune_stale_runs_removes_only_old_run_roots(tmp_path):
     assert not stale.exists()
     assert fresh.exists()
     assert other.exists()
+
+
+def test_invalid_explicit_basetemp_preserves_contents(tmp_path, monkeypatch, pytestconfig):
+    monkeypatch.setattr(pytest_temp, "ROOT", tmp_path)
+    monkeypatch.setattr(scratch_paths, "task_id", lambda root: None)
+    wrong = tmp_path / ".tmp/job/t063"
+    wrong.mkdir(parents=True)
+    sentinel = wrong / "evidence.txt"
+    sentinel.write_text("keep", encoding="utf-8")
+    factory = pytest_temp.WorktreeTempFactory.from_config(pytestconfig, _ispytest=True)
+    factory._given_basetemp = wrong
+    with pytest.raises(ValueError, match="dedicated output"):
+        factory.getbasetemp()
+    assert sentinel.read_text(encoding="utf-8") == "keep"

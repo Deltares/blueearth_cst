@@ -1,7 +1,7 @@
 """Stage complete manuals and chapter routes from canonical sources, without execution.
 
 CLI: python dev/scripts/build_publications.py --source-root CHECKOUT --output DIR
-[--stage-only]. DIR must be beneath the executing checkout's .tmp directory;
+[--stage-only]. DIR must be beneath the executing checkout's task or job scratch;
 CHECKOUT may be a different, read-only documentation lane. No tools are installed.
 The schema-version-1 docs/publication/manifest.json owns chapter order and titles.
 """
@@ -23,6 +23,11 @@ from urllib.parse import quote, unquote, urlsplit
 from xml.etree import ElementTree
 
 import yaml
+
+if __package__:
+    from .scratch_paths import validate_output
+else:
+    from scratch_paths import validate_output
 
 
 def diagram_fallback(asset: str) -> tuple[str, str]:
@@ -529,14 +534,10 @@ def stage_publications(source_root: Path, output: Path) -> dict[str, str]:
 
     Args:
         source_root: Explicit read-only checkout containing the publication manifest.
-        output: Dedicated directory under the executing checkout's .tmp directory.
+        output: Dedicated task, job or test fixture directory in the executing checkout.
     """
     output = output.resolve()
-    scratch = Path(__file__).resolve().parents[2] / ".tmp"
-    if not output.is_relative_to(scratch) or output == scratch:
-        raise ValueError(
-            "Publication output must be beneath the executing checkout's .tmp"
-        )
+    validate_output(Path(__file__).resolve().parents[2], output, fixture=True)
     generated, hashes = prepare_publications(source_root)
     check_stale_outputs(output, generated)
     for relative, data in generated.items():

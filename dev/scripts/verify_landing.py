@@ -18,6 +18,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+if __package__:
+    from .scratch_paths import task_id
+else:
+    from scratch_paths import task_id
+
 
 class EvidenceError(ValueError):
     """Evidence cannot establish the requested gate."""
@@ -258,6 +263,13 @@ def _verify_delta(args: argparse.Namespace, base: dict, current: dict) -> int:
 
 
 def _verify(args: argparse.Namespace) -> int:
+    checkout = Path(_git("rev-parse", "--show-toplevel"))
+    task = task_id(checkout)
+    if task and (checkout / ".tmp/job" / task).exists():
+        raise EvidenceError(
+            f"Found .tmp/job/{task}. Review its contents and retain needed evidence "
+            f"under dev/tasks/{task}/ before landing."
+        )
     data = _load(Path(args.evidence))
     current = _identity()
     _check_identity(data, current)

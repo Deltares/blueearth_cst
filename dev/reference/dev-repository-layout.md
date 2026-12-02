@@ -97,7 +97,11 @@ previews in scratch; retain evidence only when a future reader needs it.
 
 ### Task temporary material
 
-Place all scratch whose path you choose, including explicit pytest fixture directories and gate logs, under the board task’s `dev/tasks/<task-id>/.tmp/`. For work without a board task, use the rotating `.tmp/job/` (`pixi run job start <purpose>`). Create purpose-specific subdirectories as needed. Before writing, check `git check-ignore -q` in the checkout that owns the path. For a session with a linked task board, run that check in the primary checkout. Leave tool-managed state such as default pytest run directories and caches at its configured location.
+For a board task, put all scratch under `dev/tasks/<task-id>/.tmp/`, including worker briefs, review outputs, explicit pytest fixtures and gate logs. Give workers that exact path. If a session cannot access its linked task folder, obtain task-scoped access before writing. Run `git check-ignore -q` for the path in the checkout that owns the board.
+
+Reserve `.tmp/job/` for standalone work without a board item. Start it with `pixi run job start <purpose>` and end it with `pixi run job end`. In a borrowed runtime, invoke the infrastructure job script from the session directory. The helper owns rotation and its `previous/` directory. Resolve any legacy task folders before rotating the job.
+
+The checkout’s other scratch root is `.tmp/cache/`. Put reusable tool state and automatically pruned pytest runs there. Put publication builds and console samples in the owning task or job. Before handing off or parking a session, run `python dev/scripts/scratch_paths.py` from that checkout. It lists unexpected top-level entries and board-task folders directly under `job/`, and exits nonzero when it finds any. Preserve needed evidence before removing old scratch.
 Before cleanup, verify the target is within the intended scratch root, inspect links and other writers,
 and preserve evidence still needed by a reader or gate. Completion alone grants no deletion authority.
 

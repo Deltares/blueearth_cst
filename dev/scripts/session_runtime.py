@@ -111,7 +111,7 @@ def check_compatibility(source: Path, runtime: Path) -> None:
 def command_environment(source: Path) -> dict[str, str]:
     """Keep imports, cache writes and Julia's active project in the session."""
     env = dict(os.environ)
-    scratch = source / ".tmp/session-runtime"
+    scratch = source / ".tmp/cache/session-runtime"
     scratch.mkdir(parents=True, exist_ok=True)
     env.update(
         PYTHONPATH=str(source),

@@ -17,13 +17,13 @@ No notebook, model or data acquisition runs during publication.
 
 ## Full HTML and PDF build
 
-Run from the toolbox root with the locked environment installed:
+These commands show a standalone build. For a board task, replace `.tmp/job` in the build and copy commands with `dev/tasks/<task-id>/.tmp`. Run from the toolbox root with the locked environment installed.
 
 ```powershell
-pixi run python dev/scripts/build_publications.py --source-root . --output .tmp/publications/build
+pixi run python dev/scripts/build_publications.py --source-root . --output .tmp/job/publications/build
 New-Item -ItemType Directory -Force docs/site/manuals | Out-Null
-Copy-Item .tmp/publications/build/manuals/*.html docs/site/manuals/
-Copy-Item .tmp/publications/build/manuals/*.pdf docs/site/manuals/
+Copy-Item .tmp/job/publications/build/manuals/*.html docs/site/manuals/
+Copy-Item .tmp/job/publications/build/manuals/*.pdf docs/site/manuals/
 pixi run docs-build
 ```
 
@@ -37,10 +37,10 @@ For a session borrowing a compatible main runtime, use its helper instead of ins
 
 ```powershell
 $runtime = '<stable-toolbox-checkout>'
-& "$runtime/.pixi/envs/default/python.exe" -B dev/scripts/session_runtime.py --runtime-root $runtime -- python dev/scripts/build_publications.py --source-root . --output .tmp/publications/build
+& "$runtime/.pixi/envs/default/python.exe" -B dev/scripts/session_runtime.py --runtime-root $runtime -- python dev/scripts/build_publications.py --source-root . --output .tmp/job/publications/build
 New-Item -ItemType Directory -Force docs/site/manuals | Out-Null
-Copy-Item .tmp/publications/build/manuals/*.html docs/site/manuals/
-Copy-Item .tmp/publications/build/manuals/*.pdf docs/site/manuals/
+Copy-Item .tmp/job/publications/build/manuals/*.html docs/site/manuals/
+Copy-Item .tmp/job/publications/build/manuals/*.pdf docs/site/manuals/
 & "$runtime/.pixi/envs/default/python.exe" -B dev/scripts/session_runtime.py --runtime-root $runtime -- quarto render docs/site --no-execute
 ```
 
@@ -84,7 +84,7 @@ rerun the workflow after fixing it. Generated HTML/PDF files remain outside the 
 - `docs/site/manuals/technical-manual.html` and `.pdf`: complete technical manual, including detailed references.
 - `docs/site/_site/`: navigable website, retained routes and downloadable volumes after the site build.
 
-The intermediate complete publication tree is `.tmp/publications/build/`.
+The intermediate complete publication tree is `.tmp/job/publications/build/`.
 Its `manuals/` directory contains the volume sources and rendered outputs; copy only HTML/PDF downloads
 to the site, not generated Quarto sources or caches.
 

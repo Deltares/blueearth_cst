@@ -22,7 +22,7 @@ testpaths = ["tests"]
 
 # Tests load dev.scripts.pytest_temp through conftest: unique run directories
 # live beside this reusable cache. See dev/reference/dev-validation.md.
-cache_dir = ".tmp/pytest/cache"
+cache_dir = ".tmp/cache/pytest/cache"
 
 # Repo root on sys.path. This is the supported declarative replacement for the
 # 29 `sys.path.insert(0, <repo root>)` lines in tests/ -- pytest prepends these
@@ -83,7 +83,7 @@ target-version = "py312"
 # Out of the repo root, alongside the pytest cache above. Note the knock-on in
 # `extend-exclude`: ruff's built-in excludes name `.ruff_cache` / `.pytest_cache`
 # literally, so neither is default-excluded once it lives under `.tmp/`.
-cache-dir = ".tmp/ruff_cache"
+cache-dir = ".tmp/cache/ruff"
 
 # Added to ruff's built-in excludes (.git, build/, dist/, ...), which do NOT
 # cover these. Mirrors the pytest `norecursedirs` above, minus `dev` -- dev/scripts/
@@ -110,7 +110,7 @@ force-exclude = true
 # a routine ruff upgrade a repo-wide lint failure.
 #
 # Re-measuring that costs a root `.ruff_cache`, because `--isolated` discards
-# the `cache-dir` above with everything else. Put `RUFF_CACHE_DIR=.tmp/ruff_cache`
+# the `cache-dir` above with everything else. Put `RUFF_CACHE_DIR=.tmp/cache/ruff`
 # in front of it -- the variable outranks the config-less default, so the cache
 # still lands under `.tmp/` (tests/test_cache_dir_hygiene.py).
 #

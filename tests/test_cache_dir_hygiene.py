@@ -21,7 +21,7 @@ config assertion alone would have been green throughout.
 **The one invocation that still writes a root cache is `ruff check
 --isolated`**, which discards config by definition -- and pyproject.toml and
 the CI workflow both invite it as a diagnostic for the pinned rule set. Set
-`RUFF_CACHE_DIR=.tmp/ruff_cache` when running it; that environment variable
+`RUFF_CACHE_DIR=.tmp/cache/ruff` when running it; that environment variable
 takes precedence over `--isolated`'s config-less default (verified 2026-08-18),
 so the honest fix is available at the call site rather than as an exception
 here. `.gitignore` and ruff's self-written `.ruff_cache/.gitignore` keep such a
@@ -36,8 +36,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 #: Where both tools are configured to write. One prefix, so the invariant is
 #: "under the repo's one disposable directory" rather than two exact paths --
-#: renaming `.tmp/ruff_cache` should not fail a hygiene test.
-TMP_PREFIX = ".tmp/"
+#: renaming `.tmp/cache/ruff` should not fail a hygiene test.
+TMP_PREFIX = ".tmp/cache/"
 
 
 def _pyproject():
@@ -92,5 +92,5 @@ def test_repo_root_carries_no_cache_directory():
         f"`.tmp/` instead. These are disposable -- "
         f"delete them. If one keeps coming back, the writer is running without "
         f"this repo's config: `ruff check --isolated` is the known case, and "
-        f"`RUFF_CACHE_DIR=.tmp/ruff_cache` in front of it is the fix."
+        f"`RUFF_CACHE_DIR=.tmp/cache/ruff` in front of it is the fix."
     )

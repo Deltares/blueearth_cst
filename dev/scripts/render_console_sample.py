@@ -17,7 +17,7 @@ and every re-render diffed against the last.
 One spec per workflow in `console_sample_specs.py`; a new workflow costs a
 spec rather than a script. Writes `<name>.clean.txt` per workflow, plus
 `<name>.failed.txt` for a workflow whose spec carries a `Failure`, plus
-`transcripts.json`, into the checkout's ignored `.tmp/console/` unless `--out`
+`transcripts.json`, into the current task or job scratch under `console/` unless `--out`
 says otherwise. (It used to default to this script's own directory, which left
 untracked transcripts in `dev/scripts/`.)
 
@@ -47,8 +47,10 @@ from pathlib import Path
 from blueearth_cst.shared import console_style as cs
 from blueearth_cst.shared import snake_utils as su
 
-#: Where transcripts are written; `main` replaces it with `--out` when given.
-HERE = Path(__file__).resolve().parents[2] / ".tmp" / "console"
+if __package__:
+    from .scratch_paths import ROOT, scratch_root, validate_output
+else:
+    from scratch_paths import ROOT, scratch_root, validate_output
 
 #: The real clocks, captured before any render swaps a fake one in.
 _REAL_SU = (su.time, su.datetime)
@@ -280,28 +282,31 @@ def _staged_warnings(wf, fail):
     )
 
 
-def write(name: str, wf: Workflow) -> dict:
+def write(name: str, wf: Workflow, directory: Path) -> dict:
     """Render every shape the spec covers. Keyed by shape, `clean` always."""
     shapes = {"clean": render(wf)}
     if wf.failure is not None:
         shapes["failed"] = render(wf, failed=True)
     for shape, text in shapes.items():
-        (HERE / f"{name}.{shape}.txt").write_text(text, encoding="utf-8", newline="\n")
+        (directory / f"{name}.{shape}.txt").write_text(text, encoding="utf-8", newline="\n")
     return shapes
 
 
 def main(out_dir=None):
     from console_sample_specs import WORKFLOWS
 
-    global HERE
-    if out_dir:
-        HERE = Path(out_dir)
-    HERE.mkdir(parents=True, exist_ok=True)
+    directory = Path(out_dir) if out_dir else scratch_root(ROOT) / "console"
+    if not out_dir or any(
+        directory.absolute().is_relative_to(parent)
+        for parent in (ROOT / ".tmp", ROOT / "dev/tasks")
+    ):
+        validate_output(ROOT, directory, fixture=True)
+    directory.mkdir(parents=True, exist_ok=True)
 
     payload = {}
     clean_only = []
     for name, wf in WORKFLOWS.items():
-        shapes = write(name, wf)
+        shapes = write(name, wf, directory)
         payload[name] = {
             "label": wf.name,
             "shapes": {s: t.split("\n") for s, t in shapes.items()},
@@ -312,7 +317,7 @@ def main(out_dir=None):
         sys.stdout.write(f"{name}: {counts}\n")
         if "failed" not in shapes:
             clean_only.append(name)
-    (HERE / "transcripts.json").write_text(
+    (directory / "transcripts.json").write_text(
         json.dumps(payload, indent=1), encoding="utf-8", newline="\n"
     )
     # A renderer that bounds its own coverage says so: a reviewer who sees only
