@@ -3,6 +3,7 @@
 from blueearth_cst.shared.plot_spatial_maps import (
     BASIN_OVERVIEW_RECORD_FILE,
     DISPLAY_RIVERS_FILE,
+    OBSERVATION_POINTS_FILE,
 )
 
 BASIN_SPATIAL_DIR = SPATIAL_UNITS.spatial_dir
@@ -21,6 +22,10 @@ SPATIAL_OVERLAYS = {
 }
 DISPLAY_RIVERS_PATH = f"{BASIN_SPATIAL_DIR}/{DISPLAY_RIVERS_FILE}"
 DISPLAY_RIVERS = [DISPLAY_RIVERS_PATH] if display_river_hydrography is not None else []
+_observations = get_config(config, "observations", {}) or {}
+_rain_stations = (_observations.get("met_stations") or {}).get("stations_path")
+_discharge_series = (_observations.get("river_discharge") or {}).get("path")
+BASIN_OBSERVATION_POINTS = f"{BASIN_SPATIAL_DIR}/{OBSERVATION_POINTS_FILE}"
 
 
 if DISPLAY_RIVERS:
@@ -43,11 +48,14 @@ rule plot_basin_map:
     message: PLOT_BASIN_MAP.banner()
     input:
         hydrography = SPATIAL_UNITS.hydrography_nc,
+        rain_stations = [_rain_stations] if _rain_stations else [],
+        discharge_series = [_discharge_series] if _discharge_series else [],
         display_rivers = DISPLAY_RIVERS,
         **SPATIAL_OVERLAYS,
     output:
         figures = [f"{BASIN_PLOTS_DIR}/{name}" for name in BASIN_OVERVIEW_FILES],
         records = BASIN_OVERVIEW_RECORD,
+        observation_points = BASIN_OBSERVATION_POINTS,
     params:
         spatial_dir = BASIN_SPATIAL_DIR,
         annotation = plot_annotation,

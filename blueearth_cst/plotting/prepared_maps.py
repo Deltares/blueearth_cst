@@ -491,10 +491,12 @@ def _draw_overlays(
     for feature in locations:
         geometry = feature["geometry"]
         x, y = geometry["coordinates"][:2]
+        properties = feature.get("properties") or {}
+        gauge_type = properties.get("gauge_type")
         ax.plot(
             x,
             y,
-            maps["location_marker"],
+            {"rain": "^", "discharge": "s"}.get(gauge_type, maps["location_marker"]),
             color=maps["location"],
             mec=maps["marker_edge"],
             mew=0.6 * scale,
@@ -502,12 +504,13 @@ def _draw_overlays(
             zorder=5,
             label=_LOCATION_TAG,
         )
-        properties = feature.get("properties") or {}
         if properties.get("location_role") == "automatic_outlet":
             outlet_number += 1
             label = "outlet" if outlet_count == 1 else f"outlet {outlet_number:02d}"
         else:
             label = location_label(properties)
+        if gauge_type:
+            label = f"{label} ({gauge_type} gauge)"
         if label:
             labels.append((x, y, label))
     return labels

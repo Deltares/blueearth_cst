@@ -9,17 +9,9 @@ from pathlib import Path
 import pandas as pd
 
 
-def validate_observation_station_ids(
-    observations_path: str | Path,
-    registry_path: str | Path,
-) -> pd.DataFrame:
-    """Return the registry after validating the observation CSV header.
-
-    User-provided control and observation locations must have one series each.
-    Synthetic automatic outlets may have a series but are not required to.
-    """
+def discharge_station_ids(observations_path: str | Path) -> list[int]:
+    """Read the discharge series identifiers without loading daily values."""
     observations_path = Path(observations_path)
-    registry_path = Path(registry_path)
     with observations_path.open(encoding="utf-8-sig", newline="") as stream:
         header = next(csv.reader(stream, delimiter=";"), None)
     if not header:
@@ -42,9 +34,16 @@ def validate_observation_station_ids(
         raise ValueError(
             f"observation station columns must be integer wflow_id values: {invalid}"
         )
-    ids = [int(label) for label in labels]
-    duplicates = sorted(value for value, count in Counter(ids).items() if count > 1)
+    return [int(label) for label in labels]
 
+
+def validate_observation_station_ids(
+    observations_path: str | Path,
+    registry_path: str | Path,
+) -> pd.DataFrame:
+    """Require one series per configured location, allowing optional outlet series."""
+    ids = discharge_station_ids(observations_path)
+    observed_ids = set(ids)
     registry = pd.read_csv(registry_path)
     required = {"wflow_id", "location_role"}
     missing_columns = sorted(required.difference(registry.columns))
@@ -66,12 +65,12 @@ def validate_observation_station_ids(
             registry["location_role"].astype(str).ne("automatic_outlet"), "wflow_id"
         ].astype(int)
     )
-    observed_ids = set(ids)
     missing = sorted(expected_ids.difference(observed_ids))
     unexpected = sorted(observed_ids.difference(registry_ids))
     problems = []
     if missing:
         problems.append(f"missing={missing}")
+    duplicates = sorted(value for value, count in Counter(ids).items() if count > 1)
     if duplicates:
         problems.append(f"duplicate={duplicates}")
     if unexpected:

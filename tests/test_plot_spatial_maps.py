@@ -37,6 +37,37 @@ def _codes(values, nx=4):
     )
 
 
+def test_observation_points_preserve_outlet_and_add_rain_station(tmp_path, monkeypatch):
+    import geopandas as gpd
+    from shapely.geometry import Point, box
+
+    rain = tmp_path / "rain.csv"
+    rain.write_text("id,x,y\n001,1.3,0.5\n")
+    discharge = tmp_path / "discharge.csv"
+    discharge.write_text("time;101\n2000-01-01;0\n")
+    layers = {
+        "basins": gpd.GeoDataFrame(geometry=[box(0, 0, 1, 1)], crs=4326),
+        "gauges": gpd.GeoDataFrame(
+            {"wflow_id": [101, 102], "location_role": ["automatic_outlet", "control"]},
+            geometry=[Point(0.1, 0.1), Point(0.5, 0.5)],
+            crs=4326,
+        ),
+    }
+    monkeypatch.setattr(family, "spatial_locator", lambda _extent: None)
+    original = family._spatial_context(layers, None)["overlay"]["locations"]
+    layers["observation_points"] = family._observation_points(None, None)
+    assert family._spatial_context(layers, None)["overlay"]["locations"] == original
+    layers["observation_points"] = family._observation_points(rain, discharge)
+    context = family._spatial_context(layers, None)
+    outlet, control, station = context["overlay"]["locations"]
+    assert outlet["properties"]["location_role"] == "automatic_outlet"
+    assert outlet["properties"]["gauge_type"] == "discharge"
+    assert control == original[1]
+    assert station["properties"] == {"station_name": "001", "gauge_type": "rain"}
+    assert station["geometry"]["coordinates"] == [1.3, 0.5]
+    assert context["frame"].extent[1] > 1.3
+
+
 # --- the registry -------------------------------------------------------------
 
 

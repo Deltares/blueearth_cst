@@ -1577,6 +1577,7 @@ rule plot_thematic_maps:
     input:
         spatial_maps = f"{spatial_dir}/spatial_maps.nc",
         display_rivers = DISPLAY_RIVERS,
+        observation_points = BASIN_OBSERVATION_POINTS,
         **SPATIAL_OVERLAYS,
     output:
         figures = figure_paths(BASIN_PLOTS_DIR, thematic_only=True),
