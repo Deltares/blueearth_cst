@@ -590,8 +590,11 @@ def _target_grid_dem(catalog, hydrography, ds, time_range=None):
         buffer=_DEM_BUFFER_CELLS,
         variables=["elevtn"],
     )
+    # HydroMT clips in the DEM's CRS, so compare there, in DEM cell units.
     missed = _uncovered_sides(
-        dem.raster.bounds, ds.raster.bounds, min(abs(r) for r in dem.raster.res)
+        dem.raster.bounds,
+        ds.raster.transform_bounds(dem.raster.crs),
+        min(abs(r) for r in dem.raster.res),
     )
     if missed:
         raise ValueError(

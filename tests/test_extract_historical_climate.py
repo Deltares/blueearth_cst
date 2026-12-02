@@ -30,6 +30,7 @@ class _FakeRasterAccessor:
     #: Any positive cell size: the DEM read's bounds equal the cells', so the
     #: coverage guard passes whatever the tolerance.
     res = (0.05, -0.05)
+    crs = None
 
     def __init__(self, vars_, box=None):
         self.vars = list(vars_)
@@ -38,6 +39,10 @@ class _FakeRasterAccessor:
 
     def reproject_like(self, *_args, **_kwargs):
         return _FakeDataset(["dummy"])
+
+    def transform_bounds(self, _crs):
+        """One CRS throughout: the bounds as they are."""
+        return self.bounds
 
     def mask_nodata(self):
         """No empty cells, so the DEM no-data warning stays quiet."""
