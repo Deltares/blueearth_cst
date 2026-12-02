@@ -2,11 +2,16 @@
 title: Forcing-store DEM sidecar leaves edge cells empty
 type: todo-item
 sequence: 60
-status: active
+status: closed
 area: pipeline
 queue:
 created: 2026-12-02
 updated: 2026-12-02
+outcome: shipped
+closed_at: '2026-12-02T11:59:55.085168+00:00'
+result: Guard against DEM reads that miss store edge cells landed in 12221e42; cause
+  was already fixed by 11fa0472; Ruhr prepared store kept as is (owner option 3)
+last_event: 1
 ---
 
 > [!note] Overview
@@ -19,3 +24,18 @@ updated: 2026-12-02
 ## Progress
 
 - [ ] <first step>
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-02T11:59:55.085168+00:00",
+    "action": "close",
+    "result": "Guard against DEM reads that miss store edge cells landed in 12221e42; cause was already fixed by 11fa0472; Ruhr prepared store kept as is (owner option 3)",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
