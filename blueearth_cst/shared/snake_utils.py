@@ -143,6 +143,7 @@ from blueearth_cst.shared.wf3_science import (
     DEFAULT_SEED,
     DEFAULT_SPELL_FACTOR,
     DEFAULT_WATER_YEAR_START,
+    EOBS_STORE_SCRIPT,
     REGION_SCRIPT,
     ClimateStoreRule,
     RegionRule,
@@ -162,6 +163,35 @@ from blueearth_cst.shared.wf3_science import (
     water_year_start_number,
     window_year_pair,
 )
+
+
+def stores_by_extraction_script(
+    stores: Mapping[str, ClimateStoreRule],
+) -> tuple[dict[str, ClimateStoreRule], dict[str, ClimateStoreRule]]:
+    """Split loop-declared store rules into the default and E-OBS extractors.
+
+    A Snakefile declares each group in its own loop with a constant
+    ``script:``: Snakemake evaluates that expression again inside the job, so
+    a loop variable there binds the last iteration's script. Binding the script
+    through ``params:`` instead made one store's params depend on its sibling
+    stores, so WF0 and WF1 declared the same store differently and each reran
+    it after the other (t063).
+
+    Args:
+        stores: Store rules keyed by the name each loop gives its rule.
+
+    Returns:
+        The ``CLIMATE_STORE_SCRIPT`` stores, then the ``EOBS_STORE_SCRIPT`` ones.
+
+    Raises:
+        ValueError: If a store uses an extractor neither loop declares.
+    """
+    groups = {CLIMATE_STORE_SCRIPT: {}, EOBS_STORE_SCRIPT: {}}
+    for key, spec in stores.items():
+        if spec.script not in groups:
+            raise ValueError(f"no store rule loop declares {spec.script} ({key})")
+        groups[spec.script][key] = spec
+    return groups[CLIMATE_STORE_SCRIPT], groups[EOBS_STORE_SCRIPT]
 
 
 def declare_path_tokens(*, console_only=None, **folders):

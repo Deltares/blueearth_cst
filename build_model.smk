@@ -513,7 +513,8 @@ MAP_REFERENCE = historical_map_reference_rule(
 # A source that a named recipe extracts into the candidate's folder keeps the
 # full forcing contract, matching WF0's declaration of the same folder (t014).
 from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
-from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT
+from blueearth_cst.shared.snake_utils import stores_by_extraction_script
+from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT, EOBS_STORE_SCRIPT
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg)
 MAP_CANDIDATE_STORES = {
     source: climate_store_rule(
@@ -1238,21 +1239,31 @@ rule extract_climate_datasets:
 
 # 1.03  extract_climate_datasets_<id> — a non-default recipe's own store. The
 # same producer contract as above; only the rule name and log part differ.
-_MULTIPLE_EXTRACTION_SCRIPTS = any(
-    spec.script != CLIMATE_STORE_SCRIPT for _, spec in EXTRA_RECIPE_STORES.values()
+# One loop per extractor keeps `script:` constant (stores_by_extraction_script).
+_DEFAULT_SCRIPT_STORES, _EOBS_SCRIPT_STORES = stores_by_extraction_script(
+    dict(EXTRA_RECIPE_STORES.values())
 )
-for _store_dir, (_key, _spec) in EXTRA_RECIPE_STORES.items():
+for _key, _spec in _DEFAULT_SCRIPT_STORES.items():
     rule:
         name: EXTRACT_CLIMATE_DATASETS.job_name(_key)
         message: EXTRACT_CLIMATE_DATASETS.banner(part=_key)
         input: **_spec.inputs,
-        params:
-            **_spec.params,
-            **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
+        params: **_spec.params,
         output: **_spec.rule_outputs,
         log: EXTRACT_CLIMATE_DATASETS.log(_key),
         benchmark: EXTRACT_CLIMATE_DATASETS.benchmark(_key),
-        script: "{params.extraction_script}" if _MULTIPLE_EXTRACTION_SCRIPTS else CLIMATE_STORE_SCRIPT
+        script: CLIMATE_STORE_SCRIPT
+
+for _key, _spec in _EOBS_SCRIPT_STORES.items():
+    rule:
+        name: EXTRACT_CLIMATE_DATASETS.job_name(_key)
+        message: EXTRACT_CLIMATE_DATASETS.banner(part=_key)
+        input: **_spec.inputs,
+        params: **_spec.params,
+        output: **_spec.rule_outputs,
+        log: EXTRACT_CLIMATE_DATASETS.log(_key),
+        benchmark: EXTRACT_CLIMATE_DATASETS.benchmark(_key),
+        script: EOBS_STORE_SCRIPT
 
 # 1.08b  finalize_model_root — named recipes stage their forcing elsewhere, so
 # the shared model is final once its outputs are declared.
@@ -1599,7 +1610,11 @@ rule plot_thematic_maps:
     script: "blueearth_cst/shared/plot_spatial_maps.py"
 
 # 1.03b  extract_map_candidates — native candidates for shared map scales.
-for _source, _spec in MAP_CANDIDATE_STORES.items():
+# One loop per extractor keeps `script:` constant (stores_by_extraction_script).
+_DEFAULT_SCRIPT_CANDIDATES, _EOBS_SCRIPT_CANDIDATES = stores_by_extraction_script(
+    MAP_CANDIDATE_STORES
+)
+for _source, _spec in _DEFAULT_SCRIPT_CANDIDATES.items():
     rule:
         name: EXTRACT_MAP_CANDIDATES.job_name(_source)
         message: EXTRACT_MAP_CANDIDATES.banner(part=_source)
@@ -1608,7 +1623,18 @@ for _source, _spec in MAP_CANDIDATE_STORES.items():
         params: **_spec.params,
         log: EXTRACT_MAP_CANDIDATES.log(_source),
         benchmark: EXTRACT_MAP_CANDIDATES.benchmark(_source),
-        script: _spec.script
+        script: CLIMATE_STORE_SCRIPT
+
+for _source, _spec in _EOBS_SCRIPT_CANDIDATES.items():
+    rule:
+        name: EXTRACT_MAP_CANDIDATES.job_name(_source)
+        message: EXTRACT_MAP_CANDIDATES.banner(part=_source)
+        input: **_spec.inputs,
+        output: **_spec.rule_outputs,
+        params: **_spec.params,
+        log: EXTRACT_MAP_CANDIDATES.log(_source),
+        benchmark: EXTRACT_MAP_CANDIDATES.benchmark(_source),
+        script: EOBS_STORE_SCRIPT
 
 # 1.03c  produce_historical_map_reference — also available with WF0 disabled.
 include: "blueearth_cst/climate_analysis/rules/source_map_preparation.smk"

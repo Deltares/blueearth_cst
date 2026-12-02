@@ -61,6 +61,8 @@ from blueearth_cst.shared.workflow_config_snapshot import (
 )
 
 WORKFLOWS = ("analyze_climate", "build_model", "analyze_projections")
+# The workflows that include blueearth_cst/spatial/rules/basin_overview.smk.
+BASIN_OVERVIEW_WORKFLOWS = ("analyze_climate", "build_model")
 PROJECTION = ("project", "basin", "climate", "model")
 CONTEXT_ENV = "BLUEEARTH_WF012_CAPTURE_CONTEXT"
 # Bump whenever staging logic changes generated execution YAML while the
@@ -174,6 +176,16 @@ def _file_specifications(
     locations = composed.get("basin", {}).get("output_locations")
     if isinstance(locations, str):
         values.append(("output_locations", "output_locations", locations))
+    # The same holds for the discharge series plot_basin_map takes as input in
+    # both workflows that include basin_overview.smk. Its dependency id is
+    # name-keyed: a positional id differs with the files staged before it.
+    discharge = ((composed.get("observations") or {}).get("river_discharge") or {}).get(
+        "path"
+    )
+    if workflow in BASIN_OVERVIEW_WORKFLOWS and isinstance(discharge, str):
+        values.append(
+            ("observation_river_discharge", "observation_river discharge", discharge)
+        )
     if workflow == "build_model":
         indicators = composed.get("indicators") or {}
         custom_sets = indicators.get("custom_sets") or {}
@@ -206,15 +218,11 @@ def _file_specifications(
                 ),
             ]
         )
+        staged = {source_id for source_id, _, _ in values}
         for variable, locator in sorted((settings.get("observations") or {}).items()):
-            if isinstance(locator, str):
-                values.append(
-                    (
-                        f"observation_{len(values)}",
-                        f"observation_{variable}",
-                        locator,
-                    )
-                )
+            source_id = "observation_" + variable.replace(" ", "_")
+            if isinstance(locator, str) and source_id not in staged:
+                values.append((source_id, f"observation_{variable}", locator))
     result = []
     for source_id, role, locator in values:
         if not isinstance(locator, str):

@@ -640,8 +640,77 @@ def test_wf0_binds_each_source_extractor_to_its_job(tmp_path):
         ("eobs", "extract_eobs_store.py"),
     ):
         rule = _wf0_rule(workflow, source)
-        assert "{params.extraction_script}" in str(rule.script)
-        assert Path(rule.params.extraction_script).name == script
+        # A module constant: a loop variable in `script:` is read at job time.
+        assert "{" not in str(rule.script)
+        assert Path(rule.script).name == script
+
+
+@pytest.mark.workflow_contract
+@pytest.mark.parametrize("default", ["era5", "eobs"])
+def test_a_store_has_the_same_params_in_every_workflow(tmp_path, default):
+    """WF0, WF1 and WF3 declare equal params and script for each shared store.
+
+    Snakemake's params trigger compares against the last producing job, so a
+    param one workflow adds for one store reruns it after every switch. WF0
+    used to add ``extraction_script`` to every candidate once any candidate
+    used another extractor (t063).
+    """
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"], default)
+    cfg["workflows"]["build_model"]["historical_forcings"] = ["era5", "eobs"]
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_store_params")
+    wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
+    others = {
+        "wf1": _parse_workflow("build_model.smk", cfg_path),
+        "wf3": _parse_workflow("generate_scenarios.smk", cfg_path),
+    }
+
+    compared = set()
+    for source in ("era5", "eobs"):
+        generated = _wf0_rule(wf0, source)
+        climate_nc = str(generated.output.climate_nc)
+        for label, workflow in others.items():
+            shared = [
+                rule
+                for rule in workflow.rules
+                if climate_nc in {str(path) for path in rule.output}
+            ]
+            if not shared:
+                continue
+            (shared,) = shared
+            assert _params_signature(generated.params) == _params_signature(
+                shared.params
+            ), f"{source}: wf0 vs {label}"
+            assert Path(generated.script).name == Path(shared.script).name
+            compared.add((source, label))
+    # The default store is shared by all three; WF1 also extracts the other.
+    assert {(default, "wf1"), (default, "wf3")} <= compared
+    assert {("era5", "wf1"), ("eobs", "wf1")} <= compared
+
+
+@pytest.mark.workflow_contract
+@pytest.mark.parametrize("executed", [["era5"], ["era5", "chirps", "eobs"]])
+def test_no_store_job_reads_its_script_from_a_loop_variable(tmp_path, executed):
+    """Each store rule's job runs its own extractor.
+
+    Snakemake evaluates ``script:`` again inside the job, after the Snakefile
+    has finished, so a loop variable there names the last iteration's store.
+    WF1 declares the stores it does not execute as map candidates (1.03b) and
+    the others as recipe stores (1.03); both loops mix extractors here.
+    """
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "chirps", "eobs"])
+    cfg["workflows"]["build_model"]["historical_forcings"] = executed
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_store_scripts")
+
+    producers = 0
+    for snakefile in ("analyze_climate.smk", "build_model.smk"):
+        workflow = _parse_workflow(snakefile, cfg_path)
+        for rule in workflow.rules:
+            if not any(str(p).endswith("/extract_historical.nc") for p in rule.output):
+                continue
+            producers += 1
+            read = set(rule.run_func.__code__.co_names)
+            assert not read & {"_spec", "_source", "_key"}, (rule.name, read)
+    assert producers >= 5
 
 
 @pytest.mark.workflow_contract

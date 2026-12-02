@@ -234,7 +234,8 @@ from blueearth_cst.shared.named_forcing_producers import (
 )
 from blueearth_cst.shared.named_forcings import active_forcing_name
 from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
-from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT
+from blueearth_cst.shared.snake_utils import stores_by_extraction_script
+from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT, EOBS_STORE_SCRIPT
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
 
 
@@ -265,9 +266,7 @@ def _candidate_store(source):
 
 
 CLIMATE_STORES = {source: _candidate_store(source) for source in CANDIDATE_SOURCES}
-_MULTIPLE_EXTRACTION_SCRIPTS = any(
-    spec.script != CLIMATE_STORE_SCRIPT for spec in CLIMATE_STORES.values()
-)
+_DEFAULT_SCRIPT_STORES, _EOBS_SCRIPT_STORES = stores_by_extraction_script(CLIMATE_STORES)
 
 # --- rule numbering -----------------------------------------------------------
 # `W.NN` = the rule's position in this workflow's LOGICAL order. `W` is a
@@ -469,15 +468,14 @@ include: "blueearth_cst/spatial/rules/basin_overview.smk"
 # Not a new mechanism: WF4 declares its batch fan-out the same way
 # (`simulate_and_indicators.smk`, `run_wflow_simulations_batch_<b>`).
 #
-# For `shared.clim_historical` the generated 0.03 is the shared producer
-# contract with a different rule NAME -- same script, inputs, params, outputs.
+# Each generated 0.03 is the producer contract WF1 and WF3 declare for the same
+# store, with a different rule NAME -- same script, inputs, params, outputs.
 # tests/test_climate_store_contract.py pins that equivalence rather than
 # byte-identity of the declaration, which is the honest form of the claim.
+# One loop per extractor keeps `script:` constant (stores_by_extraction_script).
 
 
-for _source in CANDIDATE_SOURCES:
-    _spec = CLIMATE_STORES[_source]
-
+for _source, _spec in _DEFAULT_SCRIPT_STORES.items():
     rule:
         name: EXTRACT_CLIMATE_DATASETS.job_name(_source)
         message: EXTRACT_CLIMATE_DATASETS.banner(part=_source)
@@ -485,7 +483,6 @@ for _source in CANDIDATE_SOURCES:
             **_spec.inputs,
         params:
             **_spec.params,
-            **({"extraction_script": _spec.script} if _MULTIPLE_EXTRACTION_SCRIPTS else {}),
         output:
             **_spec.rule_outputs,
         log:
@@ -493,8 +490,27 @@ for _source in CANDIDATE_SOURCES:
         benchmark:
             EXTRACT_CLIMATE_DATASETS.benchmark(_source),
         script:
-            "{params.extraction_script}" if _MULTIPLE_EXTRACTION_SCRIPTS else CLIMATE_STORE_SCRIPT
+            CLIMATE_STORE_SCRIPT
 
+for _source, _spec in _EOBS_SCRIPT_STORES.items():
+    rule:
+        name: EXTRACT_CLIMATE_DATASETS.job_name(_source)
+        message: EXTRACT_CLIMATE_DATASETS.banner(part=_source)
+        input:
+            **_spec.inputs,
+        params:
+            **_spec.params,
+        output:
+            **_spec.rule_outputs,
+        log:
+            EXTRACT_CLIMATE_DATASETS.log(_source),
+        benchmark:
+            EXTRACT_CLIMATE_DATASETS.benchmark(_source),
+        script:
+            EOBS_STORE_SCRIPT
+
+for _source in CANDIDATE_SOURCES:
+    _spec = CLIMATE_STORES[_source]
     _diag = SOURCE_DIAGNOSTICS[_source]
     _compute_inputs = source_map_inputs(MAP_SOURCE_SPECS[_source])
     # Orography is consumed by the separate native-grid PET preparation.
