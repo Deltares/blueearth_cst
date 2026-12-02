@@ -837,11 +837,7 @@ def _settings_rows(cfg: Mapping[str, Any], project_dir: Path) -> list[tuple[str,
 
     resolution = basin.get("resolution")
     if resolution is not None:
-        try:
-            cell_km = float(resolution) * _KM_PER_DEG_LAT
-            rows.append(("resolution", f"{resolution} deg  (approx {_km(cell_km)} km)"))
-        except (TypeError, ValueError):
-            rows.append(("resolution", str(resolution)))
+        rows.append(("resolution", console_style.format_resolution(resolution)))
 
     # Config first, then --reuse-data-from; the workflows log each reuse.
     sources = data_reuse.reuse_sources(cfg)

@@ -749,7 +749,7 @@ def _header():
         }
         if reference != historical_window:
             settings["reference period"] = f"{reference['start']}–{reference['end']}"
-        settings["water year"] = f"Starts in {WATER_YEAR_START}"
+        settings["water year"] = f"starts in {WATER_YEAR_START}"
         open_run_header(
             "wf0 analyze_climate", project_dir, header_config_path(config_path, CAPTURE_RECORD), cores=workflow.resource_settings.cores, **settings,
         )

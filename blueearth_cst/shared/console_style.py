@@ -951,6 +951,22 @@ def run_summary(
     return "\n".join(lines)
 
 
+def format_resolution(degrees):
+    """A grid resolution as the console states it: ``0.00833333°  (approx 0.9 km)``.
+
+    One spelling for the runner's Run settings and WF1's header, which printed
+    ``deg`` and ``°`` for the same value. The kilometre figure is the
+    north-south cell size, as a reading aid, not a projected spacing.
+    """
+    try:
+        value = float(degrees)
+    except (TypeError, ValueError):
+        return str(degrees)
+    km = value * 111.19
+    shown = f"{km:.1f}" if km < 10 else f"{km:.0f}"
+    return f"{value:g}°  (approx {shown} km)"
+
+
 def display_root(project_dir):
     """The run's project root as the console STATES it: absolute, then marked.
 

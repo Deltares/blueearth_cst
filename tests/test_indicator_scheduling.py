@@ -54,7 +54,7 @@ def test_simulation_startup_details_wait_for_header(
     paths = header.splitlines()[header.splitlines().index("Paths") + 1 :]
     assert paths[0].split()[0] == "config"
     assert "compute" not in details and "operation" not in details
-    assert details["water year"].startswith("Starts in")
+    assert details["water year"].startswith("starts in")
     if operation == "simulations-only":
         assert details["analysis"] == "Hydrological simulation"
         assert "indicator sets" not in details

@@ -1316,7 +1316,7 @@ def test_the_opening_block_states_the_basin_settings(tmp_path, capture_runs, cap
     lines = _group_lines(out, "settings")
 
     assert rows["region"] == "subbasin outlet (9.6660, 0.4476); uparea >= 100 km²"
-    assert rows["resolution"].startswith("0.00833 deg")
+    assert rows["resolution"].startswith("0.00833°  (approx 0.9 km")
     # The delineated box is the region row CONTINUING -- one setting, stated and
     # then answered -- so it carries no key of its own and is aligned into the
     # value column (`~22 x 22 km` at this latitude; a scale, hence `approx`).

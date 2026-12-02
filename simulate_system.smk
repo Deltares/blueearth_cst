@@ -265,7 +265,7 @@ def _header():
                 details["simulation results"] = "Reusing saved simulations"
         if INDICATOR_SETS:
             details["indicator sets"] = listed([item.set_id for item in INDICATOR_SETS])
-        details["water year"] = f"Starts in {resolve_water_year_start((_console_project.get('climate') or {}).get('water_year_start'))}"
+        details["water year"] = f"starts in {resolve_water_year_start((_console_project.get('climate') or {}).get('water_year_start'))}"
         analysis = "Indicators from saved simulations"
         if OPERATION != "indicators-only":
             analysis = "Hydrological simulation and indicators" if INDICATOR_SETS else "Hydrological simulation"

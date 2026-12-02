@@ -1417,7 +1417,7 @@ def _header():
                 "future periods": listed([f"{start}–{end}" for start, end in future_horizons.values()]),
                 "emissions scenarios": listed(scenarios),
                 **projection_run_settings(models, scenarios, COMBINATIONS, VARIABLE_SPEC),
-                "water year": f"Starts in {resolve_water_year_start(climate_cfg.get('water_year_start'))}",
+                "water year": f"starts in {resolve_water_year_start(climate_cfg.get('water_year_start'))}",
                 "spatial aggregation": "Area-weighted mean",
             },
         )

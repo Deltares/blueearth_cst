@@ -420,7 +420,7 @@ def _header():
                 "weather realizations": RLZ_NUM,
                 "climate perturbations": ST_NUM,
                 "scenario series": len(SCENARIO_ROWS),
-                "water year": f"Starts in {_generation_request['water_year_start'].title()}",
+                "water year": f"starts in {_generation_request['water_year_start'].title()}",
             },
         )
     except Exception as exc:  # noqa: BLE001 -- never break a run over a banner
