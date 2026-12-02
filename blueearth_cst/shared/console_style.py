@@ -851,6 +851,7 @@ def run_summary(
     failed=False,
     log_parts_dir=None,
     warnings=None,
+    warning_modules=None,
 ):
     """Return the end-of-run console block for an ``onsuccess``/``onerror``.
 
@@ -919,6 +920,9 @@ def run_summary(
     # Snakefile that declared the tally is the one that reads it back.
     if warnings:
         head = f"{head}  |  {plural(warnings, 'warning')}"
+        if warning_modules:
+            # Which module raised it: where in the log to look.
+            head = f"{head} ({', '.join(warning_modules)})"
     # Coloured HERE, unlike `rule_banner`, and the difference is where the
     # string goes: a banner reaches a log file and an error block, where an
     # escape code is corruption. This block reaches the console and nothing

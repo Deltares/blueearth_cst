@@ -198,6 +198,14 @@ def _compact_log_line(text):
     # SINGLE trailing stop goes, so an ellipsis (`Writing...`) is left alone.
     if message.endswith(".") and not message.endswith(".."):
         message = message[:-1]
+    if level == "WARNING" and any(
+        module == demoted and message.startswith(prefix)
+        for demoted, prefix in _DEMOTED_WARNINGS
+    ):
+        # An EXPECTED step hydromt reports at WARNING (WF1's base build writes
+        # no forcing before rule 1.09 adds it): an INFO row, so the run does
+        # not show a warning that its verdict does not count.
+        level = "INFO"
     return _log_row_text(hms, module, level, message) + ("\n" if had_newline else "")
 
 

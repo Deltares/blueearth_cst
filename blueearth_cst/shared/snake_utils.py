@@ -1091,6 +1091,22 @@ def warning_count():
         return None
 
 
+def warning_modules():
+    """The distinct modules that raised this run's warning rows, sorted.
+
+    Read from the same tally as :func:`warning_count`, which records one
+    module per row; empty when untracked or clean.
+    """
+    path = os.environ.get(_WARNING_TALLY_ENV)
+    if not path:
+        return []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return sorted({line.strip() for line in handle if line.strip()})
+    except OSError:
+        return []
+
+
 def save_figure(
     path, module="plot", fig=None, *, annotation="none", title="", caption="", **kwargs
 ):

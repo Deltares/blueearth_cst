@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.config_composition import compose_config
 from blueearth_cst.shared.workflow_archive_launch import non_producing_invocation
-from blueearth_cst.shared.snake_utils import declare_catalog_overlays, catalog_root, declare_path_tokens, declare_project_root, declare_warning_tally, patch_psutil_windows_benchmark, warning_count
+from blueearth_cst.shared.snake_utils import declare_catalog_overlays, catalog_root, declare_path_tokens, declare_project_root, declare_warning_tally, patch_psutil_windows_benchmark, warning_count, warning_modules
 from blueearth_cst.shared.wf3_science import index_width
 from blueearth_cst.shared.console_style import declared_step
 from blueearth_cst.shared.console_style import install_console_style, open_run_header, pre_dag_step, RuleRegistry, rule_banner, run_summary, target_banner
@@ -387,6 +387,7 @@ def _summary(failed):
                 failed=failed,
                 log_parts_dir=LOG_PARTS_DIR,
                 warnings=warning_count(),
+                warning_modules=warning_modules(),
             )
             + "\n"
         )

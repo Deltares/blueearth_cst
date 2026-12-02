@@ -17,7 +17,7 @@ from snakemake.exceptions import WorkflowError
 # See dev/records/milestones/r03/model-builder-design.md §3.
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, text_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
-from blueearth_cst.shared.snake_utils import declare_catalog_overlays, ADVANCED_SETTINGS, DEFAULT_BASIN_INDEX, DEFAULT_HYDROGRAPHY, catalog_root, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, listed, patch_psutil_windows_benchmark, region_rule, resolve_water_year_start, spatial_units_rule, warning_count, window_year_pair
+from blueearth_cst.shared.snake_utils import declare_catalog_overlays, ADVANCED_SETTINGS, DEFAULT_BASIN_INDEX, DEFAULT_HYDROGRAPHY, catalog_root, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, listed, patch_psutil_windows_benchmark, region_rule, resolve_water_year_start, spatial_units_rule, warning_count, warning_modules, window_year_pair
 from blueearth_cst.shared.console_style import defer_input_check, defer_warning, install_console_style, open_run_header, RuleRegistry, rule_banner, run_header, run_summary, source_variable_labels, target_banner, warn_if_project_dir_in_repo
 from blueearth_cst.shared.console_style import header_config_path
 from blueearth_cst.shared.config_composition import compose_config
@@ -1381,6 +1381,7 @@ def _summary(failed):
                 failed=failed,
                 log_parts_dir=LOG_PARTS_DIR,
                 warnings=warning_count(),
+                warning_modules=warning_modules(),
             )
             + "\n"
         )

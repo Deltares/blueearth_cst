@@ -403,7 +403,17 @@ def build_command(
 # alone does not establish the encoding of child output.
 
 _RULE_WIDTH = 80
-_RULE = "=" * _RULE_WIDTH
+# The light rule every workflow's closing band uses, not a heavier `=` of its own.
+_RULE = "─" * _RULE_WIDTH
+
+
+def _rule() -> str:
+    """The rule at console width, in ASCII where stdout cannot encode it."""
+    try:
+        _RULE[:1].encode(getattr(sys.stdout, "encoding", None) or "utf-8")
+    except (LookupError, UnicodeEncodeError):
+        return "-" * _console_width()
+    return _RULE[: _console_width()]
 
 
 def _enable_utf8_stdout() -> None:
@@ -438,9 +448,9 @@ def _handoff_label(name: str) -> str:
 
 
 def _banner(head: str) -> list[str]:
-    """A rule, one head line, a rule -- the wrapper announcing a block."""
-    rule = _RULE[: _console_width()]
-    return [rule, *_wrap_console(head, initial="  ", continuation="  "), rule]
+    """A light rule, then the head at column 0, like a status tally."""
+    rule = _rule()
+    return [rule, *_wrap_console(head)]
 
 
 def _console_width() -> int:
@@ -556,7 +566,7 @@ def _handoff(tag: str, detail: str, *, note: str | None = None) -> str:
     options continue on indented lines. A blank line separates the command
     from the title so the title does not read as part of the command.
     """
-    lines = [_RULE[: _console_width()], *_wrap_console(f"{tag}  --  {detail}")]
+    lines = [_rule(), *_wrap_console(f"{tag}  --  {detail}")]
     if note:
         # A blank line parts the title from the long command under it.
         lines.extend(["", note])
@@ -658,7 +668,7 @@ def _console_block(
                     )
                 )
     if close:
-        lines.extend(["", _RULE[: _console_width()]])
+        lines.extend(["", _rule()])
     return "\n".join(lines)
 
 
@@ -1077,7 +1087,7 @@ def _closing_block(
 
     groups: list[tuple[str, list[Any]]] = []
     if ran:
-        groups.append(("ran", [(_label(name), outcome) for name, outcome in ran]))
+        groups.append(("Ran", [(_label(name), outcome) for name, outcome in ran]))
     elif manifest["no_op"]:
         groups.append(("nothing ran -- every workflow was disabled", []))
     pending = [
@@ -1086,13 +1096,18 @@ def _closing_block(
         if workflow.get("pending_reason")
     ]
     if pending:
-        groups.append(("pending -- DAG not inspected", pending))
+        groups.append(("Pending -- DAG not inspected", pending))
 
     if counted or unavailable:
+        # Each count names the modules that raised it, so the verdict says
+        # what to look at: `1 (diagnostics)`, not a bare `1`.
         groups.append(
             (
-                "warnings",
-                [(_label(name), str(count)) for name, count in counted.items()]
+                "Warnings",
+                [
+                    (_label(name), _warning_cell(count, manifest["workflows"][name]))
+                    for name, count in counted.items()
+                ]
                 + [(_label(name), "count unavailable") for name in unavailable],
             )
         )
@@ -1108,7 +1123,7 @@ def _closing_block(
     run_summary_path = summary_path(manifest_path)
     if run_summary_path.is_file():
         wrote.append(("run summary", _under_project(run_summary_path, project_dir)))
-    groups.append(("wrote", wrote))
+    groups.append(("Wrote", wrote))
 
     not_run = [
         name
@@ -1139,13 +1154,21 @@ def _closing_block(
             )
             if diagnosis is not None:
                 groups.append((diagnosis, []))
-    block = _console_block(head, groups, close=True)
+    # Flat, like the opening block and every workflow region: labels and rows
+    # at column 0 under Title Case headings.
+    block = _console_block(head, groups, close=True, flat=True)
     if not colour:
         return block
     return "\n".join(
         _ansi(line, _ANSI_FAIL) if "FAILED" in line else line
         for line in block.split("\n")
     )
+
+
+def _warning_cell(count: int, workflow: Mapping[str, Any]) -> str:
+    """``3 (diagnostics, forcing)``: a warning count and the modules that raised it."""
+    modules = workflow.get("warning_modules") or []
+    return f"{count} ({', '.join(modules)})" if modules else str(count)
 
 
 def _under_project(path: Path, project_dir: Path) -> str:
@@ -2170,9 +2193,9 @@ def _run_owned(
                     os.environ[RUN_WARNING_TALLY_ENV] = previous_tally
                 try:
                     with warning_path.open(encoding="utf-8") as handle:
-                        workflow["warning_count"] = sum(
-                            1 for line in handle if line.strip()
-                        )
+                        raised = [line.strip() for line in handle if line.strip()]
+                    workflow["warning_count"] = len(raised)
+                    workflow["warning_modules"] = sorted(set(raised))
                 except FileNotFoundError:
                     workflow["warning_count"] = 0 if tracking_warnings else None
                 except OSError:

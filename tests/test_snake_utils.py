@@ -3238,6 +3238,19 @@ def test_tee_mutes_the_hydromt_cli_update_chatter(tmp_path, capsys, row):
     assert row.split(" - ", 2)[2].rstrip() in log.read_text(encoding="utf-8")
 
 
+def test_compaction_reports_the_expected_empty_forcing_step_at_info():
+    """WF1's base build writes no forcing yet; that is a step, not a warning."""
+    raw = (
+        "2026-12-02 13:51:51,001 - hydromt.wflow - forcing - WARNING - "
+        "Write forcing skipped: dataset is empty (no variables or data).\n"
+    )
+    assert _compact_log_line(raw).endswith(
+        " - forcing - Write forcing skipped: dataset is empty (no variables or data)\n"
+    )
+    other = raw.replace(" - forcing - ", " - model - ")
+    assert " - model - WARNING - " in _compact_log_line(other)
+
+
 def test_paint_body_demotes_the_empty_forcing_warning():
     """Painted as body, text and level untouched; any other WARNING stays orange."""
     demoted = [
@@ -4538,6 +4551,19 @@ def test_run_summary_verdict_carries_the_warning_count(tmp_path, monkeypatch):
     )
     assert out.splitlines()[0].startswith(
         "── wf1 completed in 0:07:16  |  2 warnings "
+    ), out
+    # Naming the modules says where in the log to look.
+    out = cs.run_summary(
+        "wf1",
+        "p",
+        "l.log",
+        "b.md",
+        elapsed_seconds=436,
+        warnings=su.warning_count(),
+        warning_modules=su.warning_modules(),
+    )
+    assert out.splitlines()[0].startswith(
+        "── wf1 completed in 0:07:16  |  2 warnings (heartbeat, plot) "
     ), out
 
 
