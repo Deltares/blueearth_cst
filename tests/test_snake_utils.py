@@ -3226,6 +3226,10 @@ def test_console_scheduler_chatter_is_muted():
         "14:02:03 - log - HydroMT version: 1.3.1\n",
         "14:02:03 - model - update: setup_precip_forcing\n",
         "14:02:03 - model - setup_temp_pet_forcing.pet_method=debruin\n",
+        # The model build's per-layer and per-file rows (finding 17, t062).
+        "14:02:03 - landuse - Deriving vegetation_kext using average resampling (nodata=-999.0)\n",
+        "14:02:03 - geoms - Writing to <model>/staticgeoms/region.geojson\n",
+        "14:02:03 - wflow_base - toml_output set to None, skipping adding gauge specific outputs to the toml\n",
     ],
 )
 def test_tee_mutes_the_hydromt_cli_update_chatter(tmp_path, capsys, row):

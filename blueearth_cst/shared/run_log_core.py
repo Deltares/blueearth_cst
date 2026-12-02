@@ -1073,6 +1073,13 @@ _TEE_CONSOLE_MUTED = (
     # elapsed time; either way this row lands next to a second statement of
     # itself. The size and step count stay in the log part.
     ("fetch", "Wrote raw "),
+    # WF1's model build, one row per derived LAYER or written GEOMETRY: about
+    # thirty rows a build that restate the parameterization steps the build's
+    # own summary row names (`model - Wflow-SBM model written ...; steps:`).
+    # The log part keeps every layer and file.
+    ("landuse", "Deriving "),
+    ("geoms", "Writing to "),
+    ("wflow_base", "toml_output set to None"),
 )
 
 
