@@ -57,6 +57,7 @@ from blueearth_cst.shared.snake_utils import (
     DEFAULT_HYDROGRAPHY,
     listed,
     log_row,
+    plural,
 )
 from blueearth_cst.shared.wf3_science import job_catalogs
 from blueearth_cst.spatial.delineate_region import delineate_region, read_region
@@ -553,6 +554,66 @@ def _coerce_store_dtypes(ds):
     return ds
 
 
+def _uncovered_sides(read_bounds, cell_bounds, resolution):
+    """Name the sides of ``cell_bounds`` that a read over ``read_bounds`` misses.
+
+    Both are ``(west, south, east, north)``; a side within 1 % of a read cell
+    counts as covered, so axis rounding never trips the check.
+    """
+    tolerance = 0.01 * resolution
+    west, south, east, north = read_bounds
+    cell_west, cell_south, cell_east, cell_north = cell_bounds
+    gaps = {
+        "west": west > cell_west + tolerance,
+        "south": south > cell_south + tolerance,
+        "east": east < cell_east - tolerance,
+        "north": north < cell_north - tolerance,
+    }
+    return [side for side, missed in gaps.items() if missed]
+
+
+def _target_grid_dem(catalog, hydrography, ds, time_range=None):
+    """Average the hydrography DEM onto every output cell of ``ds``.
+
+    The DEM is read over the output cells' bounds plus ``_DEM_BUFFER_CELLS``.
+    A read that misses part of an edge cell is refused: the cell would get no
+    or a partial elevation, and HydroMT's lapse correction fills a missing
+    elevation with zero, silently keeping sea-level temperature there (t060,
+    stores written before revision 2).
+    Cells the DEM itself has no data for, such as open sea, stay empty and
+    are reported in one warning row.
+    """
+    dem = catalog.get_rasterdataset(
+        hydrography,
+        bbox=ds.raster.bounds,
+        time_range=time_range,
+        buffer=_DEM_BUFFER_CELLS,
+        variables=["elevtn"],
+    )
+    # HydroMT clips in the DEM's CRS, so compare there, in DEM cell units.
+    missed = _uncovered_sides(
+        dem.raster.bounds,
+        ds.raster.transform_bounds(dem.raster.crs),
+        min(abs(r) for r in dem.raster.res),
+    )
+    if missed:
+        raise ValueError(
+            f"{hydrography} does not cover the {'/'.join(missed)} edge of the "
+            f"store cells {ds.raster.bounds}; the DEM must extend over the "
+            "region plus one forcing cell to give every cell its elevation"
+        )
+    dem = dem.raster.reproject_like(ds, method="average")
+    empty = int(dem.raster.mask_nodata().isnull().sum())
+    if empty:
+        log_row(
+            f"{hydrography} has no elevation for {plural(empty, 'store cell')}; "
+            "a lapse correction treats them as sea level",
+            module="extract",
+            level="WARNING",
+        )
+    return dem
+
+
 def _extract_recipe_fields(
     catalog, recipe, *, bbox, requested, hydrography, oro_out, domain
 ):
@@ -613,12 +674,7 @@ def _extract_recipe_fields(
     ds = ds.sel(time=slice(start, end))
     if companion is not None:
         companion = companion.sel(time=slice(start, end))
-        dem = catalog.get_rasterdataset(
-            hydrography,
-            bbox=ds.raster.bounds,
-            buffer=_DEM_BUFFER_CELLS,
-            variables=["elevtn"],
-        ).raster.reproject_like(ds, method="average")
+        dem = _target_grid_dem(catalog, hydrography, ds)
         source_dem = None
         if recipe.temp_correction:
             source_dem = catalog.get_rasterdataset(
@@ -888,14 +944,9 @@ def prep_historical_climate(
                 f"Using {hydrography} orography to downscale ERA5 companion fields for {clim_source}",
                 module="extract",
             )
-            dem = data_catalog.get_rasterdataset(
-                hydrography,
-                bbox=ds.raster.bounds,
-                time_range=(starttime, endtime),
-                buffer=_DEM_BUFFER_CELLS,
-                variables=["elevtn"],
+            dem = _target_grid_dem(
+                data_catalog, hydrography, ds, time_range=(starttime, endtime)
             )
-            dem = dem.raster.reproject_like(ds, method="average")
             # Resample the remaining variables onto the precipitation grid.
             log_row(
                 f"Downscaling ERA5 companion fields to the {clim_source} grid",
