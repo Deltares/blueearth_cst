@@ -187,7 +187,7 @@ def write_basin_cell_mask(climate_nc, region_gdf, out_csv):
     frame.to_csv(out_csv, index=False)
     log_row(
         f"Basin intersects {len(frame)} of {len(lats) * len(lons)} extracted grid cells "
-        f"-> {os.path.basename(str(out_csv))}",
+        f"→ {os.path.basename(str(out_csv))}",
         module="extract",
     )
     return frame
@@ -207,7 +207,9 @@ _FLOOR_ADVISORY = (
 )
 
 
-def _check_window_coverage(ds, starttime, endtime, clim_source, enforce_min_years=True):
+def _check_window_coverage(
+    ds, starttime, endtime, clim_source, enforce_min_years=True, label="extracted period"
+):
     """Report what the extraction ACTUALLY covers, and enforce the floor if asked.
 
     The parse-time guard (``snake_utils.validate_historical_window``) can only
@@ -242,6 +244,7 @@ def _check_window_coverage(ds, starttime, endtime, clim_source, enforce_min_year
         resolve_coverage(bounds, starttime, endtime, clim_source),
         enforce_min_years=enforce_min_years,
         where=_FLOOR_REMEDY if enforce_min_years else _FLOOR_ADVISORY,
+        label=label,
     )
 
 
@@ -1195,8 +1198,15 @@ def write_reused_store(
         if slice_start is not None:
             first = slice_start
         ds = _select_cells(stored, cells).sel(time=slice(first, last))
+        # A reused store was not extracted by this job: say "period", and let
+        # the `Reusing <store>` row that follows say where it came from.
         _check_window_coverage(
-            ds, starttime, endtime, clim_source, enforce_min_years=enforce_min_years
+            ds,
+            starttime,
+            endtime,
+            clim_source,
+            enforce_min_years=enforce_min_years,
+            label="period",
         )
         time_encoding = _sliced_time_encoding(stored["time"], ds["time"])
         # Set on the dataset's own variables: ``ds[name]`` is a new DataArray for
@@ -1350,7 +1360,7 @@ def _slice_covering_store(sm, region, record, parts) -> bool:
             job_catalogs(sm), record["bindings"]
         ),
     ):
-        label = f"{data_reuse.project_label(store)}/{store.name}"
+        label = reused_store_label(store, parts["climate_nc"])
         write_reused_store(
             store,
             parts["climate_nc"],
@@ -1372,7 +1382,7 @@ def _slice_covering_store(sm, region, record, parts) -> bool:
             reasons.append(f"{label}: {'; '.join(failures)}")
             continue
         log_row(
-            f"Reusing {label} for {window[0][:10]}..{window[1][:10]}",
+            f"Reusing {label}",
             module="extract",
         )
         return True
@@ -1382,6 +1392,22 @@ def _slice_covering_store(sm, region, record, parts) -> bool:
         module="extract",
     )
     return False
+
+
+def reused_store_label(store, climate_nc) -> str:
+    """How a ``Reusing`` row names ``store`` for the store writing ``climate_nc``.
+
+    A store beside this one, in the same project's historical root, is named
+    by its full path, which ``log_row`` prints as ``<climate>/<store>``; a
+    store in another project keeps its ``<trial>/<project>/<store>`` label.
+    """
+    from blueearth_cst.shared import data_reuse
+
+    own_root = Path(climate_nc).resolve().parent.parent
+    store = Path(store).resolve()
+    if store.parent == own_root:
+        return store.as_posix()
+    return f"{data_reuse.project_label(store)}/{store.name}"
 
 
 def _slice_prepared_store(sm, region, parts) -> dict:

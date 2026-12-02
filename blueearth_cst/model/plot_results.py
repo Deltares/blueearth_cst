@@ -467,13 +467,11 @@ def analyse_wflow_historical(
     Folder_tables = os.path.join(Folder_eval, "tables")
     os.makedirs(Folder_tables, exist_ok=True)
     df_perf_all.to_csv(os.path.join(Folder_tables, "performance_indicators.csv"))
+    table = os.path.join(Folder_tables, "performance_indicators.csv")
     _log(
-        (
-            "Performance indicator table written to"
-            if len(df_perf_all.columns)
-            else "No observation-based performance indicators computed"
-        )
-        + " → performance_indicators.csv"
+        f"Performance indicator table written → {table}"
+        if len(df_perf_all.columns)
+        else f"No observation-based performance indicators computed; empty table → {table}"
     )
 
     ### End of the function ###
