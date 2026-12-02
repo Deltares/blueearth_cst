@@ -1346,21 +1346,20 @@ def draw_raster_map(
         present = sorted(
             i for i, share in shares.items() if share >= classes.key_min_share
         )
-        cmap = ListedColormap([*classes.colors, classes.unclassified_color])
-        cmap.set_bad(classes.missing_color)
+        cmap = ListedColormap([*classes.colors, classes.unclassified_color]).with_extremes(
+            bad=classes.missing_color
+        )
         norm = BoundaryNorm(np.arange(len(codes) + 2) - 0.5, cmap.N)
         displayed = index
     elif scale.status == "available":
-        cmap = ListedColormap(scale.colors)
-        cmap.set_under(scale.under_color)
-        cmap.set_over(scale.over_color)
-        cmap.set_bad(scale.missing_color)
+        cmap = ListedColormap(scale.colors).with_extremes(
+            under=scale.under_color, over=scale.over_color, bad=scale.missing_color
+        )
         clip = scale.extend == "neither"
         norm = _ClosedUpperBoundaryNorm(scale.boundaries, cmap.N, clip=clip)
         displayed = values
     else:
-        cmap = ListedColormap(["#eeeeee"])
-        cmap.set_bad(scale.missing_color)
+        cmap = ListedColormap(["#eeeeee"]).with_extremes(bad=scale.missing_color)
         norm = None
         displayed = np.ma.array(np.zeros(values.shape), mask=np.ma.getmaskarray(values))
     mesh = ax.pcolormesh(
