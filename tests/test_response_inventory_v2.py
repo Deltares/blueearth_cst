@@ -133,8 +133,10 @@ def test_native_artifacts_not_accepted_as_retained_inputs(v2):
 def test_reader_source_change_requires_new_experiment(v2, monkeypatch):
     root, _, records, temporal = v2
     publish_response_inventory_v2(root, records, temporal)
+    # Change every digest variant, as a source edit would: an LF checkout's
+    # raw-byte digest equals the recorded revision otherwise.
     monkeypatch.setattr(
-        response_inventory, "response_reader_revision", lambda: "0" * 64
+        response_inventory, "_reader_digest", lambda digest_file: "0" * 64
     )
     with pytest.raises(ResponseReaderUnavailable, match="new experiment_name"):
         read_response_inventory_v2(root)
