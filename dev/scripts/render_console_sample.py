@@ -17,8 +17,9 @@ and every re-render diffed against the last.
 One spec per workflow in `console_sample_specs.py`; a new workflow costs a
 spec rather than a script. Writes `<name>.clean.txt` per workflow, plus
 `<name>.failed.txt` for a workflow whose spec carries a `Failure`, plus
-`transcripts.json`, into this script's own directory unless `--out` says
-otherwise.
+`transcripts.json`, into the checkout's ignored `.tmp/console/` unless `--out`
+says otherwise. (It used to default to this script's own directory, which left
+untracked transcripts in `dev/scripts/`.)
 
 A run has two shapes a reviewer has to see, not one. The success shape ends
 with rule `all` listing its targets; the failure shape never reaches `all`, and
@@ -28,7 +29,7 @@ its tail is the only place the log-parts directory is named. A spec without a
 Run it to see what a console change actually looks like without executing a
 workflow -- which is how the 2026-09-17 styling pass was reviewed:
 
-    pixi run python dev/scripts/render_console_sample.py --out .tmp/console
+    pixi run python dev/scripts/render_console_sample.py
 
 `dev/scripts/` because it inspects the repo and is never part of a run.
 """
@@ -46,7 +47,8 @@ from pathlib import Path
 from blueearth_cst.shared import console_style as cs
 from blueearth_cst.shared import snake_utils as su
 
-HERE = Path(__file__).parent
+#: Where transcripts are written; `main` replaces it with `--out` when given.
+HERE = Path(__file__).resolve().parents[2] / ".tmp" / "console"
 
 #: The real clocks, captured before any render swaps a fake one in.
 _REAL_SU = (su.time, su.datetime)
@@ -294,7 +296,7 @@ def main(out_dir=None):
     global HERE
     if out_dir:
         HERE = Path(out_dir)
-        HERE.mkdir(parents=True, exist_ok=True)
+    HERE.mkdir(parents=True, exist_ok=True)
 
     payload = {}
     clean_only = []
