@@ -1084,9 +1084,9 @@ def test_runner_warning_summary_counts_only_this_invocation(
         assert (
             f"run_workflows {'FAILED' if fails else 'done'} with 3 warnings" in output
         )
-        assert _group_rows(output, "warnings") == {
-            "wf0": "analyze_climate      1",
-            "wf2": "analyze_projections  2",
+        assert _group_rows(output, "Warnings") == {
+            "wf0": "analyze_climate      1 (fixture)",
+            "wf2": "analyze_projections  2 (fixture)",
         }
         assert os.environ[rw.RUN_WARNING_TALLY_ENV] == inherited
         assert not list((project / "config/_engine/invocations").glob(".*.warnings"))
@@ -1316,7 +1316,7 @@ def test_the_opening_block_states_the_basin_settings(tmp_path, capture_runs, cap
     lines = _group_lines(out, "settings")
 
     assert rows["region"] == "subbasin outlet (9.6660, 0.4476); uparea >= 100 km²"
-    assert rows["resolution"].startswith("0.00833 deg")
+    assert rows["resolution"].startswith("0.00833°  (approx 0.9 km")
     # The delineated box is the region row CONTINUING -- one setting, stated and
     # then answered -- so it carries no key of its own and is aligned into the
     # value column (`~22 x 22 km` at this latitude; a scale, hence `approx`).
@@ -1461,7 +1461,7 @@ def test_closing_block_names_what_ran_how_long_and_where_it_landed(
     _, out, project_dir = _run_and_capture(tmp_path, capsys, flags)
     root = str(project_dir).replace(os.sep, "/")
     assert re.search(r"run_workflows done in \d+:\d{2}:\d{2}", out)
-    wrote = _group_rows(out, "wrote")
+    wrote = _group_rows(out, "Wrote")
     assert wrote["project"] == root
     # Rows under the project use the token the project row defines.
     assert wrote["logs"].startswith("<project>/logs/")
@@ -1470,7 +1470,7 @@ def test_closing_block_names_what_ran_how_long_and_where_it_landed(
     assert "invocation" not in wrote and "commands" not in wrote
     # `ran` lists what was invoked, in order, and nothing else -- a group headed
     # "ran" naming a workflow that did not is worse than not printing it.
-    ran = out.split("\n  ran\n")[1].split("\n\n")[0].splitlines()
+    ran = out.split("\nRan\n")[1].split("\n\n")[0].splitlines()
     assert [line.split()[0] for line in ran] == ["wf0", "wf1", "wf3", "wf4"]
 
 
@@ -1584,7 +1584,7 @@ def test_a_no_op_invocation_says_so_rather_than_printing_empty_groups(
     )
     assert "nothing to invoke -- 0 of 5 workflows are enabled here" in out
     assert "nothing ran -- every workflow was disabled" in out
-    assert "  ran" not in out.splitlines()
+    assert "Ran" not in out.splitlines()
     assert "  sequence" not in out
 
 
@@ -1595,7 +1595,8 @@ def test_console_unicode_is_limited_to_selected_sequence_arrow(
     flags["analyze_projections"] = "false"
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
     out.encode("utf-8")
-    assert set(out) - set(map(chr, range(128))) == {"→", "·"}
+    # The light rule is the closing band's, with an ASCII fallback (`_rule`).
+    assert set(out) - set(map(chr, range(128))) == {"→", "·", "─"}
 
 
 def test_the_runner_tells_its_children_the_workflow_is_already_named(

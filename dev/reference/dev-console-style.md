@@ -43,9 +43,14 @@ and continues the `[n/N]` counter through the `CST_SIMULATION_PROGRESS` handoff 
 
 WF4 rule rows show canonical run IDs directly, for example `[run_02]`. The **parallel simulations** setting shows the concurrency limit and Julia threads per simulation. Model cell counts and raw grid estimates feed batch sizing.
 
-The summary line counts jobs, then rules by status (`12 jobs  |  3 scheduled  |  3 up to date  |  1 off  |
-3 completed`). It excludes target collectors such as `all`; unknown or unlisted work is reported rather than
+The summary line counts jobs, then rules by status, naming the rule unit (`12 jobs in 3 rules  |
+3 rules up to date  |  1 off  |  3 completed`); the `[x/N]` progress counter counts jobs. It excludes target collectors such as `all`; unknown or unlisted work is reported rather than
 silently counted as reused.
+
+A project catalog that redefines a source of an earlier catalog (an overlay) is stated once, as the
+**catalog overlay** Run settings row (`era5 (era5_staged_overlay.yml)`). HydroMT's per-load `overwriting data
+source` warnings for those declared names stay in the log parts and leave the console; an overwrite of
+any other source still prints. The runner prints its configuration-capture records in the same row format.
 
 ## Planning and no-op runs
 
@@ -78,6 +83,8 @@ block. Destructive rebuilds retain their full validation before erasing outputs.
 The forcing settings appear once per invocation within the first consumer's opening block, after
 **Snakemake command** and before the work plan. The section uses the same cyan heading and aligned
 label–value rows as the other workflow sections. Narrow terminals stack the values under the labels.
+When WF1 builds several forcing sets, the section names each set, gives one datasets row per set,
+and prints method rows once when every set shares them (per set, prefixed with its id, otherwise).
 When WF3 reuses an existing collection without launching a generation pass, it prints the section
 before the reuse verdict. The preparation progress line stays at the admission boundary.
 Timestamped subsystem rows report processing within a workflow; repeated configuration reads do

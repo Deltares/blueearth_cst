@@ -131,13 +131,13 @@ def test_numbers_sort_lexicographically(rules):
 def test_head_says_all_to_run_when_nothing_is_up_to_date(rules):
     rules({"a": "1.01", "b": "1.02"})
     head, _ = cs._plan_lines({"a": 1, "b": 1})
-    assert head == "2 jobs  |  2 scheduled  |  0 up to date"
+    assert head == "2 jobs in 2 rules  |  0 rules up to date"
 
 
 def test_head_names_both_halves_on_a_partial_run(rules):
     rules({"a": "1.01", "b": "1.02", "c": "1.03"})
     head, _ = cs._plan_lines({"a": 1})
-    assert head == "1 job  |  1 scheduled  |  2 up to date"
+    assert head == "1 job in 1 rule  |  2 rules up to date"
 
 
 def test_head_always_carries_the_job_count(rules):
@@ -153,7 +153,7 @@ def test_head_always_carries_the_job_count(rules):
 def test_a_single_rule_is_not_pluralized(rules):
     rules({"a": "1.01"})
     head, _ = cs._plan_lines({"a": 1})
-    assert head == "1 job  |  1 scheduled  |  0 up to date"
+    assert head == "1 job in 1 rule  |  0 rules up to date"
 
 
 # --- the rows ---------------------------------------------------------------
@@ -210,7 +210,7 @@ def test_pre_dag_steps_are_listed_in_number_order(rules, monkeypatch):
 
     head, rows = cs._plan_lines({"generate": 1, "perturb": 12})
 
-    assert head == ("13 jobs  |  2 scheduled  |  1 up to date  |  2 completed")
+    assert head == ("13 jobs in 2 rules  |  1 rule up to date  |  2 completed")
     assert [(text.split(), state) for text, state in rows[1:]] == [
         (["reuse", "cached", "-"], False),
         (["done", "plan", "-"], False),
@@ -251,7 +251,7 @@ def test_every_rule_up_to_date_still_renders(rules):
     """Reachable when only the excluded `all` job remains."""
     rules({"a": "1.01"})
     head, rows = cs._plan_lines({"all": 1})
-    assert head == "0 jobs  |  0 scheduled  |  1 up to date"
+    assert head == "0 jobs in 0 rules  |  1 rule up to date"
     assert not any(">" in text for text, _ in rows)
 
 
@@ -284,7 +284,7 @@ def test_a_rule_behind_a_checkpoint_shows_its_planned_count(rules, monkeypatch):
     rules({"publish": "4.06", "plan": "4.07", "derive": "4.08", "done": "4.05"})
     monkeypatch.setattr(cs, "_AFTER_CHECKPOINT_RULES", {"plan": 1, "derive": 1})
     head, rows = cs._plan_lines({"publish": 1})
-    assert head == "3 jobs  |  3 scheduled  |  1 up to date"
+    assert head == "3 jobs in 3 rules  |  1 rule up to date"
     texts = [(text.split(), state) for text, state in rows[3:]]
     assert texts == [(["run", "plan", "1"], True), (["run", "derive", "1"], True)]
 
@@ -294,7 +294,7 @@ def test_a_checkpoint_rule_without_a_planned_count_shows_unknown(rules, monkeypa
     monkeypatch.setattr(cs, "_AFTER_CHECKPOINT_RULES", {"plan": None})
     head, rows = cs._plan_lines({"publish": 1})
     assert rows[2][0].split() == ["run", "plan", "?"]
-    assert head == "1 job  |  2 scheduled  |  0 up to date"
+    assert head == "1 job in 2 rules  |  0 rules up to date"
 
 
 def test_a_checkpoint_rule_with_jobs_shows_its_count(rules, monkeypatch):
@@ -340,7 +340,7 @@ def test_a_switched_off_rule_reads_off_not_reuse(rules, tmp_path):
         ["run", "prepare", "1"],
         ["off", "plot", "-"],
     ]
-    assert head == "1 job  |  1 scheduled  |  1 up to date  |  1 off"
+    assert head == "1 job in 1 rule  |  1 rule up to date  |  1 off"
     assert [state for _, state in rows[1:]] == [False, True, False]
 
 
@@ -384,7 +384,7 @@ def test_switched_off_checkpoint_rules_are_off_not_run(rules, monkeypatch):
     monkeypatch.setattr(cs, "_AFTER_CHECKPOINT_RULES", {"plan": 1, "derive": 1})
     monkeypatch.setattr(cs, "_OFF_RULES", {"plan", "derive"})
     head, rows = cs._plan_lines({"publish": 1})
-    assert head == "1 job  |  1 scheduled  |  0 up to date  |  2 off"
+    assert head == "1 job in 1 rule  |  0 rules up to date  |  2 off"
     assert [text.split()[0] for text, _ in rows[1:]] == ["run", "off", "off"]
 
 

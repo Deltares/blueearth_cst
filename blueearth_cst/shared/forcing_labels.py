@@ -66,6 +66,22 @@ def variable_label(
     return carried_label(carrier, source)
 
 
+def recipe_label(recipe: ForcingRecipe | Mapping[str, object]) -> str:
+    """:func:`forcing_label` of a RECORDED recipe (a run's archived provenance).
+
+    For legends that name a forcing set by its datasets rather than by its id:
+    ``eobs_rain`` reads ``E-OBS with ERA5 temperature and PET``.
+    """
+    if isinstance(recipe, Mapping):
+        recipe = read_forcing_recipe(recipe)
+    rain = DATASET_NAMES.get(recipe.precip_source, recipe.precip_source)
+    companion = DATASET_NAMES.get(recipe.temp_pet_source, recipe.temp_pet_source)
+    if companion == rain:
+        return rain
+    weather = "temperature and PET" if recipe.pet_mode == "computed" else "temperature"
+    return f"{rain} with {companion} {weather}"
+
+
 def forcing_label(
     precip_source: str, forcing: Mapping[str, object] | None = None
 ) -> str:

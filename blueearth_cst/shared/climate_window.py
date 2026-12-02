@@ -93,7 +93,7 @@ class WindowCoverage:
         """Does the DELIVERED span reach ``MIN_HISTORICAL_YEARS``?"""
         return meets_min_historical_years(self.effective_start, self.effective_end)
 
-    def describe(self) -> str:
+    def describe(self, label: str = "extracted period") -> str:
         """The one line every caller logs: requested, delivered, and how long.
 
         When nothing was narrowed the two spans are the SAME dates, and stating
@@ -105,10 +105,10 @@ class WindowCoverage:
         delivered = f"{self.effective_start.date()}..{self.effective_end.date()}"
         requested = f"{self.requested_start.date()}..{self.requested_end.date()}"
         if delivered == requested:
-            return f"{self.source}: extracted period {delivered} (~{format_years(self.years)} years)"
+            return f"{self.source}: {label} {delivered} (~{format_years(self.years)} years)"
         return (
             f"{self.source}: requested {requested}; "
-            f"extracted period {delivered} (~{format_years(self.years)} years)"
+            f"{label} {delivered} (~{format_years(self.years)} years)"
         )
 
 
@@ -195,6 +195,7 @@ def report_coverage(
     enforce_min_years: bool,
     where: str,
     module: str = "extract",
+    label: str = "extracted period",
 ) -> Optional[WindowCoverage]:
     """Log what a source delivered; raise only when the floor is BEING enforced.
 
@@ -209,7 +210,7 @@ def report_coverage(
     """
     if coverage is None:
         return None
-    log_row(coverage.describe(), module=module)
+    log_row(coverage.describe(label), module=module)
     if coverage.is_narrowed:
         log_row(
             f"{coverage.source}: staged data cover only part of "

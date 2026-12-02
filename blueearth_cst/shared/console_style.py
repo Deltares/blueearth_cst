@@ -58,6 +58,7 @@ from blueearth_cst.shared.run_log_core import (
     _CONSOLE_PATH_TOKENS_ENV,
     _declared_tokens,
     _shorten_console_paths,
+    declared_catalog_overlays,
 )
 from blueearth_cst.shared.snake_utils import (
     _ANSI_BODY,
@@ -380,6 +381,11 @@ _RULE_NUMBERS = {}
 # summary is absent, and trimming then does nothing.
 _RULE_SUMMARIES = {}
 
+#: Job rule name -> ``(base name, part)`` for rules banners declared with a
+#: ``part`` (see :func:`rule_banner`), so the FINISH line, which Snakemake
+#: reports by job rule name only, prints the same ``base  [part]`` grammar.
+_RULE_PARTS = {}
+
 
 # Steps a workflow completes before Snakemake builds its DAG -- WF3's planning in
 # scripts/generate_scenarios.py. They keep a rule number so the plan table reads
@@ -473,8 +479,13 @@ class RuleIdentity:
         """The rule's own ``name:``. A fan-out rule suffixes the part."""
         return self.name if part is None else f"{self.name}_{part}"
 
-    def banner(self, part=None, context=None) -> str:
-        """The ``message:`` string, with this rule's summary applied."""
+    def banner(self, part=None, context=None, label=None) -> str:
+        """The ``message:`` string, with this rule's summary applied.
+
+        ``label`` shows a member without making it part of the rule name, for
+        a shared rule that produces one store (WF1's 1.03 for the default
+        forcing source).
+        """
         # A fan-out part (WF1's per-recipe `plot_model_forcing_<recipe>`) is its
         # own rule name under this number, so it carries the switch too.
         # Otherwise the row mixes off and on names and reads as `reuse`.
@@ -492,6 +503,7 @@ class RuleIdentity:
             after_checkpoint=self.after_checkpoint,
             planned_jobs=self.planned_jobs,
             planned_from=self.planned_from,
+            part=part if part is not None else label,
         )
 
     def log(self, part=None) -> str:
@@ -668,6 +680,7 @@ def rule_banner(
     after_checkpoint=False,
     planned_jobs=None,
     planned_from=None,
+    part=None,
 ):
     """Return a rule's ``message:`` string: a numbered console banner.
 
@@ -775,8 +788,21 @@ def rule_banner(
     which Snakemake reports by rule name only, and ``name -> summary`` in
     ``_RULE_SUMMARIES`` for the once-per-rule trimming above. See those
     registries' comments.
+
+    ``part`` names a parse-time fan-out member (WF0's per-source
+    ``extract_climate_datasets_era5``) or the one store a shared rule
+    produces. It prints as the FIRST bracketed context field after the base
+    rule name, on the start and the finish line alike, so a generated rule
+    reads the way a wildcard job does (``extract_climate_datasets  [era5]``)
+    rather than with its member glued to the name.
     """
     _RULE_NUMBERS[name] = str(number)
+    shown = name
+    if part:
+        suffix = f"_{part}"
+        shown = name[: -len(suffix)] if name.endswith(suffix) else name
+        _RULE_PARTS[name] = (shown, str(part))
+        context = f"{part} | {context}" if context else str(part)
     if summary:
         _RULE_SUMMARIES[name] = summary
     if quiet_start:
@@ -787,7 +813,7 @@ def rule_banner(
         _AFTER_CHECKPOINT_RULES[name] = planned_jobs
     if planned_from:
         _PLANNED_FROM[name] = planned_from
-    tag = f"{rule_id(number)} {name}"
+    tag = f"{rule_id(number)} {shown}"
     if summary:
         tag = f"{tag} - {summary}"
     if not context:
@@ -825,6 +851,7 @@ def run_summary(
     failed=False,
     log_parts_dir=None,
     warnings=None,
+    warning_modules=None,
 ):
     """Return the end-of-run console block for an ``onsuccess``/``onerror``.
 
@@ -893,6 +920,9 @@ def run_summary(
     # Snakefile that declared the tally is the one that reads it back.
     if warnings:
         head = f"{head}  |  {plural(warnings, 'warning')}"
+        if warning_modules:
+            # Which module raised it: where in the log to look.
+            head = f"{head} ({', '.join(warning_modules)})"
     # Coloured HERE, unlike `rule_banner`, and the difference is where the
     # string goes: a banner reaches a log file and an error block, where an
     # escape code is corruption. This block reaches the console and nothing
@@ -924,6 +954,22 @@ def run_summary(
         # would file a sentence under a heading meaning "paths this run wrote".
         lines.extend(["", "  the failing job's own log is printed above"])
     return "\n".join(lines)
+
+
+def format_resolution(degrees):
+    """A grid resolution as the console states it: ``0.00833333°  (approx 0.9 km)``.
+
+    One spelling for the runner's Run settings and WF1's header, which printed
+    ``deg`` and ``°`` for the same value. The kilometre figure is the
+    north-south cell size, as a reading aid, not a projected spacing.
+    """
+    try:
+        value = float(degrees)
+    except (TypeError, ValueError):
+        return str(degrees)
+    km = value * 111.19
+    shown = f"{km:.1f}" if km < 10 else f"{km:.0f}"
+    return f"{value:g}°  (approx {shown} km)"
 
 
 def display_root(project_dir):
@@ -1217,7 +1263,17 @@ def _engine_command_line():
         # first pass stopping at `simulations_only` is an internal split.
         argv = ["all" if arg in _PRE_CHECKPOINT_TARGETS else arg for arg in argv]
     argv = sanitize_argv(argv)
+    # Forward slashes in absolute Windows paths: PowerShell, cmd and every
+    # program here accept them, and the command then reads like every other
+    # path on this console while staying copy-pasteable.
+    argv = [
+        arg.replace("\\", "/") if _WINDOWS_ABSOLUTE.match(str(arg)) else arg
+        for arg in argv
+    ]
     return shell_command(argv, multiline=True)
+
+
+_WINDOWS_ABSOLUTE = re.compile(r"^[A-Za-z]:\\")
 
 
 # Arguments either shell passes through verbatim when unquoted. A whitelist:
@@ -1720,9 +1776,13 @@ def _plan_lines(counts):
     )
     scheduled = sum(state is True for state in states)
     reused = sum(row[0] == "reuse" for row in display)
-    # Rule counts, each named by the status word its plan rows carry: the
-    # table above already says these are rules.
-    head = f"{plural(jobs, 'job')}  |  {scheduled} scheduled  |  {reused} up to date"
+    # Jobs first, then RULE counts, and the unit is named: a bare
+    # `11 scheduled | 2 up to date` beside `15 jobs` read as more jobs, while
+    # the `[x/15]` progress counter below counts jobs only.
+    head = (
+        f"{plural(jobs, 'job')} in {plural(scheduled, 'rule')}"
+        f"  |  {plural(reused, 'rule')} up to date"
+    )
     off = sum(row[0] == "off" for row in display)
     done = sum(row[0] == "done" for row in display)
     if off:
@@ -2252,8 +2312,14 @@ class _ConsoleHandler(logging.StreamHandler):
             return None
         message = self._trim_summary(fields.get("rule_name"), message)
         if rule_name in _PLAN_EXCLUDED_RULES and fields.get("input") is not None:
+            # A target does no work, so its row is a STATUS row in the log-row
+            # grammar (`HH:MM:SS - all - ...`), not a RUN line: the RUN marker
+            # promises a job whose DONE line will carry a duration.
             count = len(fields["input"])
-            message = f"Requested outputs: {count}/{count} provided"
+            return self._paint(f"{self._now()} - ", _ANSI_DIM) + self._paint(
+                f"{rule_name} - Requested outputs: {count}/{count} provided",
+                _ANSI_BODY,
+            )
         if rule_name in _INDICATOR_RULE_LABELS:
             context = _console_wildcards(fields.get("wildcards"))
             message = f"{rule_id(_RULE_NUMBERS[rule_name])} {_INDICATOR_RULE_LABELS[rule_name]}"
@@ -2359,8 +2425,11 @@ class _ConsoleHandler(logging.StreamHandler):
                 f"{self._now()} - {_MARKER_DONE} {fallback}{tail}", _ANSI_DONE
             )
         number = _RULE_NUMBERS.get(rule_name)
+        shown_part = None
         if rule_name:
             label = _INDICATOR_RULE_LABELS.get(rule_name, rule_name)
+            if rule_name in _RULE_PARTS:
+                label, shown_part = _RULE_PARTS[rule_name]
             identity = f"{rule_id(number)} {label}" if number else label
         else:
             identity = f"job {jobid}"
@@ -2368,6 +2437,11 @@ class _ConsoleHandler(logging.StreamHandler):
         # banner: this line is built from the finish record, and the two must
         # look alike or a pair reads as two unrelated events.
         parts = [identity]
+        if shown_part:
+            # One bracket, part first, as the start line's context reads.
+            wildcards = (
+                f"[{shown_part} | {wildcards[1:]}" if wildcards else f"[{shown_part}]"
+            )
         if wildcards:
             parts.append(wildcards)
         tail = []
@@ -2573,6 +2647,19 @@ def run_meta_rows(project_dir, config_path=None, details=None):
         )
     rows.append(("<project>", display_root(project_dir)))
     rows.extend((key, str(value)) for key, value in (details or {}).items())
+    overlays = declared_catalog_overlays()
+    if overlays:
+        # Once here, so the per-load `overwriting data source` warnings these
+        # redefinitions cause can leave the console (see `_muted_on_console`).
+        rows.append(
+            (
+                "catalog overlay",
+                ", ".join(
+                    f"{name} ({Path(catalog).name})"
+                    for name, catalog in sorted(overlays.items())
+                ),
+            )
+        )
     rows.extend(_folder_rows(project_dir))
     rows.extend(
         _folder_rows(project_dir, _declared_tokens(variable=_CONSOLE_PATH_TOKENS_ENV))

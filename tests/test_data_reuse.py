@@ -345,6 +345,49 @@ def test_sliced_store_has_the_content_of_a_fresh_extraction(
     assert netcdf_content_sha256(sliced) == netcdf_content_sha256(fresh)
 
 
+def test_a_reused_slice_is_not_reported_as_extracted(tmp_path, region_file, capsys):
+    """Reuse logs the slice's period without claiming this job extracted it."""
+    from blueearth_cst.climate_analysis.extract_historical_climate import (
+        write_reused_store,
+    )
+    from blueearth_cst.shared.provenance import file_sha256
+
+    wide = tmp_path / "v2" / "store"
+    _write_fresh(
+        _dataset("1991-01-02", "2021-01-01"),
+        wide / "extract_historical.nc",
+        region_file,
+    )
+    (tmp_path / "trial" / "store").mkdir(parents=True)
+    write_reused_store(
+        wide,
+        tmp_path / "trial" / "store" / "extract_historical.nc",
+        starttime="1995-01-01T00:00:00",
+        endtime="2014-12-31T00:00:00",
+        clim_source="chirps",
+        bbox=tuple(REGION.total_bounds),
+        region_sha256=file_sha256(region_file),
+        region_source=region_file,
+        enforce_min_years=False,
+    )
+    out = capsys.readouterr().out
+    assert "chirps: period 1995-01-01..2014-12-31" in out
+    assert "extracted period" not in out
+
+
+def test_reused_store_label_names_own_and_foreign_stores(tmp_path):
+    from blueearth_cst.climate_analysis.extract_historical_climate import (
+        reused_store_label,
+    )
+
+    historical = tmp_path / "default" / "outputs" / "data" / "climate" / "historical"
+    target = historical / "era5_20060101_20211231" / "extract_historical.nc"
+    own = historical / "era5_19910101_20201231"
+    assert reused_store_label(own, target) == own.resolve().as_posix()
+    foreign = tmp_path / "other" / "outputs" / "data" / "climate" / "historical" / "x"
+    assert reused_store_label(foreign, target) == "other/outputs/x"
+
+
 def test_interval_end_store_slices_like_a_fresh_yearly_file_read(tmp_path, region_file):
     """era5 yearly netCDFs label a day at its end: a 1991..2020 window is read
     as the stamps 1991-01-02..2021-01-01, and a 1995..2014 slice of it must

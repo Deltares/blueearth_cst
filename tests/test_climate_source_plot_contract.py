@@ -120,7 +120,7 @@ def test_workflow_defers_header_and_summarizes_requested_outputs(
             "cores": workflow.resource_settings.cores,
             "climate data": ", ".join(workflow.globals["CANDIDATE_SOURCES"]),
             "analysis period": period,
-            "water year": f"Starts in {workflow.globals['WATER_YEAR_START']}",
+            "water year": f"starts in {workflow.globals['WATER_YEAR_START']}",
         }
         # A distinct climatological baseline must remain visible when configured.
         monkeypatch.setitem(
@@ -136,16 +136,19 @@ def test_workflow_defers_header_and_summarizes_requested_outputs(
             "climate data": details["climate data"],
             "analysis period": period,
             "reference period": "2001–2010",
-            "water year": "Starts in Oct",
+            "water year": "starts in Oct",
         }
     elif snakefile == "build_model.smk":
         assert details["hydrological model"] == "Wflow-SBM"
         assert details["climate forcing"] == workflow.globals["clim_source"]
         window = workflow.globals["simulation_window"]
         assert details["simulation period"] == f"{window['start']}–{window['end']}"
-        assert details["grid spacing"] == f"{workflow.globals['model_resolution']:g}°"
-        assert details["model grid"] == "Cell count available after model build"
-        assert details["water year"].startswith("Starts in")
+        assert details["resolution"].startswith(
+            f"{workflow.globals['model_resolution']:g}°  (approx "
+        )
+        # No model yet: no placeholder sentence in a value cell.
+        assert "model grid" not in details
+        assert details["water year"].startswith("starts in")
         monkeypatch.setattr(batch_sizing, "count_active_cells", lambda path: 1234)
         workflow.globals["_header"]()
         assert (
@@ -173,7 +176,7 @@ def test_workflow_defers_header_and_summarizes_requested_outputs(
         assert details["ensemble members"]
         assert details["variables"]
         assert details["spatial aggregation"] == "Area-weighted mean"
-        assert details["water year"].startswith("Starts in")
+        assert details["water year"].startswith("starts in")
     elif snakefile == "generate_scenarios.smk":
         generation = workflow.globals["GENERATION"]
         assert details["historical climate"] == generation["source"]
@@ -184,7 +187,7 @@ def test_workflow_defers_header_and_summarizes_requested_outputs(
         assert details["weather realizations"] == generation["n_realizations"]
         assert details["climate perturbations"] == generation["n_design_points"]
         assert details["scenario series"] == len(workflow.globals["SCENARIO_ROWS"])
-        assert details["water year"].startswith("Starts in")
+        assert details["water year"].startswith("starts in")
 
     rule = workflow.get_rule("all")
     # Input functions resolve at DAG time; the console recounts those inputs.

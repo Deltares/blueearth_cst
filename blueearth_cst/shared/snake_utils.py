@@ -53,7 +53,7 @@ from blueearth_cst.shared.advanced_settings import (
     load_advanced_settings,
 )
 from blueearth_cst.shared.config_paths import TOOLBOX_ROOT
-from blueearth_cst.shared.run_log_core import (
+from blueearth_cst.shared.run_log_core import (  # noqa: F401 -- re-exported
     _ANSI_ALERT,
     _ANSI_BODY,
     _ANSI_DIM,
@@ -124,6 +124,7 @@ from blueearth_cst.shared.run_log_core import (
     _strip_prefix,
     _Tee,
     _tokenize_prefix,
+    declare_catalog_overlays,
     flush_figure_bundles,
     format_elapsed,
     log_level_floor,
@@ -1088,6 +1089,22 @@ def warning_count():
         return 0
     except OSError:
         return None
+
+
+def warning_modules():
+    """The distinct modules that raised this run's warning rows, sorted.
+
+    Read from the same tally as :func:`warning_count`, which records one
+    module per row; empty when untracked or clean.
+    """
+    path = os.environ.get(_WARNING_TALLY_ENV)
+    if not path:
+        return []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return sorted({line.strip() for line in handle if line.strip()})
+    except OSError:
+        return []
 
 
 def save_figure(

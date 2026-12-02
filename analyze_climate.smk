@@ -10,7 +10,7 @@ from pathlib import Path
 # See dev/records/milestones/r03/model-builder-design.md §3.
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, text_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
-from blueearth_cst.shared.snake_utils import ADVANCED_SETTINGS, catalog_root, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, patch_psutil_windows_benchmark, region_rule, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count
+from blueearth_cst.shared.snake_utils import declare_catalog_overlays, ADVANCED_SETTINGS, catalog_root, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, patch_psutil_windows_benchmark, region_rule, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count, warning_modules
 from blueearth_cst.shared.console_style import install_console_style, open_run_header, RuleRegistry, rule_banner, run_header, run_summary, target_banner, warn_if_project_dir_in_repo, warn_row
 from blueearth_cst.shared.console_style import header_config_path
 from blueearth_cst.shared.config_composition import compose_config
@@ -314,6 +314,8 @@ LOG_PARTS_DIR, BENCH_PARTS_DIR = _paths.log_parts, _paths.benchmark_parts
 # this workflow builds none, and that is its whole point. `climate` is the
 # PRIMARY source's store; a multi-source run prints the others in full, which is
 # correct, since the comparison is about telling them apart.
+# Overlay redefinitions are stated once in the opening, not per catalog load.
+declare_catalog_overlays(DATA_SOURCES)
 declare_path_tokens(
     data=catalog_root(DATA_SOURCES),
     # The historical ROOT, not one store — wf0 is the workflow that reads several.
@@ -365,7 +367,7 @@ if COMPARE_LOCATIONS:
 BASE_DIAGNOSTIC_SETTINGS = {k: v for k, v in DIAGNOSTIC_SETTINGS.items() if k != "annual_spatial_anomalies"}
 DIAGNOSTIC_SETTINGS["subbasin_figures"] = FIGURE_SETTINGS["location"]
 BASE_DIAGNOSTIC_SETTINGS["subbasin_figures"] = FIGURE_SETTINGS["location"]
-SOURCE_RENDER_SETTINGS = DIAGNOSTIC_SETTINGS | {"source_figures": FIGURE_SETTINGS["source"], "comparison_figures": FIGURE_SETTINGS["comparison"], "source_period": {k: int(historical_window[k]) for k in ("start", "end")}}
+SOURCE_RENDER_SETTINGS = DIAGNOSTIC_SETTINGS | {"source_figures": FIGURE_SETTINGS["source"], "comparison_figures": FIGURE_SETTINGS["comparison"], "source_period": {k: int(historical_window[k]) for k in ("start", "end")}, "compared": len(CANDIDATE_SOURCES) > 1}
 COMPARISON_RENDER_SETTINGS = DIAGNOSTIC_SETTINGS | {"comparison_figures": FIGURE_SETTINGS["comparison"]}
 from blueearth_cst.shared.wf3_science import water_year_start_number
 DIAGNOSTIC_M0 = water_year_start_number(WATER_YEAR_START)
@@ -723,6 +725,7 @@ def _summary(failed):
                 failed=failed,
                 log_parts_dir=LOG_PARTS_DIR,
                 warnings=warning_count(),
+                warning_modules=warning_modules(),
             )
             + "\n"
         )
@@ -749,7 +752,7 @@ def _header():
         }
         if reference != historical_window:
             settings["reference period"] = f"{reference['start']}–{reference['end']}"
-        settings["water year"] = f"Starts in {WATER_YEAR_START}"
+        settings["water year"] = f"starts in {WATER_YEAR_START}"
         open_run_header(
             "wf0 analyze_climate", project_dir, header_config_path(config_path, CAPTURE_RECORD), cores=workflow.resource_settings.cores, **settings,
         )

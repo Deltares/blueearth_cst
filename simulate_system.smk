@@ -7,7 +7,7 @@ REPOSITORY = Path(workflow.basedir)
 sys.path.insert(0, str(REPOSITORY))
 from blueearth_cst.experiment.content_identity import content_sha256, read_canonical_json
 from blueearth_cst.experiment.simulation_runner import simulation_selection, simulation_settings
-from blueearth_cst.shared.snake_utils import declare_warning_tally, patch_psutil_windows_benchmark, warning_count
+from blueearth_cst.shared.snake_utils import declare_warning_tally, patch_psutil_windows_benchmark, warning_count, warning_modules
 from blueearth_cst.shared.execution_outputs import declare_warning_tally
 from blueearth_cst.shared.console_style import install_console_style, open_run_header, run_summary, target_banner
 from blueearth_cst.shared.provenance import SHORT_DIGEST_CHARS, short_digest
@@ -226,6 +226,7 @@ def _summary(failed):
                 failed=failed,
                 log_parts_dir=LOG_PARTS_DIR,
                 warnings=warning_count(),
+                warning_modules=warning_modules(),
             )
             + "\n"
         )
@@ -265,7 +266,7 @@ def _header():
                 details["simulation results"] = "Reusing saved simulations"
         if INDICATOR_SETS:
             details["indicator sets"] = listed([item.set_id for item in INDICATOR_SETS])
-        details["water year"] = f"Starts in {resolve_water_year_start((_console_project.get('climate') or {}).get('water_year_start'))}"
+        details["water year"] = f"starts in {resolve_water_year_start((_console_project.get('climate') or {}).get('water_year_start'))}"
         analysis = "Indicators from saved simulations"
         if OPERATION != "indicators-only":
             analysis = "Hydrological simulation and indicators" if INDICATOR_SETS else "Hydrological simulation"

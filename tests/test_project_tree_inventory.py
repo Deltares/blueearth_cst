@@ -189,6 +189,9 @@ COVERED: dict[str, list[str]] = {
         "models/hydrology/wflow/historical/default/plots/budyko_observed_runoff_coefficient_stations.png",
         "models/hydrology/wflow/_engine/outlet_index.csv",
         "models/hydrology/wflow/staticgeoms/gauges_locations.geojson",
+        # hydromt_wflow's reservoir time-series evidence (timeseries_fn: jrc).
+        "models/hydrology/wflow/validation/reservoir_timeseries_jrc.csv",
+        "models/hydrology/wflow/validation/reservoir_accuracy.csv",
         "models/hydrology/wflow/historical/default/run/_engine/response_tables.json",
         "models/hydrology/wflow/historical/default/run/output_grid.nc",
         "models/hydrology/wflow/historical/default/run/output_q.csv",

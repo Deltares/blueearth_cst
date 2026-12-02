@@ -312,3 +312,24 @@ def test_complete_reporting_years_stay_inside_the_responses(
 def test_complete_reporting_years_refuse_a_window_without_one():
     with pytest.raises(ValueError, match="no complete reporting year"):
         complete_reporting_years(pd.Timestamp("2010-01-02"), pd.Timestamp("2010-12-31"))
+
+
+def test_comparison_legend_names_recipes_by_their_datasets():
+    """`eobs_rain` reads by its datasets, as ERA5 does, not by its forcing id."""
+    import json
+
+    from blueearth_cst.model import plot_historical_comparison as plotting
+    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+
+    recipe = normalize_forcing_recipe(
+        "eobs", {"temp_pet_source": "era5", "orography_source": "era5_orography"}
+    )
+    inventory = pd.DataFrame(
+        {"run": ["eobs_rain"], "recipe": [json.dumps(recipe.to_dict())]}
+    )
+    assert (
+        plotting._run_label("eobs_rain", inventory)
+        == "E-OBS with ERA5 temperature and PET"
+    )
+    assert plotting._run_label("era5", None) == "ERA5"
+    assert plotting._run_label("other", None) == "other"

@@ -668,3 +668,22 @@ def test_store_catalog_and_recipe_deliver_single_lapse_correction(
             np.testing.assert_allclose(
                 forcing["pet"], round(expected_pet, 2), atol=1e-5
             )
+
+
+@pytest.mark.parametrize(
+    ("path_forcing", "expected"),
+    [
+        ("historical/eobs_rain/forcing/inmaps_historical.nc", "eobs_rain"),
+        ("historical/default/forcing/inmaps_historical.nc", "eobs"),
+        ("forcing/inmaps_historical.nc", "eobs"),
+    ],
+)
+def test_forcing_row_names_the_set_and_its_last_day(path_forcing, expected):
+    """The row names the forcing SET and the last day, not the end stamp."""
+    from types import SimpleNamespace
+
+    sm = SimpleNamespace(
+        params=SimpleNamespace(clim_source="eobs", path_forcing=path_forcing)
+    )
+    assert acf._forcing_set_label(sm) == expected
+    assert acf._last_described_day("2022-01-01T00:00:00") == "2021-12-31"

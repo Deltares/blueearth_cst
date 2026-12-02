@@ -374,6 +374,10 @@ def declarations() -> tuple[Declaration, ...]:
         f"{m}/hydromt.log",
         f"{m}/hydromt_data.yml",
         f"{m}/staticgeoms/",
+        # hydromt_wflow's setup_reservoirs_simple_control writes its JRC/GWW
+        # time series and accuracy tables here when timeseries_fn is set
+        # (config/defaults/wflow_update_waterbodies.yml sets jrc).
+        f"{m}/validation/",
     )
     d += _declare(
         "wf1",

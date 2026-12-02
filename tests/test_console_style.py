@@ -175,6 +175,16 @@ def test_a_command_without_a_configfile_stays_on_one_line():
     assert output == "snakemake all -c 3"
 
 
+def test_engine_command_prints_windows_paths_with_forward_slashes(presentation):
+    """Copy-pasteable in PowerShell and spelled like every other console path."""
+    cs.set_engine_command(
+        ["snakemake", "all", "--configfile", r"C:\cases\ruhr\project.yml"]
+    )
+    output = "\n".join(line for line, _ in cs.opening_block("wf1", "/project"))
+    assert "C:/cases/ruhr/project.yml" in output
+    assert "\\cases" not in output
+
+
 def test_child_command_display_preserves_credential_redaction(presentation):
     cs.set_engine_command(
         [
@@ -215,7 +225,7 @@ def test_opening_groups_checks_before_explicit_plan(presentation, monkeypatch):
         output.index(section) for section in sections
     )
     assert re.search(r"^status +rule +jobs$", output, re.MULTILINE)
-    assert "3 jobs  |  2 scheduled" in output
+    assert "3 jobs in 2 rules" in output
     # The first job row follows the Execution log heading directly.
     assert "Execution log\n" in output and "Execution log\n\n" not in output
     # Cores are stated once, by the command's own `--cores`.
@@ -335,7 +345,7 @@ def test_checkpoint_rules_and_completed_planning_are_not_reuse(
     texts = [row.split() for row, _ in rows]
     assert ["done", "prepare", "-"] in texts
     assert ["run", "analysis", "4"] in texts
-    assert "0 up to date" in head and head.startswith("5 jobs")
+    assert "0 rules up to date" in head and head.startswith("5 jobs")
 
 
 def test_deferred_factory_is_idempotent_and_retains_signature_and_file_handler(

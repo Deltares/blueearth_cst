@@ -270,6 +270,21 @@ def test_runner_summary_names_the_active_recipe(tmp_path):
     assert any("CHIRPS" in row for row in rows)
 
 
+def test_runner_summary_lists_every_built_set(tmp_path):
+    """WF1 builds every listed set, so the section names each one."""
+    import scripts.run_workflows as rw
+
+    path = _named(tmp_path, build={"historical_forcings": ["era5", "chirps"]})
+    rows = rw._consumer_forcing_rows(str(path), "build_model")
+    assert rows[0] == "Historical forcing: chirps (default), era5"
+    assert rows[1] == (
+        "chirps: rainfall CHIRPS; temperature and PET ERA5; elevation ERA5 orography"
+    )
+    assert rows[2].startswith("era5: rainfall ERA5; ")
+    # Method rows the two sets share print once, without a set prefix.
+    assert sum(row.startswith("PET method: ") for row in rows) == 1
+
+
 def test_several_sets_without_a_default_still_compare(tmp_path):
     climate = {"forcings": {"era5": ERA5, "chirps": CHIRPS}}
     for entry in ("analyze_climate", "analyze_projections"):

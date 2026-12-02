@@ -2435,9 +2435,10 @@ def test_an_installed_dependency_path_collapses_to_its_package():
         r"Parsing data catalog from C:\workspace\blueearth_cst\.pixi"
         r"\envs\default\Lib\site-packages\hydromt_wflow\data\parameters_data.yml"
     )
+    # One separator after the marker, whatever the platform spelled.
     assert _rel(line) == (
-        r"Parsing data catalog from <site-packages>/hydromt_wflow\data"
-        r"\parameters_data.yml"
+        "Parsing data catalog from <site-packages>/hydromt_wflow/data"
+        "/parameters_data.yml"
     )
 
 
@@ -2486,7 +2487,7 @@ def test_site_packages_is_matched_before_the_repo():
     from blueearth_cst.shared.snake_utils import _REPO_ROOT
 
     line = f"x {_REPO_ROOT}{os.sep}.pixi{os.sep}envs{os.sep}default{os.sep}Lib{os.sep}site-packages{os.sep}hydromt{os.sep}a.py"
-    assert _rel(line) == f"x <site-packages>/hydromt{os.sep}a.py"
+    assert _rel(line) == "x <site-packages>/hydromt/a.py"
 
 
 @windows_path_spelling
@@ -3104,7 +3105,9 @@ def test_console_target_counts_resolved_inputs(name):
     )
     lines = out.splitlines()
     assert len(lines) == 1
-    assert lines[0].endswith("Requested outputs: 2/2 provided")
+    assert lines[0].endswith(f" - {name} - Requested outputs: 2/2 provided")
+    # A status row, not a job: no RUN marker promising a DONE duration.
+    assert "RUN" not in lines[0]
     assert "a/x.csv" not in out and "logs/wf1.log" not in out
 
 
@@ -3118,6 +3121,29 @@ def test_console_finish_line_keeps_a_wildcard_actually_named_num():
         _console_record(event="progress", done=1, total=1),
     )
     assert "[num 7 | num_bands 3]" in out
+
+
+def test_console_fan_out_part_reads_like_a_wildcard_context(monkeypatch):
+    """A generated per-source rule prints `base  [part]` on RUN and DONE lines."""
+    from blueearth_cst.shared import console_style as cs
+
+    monkeypatch.setattr(cs, "_RULE_NUMBERS", {})
+    monkeypatch.setattr(cs, "_RULE_PARTS", {})
+    monkeypatch.setattr(cs, "_RULE_SUMMARIES", {})
+    banner = cs.rule_banner("0.03", "extract_climate_datasets_era5", part="era5")
+    shared = cs.rule_banner("1.03", "extract_climate_datasets", part="era5")
+    assert banner == "Rule 0.03: extract_climate_datasets  [era5]"
+    assert shared == "Rule 1.03: extract_climate_datasets  [era5]"
+    handler = _console_handler()
+    out = _emit(
+        handler,
+        _job_info(1, "extract_climate_datasets_era5", banner),
+        _console_record(event="job_finished", job_id=1),
+        _console_record(event="progress", done=1, total=1),
+    )
+    done = next(line for line in out.splitlines() if " - DONE " in line)
+    assert "Rule 0.03: extract_climate_datasets  [era5]" in done
+    assert "extract_climate_datasets_era5" not in out
 
 
 def test_console_a_wave_of_finishes_counts_up_to_the_progress_total():
@@ -3200,6 +3226,10 @@ def test_console_scheduler_chatter_is_muted():
         "14:02:03 - log - HydroMT version: 1.3.1\n",
         "14:02:03 - model - update: setup_precip_forcing\n",
         "14:02:03 - model - setup_temp_pet_forcing.pet_method=debruin\n",
+        # The model build's per-layer and per-file rows (finding 17, t062).
+        "14:02:03 - landuse - Deriving vegetation_kext using average resampling (nodata=-999.0)\n",
+        "14:02:03 - geoms - Writing to <model>/staticgeoms/region.geojson\n",
+        "14:02:03 - wflow_base - toml_output set to None, skipping adding gauge specific outputs to the toml\n",
     ],
 )
 def test_tee_mutes_the_hydromt_cli_update_chatter(tmp_path, capsys, row):
@@ -3210,6 +3240,19 @@ def test_tee_mutes_the_hydromt_cli_update_chatter(tmp_path, capsys, row):
         sys.stdout.write(row)
     assert row.split(" - ", 2)[2].rstrip() not in capsys.readouterr().out
     assert row.split(" - ", 2)[2].rstrip() in log.read_text(encoding="utf-8")
+
+
+def test_compaction_reports_the_expected_empty_forcing_step_at_info():
+    """WF1's base build writes no forcing yet; that is a step, not a warning."""
+    raw = (
+        "2026-12-02 13:51:51,001 - hydromt.wflow - forcing - WARNING - "
+        "Write forcing skipped: dataset is empty (no variables or data).\n"
+    )
+    assert _compact_log_line(raw).endswith(
+        " - forcing - Write forcing skipped: dataset is empty (no variables or data)\n"
+    )
+    other = raw.replace(" - forcing - ", " - model - ")
+    assert " - model - WARNING - " in _compact_log_line(other)
 
 
 def test_paint_body_demotes_the_empty_forcing_warning():
@@ -3321,7 +3364,7 @@ def test_console_run_info_renders_the_plan_block(monkeypatch):
         "status  rule             jobs\n"
         "run     snapshot_config     1\n"
         "reuse   run_wflow           -\n"
-        "1 job  |  1 scheduled  |  1 up to date\n"
+        "1 job in 1 rule  |  1 rule up to date\n"
         "\n"
     ), out
 
@@ -3375,7 +3418,7 @@ def test_the_opening_block_draws_no_rules_at_all(monkeypatch):
     assert not [line for line in lines if line.startswith("-- ")], lines
     # The one rule is the band that carries the title (O18).
     assert lines[1] == cs.workflow_band("wf1 build_model")
-    assert "2 jobs" in out and "2 scheduled" in out
+    assert "2 jobs in 2 rules" in out
 
 
 def test_console_opening_prints_once(monkeypatch):
@@ -3461,7 +3504,7 @@ def test_console_plan_stands_alone_when_no_header_was_declared(monkeypatch):
         ),
     )
     assert out.startswith("status  rule  jobs")
-    assert "1 job  |  1 scheduled  |  1 up to date" in out
+    assert "1 job in 1 rule  |  1 rule up to date" in out
 
 
 def test_open_run_header_writes_immediately_without_a_console(monkeypatch):
@@ -4513,6 +4556,19 @@ def test_run_summary_verdict_carries_the_warning_count(tmp_path, monkeypatch):
     assert out.splitlines()[0].startswith(
         "── wf1 completed in 0:07:16  |  2 warnings "
     ), out
+    # Naming the modules says where in the log to look.
+    out = cs.run_summary(
+        "wf1",
+        "p",
+        "l.log",
+        "b.md",
+        elapsed_seconds=436,
+        warnings=su.warning_count(),
+        warning_modules=su.warning_modules(),
+    )
+    assert out.splitlines()[0].startswith(
+        "── wf1 completed in 0:07:16  |  2 warnings (heartbeat, plot) "
+    ), out
 
 
 def test_run_summary_says_nothing_when_a_run_printed_no_warning(tmp_path, monkeypatch):
@@ -4954,8 +5010,9 @@ def test_the_banner_carries_the_rules_summary_and_the_fanned_name():
     )
     fanned = reg.logged("0.05", "plot_climate_datasets")
     assert fanned.banner("chirps") == cs.rule_banner(
-        "0.05", "plot_climate_datasets_chirps"
+        "0.05", "plot_climate_datasets_chirps", part="chirps"
     )
+    assert fanned.banner("chirps") == "Rule 0.05: plot_climate_datasets  [chirps]"
 
 
 def test_benchmark_is_available_to_a_banner_only_rule():

@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.config_composition import compose_config
 from blueearth_cst.shared.workflow_archive_launch import non_producing_invocation
-from blueearth_cst.shared.snake_utils import catalog_root, declare_path_tokens, declare_project_root, declare_warning_tally, patch_psutil_windows_benchmark, warning_count
+from blueearth_cst.shared.snake_utils import declare_catalog_overlays, catalog_root, declare_path_tokens, declare_project_root, declare_warning_tally, patch_psutil_windows_benchmark, warning_count, warning_modules
 from blueearth_cst.shared.wf3_science import index_width
 from blueearth_cst.shared.console_style import declared_step
 from blueearth_cst.shared.console_style import install_console_style, open_run_header, pre_dag_step, RuleRegistry, rule_banner, run_summary, target_banner
@@ -110,6 +110,8 @@ clim_source = GENERATION["source"]
 #
 # Dropped by the R12 split (868c4b7c) along with the rest of the apparatus and
 # restored 2026-09-16; `run_stress_test.smk` carried the same block.
+# Overlay redefinitions are stated once in the opening, not per catalog load.
+declare_catalog_overlays(_generation_catalogs)
 declare_path_tokens(
     data=catalog_root(_generation_catalogs),
     climate=store_dir,
@@ -385,6 +387,7 @@ def _summary(failed):
                 failed=failed,
                 log_parts_dir=LOG_PARTS_DIR,
                 warnings=warning_count(),
+                warning_modules=warning_modules(),
             )
             + "\n"
         )
@@ -420,7 +423,7 @@ def _header():
                 "weather realizations": RLZ_NUM,
                 "climate perturbations": ST_NUM,
                 "scenario series": len(SCENARIO_ROWS),
-                "water year": f"Starts in {_generation_request['water_year_start'].title()}",
+                "water year": f"starts in {_generation_request['water_year_start'].title()}",
             },
         )
     except Exception as exc:  # noqa: BLE001 -- never break a run over a banner
