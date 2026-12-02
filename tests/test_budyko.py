@@ -228,3 +228,38 @@ def test_duplicate_observation_aliases_rejected(tmp_path):
     with pytest.raises(ValueError, match="duplicate"):
         read_daily_discharge(observations, "interval_end")
     assert observations.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    "label,title",
+    [
+        (
+            "ERA5",
+            "Observed catchment water balance — ERA5 precipitation and PET (2006–2007)",
+        ),
+        (
+            "E-OBS with ERA5 temperature and PET",
+            "Observed catchment water balance — E-OBS with ERA5 temperature and PET (2006–2007)",
+        ),
+    ],
+)
+def test_budyko_title_names_a_mixed_recipe_once(tmp_path, label, title):
+    """t059: a mixed recipe must not read "... temperature and PET precipitation and PET"."""
+    import json
+
+    from blueearth_cst.model.plot_budyko import FILENAME, render
+
+    summary = tmp_path / "summary.csv"
+    summary.write_text(
+        "wflow_id,station_name,available,reason,retained_years,year_count,"
+        "aridity_index,runoff_coefficient\n"
+        '1010,auto_01,True,,"[2006, 2007]",2,0.6,0.5\n',
+        encoding="utf-8",
+    )
+    plots = tmp_path / "plots"
+    render(summary, plots, forcing_label=label)
+    titles = json.loads(
+        next(tmp_path.rglob("figure_titles.json")).read_text(encoding="utf-8")
+    )
+    assert title in json.dumps(titles, ensure_ascii=False)
+    assert (plots / FILENAME).is_file()

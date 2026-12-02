@@ -14,6 +14,7 @@ from blueearth_cst.climate_analysis import diagnostic_figures as artists
 from blueearth_cst.climate_analysis.diagnostic_captions import (
     caption,
     caption_details,
+    pt_temperature_label,
     title,
 )
 from blueearth_cst.climate_analysis.diagnostic_outputs import (
@@ -33,7 +34,7 @@ from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.fundamentals import new_fig
 from blueearth_cst.plotting.prepared_maps import RasterMap, draw_raster_map
 from blueearth_cst.plotting.preset import use_preset
-from blueearth_cst.shared.forcing_labels import dataset_name
+from blueearth_cst.shared.forcing_labels import dataset_name, variable_label
 from blueearth_cst.shared.map_frames import (
     basin_frame,
     map_caption,
@@ -96,14 +97,20 @@ def climatology_map_caption_parts(
     spacing: str | None,
     displayed_cells: int,
     notes: list[str],
+    grid_dataset: str | None = None,
 ) -> tuple[str, list[str]]:
     """Lead and notes of a WF0 climatology map caption, for ``map_caption``.
 
     The lead names quantity, units, period and native grid spacing (omitted
     when unknown); a frame showing few native cells adds that each colour
-    block is one cell.
+    block is one cell. ``grid_dataset`` names the grid a borrowed field was
+    regridded to ("the 0.1° E-OBS grid"), which is then not called native.
     """
-    grid = f"the native {spacing} grid" if spacing else "the native source grid"
+    if grid_dataset:
+        spaced = f"{spacing} " if spacing else ""
+        grid = f"the {spaced}{grid_dataset} grid"
+    else:
+        grid = f"the native {spacing} grid" if spacing else "the native source grid"
     lead = f"{MAP_QUANTITIES[variable]} for {period[0]}–{period[1]} on {grid}"
     if 0 < displayed_cells <= FEW_CELLS_NOTE_MAX:
         notes = [*notes, "Each colour block is one grid cell"]
@@ -309,6 +316,40 @@ def _recorded_label(metadata: dict, source: str) -> str:
     return recorded if recorded and recorded != source.upper() else dataset_name(source)
 
 
+def recorded_recipes(metadata: dict) -> dict[str, dict]:
+    """Each source's recorded forcing recipe; comparisons nest lineage one level deeper."""
+    recipes = {}
+    for source, record in metadata.get("lineage", {}).items():
+        if isinstance(record, dict):
+            record = record.get(source, record)
+        if isinstance(record, dict) and record.get("forcing_recipe"):
+            recipes[source] = record["forcing_recipe"]
+    return recipes
+
+
+def temperature_labels(metadata: dict, sources) -> dict[str, str]:
+    """The dataset behind each source's temperature (``ERA5 (on E-OBS grid)``)."""
+    recipes = recorded_recipes(metadata)
+    return {s: variable_label(s, "temp", recipes.get(s)) for s in sources}
+
+
+def _labels_for(form: str, view, sources, recipes: dict) -> list[str]:
+    """Title source names: temperature and PET forms name their own dataset.
+
+    The P–T scatter names its precipitation sources, then the temperature
+    dataset when that is not simply the one source already named.
+    """
+    if form in {"temperature", "map-temp"}:
+        return [view.temp_label(s) for s in sources]
+    if form == "map-pet":
+        return [variable_label(s, "pet", recipes.get(s)) for s in sources]
+    names = [view.labels[s] for s in sources]
+    temperature = pt_temperature_label(view) if form == "pt" else None
+    if temperature and names != [temperature]:
+        return [f"{', '.join(names)}; {temperature} temperature"]
+    return names
+
+
 def render(
     paths,
     settings,
@@ -411,7 +452,9 @@ def render(
         anom_bounds=bounds,
         max_missing_month=settings["max_missing_days_month"],
         max_missing_year=settings["max_missing_days_year"],
+        temp_labels=temperature_labels(metadata, sources),
     )
+    recipes = recorded_recipes(metadata)
     if len(sources) == 1:
         covered = results[sources[0]]["coverage"].gt(0).any(axis=0)
         available_years = covered.index[covered].to_numpy(dtype=int)
@@ -458,6 +501,15 @@ def render(
                     if "forcing_recipe" in provenance
                     else normalize_forcing_recipe(sources[0])
                 )
+                # The credit names the physical source (and PET method) only
+                # for a non-default recipe; a default ERA5 field is credited
+                # to its own store.
+                credit_recipe = (
+                    recipe
+                    if recipe != normalize_forcing_recipe(sources[0])
+                    or (sources[0] != "era5" and variable != "precip")
+                    else None
+                )
                 if (
                     variable == "pet"
                     and map_info["source_role"] == "temperature-carrier"
@@ -467,9 +519,10 @@ def render(
                     recorded = provenance.get("forcing_recipe") or metadata.get(
                         "lineage", {}
                     ).get(sources[0], {}).get("forcing_recipe")
+                    # A recipe credit already names the method ("(debruin PET)").
                     method = (
                         f" ({read_forcing_recipe(recorded).pet_method})"
-                        if recorded
+                        if recorded and credit_recipe is None
                         else ""
                     )
                     notes.append(
@@ -482,21 +535,27 @@ def render(
                     and map_info["source_role"] == "precipitation-only"
                 ):
                     notes.append("This auxiliary field does not set the colour classes")
+                carried = variable_label(
+                    sources[0],
+                    variable,
+                    provenance.get("forcing_recipe") or recipes.get(sources[0]),
+                )
                 lead, notes = climatology_map_caption_parts(
                     variable,
                     period,
                     native_spacing(field),
                     map_info["displayed_cells"],
                     notes,
+                    # A borrowed field sits on the store's grid, not its own.
+                    grid_dataset=dataset_name(sources[0])
+                    if carried != dataset_name(sources[0])
+                    else None,
                 )
                 text = map_caption(
                     lead,
                     sources[0],
                     notes,
-                    recipe=recipe
-                    if recipe != normalize_forcing_recipe(sources[0])
-                    or (sources[0] != "era5" and variable != "precip")
-                    else None,
+                    recipe=credit_recipe,
                     variable=variable,
                 )
                 if not map_info["displayed_cells"]:
@@ -608,7 +667,13 @@ def render(
                 else (int(view.years[0]), int(view.years[-1]))
             )
             figure_title = title(
-                form, [view.labels[s] for s in contributing], shown, support
+                form,
+                _labels_for(form, view, contributing, recipes),
+                shown,
+                support,
+                regridded=form in {"map-temp", "map-pet"}
+                and _labels_for(form, view, sources[:1], recipes)[0]
+                != dataset_name(sources[0]),
             )
             methods_text = text
             if form == "spi-checks":
@@ -683,7 +748,13 @@ def render(
         if settings.get("annual_spatial_anomalies", False):
             records.update(
                 render_pages(
-                    paths, settings, pooled_roots, reference, features, annotation
+                    paths,
+                    settings,
+                    pooled_roots,
+                    reference,
+                    features,
+                    annotation,
+                    recipes.get(sources[0]),
                 )
             )
         retire_pages(out_root, previous, records, sources[0])

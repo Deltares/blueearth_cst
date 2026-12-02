@@ -27,10 +27,16 @@ from blueearth_cst.plotting.fundamentals import (
     time_series_style,
     year_ticks,
 )
+from blueearth_cst.plotting.location_labels import station_display_label
 from blueearth_cst.plotting.panel_layout import arrange_panels
 from blueearth_cst.plotting.preset import use_preset
-from blueearth_cst.shared.forcing_labels import dataset_name
+from blueearth_cst.shared.forcing_labels import carried_label, dataset_name
 from blueearth_cst.shared.plot_preset import CST_PRESET
+
+
+def _joined(names: list[str]) -> str:
+    """Names as prose: ``A``, ``A and B``, ``A, B and C``."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 def location_table(root, name: str, location_id: str, variable: str | None = None):
@@ -212,6 +218,7 @@ def render(
         use_preset(CST_PRESET),
     ):
         name_counts = registry.name.map(location_name_token).value_counts()
+        automatic = int(registry.name.astype(str).str.startswith("auto_").sum())
         for location in registry.itertuples():
             name_token = location_name_token(location.name)
             meaningful_name = (
@@ -251,11 +258,7 @@ def render(
                     )
                     for source in sources:
                         carrier = temperature_labels.get(source, source)
-                        labels[source] = (
-                            dataset_name(carrier)
-                            if carrier == source
-                            else f"{dataset_name(carrier)} (on {dataset_name(source)} grid)"
-                        )
+                        labels[source] = carried_label(carrier, source)
                         # A borrowed carrier wears its own colour, unless that
                         # carrier is also drawn natively here: two series in
                         # one colour could not be told apart (ERA5 on the
@@ -323,7 +326,13 @@ def render(
                     quantity = (
                         "precipitation" if variable == "precip" else "temperature"
                     )
-                    place = location.name.replace("_", " ")
+                    # Automatic outlets read as on maps ("the outlet").
+                    place = station_display_label(location.name, automatic)
+                    place = (
+                        f"the {place}"
+                        if place.startswith("outlet")
+                        else f"{place[:1].upper()}{place[1:]}"
+                    )
                     subject = {
                         "monthly_clim_line": f"Monthly {quantity} climatology",
                         "annual_ts": f"Annual {quantity}"
@@ -333,7 +342,7 @@ def render(
                     }[form]
                     period = record["comparison_period"]
                     title = (
-                        f"{subject} at {place[:1].upper()}{place[1:]} — "
+                        f"{subject} at {place} — "
                         f"{', '.join(labels[name] for name in names)} "
                         f"({period['start']}–{period['end']})"
                     )
@@ -362,7 +371,13 @@ def render(
                     ):
                         caption += " Companion temperature is sampled on the retained extraction grid after the configured forcing preparation, rather than its original native grid."
                     methods_detail = caption
-                    caption = f"{title}. Sources: {', '.join(labels.values())}. " + (
+                    # Journal style: subject, sources and years once, then the
+                    # encoding; the title's dash form is not repeated.
+                    caption = (
+                        f"{subject} at {place} from "
+                        f"{_joined([labels[name] for name in names])}, "
+                        f"{period['start']}–{period['end']}. "
+                    ) + (
                         "Points show matched monthly values; the dashed line denotes agreement."
                         if form == "monthly_agreement"
                         else "Gaps indicate incomplete reporting years."

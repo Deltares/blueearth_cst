@@ -16,7 +16,7 @@ from blueearth_cst.climate_analysis.diagnostic_figures import plural
 from blueearth_cst.plotting.fundamentals import MONTH_ABBR
 from blueearth_cst.plotting.preset import use_preset
 from blueearth_cst.projections.grid_weights import midpoint_edges
-from blueearth_cst.projections.projection_figures import period_folder
+from blueearth_cst.projections.projection_figures import period_folder, scenario_label
 from blueearth_cst.shared.plot_colors import (
     PROJECTION_CHANGE_COLORS,
 )
@@ -236,7 +236,7 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                     figures = draw_raster_matrix(
                         matrices,
                         [m.rsplit("/", 1)[-1] for m in models],
-                        scenario_names,
+                        [scenario_label(s) for s in scenario_names],
                         titles,
                         frame,
                         scale,
@@ -278,7 +278,7 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                             publish(
                                 fig,
                                 f"{folder}/cmip6_{variable}_monthly_change_map_{_token(model.rsplit('/', 1)[-1])}_{_token(scenario)}_basin{_page(page, figures)}.png",
-                                f"Monthly {name} change ({unit}) on the native grid, {model}/{scenario}, {span}; "
+                                f"Monthly {name} change ({unit}) on the native grid, {model}, {scenario_label(scenario)}, {span}; "
                                 f"cell-wise median of {plural(len(grouped[(model, scenario)]), 'member')}. "
                                 "Dry-reference or incomplete cells are unavailable, not zero. "
                                 f"Page {page}/{len(figures)}.",

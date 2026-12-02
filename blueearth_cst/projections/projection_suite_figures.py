@@ -27,7 +27,11 @@ from blueearth_cst.projections.projection_analysis import (
     MONTH_DAYS,
     SEASON_MONTHS,
 )
-from blueearth_cst.projections.projection_figures import SCENARIO_COLORS, figure_key
+from blueearth_cst.projections.projection_figures import (
+    SCENARIO_COLORS,
+    figure_key,
+    scenario_label,
+)
 from blueearth_cst.shared.plot_preset import (
     CST_PRESET,
     FS_NOTE,
@@ -64,16 +68,7 @@ def _color(scenario):
     return SCENARIO_COLORS.get(scenario, MUTED)
 
 
-def _label(scenario):
-    if scenario == "ssp534-over":
-        return "SSP5-3.4-OS"
-    if scenario == "ssp370-lowNTCF":
-        return "SSP3-7.0-LowNTCF"
-    return (
-        f"SSP{scenario[3]}-{int(scenario[4:]) / 10:.1f}"
-        if scenario in SCENARIO_COLORS
-        else scenario
-    )
+_label = scenario_label
 
 
 def _scenarios(table, order=None):
@@ -994,8 +989,20 @@ def pooled_ratio_figure(members, summary, scenarios=None):
 
 
 def change_cloud(models, *, combined=False, scenarios=None):
-    """Paired model mean changes; scenario colors share a circular marker."""
+    """Paired model mean changes; scenario colors share a circular marker.
+
+    ``combined`` joins each model across periods: the earliest period is an
+    open circle and the latest a filled one, so the direction reads.
+    """
     data = models.loc[(models.period == "annual") & (models.statistic == "mean")]
+    spans = (
+        data.drop_duplicates("window_id")
+        .sort_values("future_start")
+        .set_index("window_id")[["future_start", "future_end"]]
+        if {"future_start", "future_end"}.issubset(data.columns)
+        else None
+    )
+    windows = list(spans.index) if spans is not None else sorted(set(data.window_id))
     keys = ["model", "scenario", "window_id"]
     temp = data.loc[
         (data.variable == "temp") & (data.quantity == "change"), [*keys, "value"]
@@ -1012,17 +1019,20 @@ def change_cloud(models, *, combined=False, scenarios=None):
         sub = paired.loc[paired.scenario == s]
         color = _color(s)
         edge = tuple(0.6 * c for c in to_rgb(color))
-        ax.scatter(
-            sub.value_precip,
-            sub.value_temp,
-            color=color,
-            s=28,
-            alpha=0.75,
-            marker="o",
-            edgecolor=edge,
-            linewidth=0.55,
-            zorder=3,
-        )
+        for window, points in sub.groupby("window_id"):
+            # Combined: the first period is open, so travel reads open → filled.
+            hollow = combined and len(windows) > 1 and window == windows[0]
+            ax.scatter(
+                points.value_precip,
+                points.value_temp,
+                facecolor="white" if hollow else color,
+                s=28,
+                alpha=0.75,
+                marker="o",
+                edgecolor=color if hollow else edge,
+                linewidth=0.8 if hollow else 0.55,
+                zorder=3,
+            )
         handles.append(
             Line2D(
                 [],
@@ -1061,6 +1071,26 @@ def change_cloud(models, *, combined=False, scenarios=None):
     ax.axvline(0, color=MUTED, lw=LW_REF, zorder=1)
     ax.grid(axis="both")
     ax.tick_params(axis="both", length=3)
+    if combined and len(windows) > 1:
+        for window in (windows[0], windows[-1]):
+            span = (
+                f"{spans.future_start[window]}–{spans.future_end[window]}"
+                if spans is not None
+                else str(window)
+            )
+            hollow = window == windows[0]
+            handles.append(
+                Line2D(
+                    [],
+                    [],
+                    linestyle="",
+                    marker="o",
+                    markersize=4,
+                    markerfacecolor="white" if hollow else MUTED,
+                    markeredgecolor=MUTED,
+                    label=span,
+                )
+            )
     inside_legend(fig, ax, handles)
     return fig
 

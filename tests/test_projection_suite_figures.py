@@ -604,3 +604,38 @@ def test_variability_band_scales_reference_noise_and_takes_model_medians():
     expected = 1.6448536 * 0.2 * np.sqrt(1 / 20 + 1 / 21)  # median model, sd 0.2
     assert band.loc["change", "noise_halfwidth"] == pytest.approx(expected)
     assert band.loc["change_pct", "noise_halfwidth"] == pytest.approx(expected * 100)
+
+
+def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
+    """Row 74: the earliest period is hollow, so travel along each line reads."""
+    from matplotlib.colors import to_rgba
+
+    from blueearth_cst.projections.projection_figures import scenario_label
+    from blueearth_cst.projections.projection_suite_figures import change_cloud
+
+    rows = [
+        {
+            "model": "M/A",
+            "scenario": "ssp126",
+            "window_id": window,
+            "future_start": start,
+            "future_end": start + 19,
+            "period": "annual",
+            "statistic": "mean",
+            "variable": variable,
+            "quantity": quantity,
+            "value": value,
+        }
+        for window, start, shift in (("2081-2100", 2081, 2.0), ("2041-2060", 2041, 1.0))
+        for variable, quantity, value in (
+            ("temp", "change", shift),
+            ("precip", "change_pct", 5 * shift),
+        )
+    ]
+    fig = change_cloud(pd.DataFrame(rows), combined=True)
+    faces = [tuple(c.get_facecolor()[0]) for c in fig.axes[0].collections]
+    assert to_rgba("white", 0.75) in faces and len(set(faces)) == 2
+    labels = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+    assert labels == ["SSP1-2.6", "2041–2060", "2081–2100"]
+    assert scenario_label("ssp585") == "SSP5-8.5"
+    plt.close(fig)

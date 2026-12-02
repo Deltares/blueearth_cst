@@ -531,3 +531,7 @@ def test_climatology_caption_is_a_caption_not_a_title(cells, few):
     assert text.endswith("Each colour block is one grid cell.") is few
     lead, _ = climatology_map_caption_parts("temp", [1991, 2020], None, cells, [])
     assert lead.endswith("on the native source grid")
+    lead, _ = climatology_map_caption_parts(
+        "temp", [2006, 2021], "0.1°", cells, [], grid_dataset="E-OBS"
+    )
+    assert lead.endswith("on the 0.1° E-OBS grid")

@@ -23,7 +23,10 @@ from blueearth_cst.climate_analysis.diagnostic_outputs import (
     retained_captions_path,
     retarget_render,
 )
-from blueearth_cst.climate_analysis.diagnostic_render import render
+from blueearth_cst.climate_analysis.diagnostic_render import (
+    render,
+    temperature_labels,
+)
 from blueearth_cst.shared.retained_reference import load_retained_reference
 
 #: Overlay layers the climate map rules read from the spatial units.
@@ -138,6 +141,7 @@ def rerender_sources(
                 [source],
                 int(metadata["water_year_start"]),
                 annotation,
+                temperature_labels=temperature_labels(metadata, [source]),
             )
         if settings.get("climate_indices", {}).get("enabled", False):
             from blueearth_cst.climate_analysis.climate_index_figures import (

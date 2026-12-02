@@ -16,7 +16,7 @@ from blueearth_cst.plotting.figure_titles import (
     figure_inventory_paths,
     write_figure_titles,
 )
-from blueearth_cst.plotting.location_labels import map_display_label
+from blueearth_cst.plotting.location_labels import station_display_label
 from blueearth_cst.plotting.prepared_charts import TREND_DASH
 from blueearth_cst.plotting.preset import active, use_preset
 from blueearth_cst.shared import plot_style
@@ -43,7 +43,17 @@ def render(
     plots.mkdir(parents=True, exist_ok=True)
     summary = pd.read_csv(summary_path, keep_default_na=False)
     available = summary.loc[summary.available.eq(True)]
+    automatic = int(summary.station_name.astype(str).str.startswith("auto_").sum())
     forcing = forcing_label or "the selected historical forcing"
+    # A mixed recipe's label already names its PET dataset ("E-OBS with ERA5
+    # temperature and PET"), so only a single-dataset label takes the suffix.
+    mixed = forcing_label is not None and " with " in forcing_label
+    sources = (
+        forcing
+        if forcing_label is None or mixed
+        else f"{forcing} precipitation and PET"
+    )
+    origin = f"the forcing ({forcing})" if mixed else forcing
     # The years the plotted stations retain (cst-style: titles state a period).
     years = sorted(
         {
@@ -53,12 +63,11 @@ def render(
         }
     )
     period = f" ({years[0]}–{years[-1]})" if years else ""
-    title = (
-        f"Observed catchment water balance — {forcing} precipitation and PET{period}"
-    )
+    title = f"Observed catchment water balance — {sources}{period}"
     caption = (
         f"Observed runoff coefficient (Q/P) against aridity index (PET/P) per gauged catchment, "
-        f"with P and PET from {forcing} over complete water years matched to the discharge record. "
+        f"with P and PET from {origin} over complete water years matched to the "
+        "discharge record. "
         "Labels give the station and number of years. The dashed line is the water limit (Q/P = 1) "
         "and the dotted line the energy limit (Q/P = 1 − PET/P), both assuming long-term equilibrium. "
         "Departures can reflect short records, storage change, transfers, regulation, catchment area "
@@ -103,7 +112,8 @@ def render(
             label_y = max(station.runoff_coefficient, previous_label_y + 0.06 * ymax)
             previous_label_y = label_y
             ax.annotate(
-                f"{map_display_label(str(station.station_name))} ({station.year_count} y)",
+                f"{station_display_label(station.station_name, automatic)} "
+                f"({station.year_count} y)",
                 (station.aridity_index, station.runoff_coefficient),
                 xytext=(station.aridity_index + 0.04 * xmax, label_y),
                 textcoords="data",
@@ -123,7 +133,7 @@ def render(
                 0.04,
                 "Unavailable:\n"
                 + "\n".join(
-                    f"{map_display_label(str(r.station_name))}: {r.reason}"
+                    f"{station_display_label(r.station_name, automatic)}: {r.reason}"
                     for r in unavailable.itertuples()
                 ),
                 transform=ax.transAxes,

@@ -1,7 +1,13 @@
 """Rule 0.04b: canonical source figures and recoverable captions."""
 
+import json
+from pathlib import Path
+
 from blueearth_cst.climate_analysis.diagnostic_outputs import diagnostic_source_outputs
-from blueearth_cst.climate_analysis.diagnostic_render import render
+from blueearth_cst.climate_analysis.diagnostic_render import (
+    render,
+    temperature_labels,
+)
 
 
 def run(sm):
@@ -26,7 +32,15 @@ def run(sm):
     if settings["subbasin_figures"]:
         from blueearth_cst.climate_analysis.diagnostic_subbasins import render_subbasins
 
-        render_subbasins(sm, settings, [sm.params.source])
+        metadata = json.loads(
+            Path(paths["compute"]["metadata"]).read_text(encoding="utf-8")
+        )
+        render_subbasins(
+            sm,
+            settings,
+            [sm.params.source],
+            temperature_labels(metadata, [sm.params.source]),
+        )
     if settings.get("climate_indices", {}).get("enabled", False):
         from blueearth_cst.climate_analysis.climate_index_figures import render_indices
         from blueearth_cst.climate_analysis.diagnostic_render import load_map_overlays

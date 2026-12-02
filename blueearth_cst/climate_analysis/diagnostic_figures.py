@@ -190,12 +190,19 @@ class View:
     anom_bounds: list[float] | None = None  # fixed per case
     max_missing_month: int = 0
     max_missing_year: int = 0
+    # Temperature/PET dataset per source when it differs from ``labels``
+    # (``ERA5 (on E-OBS grid)``), from the store's recorded recipe.
+    temp_labels: dict[str, str] | None = None
 
     def color(self, s: str) -> str:
         return self.styles[s][0]
 
     def marker(self, s: str) -> str:
         return self.styles[s][1]
+
+    def temp_label(self, s: str) -> str:
+        """The dataset behind source ``s``'s temperature, else its own label."""
+        return (self.temp_labels or {}).get(s, self.labels[s])
 
 
 def dodge(j: int, n: int) -> float:
@@ -243,7 +250,7 @@ def _climatology(v: View, key: str, ylabel: str, zero: bool) -> Figure:
     return pc.monthly_cycle(
         [
             pc.MonthlyBand(
-                v.labels[s],
+                v.temp_label(s) if key == "tclim" else v.labels[s],
                 v.color(s),
                 v.marker(s),
                 v.results[s][key]["mean"].to_numpy(),
@@ -779,21 +786,33 @@ def acf(v: View) -> Figure:
     n = len(v.sources)
     rmax = 0.0
     bands = []
+    bounds = {
+        s: 1.96 / np.sqrt(v.results[s]["acf"]["pairs"].where(lambda p: p > 0))
+        for s in v.sources
+    }
+    # Equal pair counts give identical limits: stacked tinted copies would
+    # blend into a colour no key shows, so draw one neutral band instead.
+    first = next(iter(bounds.values()))
+    shared = n > 1 and all(
+        b.index.equals(first.index) and np.allclose(b, first, equal_nan=True)
+        for b in bounds.values()
+    )
     for j, s in enumerate(v.sources):
         a = v.results[s]["acf"]
         lags = a.index.to_numpy() + dodge(j, n)
-        bound = 1.96 / np.sqrt(a["pairs"].where(a["pairs"] > 0))
-        bands.append(
-            ax.fill_between(
-                a.index.to_numpy(),
-                -bound,
-                bound,
-                color=v.color(s),
-                alpha=BAND_ALPHA,
-                linewidth=0,
-                zorder=1,
+        bound = bounds[s]
+        if not shared or j == 0:
+            bands.append(
+                ax.fill_between(
+                    a.index.to_numpy(),
+                    -bound,
+                    bound,
+                    color=MUTED if shared else v.color(s),
+                    alpha=BAND_ALPHA,
+                    linewidth=0,
+                    zorder=1,
+                )
             )
-        )
         style = time_series_style(s, v.color(s))
         ax.vlines(
             lags,
@@ -833,7 +852,9 @@ def acf(v: View) -> Figure:
     # A single series has no key: the caption explains the limits (cst-style).
     if n > 1:
         confidence = band_key(
-            [v.color(s) for s in v.sources], "95% confidence limits", BAND_ALPHA
+            [MUTED] if shared else [v.color(s) for s in v.sources],
+            "95% confidence limits",
+            BAND_ALPHA,
         )
         inside_legend(fig, ax, [*identity_row(v, line=False), confidence], bands)
     return fig
@@ -1130,12 +1151,25 @@ def pt_scatter(v: View) -> Figure | str:
         ax.set_xlabel(f"Temperature anomaly ({UNITS['degc']})")
     fig.supylabel("Precipitation anomaly (%)", fontsize=FS_LABEL, color=INK)
     # Anomalies cluster around the origin, so any corner may be the free one.
-    inside_legend(
+    # When every corner of panel a would hide a point, the key goes above the
+    # panels in one row instead (cst-style: Seasonal P–T).
+    handles = identity_row(
+        v, have, line=False, label=lambda s: f"Precip.: {v.labels[s]}"
+    )
+    corner = inside_legend(
         fig,
         axs[0, 0],
-        identity_row(v, have, line=False, label=lambda s: f"Precip.: {v.labels[s]}"),
+        handles,
         corners=("upper right", "upper left", "lower right", "lower left"),
+        clear_of_markers=True,
     )
+    if handles and corner is None:
+        fig.legend(
+            handles=handles,
+            loc="outside upper center",
+            ncols=len(handles),
+            frameon=False,
+        )
     return fig
 
 

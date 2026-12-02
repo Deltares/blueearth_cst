@@ -248,3 +248,26 @@ def test_stable_results_render_series_without_spatial_maps(exported, tmp_path):
     assert unrelated.read_text() == "keep me"
     assert any("annual" in name for name in inventory["figures"])
     assert any("seasonal" in name for name in inventory["figures"])
+
+
+def test_constant_whole_number_index_keeps_integer_ticks():
+    """A median wet spell of 2 every year must not tick 1.900–2.100."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    import pandas as pd
+    import xarray as xr
+
+    from blueearth_cst.climate_analysis.climate_index_figures import _series
+
+    starts = pd.date_range("2006-01-01", periods=16, freq="YS")
+    data = xr.Dataset(
+        {"median_wet_spell": ("period", np.full(16, 2.0))},
+        coords={
+            "period": [str(d.year) for d in starts],
+            "period_start": ("period", starts),
+        },
+    )
+    fig = _series(data, {"median_wet_spell": ("Median wet spell", "days")})
+    ticks = [t for t in fig.axes[0].get_yticks() if 1 <= t <= 3]
+    assert ticks == [1.0, 2.0, 3.0]
+    plt.close(fig)
