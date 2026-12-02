@@ -215,7 +215,7 @@ def test_opening_groups_checks_before_explicit_plan(presentation, monkeypatch):
         output.index(section) for section in sections
     )
     assert re.search(r"^status +rule +jobs$", output, re.MULTILINE)
-    assert "3 jobs  |  2 scheduled" in output
+    assert "3 jobs in 2 scheduled rules" in output
     # The first job row follows the Execution log heading directly.
     assert "Execution log\n" in output and "Execution log\n\n" not in output
     # Cores are stated once, by the command's own `--cores`.
@@ -335,7 +335,7 @@ def test_checkpoint_rules_and_completed_planning_are_not_reuse(
     texts = [row.split() for row, _ in rows]
     assert ["done", "prepare", "-"] in texts
     assert ["run", "analysis", "4"] in texts
-    assert "0 up to date" in head and head.startswith("5 jobs")
+    assert "0 rules up to date" in head and head.startswith("5 jobs")
 
 
 def test_deferred_factory_is_idempotent_and_retains_signature_and_file_handler(

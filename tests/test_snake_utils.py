@@ -3321,7 +3321,7 @@ def test_console_run_info_renders_the_plan_block(monkeypatch):
         "status  rule             jobs\n"
         "run     snapshot_config     1\n"
         "reuse   run_wflow           -\n"
-        "1 job  |  1 scheduled  |  1 up to date\n"
+        "1 job in 1 scheduled rule  |  1 rule up to date\n"
         "\n"
     ), out
 
@@ -3461,7 +3461,7 @@ def test_console_plan_stands_alone_when_no_header_was_declared(monkeypatch):
         ),
     )
     assert out.startswith("status  rule  jobs")
-    assert "1 job  |  1 scheduled  |  1 up to date" in out
+    assert "1 job in 1 scheduled rule  |  1 rule up to date" in out
 
 
 def test_open_run_header_writes_immediately_without_a_console(monkeypatch):

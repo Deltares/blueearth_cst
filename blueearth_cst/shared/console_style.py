@@ -1720,9 +1720,13 @@ def _plan_lines(counts):
     )
     scheduled = sum(state is True for state in states)
     reused = sum(row[0] == "reuse" for row in display)
-    # Rule counts, each named by the status word its plan rows carry: the
-    # table above already says these are rules.
-    head = f"{plural(jobs, 'job')}  |  {scheduled} scheduled  |  {reused} up to date"
+    # Jobs first, then RULE counts, and the unit is named: a bare
+    # `11 scheduled | 2 up to date` beside `15 jobs` read as more jobs, while
+    # the `[x/15]` progress counter below counts jobs only.
+    head = (
+        f"{plural(jobs, 'job')} in {plural(scheduled, 'scheduled rule')}"
+        f"  |  {plural(reused, 'rule')} up to date"
+    )
     off = sum(row[0] == "off" for row in display)
     done = sum(row[0] == "done" for row in display)
     if off:
