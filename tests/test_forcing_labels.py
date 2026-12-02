@@ -53,3 +53,14 @@ ERA5_ON_EOBS = normalize_forcing_recipe(
 )
 def test_variable_label_names_the_recorded_temperature_carrier(variable, recipe, label):
     assert variable_label("eobs", variable, recipe) == label
+
+
+def test_recipe_label_reads_a_recorded_recipe():
+    """A run's archived recipe names its datasets, e.g. for comparison legends."""
+    from blueearth_cst.shared.forcing_labels import recipe_label
+
+    recipe = normalize_forcing_recipe(
+        "eobs", {"temp_pet_source": "era5", "orography_source": "era5_orography"}
+    )
+    assert recipe_label(recipe) == "E-OBS with ERA5 temperature and PET"
+    assert recipe_label(normalize_forcing_recipe("era5", None)) == "ERA5"

@@ -22,14 +22,30 @@ from blueearth_cst.plotting.export import export_figure
 from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.prepared_charts import PreparedLine, series_panel
 from blueearth_cst.plotting.preset import use_preset
-from blueearth_cst.shared.forcing_labels import dataset_name
+from blueearth_cst.shared.forcing_labels import dataset_name, recipe_label
 from blueearth_cst.shared.plot_evaluation import (
-    COLOR_OBSERVED,
     DASH_OBSERVED,
     LINE_WIDTH,
 )
 from blueearth_cst.shared.plot_preset import CST_PRESET
 from blueearth_cst.shared.plot_style import RASTER_DPI
+
+
+def _run_label(name: str, inventory: pd.DataFrame | None) -> str:
+    """A run's legend label: its recorded recipe's datasets, not its forcing id.
+
+    ``eobs_rain`` reads ``E-OBS with ERA5 temperature and PET`` beside ``ERA5``.
+    Without a recorded recipe a known dataset keeps its display name and any
+    other run its own name.
+    """
+    if inventory is not None and "recipe" in inventory:
+        row = inventory.loc[inventory["run"].astype(str).eq(name), "recipe"]
+        if len(row):
+            try:
+                return recipe_label(json.loads(row.iloc[0]))
+            except (TypeError, ValueError):
+                pass
+    return dataset_name(name.lower()) if name.lower() in SOURCE_STYLE else name
 
 
 def render(
@@ -43,15 +59,19 @@ def render(
     plots.mkdir(parents=True, exist_ok=True)
     engine.mkdir(parents=True, exist_ok=True)
     # Canonical dataset colours and markers (WF0's source registry); a lone run
-    # is black. Observations keep the WF1 evaluation style: blue, dashed.
+    # is black. Observations use the time-series observation gray, dashed
+    # (cst-style.md, WF1 historical comparison): blue collided with ERA5.
     styles = {
         name: (color, "-", marker)
         for name, (color, marker) in dataset_styles(metadata["runs"]).items()
     }
-    styles["__observed__"] = (COLOR_OBSERVED, DASH_OBSERVED, "")
+    styles["__observed__"] = (
+        CST_PRESET.colors.get("time_series_observed", "#777777"),
+        DASH_OBSERVED,
+        "",
+    )
     labels = {
-        name: dataset_name(name.lower()) if name.lower() in SOURCE_STYLE else name
-        for name in metadata["runs"]
+        name: _run_label(name, tables.get("inventory")) for name in metadata["runs"]
     }
     # ``observations.river_discharge.label`` (e.g. synthetic test data).
     labels["__observed__"] = metadata.get("config", {}).get(
