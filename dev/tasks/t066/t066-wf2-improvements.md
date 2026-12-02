@@ -19,14 +19,25 @@ updated: 2026-12-02
 
 ## Progress
 
-Next: Review the batch-one before/after prototypes with the owner
+Next: Land batch one on `main` after the owner has seen the production renders
 
 - [x] Review the existing WF2 figures against AR6 practice
-- [ ] Prototype batch one and review before/after with the owner
-- [ ] Implement the accepted batch-one designs in the package, with captions, availability, tests and style-doc updates
+- [x] Prototype batch one and review before/after with the owner
+- [x] Implement the accepted batch-one designs in the package, with captions, availability, tests and style-doc updates
+- [ ] Land batch one on `main`
 - [ ] Batch two: cross-horizon summary, uncertainty partitioning, PET and P−PET, running-mean trajectories
 - [ ] Batch three: warming-level framing, evaluation against observations, map colour ramps
 
+## Scope and acceptance
+
+Owner rulings for batch one, 2026-12-02: numbered markers for model identity; the per-scenario combined-periods cloud and the seasonal cloud as prototyped; the agreement matrix with four classes (AR6 approach C plus "agreed sign, within variability"); spatial maps omitted when the median model has fewer than 4 native cells in the basin, as a code constant.
+
+Open after batch one: the WF2 analysis record enters the delta-change collection identity, so adding a figure product or a record entry re-keys GCM delta collections once WF2 reruns; the user-guide cloud and agreement illustrations are stale; `check_baseline.py` still lists the old figure targets.
+
 ## Work location
 
-Session `session-2`, branch `feat/t066`, branched from `main` at `3b113169`. No implementation commits yet. Prototype scratch lives in this task's `.tmp/`.
+Session `session-2`, branch `feat/t066`, branched from `main` at `3b113169`. Batch one is implemented in five commits, `ffc66bc2` to `76435eb3`, not landed.
+
+## Evidence
+
+Tested at `76435eb3`: `test-fast` with 4 workers, 6585 passed, 25 skipped, 1 xfailed, 1 failed. The failure is `tests/test_snake_utils.py::test_console_aliases_preserve_saved_commands[\\-child]`; the branch changes none of its inputs, and it fails when pytest's base temp sits outside the executing checkout, which the linked task scratch always does in a session. Method pins are current for all five producers.
