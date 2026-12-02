@@ -24,6 +24,7 @@ from shapely.geometry import box
 
 from blueearth_cst.climate_analysis.extract_historical_climate import (
     BUFFER_CELLS,
+    _target_grid_dem,
     prep_historical_climate,
     write_reused_store,
 )
@@ -339,3 +340,27 @@ def test_output_cells_refuse_a_box_beyond_the_store_or_on_a_cell_centre():
     assert output_cell_slices(stored, (9.625, 50.5, 10.5, 51.5), 1)[2] == (
         "a box edge lies on a cell centre"
     )
+
+
+@pytest.mark.parametrize("route", sorted(r for r in ROUTES if ROUTES[r][3]))
+def test_the_orography_sidecar_has_an_elevation_in_every_store_cell(
+    route, sources, tmp_path
+):
+    """Edge cells beyond the region box get a DEM average too (t060)."""
+    extract, clim_source, forcing, _ = ROUTES[route]
+    store = tmp_path / "store"
+    extract(sources, _region(tmp_path, "small", SMALL), store, clim_source, forcing)
+    with (
+        xr.open_dataarray(store / "orography.nc") as dem,
+        xr.open_dataset(store / "extract_historical.nc") as stored,
+    ):
+        assert dem.shape == (stored.sizes["latitude"], stored.sizes["longitude"])
+        assert bool(dem.notnull().all())
+
+
+def test_a_dem_read_that_misses_store_cells_is_refused(sources):
+    """Store cells beyond the DEM's east edge (13 E) cannot get an elevation."""
+    lat, lon = _axes(0.05, 12.8, 13.2, 50.0, 50.2)
+    catalog = hydromt.DataCatalog(data_libs=str(sources))
+    with pytest.raises(ValueError, match="does not cover the east edge"):
+        _target_grid_dem(catalog, "merit_hydro_ihu", _grid(lat, lon))
