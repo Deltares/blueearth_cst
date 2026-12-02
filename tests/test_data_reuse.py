@@ -353,7 +353,11 @@ def test_a_reused_slice_is_not_reported_as_extracted(tmp_path, region_file, caps
     from blueearth_cst.shared.provenance import file_sha256
 
     wide = tmp_path / "v2" / "store"
-    _write_fresh(_dataset("1991-01-02", "2021-01-01"), wide / "extract_historical.nc", region_file)
+    _write_fresh(
+        _dataset("1991-01-02", "2021-01-01"),
+        wide / "extract_historical.nc",
+        region_file,
+    )
     (tmp_path / "trial" / "store").mkdir(parents=True)
     write_reused_store(
         wide,

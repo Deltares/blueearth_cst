@@ -208,7 +208,12 @@ _FLOOR_ADVISORY = (
 
 
 def _check_window_coverage(
-    ds, starttime, endtime, clim_source, enforce_min_years=True, label="extracted period"
+    ds,
+    starttime,
+    endtime,
+    clim_source,
+    enforce_min_years=True,
+    label="extracted period",
 ):
     """Report what the extraction ACTUALLY covers, and enforce the floor if asked.
 

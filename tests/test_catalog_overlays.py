@@ -13,7 +13,8 @@ ROW = "13:47:54 - data_catalog - WARNING - overwriting data source '{}' with pro
 
 def _catalog(path, *names):
     path.write_text(
-        "meta:\n  version: v1\n" + "".join(f"{n}:\n  data_type: RasterDataset\n" for n in names),
+        "meta:\n  version: v1\n"
+        + "".join(f"{n}:\n  data_type: RasterDataset\n" for n in names),
         encoding="utf-8",
     )
     return path
@@ -36,7 +37,8 @@ def test_authored_names_replace_staged_ones(tmp_path, monkeypatch, clean_env):
     base = _catalog(tmp_path / "project_catalog_0.yml", "era5")
     staged = _catalog(tmp_path / "project_catalog_1.yml", "era5")
     monkeypatch.setenv(
-        rl.CATALOG_OVERLAYS_AUTHORED_ENV, json.dumps({"era5": "C:/case/era5_overlay.yml"})
+        rl.CATALOG_OVERLAYS_AUTHORED_ENV,
+        json.dumps({"era5": "C:/case/era5_overlay.yml"}),
     )
     assert rl.declare_catalog_overlays([base, staged]) == {
         "era5": "C:/case/era5_overlay.yml"
@@ -64,7 +66,9 @@ def test_runner_preflight_prints_house_rows(monkeypatch, capsys, clean_env):
     with rl.compact_library_console():
         handler = logging.StreamHandler(rl.sys.stdout)
         handler.setFormatter(
-            logging.Formatter("%(asctime)s - %(name)s - %(module)s - %(levelname)s - %(message)s")
+            logging.Formatter(
+                "%(asctime)s - %(name)s - %(module)s - %(levelname)s - %(message)s"
+            )
         )
         logger.addHandler(handler)
         try:
@@ -74,7 +78,9 @@ def test_runner_preflight_prints_house_rows(monkeypatch, capsys, clean_env):
                 "data_catalog - WARNING - overwriting data source 'era5' with "
                 "provider file and version _UNSPECIFIED_."
             )
-            logger.warning("overwriting data source 'chirps' with provider file and version _UNSPECIFIED_.")
+            logger.warning(
+                "overwriting data source 'chirps' with provider file and version _UNSPECIFIED_."
+            )
         finally:
             logger.removeHandler(handler)
     out = capsys.readouterr().out

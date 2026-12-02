@@ -55,7 +55,7 @@
       "revision": 1
     },
     "historical-extraction": {
-      "closure_sha256": "66426d7aae73dd64b6aec728c888816ac3ee2858a8920228a2dc7e999ae07eca",
+      "closure_sha256": "a7f329ef3f5bb7df5a1e6adce05274395f07f0c67440759ea94b5209643afc03",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -71,7 +71,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "391c96ae589305c52e8eb88fab02f5c6b1996add53b2123784274aa10f78dbf2"
+          "sha256": "e670364233bc0cc39ddf376629fa6f501e6a31efa9f9e3dd6c5cdb6f17f1a5c0"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -124,7 +124,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "extraction log rows: reuse wording, <climate> store label, arrow glyph (t062)"
+        "reason": "ruff format of the t062 coverage-label signature"
       },
       "revision": 3
     },
