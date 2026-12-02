@@ -194,18 +194,25 @@ def caption(filename, record, window_id="", counts=None):
         text = [
             "Annual temperature change (°C) versus precipitation change (%), "
             f"{'; '.join(_period(w) for w in windows)}. Each point is one model under one "
-            "scenario; the cloud shows ensemble spread, not a joint probability."
+            "scenario; the cloud shows ensemble spread, not a joint probability. "
+            "Numbers identify models, as listed in the key."
         ]
         if "combined" in filename:
             ordered = sorted(windows, key=lambda w: w["used"][0])
             text.append(
-                "Lines join each model and scenario across periods"
+                "One panel per scenario; lines join each model across periods"
                 + (
-                    f"; open circles mark {_span(ordered[0]['used'])} and filled "
-                    f"circles {_span(ordered[-1]['used'])}."
+                    f", from open circles ({_span(ordered[0]['used'])}) to numbered "
+                    f"filled circles ({_span(ordered[-1]['used'])})"
+                    + ("; dots mark the periods between." if len(ordered) > 2 else ".")
                     if len(ordered) > 1
                     else "."
                 )
+            )
+        elif counts.get("variability_band"):
+            text.append(
+                "Grey box: 90% range of window-mean differences in each variable "
+                "expected from interannual variability alone."
             )
     elif filename == "sign-agreement.png":
         text = [

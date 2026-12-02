@@ -25,6 +25,7 @@ from blueearth_cst.projections.projection_figures import (
 )
 from blueearth_cst.projections.projection_suite_figures import (
     GRID_PRODUCTS,
+    cloud_boxes,
     dry_shading,
     grid_support,
     render_product,
@@ -232,6 +233,9 @@ def render_suite(
             and "cloud" not in figure_key(row["filename"])
             and "noise_halfwidth" in tables["change_summary"]
         )
+        if figure_key(row["filename"]) == "change-factor-cloud.png":
+            boxes = cloud_boxes(tables, window_id, scenarios=scenarios)
+            counts["variability_band"] = any(b is not None for b in boxes.values())
         text = caption(row["filename"], record, window_id, counts)
         with use_preset(CST_PRESET):
             fig = render_product(

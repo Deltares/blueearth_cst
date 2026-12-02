@@ -587,8 +587,17 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 - Change clouds have square plotting areas and circular, slightly transparent, dark-edged points for
   every scenario. Colour distinguishes scenarios; stack the inset legend in the clearer upper corner.
-  The combined-periods cloud draws the earliest period as open circles and the latest filled, with a
-  gray key entry for each, so the direction along each model's line reads (exception to filled points).
+  Each filled point carries its model's number (5 pt, white or ink by blended fill luminance), stable
+  across windows and clouds: models are numbered in case-insensitive `source_id` order, as in the
+  coverage figure. A `Models` key beside the plotting area lists every number; it wraps into further
+  columns, widening the key column, rather than dropping models. The annual cloud uses the mid width
+  (140 mm × 110 mm) with the key at the right, leaving a plotting area of about 92 mm square, and draws
+  the gray zero-centred variability box from the annual `noise_halfwidth` of both variables (median
+  across shown scenarios), omitted when either value is missing or precipitation is mostly dry.
+- The combined-periods cloud has one panel per scenario, wrapped in two columns at full width with
+  shared limits, and the period key and model key in a right-hand column. Each model's line joins its
+  windows: the earliest an open circle, any intermediate windows small dots and the latest a filled,
+  numbered point (exception to filled points), so the direction along each line reads.
   Spatial matrix column headers use the SSP display labels (`projection_figures.scenario_label`).
   Axes read `Mean precipitation change (%)` and `Mean temperature change (°C)`; captions state periods.
 - Sign-agreement matrices have temperature and precipitation percentage-change panels, four discrete

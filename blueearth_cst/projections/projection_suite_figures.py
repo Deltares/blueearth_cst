@@ -5,6 +5,7 @@ import matplotlib
 matplotlib.use("Agg")
 import zlib
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import to_rgb
@@ -14,6 +15,7 @@ from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import MaxNLocator, MultipleLocator
 
 from blueearth_cst.plotting.fundamentals import (
+    MM,
     inside_legend,
     new_fig,
     time_series_grid,
@@ -21,7 +23,7 @@ from blueearth_cst.plotting.fundamentals import (
     year_ticks,
     ygrid,
 )
-from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.plotting.preset import active, use_preset
 from blueearth_cst.projections.projection_analysis import (
     MIN_MODELS_IQR,
     MONTH_DAYS,
@@ -988,21 +990,35 @@ def pooled_ratio_figure(members, summary, scenarios=None):
     return fig
 
 
-def change_cloud(models, *, combined=False, scenarios=None):
-    """Paired model mean changes; scenario colors share a circular marker.
+#: Numbered cloud markers: 5 pt numerals (one point below the preset, as in
+#: the agreement matrix) inside circles just large enough for two digits.
+NUMBER_SIZE = FS_NOTE - 1
+NUMBER_AREA = 62.0
+POINT_ALPHA = 0.8
+#: Model-key line pitch (pt) and the key width (mm) per column of models.
+KEY_STEP = 1.55 * FS_NOTE
+KEY_WIDTH_MM = 30
 
-    ``combined`` joins each model across periods: the earliest period is an
-    open circle and the latest a filled one, so the direction reads.
+
+def model_numbers(models):
+    """Stable model numbers, ordered as the coverage table (case-insensitive id).
+
+    Built from the whole model table, so a model keeps its number in every
+    window and cloud, even where it has no paired change.
     """
-    data = models.loc[(models.period == "annual") & (models.statistic == "mean")]
-    spans = (
-        data.drop_duplicates("window_id")
-        .sort_values("future_start")
-        .set_index("window_id")[["future_start", "future_end"]]
-        if {"future_start", "future_end"}.issubset(data.columns)
-        else None
+    ids = models.drop_duplicates("model").set_index("model")
+    labels = (
+        ids.source_id.astype(str)
+        if "source_id" in ids
+        else pd.Series(ids.index.str.rsplit("/", n=1).str[-1], index=ids.index)
     )
-    windows = list(spans.index) if spans is not None else sorted(set(data.window_id))
+    order = sorted(labels.index, key=lambda m: (labels[m].lower(), m))
+    return {m: (i, labels[m]) for i, m in enumerate(order, start=1)}
+
+
+def _paired(models, period="annual"):
+    """Model mean temperature change against precipitation % change, per window."""
+    data = models.loc[(models.period == period) & (models.statistic == "mean")]
     keys = ["model", "scenario", "window_id"]
     temp = data.loc[
         (data.variable == "temp") & (data.quantity == "change"), [*keys, "value"]
@@ -1010,88 +1026,330 @@ def change_cloud(models, *, combined=False, scenarios=None):
     precip = data.loc[
         (data.variable == "precip") & (data.quantity == "change_pct"), [*keys, "value"]
     ]
-    paired = temp.merge(precip, on=keys, suffixes=("_temp", "_precip")).dropna()
-    fig, axes = new_fig(120, width_mm=120)
-    ax = axes[0, 0]
-    scen = _scenarios(paired, scenarios)
-    handles = []
-    for s in scen:
-        sub = paired.loc[paired.scenario == s]
-        color = _color(s)
-        edge = tuple(0.6 * c for c in to_rgb(color))
-        for window, points in sub.groupby("window_id"):
-            # Combined: the first period is open, so travel reads open → filled.
-            hollow = combined and len(windows) > 1 and window == windows[0]
-            ax.scatter(
-                points.value_precip,
-                points.value_temp,
-                facecolor="white" if hollow else color,
-                s=28,
-                alpha=0.75,
-                marker="o",
-                edgecolor=color if hollow else edge,
-                linewidth=0.8 if hollow else 0.55,
-                zorder=3,
-            )
-        handles.append(
-            Line2D(
-                [],
-                [],
-                linestyle="",
-                marker="o",
-                markersize=4,
-                markerfacecolor=color,
-                markeredgecolor=edge,
-                alpha=0.75,
-                label=_label(s),
+    return temp.merge(precip, on=keys, suffixes=("_temp", "_precip")).dropna()
+
+
+def _noise_box(summary, period, scenarios):
+    """Half-widths (precipitation %, temperature °C) of the variability box.
+
+    The strips' band: the median ``noise_halfwidth`` across the shown
+    scenarios, omitted where either variable has none or precipitation is
+    mostly dry.
+    """
+    if summary is None or "noise_halfwidth" not in summary:
+        return None
+    rows = summary.loc[
+        (summary.period == period)
+        & (summary.statistic == "mean")
+        & summary.scenario.isin(scenarios)
+    ]
+    halves = []
+    for variable, quantity in (("precip", "change_pct"), ("temp", "change")):
+        cell = rows.loc[(rows.variable == variable) & (rows.quantity == quantity)]
+        if variable == "precip" and _mostly_dry(cell):
+            return None
+        halves.append(cell.noise_halfwidth.astype(float).median())
+    return tuple(halves) if np.isfinite(halves).all() else None
+
+
+def cloud_boxes(tables, window_id="", *, periods=("annual",), scenarios=None):
+    """The variability box each cloud panel draws, by period (None if omitted).
+
+    The artists and the caption both take the box from here, so a caption
+    mentions the box only when a panel draws one.
+    """
+
+    def window(name):
+        data = tables[name]
+        return data.loc[data.window_id == window_id] if window_id else data
+
+    models, summary = window("model_changes"), window("change_summary")
+    return {
+        period: _noise_box(
+            summary, period, _scenarios(_paired(models, period), scenarios)
+        )
+        for period in periods
+    }
+
+
+def _luminance(rgb):
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return sum(c * w for c, w in zip(linear, (0.2126, 0.7152, 0.0722), strict=True))
+
+
+def _numbered(ax, points, numbers, color, z=3.0):
+    """Filled circles with each model's number inside; returns the next zorder.
+
+    A point and its numeral share a zorder step, so an overlapping circle
+    covers the numeral beneath it instead of the numeral showing through.
+    """
+    blend = [POINT_ALPHA * c + 1 - POINT_ALPHA for c in to_rgb(color)]
+    text = "white" if _luminance(blend) < 0.3 else INK
+    edge = tuple(0.6 * c for c in to_rgb(color))
+    for row in points.itertuples(index=False):
+        ax.scatter(
+            row.value_precip,
+            row.value_temp,
+            s=NUMBER_AREA,
+            facecolor=color,
+            edgecolor=edge,
+            linewidth=0.55,
+            alpha=POINT_ALPHA,
+            zorder=z,
+        )
+        ax.text(
+            row.value_precip,
+            row.value_temp,
+            str(numbers[row.model][0]),
+            ha="center",
+            va="center_baseline",
+            fontsize=NUMBER_SIZE,
+            color=text,
+            zorder=z + 0.0005,
+        )
+        z += 0.001
+    return z
+
+
+def _cloud_limits(paired, boxes=()):
+    """Shared limits: data, zero and any variability box, padded 12%."""
+    p = np.r_[paired.value_precip.to_numpy(float), 0]
+    t = np.r_[paired.value_temp.to_numpy(float), 0]
+    for half_p, half_t in boxes:
+        p, t = np.r_[p, -half_p, half_p], np.r_[t, -half_t, half_t]
+    pad_x = max(np.ptp(p) * 0.12, 1.0)
+    pad_y = max(np.ptp(t) * 0.12, 0.2)
+    return (p.min() - pad_x, p.max() + pad_x), (t.min() - pad_y, t.max() + pad_y)
+
+
+def _cloud_axes(ax, xlim, ylim, box=None, xlabel=True, ylabel=True):
+    """Square cloud panel with zero lines over the variability box."""
+    if box is not None:
+        half_p, half_t = box
+        ax.add_patch(
+            Rectangle(
+                (-half_p, -half_t),
+                2 * half_p,
+                2 * half_t,
+                facecolor=NOISE_FILL,
+                lw=0,
+                zorder=0.5,
             )
         )
-        if combined:
-            for _, group in sub.groupby("model"):
-                group = group.sort_values("window_id")
-                ax.plot(
-                    group.value_precip,
-                    group.value_temp,
-                    color=color,
-                    alpha=0.25,
-                    lw=0.6,
-                )
-    p = paired.value_precip.to_numpy(float)
-    t = paired.value_temp.to_numpy(float)
-    pad_x = max((p.max() - p.min()) * 0.12, 1.0)
-    pad_y = max((t.max() - t.min()) * 0.12, 0.2)
-    ax.set(
-        xlim=(min(p.min(), 0) - pad_x, max(p.max(), 0) + pad_x),
-        ylim=(min(t.min(), 0) - pad_y, max(t.max(), 0) + pad_y),
-        xlabel="Mean precipitation change (%)",
-        ylabel="Mean temperature change (°C)",
-        box_aspect=1,
-    )
+    ax.set(xlim=xlim, ylim=ylim, box_aspect=1)
+    if xlabel:
+        ax.set_xlabel("Mean precipitation change (%)")
+    if ylabel:
+        ax.set_ylabel("Mean temperature change (°C)")
     ax.axhline(0, color=MUTED, lw=LW_REF, zorder=1)
     ax.axvline(0, color=MUTED, lw=LW_REF, zorder=1)
     ax.grid(axis="both")
     ax.tick_params(axis="both", length=3)
-    if combined and len(windows) > 1:
-        for window in (windows[0], windows[-1]):
-            span = (
-                f"{spans.future_start[window]}–{spans.future_end[window]}"
-                if spans is not None
-                else str(window)
+
+
+def _key_rows(height_mm):
+    """Model-key lines that fit one column of a canvas this tall."""
+    return max(1, int((height_mm - 14) / (KEY_STEP / 72 * 25.4)))
+
+
+def _key_figure(height_mm, panels, width_mm, numbers):
+    """Cloud panels (a mosaic of names) beside a full-height model-key column.
+
+    The key column widens by one key width per further column of models, so
+    long ensembles are listed in full rather than cut at the canvas edge.
+    """
+    columns = -(-len(numbers) // _key_rows(height_mm))
+    key = KEY_WIDTH_MM * columns
+    ncols = len(panels[0])
+    fig, axes = plt.subplot_mosaic(
+        [[*row, "key"] for row in panels],
+        figsize=(width_mm * MM, height_mm * MM),
+        layout="constrained",
+        gridspec_kw={"width_ratios": [1] * ncols + [key / ((width_mm - key) / ncols)]},
+    )
+    preset = active()
+    fig.get_layout_engine().set(
+        w_pad=preset.padding["x"] * MM, h_pad=preset.padding["y"] * MM
+    )
+    axes["key"].set_axis_off()
+    return fig, axes
+
+
+def _key_top(fig, ax, key):
+    """``key``-axes fraction level with the top of panel ``ax``."""
+    fig.canvas.draw()
+    box = key.get_position()
+    return (ax.get_position().y1 - box.y0) / box.height
+
+
+def _model_key(ax, numbers, top=1.0):
+    """Numbered model key from ``top`` (axes fraction) down, every model listed."""
+    ax.text(
+        0,
+        top,
+        "Models",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=FS_NOTE,
+        color=INK,
+        fontweight="bold",
+    )
+    height = ax.get_position().height * ax.figure.get_size_inches()[1] * 72
+    step = KEY_STEP / height
+    rows = max(1, int((top - 0.01) / step) - 1)
+    columns = -(-len(numbers) // rows)
+    for i, (number, label) in enumerate(numbers.values()):
+        x = (i // rows) / columns
+        y = top - (i % rows + 1) * step - 0.01
+        for dx, text, ha in ((0.12, str(number), "right"), (0.17, label, "left")):
+            ax.text(
+                x + dx / columns,
+                y,
+                text,
+                transform=ax.transAxes,
+                ha=ha,
+                va="top",
+                fontsize=FS_NOTE,
+                color=INK,
             )
-            hollow = window == windows[0]
-            handles.append(
-                Line2D(
-                    [],
-                    [],
-                    linestyle="",
-                    marker="o",
-                    markersize=4,
-                    markerfacecolor="white" if hollow else MUTED,
-                    markeredgecolor=MUTED,
-                    label=span,
-                )
+
+
+def _point(label, size, face, edge=MUTED):
+    return Line2D(
+        [],
+        [],
+        linestyle="",
+        marker="o",
+        markersize=size,
+        markerfacecolor=face,
+        markeredgecolor=edge,
+        label=label,
+    )
+
+
+def _scenario_handles(scenarios):
+    handles = []
+    for s in scenarios:
+        handle = _point(
+            _label(s),
+            np.sqrt(NUMBER_AREA) * 0.75,
+            _color(s),
+            tuple(0.6 * c for c in to_rgb(_color(s))),
+        )
+        handle.set_alpha(POINT_ALPHA)
+        handles.append(handle)
+    return handles
+
+
+def change_cloud(models, summary=None, *, scenarios=None, numbers=None):
+    """Paired annual model mean changes of one window, numbered by model.
+
+    Scenario colours share a circular marker holding the model's number; the
+    model key sits beside the square plotting area. A grey box marks the 90%
+    range of mean change that interannual variability alone gives.
+    """
+    numbers = numbers or model_numbers(models)
+    paired = _paired(models)
+    scen = _scenarios(paired, scenarios)
+    box = _noise_box(summary, "annual", scen)
+    fig, axes = _key_figure(110, [["cloud"]], W_MID, numbers)
+    ax = axes["cloud"]
+    z = 3.0
+    for s in scen:
+        z = _numbered(ax, paired.loc[paired.scenario == s], numbers, _color(s), z)
+    _cloud_axes(ax, *_cloud_limits(paired, [box] if box else []), box=box)
+    _model_key(axes["key"], numbers, _key_top(fig, ax, axes["key"]))
+    inside_legend(fig, ax, _scenario_handles(scen))
+    return fig
+
+
+def combined_change_cloud(models, *, scenarios=None, numbers=None):
+    """One panel per scenario joining each model across windows.
+
+    The earliest window is an open circle and the latest a filled, numbered
+    one, so the direction along each model's line reads; windows between are
+    small dots. Panels share limits and wrap in two columns.
+    """
+    numbers = numbers or model_numbers(models)
+    paired = _paired(models)
+    spans = (
+        models.loc[models.window_id.isin(set(paired.window_id))]
+        .drop_duplicates("window_id")
+        .set_index("window_id")
+    )
+    dated = {"future_start", "future_end"}.issubset(spans.columns)
+    windows = sorted(
+        set(paired.window_id),
+        key=lambda w: (spans.future_start[w], w) if dated else (0, w),
+    )
+
+    def span(window):
+        return (
+            f"{spans.future_start[window]}–{spans.future_end[window]}"
+            if dated
+            else str(window)
+        )
+
+    scen = _scenarios(paired, scenarios)
+    ncols = min(2, max(1, len(scen)))
+    nrows = max(1, -(-len(scen) // ncols))
+    names = [[f"p{r * ncols + c}" for c in range(ncols)] for r in range(nrows)]
+    fig, axes = _key_figure(10 + 70 * nrows, names, W_FULL, numbers)
+    limits = _cloud_limits(paired)
+    for i, name in enumerate(n for row in names for n in row):
+        ax = axes[name]
+        if i >= len(scen):
+            ax.set_visible(False)
+            continue
+        color = _color(scen[i])
+        sub = paired.loc[paired.scenario == scen[i]]
+        for _, group in sub.groupby("model"):
+            group = group.set_index("window_id").reindex(windows).dropna()
+            ax.plot(
+                group.value_precip, group.value_temp, color=color, alpha=0.35, lw=0.6
             )
-    inside_legend(fig, ax, handles)
+        first = sub.loc[sub.window_id == windows[0]]
+        ax.scatter(
+            first.value_precip,
+            first.value_temp,
+            facecolor="white",
+            s=28,
+            edgecolor=color,
+            linewidth=0.8,
+            zorder=2.5,
+        )
+        middle = sub.loc[sub.window_id.isin(windows[1:-1])]
+        ax.scatter(
+            middle.value_precip, middle.value_temp, color=color, s=8, lw=0, zorder=2.5
+        )
+        _numbered(ax, sub.loc[sub.window_id == windows[-1]], numbers, color)
+        _cloud_axes(ax, *limits, xlabel=i + ncols >= len(scen), ylabel=i % ncols == 0)
+        ax.set_title(f"{chr(97 + i)}) {_label(scen[i])}", loc="left")
+    handles = [
+        _point(span(windows[0]), 4, "white"),
+        *(
+            [_point(", ".join(span(w) for w in windows[1:-1]), 2.5, MUTED)]
+            if len(windows) > 2
+            else []
+        ),
+        _point(f"{span(windows[-1])} (model no.)", np.sqrt(NUMBER_AREA) * 0.75, MUTED),
+    ]
+    key = axes["key"]
+    legend = key.legend(
+        handles=handles,
+        loc="upper left",
+        bbox_to_anchor=(0, _key_top(fig, axes[names[0][0]], key)),
+        frameon=False,
+        title="Period",
+        alignment="left",
+        borderaxespad=0,
+        title_fontproperties={"weight": "bold", "size": FS_NOTE},
+    )
+    legend.get_title().set_color(INK)
+    fig.canvas.draw()
+    below = legend.get_window_extent().transformed(key.transAxes.inverted()).y0
+    _model_key(key, numbers, below - 0.03)
     return fig
 
 
@@ -1397,10 +1655,16 @@ def render_product(filename, tables, record, *, window_id="", scenarios=None):
         if filename == "sign-agreement.png":
             return agreement_matrix(table("sign_agreement"), scenarios)
         if filename.startswith("change-factor-cloud"):
+            numbers = model_numbers(tables["model_changes"])
+            if filename == "change-factor-cloud-combined.png":
+                return combined_change_cloud(
+                    table("model_changes"), scenarios=scenarios, numbers=numbers
+                )
             return change_cloud(
                 table("model_changes"),
-                combined="combined" in filename,
+                table("change_summary"),
                 scenarios=scenarios,
+                numbers=numbers,
             )
         if filename in GRID_PRODUCTS:
             name, variable, quantity, statistic = GRID_PRODUCTS[filename]

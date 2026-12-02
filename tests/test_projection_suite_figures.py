@@ -190,7 +190,7 @@ def test_each_artist_renders_with_units_and_without_cloud_labels(suite):
             legend = fig.legends[0].get_window_extent(fig.canvas.get_renderer())
             assert legend.x0 >= 0 and legend.x1 <= fig.bbox.width
         if row["filename"] == "cmip6_precip_temp_change_cloud_basin.png":
-            assert all(not ax.texts for ax in fig.axes)
+            assert {t.get_text() for t in fig.axes[0].texts} == {"1", "2"}
             assert fig.axes[0].get_box_aspect() == 1
         plt.close(fig)
 
@@ -426,8 +426,10 @@ def test_cloud_pairs_derived_models_independent_of_member_labels(suite):
         record,
         window_id="2036-2065",
     )
-    assert len(fig.axes[0].collections[0].get_offsets()) == 2
-    assert not fig.axes[0].texts
+    # One numbered point per paired model; the unpaired model keeps number 3.
+    assert len(fig.axes[0].collections) == 2
+    assert sorted(t.get_text() for t in fig.axes[0].texts) == ["1", "2"]
+    assert "3" in [t.get_text() for t in fig.axes[1].texts]
     plt.close(fig)
 
 
@@ -606,36 +608,106 @@ def test_variability_band_scales_reference_noise_and_takes_model_medians():
     assert band.loc["change_pct", "noise_halfwidth"] == pytest.approx(expected * 100)
 
 
+def _cloud_rows(n_models, scenarios, windows):
+    return pd.DataFrame(
+        [
+            {
+                "model": f"INST/m{i:02d}",
+                "source_id": f"{'ab'[i % 2]}m{i:02d}",
+                "scenario": scenario,
+                "window_id": f"{start}-{start + 19}",
+                "future_start": start,
+                "future_end": start + 19,
+                "period": "annual",
+                "statistic": "mean",
+                "variable": variable,
+                "quantity": quantity,
+                "value": value * (1 + i / 10) * (k + 1) + j,
+            }
+            for i in range(n_models)
+            for j, scenario in enumerate(scenarios)
+            for k, start in enumerate(windows)
+            for variable, quantity, value in (
+                ("temp", "change", 1.0),
+                ("precip", "change_pct", 5.0),
+            )
+        ]
+    )
+
+
 def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
     """Row 74: the earliest period is hollow, so travel along each line reads."""
     from matplotlib.colors import to_rgba
 
     from blueearth_cst.projections.projection_figures import scenario_label
-    from blueearth_cst.projections.projection_suite_figures import change_cloud
+    from blueearth_cst.projections.projection_suite_figures import (
+        combined_change_cloud,
+    )
 
-    rows = [
-        {
-            "model": "M/A",
-            "scenario": "ssp126",
-            "window_id": window,
-            "future_start": start,
-            "future_end": start + 19,
-            "period": "annual",
-            "statistic": "mean",
-            "variable": variable,
-            "quantity": quantity,
-            "value": value,
-        }
-        for window, start, shift in (("2081-2100", 2081, 2.0), ("2041-2060", 2041, 1.0))
-        for variable, quantity, value in (
-            ("temp", "change", shift),
-            ("precip", "change_pct", 5 * shift),
-        )
-    ]
-    fig = change_cloud(pd.DataFrame(rows), combined=True)
-    faces = [tuple(c.get_facecolor()[0]) for c in fig.axes[0].collections]
-    assert to_rgba("white", 0.75) in faces and len(set(faces)) == 2
-    labels = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
-    assert labels == ["SSP1-2.6", "2041–2060", "2081–2100"]
+    rows = _cloud_rows(2, ["ssp126"], [2081, 2041])
+    fig = combined_change_cloud(rows)
+    panel, key = fig.axes[0], fig.axes[-1]
+    faces = {tuple(c.get_facecolor()[0]) for c in panel.collections}
+    assert to_rgba("white") in faces
+    assert panel.get_title(loc="left") == "a) SSP1-2.6"
+    labels = [t.get_text() for t in key.get_legend().get_texts()]
+    assert labels == ["2041–2060", "2081–2100 (model no.)"]
     assert scenario_label("ssp585") == "SSP5-8.5"
     plt.close(fig)
+
+
+def test_change_clouds_number_and_key_every_model_at_scale():
+    """20+ models, five scenarios and three windows: nothing dropped or clipped."""
+    from blueearth_cst.projections.projection_suite_figures import (
+        change_cloud,
+        combined_change_cloud,
+        model_numbers,
+    )
+
+    scenarios = ["ssp119", "ssp126", "ssp245", "ssp370", "ssp585"]
+    rows = _cloud_rows(24, scenarios, [2021, 2041, 2081])
+    numbers = model_numbers(rows)
+    # Case-insensitive source_id order, independent of the model key.
+    assert [label for _, label in numbers.values()][:3] == ["am00", "am02", "am04"]
+    for fig, panels in (
+        (change_cloud(rows.loc[rows.window_id == "2041-2060"]), 1),
+        (combined_change_cloud(rows), len(scenarios)),
+    ):
+        fig.canvas.draw()
+        drawn = [ax for ax in fig.axes if ax.get_visible() and ax.axison]
+        assert len(drawn) == panels
+        key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
+        assert {label for _, label in numbers.values()} <= {
+            t.get_text() for t in key.texts
+        }
+        canvas = fig.bbox
+        for text in key.texts:
+            box = text.get_window_extent()
+            assert canvas.x0 <= box.x0 and box.x1 <= canvas.x1
+            assert canvas.y0 <= box.y0 and box.y1 <= canvas.y1
+        numerals = [t.get_text() for ax in drawn for t in ax.texts]
+        assert len(numerals) == 24 * len(scenarios)
+        plt.close(fig)
+    fig = combined_change_cloud(rows)
+    key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
+    labels = [t.get_text() for t in key.get_legend().get_texts()]
+    assert labels == ["2021–2040", "2041–2060", "2081–2100 (model no.)"]
+    plt.close(fig)
+
+
+def test_cloud_variability_box_and_caption_follow_the_band(suite):
+    tables, record = suite
+    name = "cmip6_precip_temp_change_cloud_basin.png"
+    summary = tables["change_summary"]
+    summary["noise_halfwidth"] = np.where(summary.quantity == "change_pct", 4.0, 0.3)
+    fig = render_product(name, tables, record, window_id="2036-2065")
+    (box,) = fig.axes[0].patches
+    assert (box.get_width(), box.get_height()) == pytest.approx((8.0, 0.6))
+    plt.close(fig)
+    text = caption(name, record, "2036-2065", {"variability_band": True})
+    assert "Numbers identify models" in text and "Grey box: 90% range" in text
+    tables["change_summary"]["noise_halfwidth"] = np.nan
+    fig = render_product(name, tables, record, window_id="2036-2065")
+    assert not fig.axes[0].patches
+    plt.close(fig)
+    assert "Grey box" not in caption(name, record, "2036-2065", {})
