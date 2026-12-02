@@ -380,6 +380,11 @@ _RULE_NUMBERS = {}
 # summary is absent, and trimming then does nothing.
 _RULE_SUMMARIES = {}
 
+#: Job rule name -> ``(base name, part)`` for rules banners declared with a
+#: ``part`` (see :func:`rule_banner`), so the FINISH line, which Snakemake
+#: reports by job rule name only, prints the same ``base  [part]`` grammar.
+_RULE_PARTS = {}
+
 
 # Steps a workflow completes before Snakemake builds its DAG -- WF3's planning in
 # scripts/generate_scenarios.py. They keep a rule number so the plan table reads
@@ -473,8 +478,13 @@ class RuleIdentity:
         """The rule's own ``name:``. A fan-out rule suffixes the part."""
         return self.name if part is None else f"{self.name}_{part}"
 
-    def banner(self, part=None, context=None) -> str:
-        """The ``message:`` string, with this rule's summary applied."""
+    def banner(self, part=None, context=None, label=None) -> str:
+        """The ``message:`` string, with this rule's summary applied.
+
+        ``label`` shows a member without making it part of the rule name, for
+        a shared rule that produces one store (WF1's 1.03 for the default
+        forcing source).
+        """
         # A fan-out part (WF1's per-recipe `plot_model_forcing_<recipe>`) is its
         # own rule name under this number, so it carries the switch too.
         # Otherwise the row mixes off and on names and reads as `reuse`.
@@ -492,6 +502,7 @@ class RuleIdentity:
             after_checkpoint=self.after_checkpoint,
             planned_jobs=self.planned_jobs,
             planned_from=self.planned_from,
+            part=part if part is not None else label,
         )
 
     def log(self, part=None) -> str:
@@ -668,6 +679,7 @@ def rule_banner(
     after_checkpoint=False,
     planned_jobs=None,
     planned_from=None,
+    part=None,
 ):
     """Return a rule's ``message:`` string: a numbered console banner.
 
@@ -775,8 +787,21 @@ def rule_banner(
     which Snakemake reports by rule name only, and ``name -> summary`` in
     ``_RULE_SUMMARIES`` for the once-per-rule trimming above. See those
     registries' comments.
+
+    ``part`` names a parse-time fan-out member (WF0's per-source
+    ``extract_climate_datasets_era5``) or the one store a shared rule
+    produces. It prints as the FIRST bracketed context field after the base
+    rule name, on the start and the finish line alike, so a generated rule
+    reads the way a wildcard job does (``extract_climate_datasets  [era5]``)
+    rather than with its member glued to the name.
     """
     _RULE_NUMBERS[name] = str(number)
+    shown = name
+    if part:
+        suffix = f"_{part}"
+        shown = name[: -len(suffix)] if name.endswith(suffix) else name
+        _RULE_PARTS[name] = (shown, str(part))
+        context = f"{part} | {context}" if context else str(part)
     if summary:
         _RULE_SUMMARIES[name] = summary
     if quiet_start:
@@ -787,7 +812,7 @@ def rule_banner(
         _AFTER_CHECKPOINT_RULES[name] = planned_jobs
     if planned_from:
         _PLANNED_FROM[name] = planned_from
-    tag = f"{rule_id(number)} {name}"
+    tag = f"{rule_id(number)} {shown}"
     if summary:
         tag = f"{tag} - {summary}"
     if not context:
@@ -2369,8 +2394,11 @@ class _ConsoleHandler(logging.StreamHandler):
                 f"{self._now()} - {_MARKER_DONE} {fallback}{tail}", _ANSI_DONE
             )
         number = _RULE_NUMBERS.get(rule_name)
+        shown_part = None
         if rule_name:
             label = _INDICATOR_RULE_LABELS.get(rule_name, rule_name)
+            if rule_name in _RULE_PARTS:
+                label, shown_part = _RULE_PARTS[rule_name]
             identity = f"{rule_id(number)} {label}" if number else label
         else:
             identity = f"job {jobid}"
@@ -2378,6 +2406,11 @@ class _ConsoleHandler(logging.StreamHandler):
         # banner: this line is built from the finish record, and the two must
         # look alike or a pair reads as two unrelated events.
         parts = [identity]
+        if shown_part:
+            # One bracket, part first, as the start line's context reads.
+            wildcards = (
+                f"[{shown_part} | {wildcards[1:]}" if wildcards else f"[{shown_part}]"
+            )
         if wildcards:
             parts.append(wildcards)
         tail = []

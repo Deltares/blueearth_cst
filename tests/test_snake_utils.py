@@ -3122,6 +3122,29 @@ def test_console_finish_line_keeps_a_wildcard_actually_named_num():
     assert "[num 7 | num_bands 3]" in out
 
 
+def test_console_fan_out_part_reads_like_a_wildcard_context(monkeypatch):
+    """A generated per-source rule prints `base  [part]` on RUN and DONE lines."""
+    from blueearth_cst.shared import console_style as cs
+
+    monkeypatch.setattr(cs, "_RULE_NUMBERS", {})
+    monkeypatch.setattr(cs, "_RULE_PARTS", {})
+    monkeypatch.setattr(cs, "_RULE_SUMMARIES", {})
+    banner = cs.rule_banner("0.03", "extract_climate_datasets_era5", part="era5")
+    shared = cs.rule_banner("1.03", "extract_climate_datasets", part="era5")
+    assert banner == "Rule 0.03: extract_climate_datasets  [era5]"
+    assert shared == "Rule 1.03: extract_climate_datasets  [era5]"
+    handler = _console_handler()
+    out = _emit(
+        handler,
+        _job_info(1, "extract_climate_datasets_era5", banner),
+        _console_record(event="job_finished", job_id=1),
+        _console_record(event="progress", done=1, total=1),
+    )
+    done = next(line for line in out.splitlines() if " - DONE " in line)
+    assert "Rule 0.03: extract_climate_datasets  [era5]" in done
+    assert "extract_climate_datasets_era5" not in out
+
+
 def test_console_a_wave_of_finishes_counts_up_to_the_progress_total():
     """Three held lines flushed at `done=15` are 13, 14, 15 -- in finish order."""
     handler = _console_handler()
@@ -4956,8 +4979,9 @@ def test_the_banner_carries_the_rules_summary_and_the_fanned_name():
     )
     fanned = reg.logged("0.05", "plot_climate_datasets")
     assert fanned.banner("chirps") == cs.rule_banner(
-        "0.05", "plot_climate_datasets_chirps"
+        "0.05", "plot_climate_datasets_chirps", part="chirps"
     )
+    assert fanned.banner("chirps") == "Rule 0.05: plot_climate_datasets  [chirps]"
 
 
 def test_benchmark_is_available_to_a_banner_only_rule():

@@ -1217,7 +1217,7 @@ if COMPARE_FORCINGS:
 # is forbidden. Resolved catalog bindings keep the extraction inputs consistent
 # across workflows.
 rule extract_climate_datasets:
-    message: EXTRACT_CLIMATE_DATASETS.banner()
+    message: EXTRACT_CLIMATE_DATASETS.banner(label=clim_source)
     input:
         **CLIMATE_STORE.inputs,
     params:
