@@ -3364,7 +3364,7 @@ def test_console_run_info_renders_the_plan_block(monkeypatch):
         "status  rule             jobs\n"
         "run     snapshot_config     1\n"
         "reuse   run_wflow           -\n"
-        "1 job in 1 scheduled rule  |  1 rule up to date\n"
+        "1 job in 1 rule  |  1 rule up to date\n"
         "\n"
     ), out
 
@@ -3418,7 +3418,7 @@ def test_the_opening_block_draws_no_rules_at_all(monkeypatch):
     assert not [line for line in lines if line.startswith("-- ")], lines
     # The one rule is the band that carries the title (O18).
     assert lines[1] == cs.workflow_band("wf1 build_model")
-    assert "2 jobs" in out and "2 scheduled" in out
+    assert "2 jobs in 2 rules" in out
 
 
 def test_console_opening_prints_once(monkeypatch):
@@ -3504,7 +3504,7 @@ def test_console_plan_stands_alone_when_no_header_was_declared(monkeypatch):
         ),
     )
     assert out.startswith("status  rule  jobs")
-    assert "1 job in 1 scheduled rule  |  1 rule up to date" in out
+    assert "1 job in 1 rule  |  1 rule up to date" in out
 
 
 def test_open_run_header_writes_immediately_without_a_console(monkeypatch):

@@ -225,7 +225,7 @@ def test_opening_groups_checks_before_explicit_plan(presentation, monkeypatch):
         output.index(section) for section in sections
     )
     assert re.search(r"^status +rule +jobs$", output, re.MULTILINE)
-    assert "3 jobs in 2 scheduled rules" in output
+    assert "3 jobs in 2 rules" in output
     # The first job row follows the Execution log heading directly.
     assert "Execution log\n" in output and "Execution log\n\n" not in output
     # Cores are stated once, by the command's own `--cores`.

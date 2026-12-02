@@ -43,7 +43,7 @@ and continues the `[n/N]` counter through the `CST_SIMULATION_PROGRESS` handoff 
 
 WF4 rule rows show canonical run IDs directly, for example `[run_02]`. The **parallel simulations** setting shows the concurrency limit and Julia threads per simulation. Model cell counts and raw grid estimates feed batch sizing.
 
-The summary line counts jobs, then rules by status, naming the rule unit (`12 jobs in 3 scheduled rules  |
+The summary line counts jobs, then rules by status, naming the rule unit (`12 jobs in 3 rules  |
 3 rules up to date  |  1 off  |  3 completed`); the `[x/N]` progress counter counts jobs. It excludes target collectors such as `all`; unknown or unlisted work is reported rather than
 silently counted as reused.
 

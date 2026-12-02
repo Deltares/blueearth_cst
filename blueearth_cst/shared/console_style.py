@@ -1780,7 +1780,7 @@ def _plan_lines(counts):
     # `11 scheduled | 2 up to date` beside `15 jobs` read as more jobs, while
     # the `[x/15]` progress counter below counts jobs only.
     head = (
-        f"{plural(jobs, 'job')} in {plural(scheduled, 'scheduled rule')}"
+        f"{plural(jobs, 'job')} in {plural(scheduled, 'rule')}"
         f"  |  {plural(reused, 'rule')} up to date"
     )
     off = sum(row[0] == "off" for row in display)
