@@ -391,7 +391,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "4f2d7e5d94a474c7ec503a0096edf2d3079f571e9361e10b5e27017d318cd124",
+      "closure_sha256": "1e1a8f2e5602c2247bc5e48fd45abb9da94719e7f389fcd4b857d350b6f57195",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -467,7 +467,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "1ce1e19ed2ba3678c5eeb8a166cdc0ccd0c6f4001c0e52d16a8069327a44cc28"
+          "sha256": "0b8f26de92b8cfbb5bbd7af5dd41158f2db3d14ea4db14a8c27f7a837340e3a4"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -500,12 +500,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "forcing_recipe: console-only forcing_datasets_row helper and shared dataset label map (t062)"
+        "reason": "layout_paths: tree-contract entry for the model validation folder (t062)"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "57a695e325f8f73ef92837fb9a8833bcf0d5c6f5e6da580d34d7b4eaa4cd57ec",
+      "closure_sha256": "40e2bb9cc562bb042c592ed2e27c4e139c45819aed92a34fa1b3786d36586bfc",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -629,7 +629,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "1ce1e19ed2ba3678c5eeb8a166cdc0ccd0c6f4001c0e52d16a8069327a44cc28"
+          "sha256": "0b8f26de92b8cfbb5bbd7af5dd41158f2db3d14ea4db14a8c27f7a837340e3a4"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -666,7 +666,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "forcing_recipe: console-only forcing_datasets_row helper and shared dataset label map (t062)"
+        "reason": "layout_paths: tree-contract entry for the model validation folder (t062)"
       },
       "revision": 1
     }
