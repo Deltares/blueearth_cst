@@ -41,20 +41,20 @@ pixi run python dev/scripts/check_snakemake_access.py
 - Each new default run prunes only this checkout's `.tmp/pytest/run-*` roots untouched for two days
   (`STALE_RUN_SECONDS`), skipping links and undeletable roots. Copy runs needed longer elsewhere.
   Pytest's ordinary three-run retention does not apply to these unique roots.
-  Explicit `--basetemp` runs and xdist workers never prune. Do not delete the shared parent during
-  testing. `--basetemp <path>` clears that exact directory before use; use distinct paths for
-  concurrent runs. Tests needing an outside path must choose it explicitly.
+  Explicit `--basetemp` runs and xdist workers never prune. Do not delete the shared parent during testing.
+
+- Use the default fixture location for ordinary checks. When a check needs `--basetemp`, create a dedicated run directory such as `dev/tasks/<task-id>/.tmp/pytest/<run>` for a board task or `.tmp/job/pytest/<run>` for standalone work. Create the parent first. Pytest clears the supplied directory before use, so give concurrent runs distinct paths. The [scratch placement rule](dev-repository-layout.md#task-temporary-material) also applies to test logs.
 
 ## Recording gates and verifying landing
 
 Use tracked [`verify_landing.py`](../scripts/verify_landing.py) for formal gate reuse. A fresh
 landing check can verify itself; ordinary focused checks need no receipt. Keep evidence/logs in
 [task scratch](dev-repository-layout.md#task-temporary-material); this example uses standalone
-`.tmp/scratchpad/gates/`.
+`.tmp/job/gates/`.
 
 ```powershell
-pixi run python dev/scripts/verify_landing.py record --evidence .tmp/scratchpad/gates/base.json --gate test-fast --log .tmp/scratchpad/gates/fast.log -- pixi run test-fast
-pixi run python dev/scripts/verify_landing.py verify --evidence .tmp/scratchpad/gates/base.json --require-gate test-fast
+pixi run python dev/scripts/verify_landing.py record --evidence .tmp/job/gates/base.json --gate test-fast --log .tmp/job/gates/fast.log -- pixi run test-fast
+pixi run python dev/scripts/verify_landing.py verify --evidence .tmp/job/gates/base.json --require-gate test-fast
 ```
 
 - `record` runs one gate, saves a fresh log and records Git tree, Python executable/version/platform,

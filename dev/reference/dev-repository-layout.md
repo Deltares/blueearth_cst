@@ -97,10 +97,7 @@ previews in scratch; retain evidence only when a future reader needs it.
 
 ### Task temporary material
 
-For an existing task, keep temporary notes, probes, diagrams, review pages and logs in its
-`dev/tasks/<task-id>/.tmp/<purpose>/` folder. For standalone work, use
-the rotating `.tmp/job/` (`pixi run job start <purpose>`). Create a folder only when needed and check `git check-ignore -q` before
-writing. Keep configured tool state, including pytest and Ruff caches, in its configured location.
+Place all scratch whose path you choose, including explicit pytest fixture directories and gate logs, under the board task’s `dev/tasks/<task-id>/.tmp/`. For work without a board task, use the rotating `.tmp/job/` (`pixi run job start <purpose>`). Create purpose-specific subdirectories as needed. Before writing, check `git check-ignore -q` in the checkout that owns the path. For a session with a linked task board, run that check in the primary checkout. Leave tool-managed state such as default pytest run directories and caches at its configured location.
 Before cleanup, verify the target is within the intended scratch root, inspect links and other writers,
 and preserve evidence still needed by a reader or gate. Completion alone grants no deletion authority.
 
