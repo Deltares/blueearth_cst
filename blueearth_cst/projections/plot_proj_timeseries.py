@@ -24,6 +24,7 @@ from blueearth_cst.projections.projection_figures import (
     period_folder,
 )
 from blueearth_cst.projections.projection_suite_figures import (
+    CLOUD_PERIODS,
     GRID_PRODUCTS,
     cloud_boxes,
     dry_shading,
@@ -77,8 +78,9 @@ def figure_counts(filename, tables, window_id=""):
             )
         ]
     elif "cloud" in filename:
-        data = data.loc[(data.statistic == "mean") & (data.period == "annual")]
-        keys = ["model", "scenario", "window_id"]
+        periods = PERIODS[1:5] if "seasonal" in filename else ("annual",)
+        data = data.loc[(data.statistic == "mean") & data.period.isin(periods)]
+        keys = ["model", "scenario", "window_id", "period"]
         temp = data.loc[
             (data.variable == "temp")
             & (data.quantity == "change")
@@ -91,7 +93,7 @@ def figure_counts(filename, tables, window_id=""):
             & np.isfinite(data.value),
             keys,
         ]
-        data = temp.merge(precip, on=keys).drop_duplicates()
+        data = temp.merge(precip, on=keys).drop(columns="period").drop_duplicates()
     elif filename == "sign-agreement.png":
         data = data.loc[
             (data.statistic == "mean")
@@ -233,8 +235,13 @@ def render_suite(
             and "cloud" not in figure_key(row["filename"])
             and "noise_halfwidth" in tables["change_summary"]
         )
-        if figure_key(row["filename"]) == "change-factor-cloud.png":
-            boxes = cloud_boxes(tables, window_id, scenarios=scenarios)
+        if figure_key(row["filename"]) in CLOUD_PERIODS:
+            boxes = cloud_boxes(
+                tables,
+                window_id,
+                periods=CLOUD_PERIODS[figure_key(row["filename"])],
+                scenarios=scenarios,
+            )
             counts["variability_band"] = any(b is not None for b in boxes.values())
         text = caption(row["filename"], record, window_id, counts)
         with use_preset(CST_PRESET):

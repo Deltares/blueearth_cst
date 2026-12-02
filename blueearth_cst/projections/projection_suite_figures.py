@@ -1052,6 +1052,13 @@ def _noise_box(summary, period, scenarios):
     return tuple(halves) if np.isfinite(halves).all() else None
 
 
+#: Panels of the boxed clouds: product key -> periods with a variability box.
+CLOUD_PERIODS = {
+    "change-factor-cloud.png": ("annual",),
+    "change-factor-cloud-seasonal.png": SEASONS,
+}
+
+
 def cloud_boxes(tables, window_id="", *, periods=("annual",), scenarios=None):
     """The variability box each cloud panel draws, by period (None if omitted).
 
@@ -1335,13 +1342,18 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
         ),
         _point(f"{span(windows[-1])} (model no.)", np.sqrt(NUMBER_AREA) * 0.75, MUTED),
     ]
-    key = axes["key"]
+    _key_column(fig, axes["key"], axes[names[0][0]], handles, "Period", numbers)
+    return fig
+
+
+def _key_column(fig, key, first, handles, title, numbers):
+    """A titled legend level with the first panel's top, the model key below."""
     legend = key.legend(
         handles=handles,
         loc="upper left",
-        bbox_to_anchor=(0, _key_top(fig, axes[names[0][0]], key)),
+        bbox_to_anchor=(0, _key_top(fig, first, key)),
         frameon=False,
-        title="Period",
+        title=title,
         alignment="left",
         borderaxespad=0,
         title_fontproperties={"weight": "bold", "size": FS_NOTE},
@@ -1350,6 +1362,45 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
     fig.canvas.draw()
     below = legend.get_window_extent().transformed(key.transAxes.inverted()).y0
     _model_key(key, numbers, below - 0.03)
+
+
+def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None):
+    """DJF/MAM/JJA/SON clouds of one window with shared limits.
+
+    Each season panel draws its own variability box; the scenario legend and
+    the model key share the right-hand column.
+    """
+    numbers = numbers or model_numbers(models)
+    paired = {season: _paired(models, season) for season in SEASONS}
+    scen = _scenarios(pd.concat(paired.values()), scenarios)
+    boxes = {
+        season: _noise_box(summary, season, _scenarios(data, scenarios))
+        for season, data in paired.items()
+    }
+    names = [["DJF", "MAM"], ["JJA", "SON"]]
+    fig, axes = _key_figure(140, names, W_FULL, numbers)
+    limits = _cloud_limits(pd.concat(paired.values()), [b for b in boxes.values() if b])
+    for i, season in enumerate(SEASONS):
+        ax, data = axes[season], paired[season]
+        z = 3.0
+        for s in scen:
+            z = _numbered(ax, data.loc[data.scenario == s], numbers, _color(s), z)
+        _cloud_axes(ax, *limits, box=boxes[season], xlabel=i >= 2, ylabel=i % 2 == 0)
+        ax.set_title(f"{chr(97 + i)}) {season}", loc="left")
+        if data.empty:
+            ax.text(
+                0.5,
+                0.5,
+                "No paired model changes",
+                transform=ax.transAxes,
+                ha="center",
+                va="center",
+                fontsize=FS_NOTE,
+                color=MUTED,
+            )
+    _key_column(
+        fig, axes["key"], axes["DJF"], _scenario_handles(scen), "Scenario", numbers
+    )
     return fig
 
 
@@ -1659,6 +1710,13 @@ def render_product(filename, tables, record, *, window_id="", scenarios=None):
             if filename == "change-factor-cloud-combined.png":
                 return combined_change_cloud(
                     table("model_changes"), scenarios=scenarios, numbers=numbers
+                )
+            if filename == "change-factor-cloud-seasonal.png":
+                return seasonal_change_cloud(
+                    table("model_changes"),
+                    table("change_summary"),
+                    scenarios=scenarios,
+                    numbers=numbers,
                 )
             return change_cloud(
                 table("model_changes"),

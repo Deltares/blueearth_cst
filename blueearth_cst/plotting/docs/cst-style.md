@@ -594,6 +594,9 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   (140 mm × 110 mm) with the key at the right, leaving a plotting area of about 92 mm square, and draws
   the gray zero-centred variability box from the annual `noise_halfwidth` of both variables (median
   across shown scenarios), omitted when either value is missing or precipitation is mostly dry.
+- The seasonal cloud is one figure per window: 2 × 2 DJF/MAM/JJA/SON panels at full width (180 ×
+  140 mm) with shared limits, each season's own variability box, numbered points and a right-hand
+  column holding the scenario legend above the model key.
 - The combined-periods cloud has one panel per scenario, wrapped in two columns at full width with
   shared limits, and the period key and model key in a right-hand column. Each model's line joins its
   windows: the earliest an open circle, any intermediate windows small dots and the latest a filled,

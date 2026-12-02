@@ -210,11 +210,11 @@ def test_manifest_bijection_unavailable_and_annotation_mode(
     )
     plots = tmp_path / "plots"
     manifest, skipped = render_suite(tables, record, plots, annotation=annotation)
-    assert len(manifest) == 1 and len(skipped) == 19
+    assert len(manifest) == 1 and len(skipped) == 20
     console = capsys.readouterr().out
     assert "projection_plots - Rendering windows:" in console
     assert "; reference: " in console
-    assert "Wrote 1 figure; 19 skipped; reasons → figure_captions.md" in console
+    assert "Wrote 1 figure; 20 skipped; reasons → figure_captions.md" in console
     assert set(manifest) == {"period_2036_2065/cmip6_temp_seasonal_change_basin.png"}
     assert (plots / next(iter(manifest))).is_file()
     assert not (plots / "captioned").exists()
@@ -261,7 +261,7 @@ def test_captions_and_distinct_folder_contract(suite):
         "period_2071_2100",
         "period_2081_2100",
     ]
-    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 20
+    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 21
 
 
 def test_rerender_retires_previously_owned_names_and_preserves_the_rest(
@@ -711,3 +711,33 @@ def test_cloud_variability_box_and_caption_follow_the_band(suite):
     assert not fig.axes[0].patches
     plt.close(fig)
     assert "Grey box" not in caption(name, record, "2036-2065", {})
+
+
+def test_seasonal_change_cloud_shares_limits_and_boxes_each_season(suite):
+    from blueearth_cst.projections.projection_suite_figures import cloud_boxes
+
+    tables, record = suite
+    name = "cmip6_precip_temp_change_cloud_seasonal_basin.png"
+    available = tables["availability"].set_index("filename")
+    assert available.loc[name, "available"]
+    summary = tables["change_summary"]
+    summary["noise_halfwidth"] = np.where(summary.quantity == "change_pct", 4.0, 0.3)
+    # A season without a band keeps its points but draws no box.
+    summary.loc[summary.period == "JJA", "noise_halfwidth"] = np.nan
+    fig = render_product(name, tables, record, window_id="2036-2065")
+    panels = [ax for ax in fig.axes if ax.axison]
+    assert [ax.get_title(loc="left") for ax in panels] == [
+        "a) DJF",
+        "b) MAM",
+        "c) JJA",
+        "d) SON",
+    ]
+    assert len({(ax.get_xlim(), ax.get_ylim()) for ax in panels}) == 1
+    assert [len(ax.patches) for ax in panels] == [1, 1, 0, 1]
+    assert all({t.get_text() for t in ax.texts} == {"1", "2"} for ax in panels)
+    plt.close(fig)
+    boxes = cloud_boxes(tables, "2036-2065", periods=("DJF", "MAM", "JJA", "SON"))
+    assert boxes["JJA"] is None and boxes["DJF"] == pytest.approx((4.0, 0.3))
+    text = caption(name, record, "2036-2065", {"variability_band": True})
+    assert text.startswith("Seasonal temperature change")
+    assert "Grey boxes: 90% range" in text and "per season" in text

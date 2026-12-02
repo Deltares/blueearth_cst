@@ -30,6 +30,7 @@ TITLES = {
     "monthly-change-precipitation.png": "Monthly precipitation change (%)",
     "variability-member-ratios.png": "Annual interannual variability ratios by ensemble member",
     "change-factor-cloud.png": "Annual temperature and precipitation change",
+    "change-factor-cloud-seasonal.png": "Seasonal temperature and precipitation change",
     "sign-agreement.png": "Model agreement on the sign of annual and seasonal change",
     "change-factor-cloud-combined.png": "Annual temperature and precipitation change across future periods",
 }
@@ -191,9 +192,12 @@ def caption(filename, record, window_id="", counts=None):
         windows = [
             w for w in record["windows"] if not window_id or w["window_id"] == window_id
         ]
+        seasonal = "seasonal" in filename
         text = [
-            "Annual temperature change (°C) versus precipitation change (%), "
-            f"{'; '.join(_period(w) for w in windows)}. Each point is one model under one "
+            f"{'Seasonal' if seasonal else 'Annual'} temperature change (°C) versus "
+            f"precipitation change (%), {'; '.join(_period(w) for w in windows)}"
+            f"{' (a–d: DJF, MAM, JJA, SON; shared axes)' if seasonal else ''}. "
+            "Each point is one model under one "
             "scenario; the cloud shows ensemble spread, not a joint probability. "
             "Numbers identify models, as listed in the key."
         ]
@@ -211,8 +215,9 @@ def caption(filename, record, window_id="", counts=None):
             )
         elif counts.get("variability_band"):
             text.append(
-                "Grey box: 90% range of window-mean differences in each variable "
-                "expected from interannual variability alone."
+                f"Grey box{'es' if seasonal else ''}: 90% range of window-mean "
+                "differences in each variable expected from interannual variability "
+                f"alone{', per season' if seasonal else ''}."
             )
     elif filename == "sign-agreement.png":
         text = [

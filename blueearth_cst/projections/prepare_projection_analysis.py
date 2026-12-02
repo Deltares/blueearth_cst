@@ -403,6 +403,7 @@ def skipped_product_messages(availability):
             "values-precipitation-sd.png": "Precipitation interannual standard deviation",
             "values-precipitation-cv.png": "Precipitation coefficient of variation",
             "change-factor-cloud.png": "Annual temperature–precipitation change cloud",
+            "change-factor-cloud-seasonal.png": "Seasonal temperature–precipitation change cloud",
             "sign-agreement.png": "Model sign agreement",
             "change-factor-cloud-combined.png": "Combined-window temperature–precipitation change cloud",
         }.get(key, key.removesuffix(".png").replace("-", " "))

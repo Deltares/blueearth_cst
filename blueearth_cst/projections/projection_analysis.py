@@ -1522,6 +1522,28 @@ def product_availability(tables, windows=None):
             cloud,
             "no paired annual temperature and precipitation model changes",
         )
+        seasons = mean.loc[mean.period.isin(PERIODS[1:5])]
+        keys = ["model", "scenario", "period"]
+        seasonal = not (
+            seasons.loc[
+                (seasons.variable == "temp") & (seasons.quantity == "change"), keys
+            ]
+            .merge(
+                seasons.loc[
+                    (seasons.variable == "precip") & (seasons.quantity == "change_pct"),
+                    keys,
+                ],
+                on=keys,
+            )
+            .empty
+        )
+        add(
+            "change-factor-cloud-seasonal.png",
+            period_folder(window_id),
+            window_id,
+            seasonal,
+            "no paired seasonal temperature and precipitation model changes",
+        )
         agreement_cells = mean.loc[
             mean.period.isin(PERIODS[:5])  # annual and the seasons, as plotted
             & (
