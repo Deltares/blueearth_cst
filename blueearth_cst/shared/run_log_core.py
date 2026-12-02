@@ -1081,6 +1081,132 @@ def _muted_matches(message, muted):
     return muted.search(message) is not None
 
 
+CATALOG_OVERLAYS_ENV = "CST_CATALOG_OVERLAYS"
+CATALOG_OVERLAYS_AUTHORED_ENV = "CST_CATALOG_OVERLAYS_AUTHORED"
+
+_CATALOG_OVERWRITE_RE = re.compile(r"^overwriting data source '([^']+)' with provider ")
+
+
+def catalog_overlays(catalogs):
+    """``{source: catalog}`` for each source a LATER local catalog redefines.
+
+    A project lists its base catalog first and overlays after it, so hydromt
+    warns ``overwriting data source '<name>'`` on every catalog load -- about
+    fifteen times in a WF0+WF1 run for one deliberate overlay. Read from the
+    YAML files' top-level keys, without hydromt; a catalog that is not a
+    readable local file (a predefined catalog name) contributes nothing, so its
+    overwrites stay visible.
+    """
+    import yaml
+
+    seen, overlays = set(), {}
+    for catalog in catalogs if isinstance(catalogs, (list, tuple)) else [catalogs]:
+        try:
+            with open(catalog, encoding="utf-8") as handle:
+                document = yaml.safe_load(handle)
+        except (OSError, TypeError, ValueError, yaml.YAMLError):
+            continue
+        if not isinstance(document, dict):
+            continue
+        names = {str(key) for key in document if key != "meta"}
+        for name in sorted(names & seen):
+            overlays[name] = os.fspath(catalog)
+        seen |= names
+    return overlays
+
+
+def declare_catalog_overlays(catalogs):
+    """Record the run's expected overwrites for its rule processes; return them.
+
+    Computed from ``catalogs`` every time (a process may parse several
+    projects). The batch runner passes the AUTHORED catalog file names in
+    ``CATALOG_OVERLAYS_AUTHORED_ENV``: a workflow reads content-addressed
+    staged copies, whose names (``project_catalog_1.yml``) say nothing.
+    """
+    overlays = catalog_overlays(catalogs)
+    try:
+        authored = json.loads(os.environ.get(CATALOG_OVERLAYS_AUTHORED_ENV) or "{}")
+    except ValueError:
+        authored = {}
+    if isinstance(authored, dict):
+        overlays = {name: authored.get(name, path) for name, path in overlays.items()}
+    os.environ[CATALOG_OVERLAYS_ENV] = json.dumps(overlays)
+    return overlays
+
+
+@contextlib.contextmanager
+def compact_library_console(project_root="", tokens=()):
+    """Print library log records in the house row format while the block runs.
+
+    For in-process work OUTSIDE a rule -- the batch runner's configuration
+    capture loads data catalogs, and hydromt's import-time handler printed
+    its full ``<date> - <name> - <module> - <LEVEL>`` records between the
+    runner's regions. Rows are compacted as a rule's tee compacts them, and a
+    declared overlay's overwrite warning is dropped (`_muted_on_console`).
+    """
+    real_out, real_err = sys.stdout, sys.stderr
+    sink = _CompactConsole(real_out, project_root, tokens)
+    saved = _redirect_console_log_handlers(real_out, real_err, sink, sink)
+    sys.stdout = sink
+    try:
+        yield
+    finally:
+        sys.stdout = real_out
+        sink.flush()
+        _restore_log_handlers(saved)
+        _detach_handlers_bound_to([sink, sink], real_out, real_err)
+
+
+class _CompactConsole:
+    """Line-buffered writer: compact, relativize and filter, then print."""
+
+    def __init__(self, live, project_root, tokens):
+        self._live = live
+        self._project_root = project_root
+        self._tokens = tuple(tokens)
+        self._pending = ""
+
+    def write(self, text):
+        self._pending += text
+        *lines, self._pending = self._pending.split("\n")
+        for line in lines:
+            self._emit(line + "\n")
+        return len(text)
+
+    def flush(self):
+        if self._pending:
+            self._emit(self._pending)
+            self._pending = ""
+        flush = getattr(self._live, "flush", None)
+        if flush is not None:
+            flush()
+
+    def isatty(self):
+        return False
+
+    def _emit(self, line):
+        row = _relativize_paths(
+            _compact_log_line(line), self._project_root, self._tokens
+        )
+        if not _muted_on_console(row):
+            _write_console(self._live, _paint_body(row, _console_colour(self._live)))
+
+
+def declared_catalog_overlays():
+    """The ``{source: catalog}`` overlays this run declared, or ``{}``."""
+    try:
+        overlays = json.loads(os.environ.get(CATALOG_OVERLAYS_ENV) or "{}")
+    except ValueError:
+        return {}
+    return overlays if isinstance(overlays, dict) else {}
+
+
+def _expected_overwrite(message):
+    """Whether a data_catalog WARNING is a declared overlay's overwrite."""
+    match = _CATALOG_OVERWRITE_RE.match(message)
+    return bool(match) and match[1] in declared_catalog_overlays()
+
+
 def _muted_on_console(text):
     """Whether a tee chunk is a muted-on-console body line.
 
@@ -1105,6 +1231,12 @@ def _muted_on_console(text):
     if len(fields) != 3:
         return False
     _stamp, module, message = fields
+    # The ONE warning muted: hydromt's overwrite of a source the run's own
+    # overlay redefines, stated once in the opening's `catalog overlay` row.
+    # Matched by source NAME against the declared overlays, so an overwrite
+    # nobody declared still prints. The log part keeps every one.
+    if module == "data_catalog" and message.startswith("WARNING - "):
+        return _expected_overwrite(message[len("WARNING - ") :])
     # `_compact_log_line` KEEPS a `<model>.<component>: ` prefix when the
     # component is not the module column -- `grid - wflow_sbm.states: No grid
     # data found, skip writing.` is that shape, and the prefix would otherwise

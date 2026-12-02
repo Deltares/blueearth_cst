@@ -83,9 +83,13 @@ from blueearth_cst.shared.provenance import (  # noqa: E402
     toolbox_release_tag,
 )
 from blueearth_cst.shared.run_log_core import (  # noqa: E402
+    CATALOG_OVERLAYS_AUTHORED_ENV,
+    CATALOG_OVERLAYS_ENV,
     RUN_WARNING_TALLY_ENV,
     _Heartbeat,
     _line_reset,
+    catalog_overlays,
+    compact_library_console,
 )
 from blueearth_cst.shared.snake_utils import (  # noqa: E402
     _ANSI_FAIL,
@@ -919,6 +923,18 @@ def _opening_block(
         colour=colour,
     )
     return ("DRY RUN — no jobs will execute\n\n" if dry_run else "") + block
+
+
+def _authored_catalog_overlays(config_path: str, workflow_name: str) -> dict[str, str]:
+    """``{source: catalog}`` the project's own catalog list redefines, by authored path."""
+    from blueearth_cst.shared.config_composition import load_composed_config
+
+    try:
+        composed = load_composed_config(config_path, entry=workflow_name)
+    except (OSError, ValueError):
+        # The capture that follows reports a broken config with its own error.
+        return {}
+    return catalog_overlays((composed.get("project") or {}).get("catalog") or [])
 
 
 def _consumer_forcing_rows(config_path: str, workflow_name: str) -> tuple[str, ...]:
@@ -2022,20 +2038,26 @@ def _run_owned(
 
                         overrides, forwarded = split_config_overrides(extra)
                         cmd = build_command(name, config_path, cores, forwarded)
-                        execution_config, capture_context = prepare_workflow(
-                            name,
-                            Path(config_path),
-                            project_dir,
-                            command=cmd,
-                            targets=["all"],
-                            overrides=overrides,
-                            entry_point="scripts/run_workflows.py",
-                            invocation_id=child_id,
-                        )
+                        overlays = _authored_catalog_overlays(config_path, name)
+                        os.environ[CATALOG_OVERLAYS_ENV] = json.dumps(overlays)
+                        # Capture loads the data catalogs in THIS process, where
+                        # hydromt's handler printed raw records between regions.
+                        with compact_library_console(os.fspath(project_dir)):
+                            execution_config, capture_context = prepare_workflow(
+                                name,
+                                Path(config_path),
+                                project_dir,
+                                command=cmd,
+                                targets=["all"],
+                                overrides=overrides,
+                                entry_point="scripts/run_workflows.py",
+                                invocation_id=child_id,
+                            )
                         cmd[cmd.index("--configfile") + 1] = str(execution_config)
                         env_for_child = {
                             **env_for_child,
                             CONTEXT_ENV: str(capture_context),
+                            CATALOG_OVERLAYS_AUTHORED_ENV: json.dumps(overlays),
                         }
                         workflow["command"] = sanitize_argv(cmd)
                     child_path, child_record = invocation_history.start(

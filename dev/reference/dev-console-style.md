@@ -47,6 +47,11 @@ The summary line counts jobs, then rules by status, naming the rule unit (`12 jo
 3 rules up to date  |  1 off  |  3 completed`); the `[x/N]` progress counter counts jobs. It excludes target collectors such as `all`; unknown or unlisted work is reported rather than
 silently counted as reused.
 
+A project catalog that redefines a source of an earlier catalog (an overlay) is stated once, as the
+**catalog overlay** Run settings row (`era5 (era5_staged_overlay.yml)`). HydroMT's per-load `overwriting data
+source` warnings for those declared names stay in the log parts and leave the console; an overwrite of
+any other source still prints. The runner prints its configuration-capture records in the same row format.
+
 ## Planning and no-op runs
 
 A dry run prominently states **DRY RUN — no jobs will execute** before its plan and ends the header with

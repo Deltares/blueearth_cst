@@ -58,6 +58,7 @@ from blueearth_cst.shared.run_log_core import (
     _CONSOLE_PATH_TOKENS_ENV,
     _declared_tokens,
     _shorten_console_paths,
+    declared_catalog_overlays,
 )
 from blueearth_cst.shared.snake_utils import (
     _ANSI_BODY,
@@ -2642,6 +2643,19 @@ def run_meta_rows(project_dir, config_path=None, details=None):
         )
     rows.append(("<project>", display_root(project_dir)))
     rows.extend((key, str(value)) for key, value in (details or {}).items())
+    overlays = declared_catalog_overlays()
+    if overlays:
+        # Once here, so the per-load `overwriting data source` warnings these
+        # redefinitions cause can leave the console (see `_muted_on_console`).
+        rows.append(
+            (
+                "catalog overlay",
+                ", ".join(
+                    f"{name} ({Path(catalog).name})"
+                    for name, catalog in sorted(overlays.items())
+                ),
+            )
+        )
     rows.extend(_folder_rows(project_dir))
     rows.extend(
         _folder_rows(project_dir, _declared_tokens(variable=_CONSOLE_PATH_TOKENS_ENV))
