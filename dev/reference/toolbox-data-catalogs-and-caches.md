@@ -55,7 +55,7 @@ Staging tools are developer commands under `dev/scripts/staging/`. Use them to p
 
 ## Catalog stacking
 
-`_align_chunks_to_store` in [`extract_historical_climate.py`](../../blueearth_cst/climate_analysis/extract_historical_climate.py) rebuilds the stack through `to_dict()`/`from_dict()`, which resolves every relative `uri` against the last catalog's data root. A project catalog listed after the toolbox catalogs therefore re-roots their entries (observed: the ERA5 Zarr entry resolved under the project catalog's folder). Projects list their own catalog first; fixing the round trip is open.
+Each catalog entry resolves relative `uri`s against its own catalog's root, whatever the catalog order. `_align_chunks_to_store` in [`extract_historical_climate.py`](../../blueearth_cst/climate_analysis/extract_historical_climate.py) sets encoded-chunk reads on per-source copies, so it keeps those roots. Avoid `DataCatalog.to_dict()`/`from_dict()` for rebuilding a stack: the round trip resolves every relative `uri` against the last catalog's root.
 
 ## Project caches
 
