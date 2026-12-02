@@ -688,6 +688,32 @@ def test_a_store_has_the_same_params_in_every_workflow(tmp_path, default):
 
 
 @pytest.mark.workflow_contract
+@pytest.mark.parametrize("executed", [["era5"], ["era5", "chirps", "eobs"]])
+def test_no_store_job_reads_its_script_from_a_loop_variable(tmp_path, executed):
+    """Each store rule's job runs its own extractor.
+
+    Snakemake evaluates ``script:`` again inside the job, after the Snakefile
+    has finished, so a loop variable there names the last iteration's store.
+    WF1 declares the stores it does not execute as map candidates (1.03b) and
+    the others as recipe stores (1.03); both loops mix extractors here.
+    """
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "chirps", "eobs"])
+    cfg["workflows"]["build_model"]["historical_forcings"] = executed
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_store_scripts")
+
+    producers = 0
+    for snakefile in ("analyze_climate.smk", "build_model.smk"):
+        workflow = _parse_workflow(snakefile, cfg_path)
+        for rule in workflow.rules:
+            if not any(str(p).endswith("/extract_historical.nc") for p in rule.output):
+                continue
+            producers += 1
+            read = set(rule.run_func.__code__.co_names)
+            assert not read & {"_spec", "_source", "_key"}, (rule.name, read)
+    assert producers >= 5
+
+
+@pytest.mark.workflow_contract
 def test_wf0_rejects_an_unsupported_candidate_source(tmp_path):
     """An unsupported candidate fails at PARSE time, naming the config key.
 

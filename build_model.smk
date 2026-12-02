@@ -1610,7 +1610,11 @@ rule plot_thematic_maps:
     script: "blueearth_cst/shared/plot_spatial_maps.py"
 
 # 1.03b  extract_map_candidates — native candidates for shared map scales.
-for _source, _spec in MAP_CANDIDATE_STORES.items():
+# One loop per extractor keeps `script:` constant (stores_by_extraction_script).
+_DEFAULT_SCRIPT_CANDIDATES, _EOBS_SCRIPT_CANDIDATES = stores_by_extraction_script(
+    MAP_CANDIDATE_STORES
+)
+for _source, _spec in _DEFAULT_SCRIPT_CANDIDATES.items():
     rule:
         name: EXTRACT_MAP_CANDIDATES.job_name(_source)
         message: EXTRACT_MAP_CANDIDATES.banner(part=_source)
@@ -1619,7 +1623,18 @@ for _source, _spec in MAP_CANDIDATE_STORES.items():
         params: **_spec.params,
         log: EXTRACT_MAP_CANDIDATES.log(_source),
         benchmark: EXTRACT_MAP_CANDIDATES.benchmark(_source),
-        script: _spec.script
+        script: CLIMATE_STORE_SCRIPT
+
+for _source, _spec in _EOBS_SCRIPT_CANDIDATES.items():
+    rule:
+        name: EXTRACT_MAP_CANDIDATES.job_name(_source)
+        message: EXTRACT_MAP_CANDIDATES.banner(part=_source)
+        input: **_spec.inputs,
+        output: **_spec.rule_outputs,
+        params: **_spec.params,
+        log: EXTRACT_MAP_CANDIDATES.log(_source),
+        benchmark: EXTRACT_MAP_CANDIDATES.benchmark(_source),
+        script: EOBS_STORE_SCRIPT
 
 # 1.03c  produce_historical_map_reference — also available with WF0 disabled.
 include: "blueearth_cst/climate_analysis/rules/source_map_preparation.smk"
