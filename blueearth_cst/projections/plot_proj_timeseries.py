@@ -279,17 +279,17 @@ def render_suite(
         }
     from blueearth_cst.projections.gcm_diagnostic_figures import render_gcm_diagnostics
 
-    manifest.update(
-        render_gcm_diagnostics(
-            tables,
-            record,
-            root,
-            grids=gridded_changes,
-            geometries=map_geoms,
-            scenarios=scenarios,
-            annotation=annotation,
-        )
+    maps, omitted = render_gcm_diagnostics(
+        tables,
+        record,
+        root,
+        grids=gridded_changes,
+        geometries=map_geoms,
+        scenarios=scenarios,
+        annotation=annotation,
     )
+    manifest.update(maps)
+    skipped.extend(omitted)
     # Retire PNGs the previous managed publication owned and this one does not
     # (renamed, discontinued or opted-out products). Unlisted files, raw inputs
     # and unrelated products are never cleanup candidates.

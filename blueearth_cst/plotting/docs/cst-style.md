@@ -580,6 +580,10 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   native source grids, including nonuniform Gaussian latitude spacing; clip display at the basin
   outline without resampling. Captions disclose complete-month masks, dry thresholds and member counts.
   Small ensembles remain visible in these diagnostics. Existing ensemble-summary eligibility stays unchanged.
+  Omit every spatial change map (annual pages and monthly sheets) when the median model has fewer
+  than `MIN_MAP_CELLS` (4, `gcm_diagnostic_figures.py`) native cells whose drawn boxes overlap the
+  basin: a few blocks read as structure they do not carry. `figure_captions.md` lists the omission
+  under Not produced for each window, with the median count and the threshold.
 - `colors.yml` → `projection_changes` owns the UNESCO draft report Figure 13 swatches: cyan through
   blue/purple to magenta for precipitation and blue through cyan/yellow to red for temperature.
   Adapt these ramps to signed change values with a common symmetric scale and a visible zero tick.

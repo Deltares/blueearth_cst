@@ -22,7 +22,12 @@ from blueearth_cst.shared.plot_colors import (
 )
 from blueearth_cst.shared.plot_preset import CST_PRESET
 from blueearth_cst.shared.provenance import file_sha256
-from blueearth_cst.shared.snake_utils import save_figure
+from blueearth_cst.shared.snake_utils import log_row, save_figure
+
+#: Spatial change maps need the median model to resolve at least this many
+#: native cells intersecting the basin; coarser grids give a few blocks that
+#: read as spatial structure they do not carry.
+MIN_MAP_CELLS = 4
 
 
 def _token(value: str) -> str:
@@ -32,6 +37,30 @@ def _token(value: str) -> str:
 def _page(page: int, figures: list) -> str:
     """WF0 pagination: `_page_NN` only when a product spans several pages."""
     return f"_page_{page:02d}" if len(figures) > 1 else ""
+
+
+def basin_cells(field, basin) -> int:
+    """Native cells of a lat/lon field whose drawn box overlaps the basin.
+
+    Uses the boxes the maps draw (``midpoint_edges``), in the basin's
+    EPSG:4326 coordinates; a box only touching the outline does not count.
+    """
+    from shapely.geometry import box
+
+    x = next(name for name in ("longitude", "lon", "x") if name in field.dims)
+    y = next(name for name in ("latitude", "lat", "y") if name in field.dims)
+    xs, ys = midpoint_edges(field[x].values), midpoint_edges(field[y].values)
+    count = 0
+    for i in range(len(xs) - 1):
+        for j in range(len(ys) - 1):
+            cell = box(
+                min(xs[i], xs[i + 1]),
+                min(ys[j], ys[j + 1]),
+                max(xs[i], xs[i + 1]),
+                max(ys[j], ys[j + 1]),
+            )
+            count += basin.intersection(cell).area > 1e-9 * cell.area
+    return count
 
 
 def _cmap(variable: str):
@@ -49,15 +78,15 @@ def render_gcm_diagnostics(
     geometries=(),
     scenarios=None,
     annotation="none",
-) -> dict:
-    """Render all available native-grid change maps.
+) -> tuple[dict, list]:
+    """Render all available native-grid change maps; return them and omissions.
 
     Map pages preserve model/scenario identity. Members are summarized by a
     cell-wise median within a model/scenario only. Native grids differ across
     models and are never interpolated onto a false common fine grid.
     """
     root = Path(root)
-    manifest = {}
+    manifest, skipped = {}, []
 
     def publish(fig, relative, text, window, **extra):
         path = root / relative
@@ -85,8 +114,8 @@ def render_gcm_diagnostics(
 
     with use_preset(CST_PRESET):
         if grids is not None:
-            _spatial_maps(Path(grids), geometries, record, publish, scenarios)
-    return manifest
+            skipped = _spatial_maps(Path(grids), geometries, record, publish, scenarios)
+    return manifest, skipped
 
 
 def _spatial_maps(grids, geometries, record, publish, scenarios):
@@ -158,6 +187,28 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
             raise ValueError(f"retained spatial diagnostic is damaged: {path.name}")
         with xr.open_dataset(path) as ds:
             loaded.append((member, ds.load()))
+
+    cells = {}
+    for identity, ds in loaded:
+        if identity["model"] not in cells:
+            field = next(
+                ds[name] for name in ("temp_annual", "precip_annual") if name in ds
+            )
+            cells[identity["model"]] = basin_cells(field, geometry)
+    if cells and (median := float(np.median(list(cells.values())))) < MIN_MAP_CELLS:
+        reason = (
+            f"median model has {median:g} native cell{'' if median == 1 else 's'} "
+            "intersecting the basin, "
+            f"fewer than the {MIN_MAP_CELLS} spatial change maps require"
+        )
+        log_row(f"Spatial change maps skipped: {reason}", module="projection_plots")
+        loaded_windows = {identity["window_id"] for identity, _ in loaded}
+        windows = [w["window_id"] for w in record["windows"]]
+        return [
+            {"path": f"{period_folder(w)}/cmip6_*_change_map_*.png", "reason": reason}
+            for w in dict.fromkeys(windows)
+            if w in loaded_windows
+        ]
 
     def raster(field):
         x = next(name for name in ("longitude", "lon", "x") if name in field.dims)
@@ -284,3 +335,4 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                                 f"Page {page}/{len(figures)}.",
                                 window,
                             )
+    return []

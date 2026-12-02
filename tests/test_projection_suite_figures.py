@@ -741,3 +741,60 @@ def test_seasonal_change_cloud_shares_limits_and_boxes_each_season(suite):
     text = caption(name, record, "2036-2065", {"variability_band": True})
     assert text.startswith("Seasonal temperature change")
     assert "Grey boxes: 90% range" in text and "per season" in text
+
+
+def test_spatial_maps_are_omitted_for_basins_few_native_cells_cover(suite, tmp_path):
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    from blueearth_cst.projections.gcm_diagnostic_figures import (
+        MIN_MAP_CELLS,
+        basin_cells,
+    )
+
+    basin = box(5.2, 50.2, 6.8, 51.8)  # inside four 2-degree cells
+    coarse = xr.DataArray(
+        np.zeros((3, 3)),
+        coords={"lat": [49.0, 51.0, 53.0], "lon": [4.0, 6.0, 8.0]},
+        dims=("lat", "lon"),
+    )
+    assert basin_cells(coarse, basin) == 1
+    fine = coarse.interp(lat=np.arange(49.0, 53.5, 0.5), lon=np.arange(4, 8.5, 0.5))
+    assert basin_cells(fine, basin) >= MIN_MAP_CELLS
+
+    tables, record = suite
+    tables["availability"]["available"] = False
+    tables["availability"]["reason"] = "synthetic unavailable product"
+    grids = tmp_path / "gridded_changes"
+    grids.mkdir()
+    members = []
+    for i, model in enumerate(("TEST/A", "TEST/B")):
+        path = grids / f"member_{i}.nc"
+        coarse.to_dataset(name="temp_annual").to_netcdf(path)
+        members.append(
+            {
+                "model": model,
+                "scenario": "ssp245",
+                "member": "r1",
+                "window_id": "2036-2065",
+                "path": path.name,
+            }
+        )
+    (grids / "inventory.json").write_text(json.dumps({"members": members}))
+    geoms = tmp_path / "basins.geojson"
+    gpd.GeoDataFrame(geometry=[basin], crs=4326).to_file(geoms)
+    plots = tmp_path / "plots"
+    manifest, skipped = render_suite(
+        tables, record, plots, gridded_changes=grids, map_geoms=[geoms]
+    )
+    assert manifest == {}
+    reason = (
+        "median model has 1 native cell intersecting the basin, fewer than the 4 "
+        "spatial change maps require"
+    )
+    assert {"path": "period_2036_2065/cmip6_*_change_map_*.png", "reason": reason} in (
+        skipped
+    )
+    assert f"- period_2036_2065/cmip6_*_change_map_*.png: {reason}" in (
+        plots / "figure_captions.md"
+    ).read_text(encoding="utf-8")
