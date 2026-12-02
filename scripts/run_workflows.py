@@ -2038,11 +2038,11 @@ def _run_owned(
 
                         overrides, forwarded = split_config_overrides(extra)
                         cmd = build_command(name, config_path, cores, forwarded)
-                        overlays = _authored_catalog_overlays(config_path, name)
-                        os.environ[CATALOG_OVERLAYS_ENV] = json.dumps(overlays)
                         # Capture loads the data catalogs in THIS process, where
                         # hydromt's handler printed raw records between regions.
                         with compact_library_console(os.fspath(project_dir)):
+                            overlays = _authored_catalog_overlays(config_path, name)
+                            os.environ[CATALOG_OVERLAYS_ENV] = json.dumps(overlays)
                             execution_config, capture_context = prepare_workflow(
                                 name,
                                 Path(config_path),
