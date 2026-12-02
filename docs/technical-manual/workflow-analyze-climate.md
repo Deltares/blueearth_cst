@@ -204,7 +204,7 @@ Results are saved under `data/climate/historical/` in the output directory, with
 ### Shared outputs
 
 - **Basin geometry (`data/spatial/`).** GeoJSON basin, subbasin, river and location vectors.
-- **Basin overview (`data/spatial/plots/`).** Elevation and subbasin maps with rivers and reporting locations, also available from model building.
+- **Basin overview (`data/spatial/plots/`).** Elevation and subbasin maps show rivers and named reporting locations. Elevation also includes a regional locator. Both maps use a cached Positron background when available and support offline rendering. See the [basemap and cache reference](../../config/basemap/README.md).
 - **Map reference (`data/climate/historical/_engine/map_reference.json`).** Shared display extent and
   color classes, also used by model building.
 

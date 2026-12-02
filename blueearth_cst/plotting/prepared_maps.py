@@ -20,6 +20,7 @@ from matplotlib.axes import Axes
 from matplotlib.colors import BoundaryNorm, ListedColormap, to_rgba
 from matplotlib.figure import Figure
 from matplotlib.font_manager import FontProperties
+from matplotlib.legend import Legend
 from matplotlib.offsetbox import AnchoredOffsetbox, DrawingArea, TextArea, VPacker
 from matplotlib.patches import Patch, PathPatch, Rectangle
 from matplotlib.path import Path
@@ -234,6 +235,15 @@ class LocatorMap:
     land: Sequence[Mapping[str, Any]] = ()
     borders: Sequence[Mapping[str, Any]] = ()
     places: Sequence[tuple[float, float, str]] = ()
+    country_label: tuple[float, float, str] | None = None
+
+    @property
+    def display_extent(self):
+        """Geographic extent of the fixed, square locator panel."""
+        west, east, south, north = self.window
+        half = (north - south) / (2 * math.cos(math.radians((south + north) / 2)))
+        centre = (west + east) / 2
+        return (centre - half, centre + half, south, north)
 
 
 @dataclass(frozen=True)
@@ -445,7 +455,10 @@ def _draw_rivers(
 
 
 def _draw_overlays(
-    ax: Axes, overlays: Mapping[str, Sequence[Mapping[str, Any]]], scale: float = 1.0
+    ax: Axes,
+    overlays: Mapping[str, Sequence[Mapping[str, Any]]],
+    scale: float = 1.0,
+    point_handles=None,
 ) -> list[tuple[float, float, str]]:
     """Draw rivers, divides, the basin outline and locations; return labels."""
     maps = active().maps
@@ -493,14 +506,28 @@ def _draw_overlays(
         x, y = geometry["coordinates"][:2]
         properties = feature.get("properties") or {}
         gauge_type = properties.get("gauge_type")
-        ax.plot(
+        kind = gauge_type or (
+            "outlet"
+            if properties.get("location_role") == "automatic_outlet"
+            or properties.get("is_primary")
+            else "location"
+        )
+        symbol, color, size = (
+            {"rain": "^", "discharge": "s"}.get(gauge_type, maps["location_marker"]),
+            maps["location"],
+            maps["location_size"] * scale,
+        )
+        if point_handles is not None:
+            symbol, color = _SPATIAL_POINTS.get(kind, _SPATIAL_POINTS["location"])
+            size *= 1.15
+        (handle,) = ax.plot(
             x,
             y,
-            {"rain": "^", "discharge": "s"}.get(gauge_type, maps["location_marker"]),
-            color=maps["location"],
+            symbol,
+            color=color,
             mec=maps["marker_edge"],
             mew=0.6 * scale,
-            ms=maps["location_size"] * scale,
+            ms=size,
             zorder=5,
             label=_LOCATION_TAG,
         )
@@ -509,11 +536,30 @@ def _draw_overlays(
             label = "outlet" if outlet_count == 1 else f"outlet {outlet_number:02d}"
         else:
             label = location_label(properties)
-        if gauge_type:
+        if point_handles is not None:
+            point_handles[kind] = handle
+            label = label.removesuffix(" (synthetic)")
+            if label.islower() and label != "outlet":
+                label = label[:1].upper() + label[1:]
+        elif gauge_type:
             label = f"{label} ({gauge_type} gauge)"
         if label:
             labels.append((x, y, label))
     return labels
+
+
+_SPATIAL_POINTS = {
+    "rain": ("^", "#AA3377"),
+    "discharge": ("s", "#007A52"),
+    "outlet": ("X", "#262626"),
+    "location": ("D", "#50445f"),
+}
+_POINT_LABELS = {
+    "rain": "Rain\ngauge",
+    "discharge": "Discharge\ngauge",
+    "outlet": "Outlet",
+    "location": "Reporting\nlocation",
+}
 
 
 def _nice_length(target_km: float) -> float:
@@ -664,7 +710,11 @@ def _draw_scale_bar(
 
 
 def _place_point_labels(
-    fig: Figure, ax: Axes, labels: Sequence[tuple[float, float, str]]
+    fig: Figure,
+    ax: Axes,
+    labels: Sequence[tuple[float, float, str]],
+    *,
+    short_leaders=False,
 ) -> None:
     """Haloed, optionally two-line labels at the clearest in-frame offset.
 
@@ -736,7 +786,12 @@ def _place_point_labels(
         )
         text.set_in_layout(False)
         options = []
-        for order, (dx, dy) in enumerate(LABEL_OFFSETS):
+        offsets = (
+            ((5, -4), (-5, -4), (5, 4), (-5, 4), *LABEL_OFFSETS)
+            if short_leaders
+            else LABEL_OFFSETS
+        )
+        for order, (dx, dy) in enumerate(offsets):
             _set_label_offset(text, dx, dy)
             text.update_positions(renderer)
             # The text alone: an annotation's extent includes its leader, which
@@ -751,6 +806,7 @@ def _place_point_labels(
                 + LABEL_RIVER_PENALTY * covers(box, _RIVER_TAG)
                 + LABEL_OUTLINE_PENALTY * covers(box, _OUTLINE_TAG)
                 + LABEL_ORDER_PENALTY * order
+                + (0.32 * math.hypot(dx, dy) if short_leaders else 0)
             )
             options.append((score, dx, dy, box))
         _, dx, dy, box = min(options, key=lambda option: option[0])
@@ -833,6 +889,7 @@ def _draw_locator(
     frame: MapFrame,
     top: float,
     overlays: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
+    background=None,
 ) -> float:
     """Draw the locator inset; return the side-panel height it took.
 
@@ -858,7 +915,7 @@ def _draw_locator(
         taken = height
     w0, e0, s0, n0 = locator.window
     inset.set_facecolor(maps["locator_ocean"])
-    for feature in locator.land:
+    for feature in locator.land if background is None else ():
         for path in _polygon_paths(feature["geometry"]):
             inset.add_patch(
                 PathPatch(
@@ -868,7 +925,7 @@ def _draw_locator(
                     linewidth=0.35,
                 )
             )
-    for feature in locator.borders:
+    for feature in locator.borders if background is None else ():
         for coordinates in _geometry_lines(feature["geometry"]):
             points = np.asarray(coordinates)
             inset.plot(points[:, 0], points[:, 1], color=maps["locator_border"], lw=0.3)
@@ -877,9 +934,11 @@ def _draw_locator(
     # latitude span times the midpoint-latitude aspect. Final limits come first
     # so label collision boxes are measured in the drawn geometry.
     aspect = 1 / math.cos(math.radians((s0 + n0) / 2))
-    half = (n0 - s0) * aspect / 2
-    centre = (w0 + e0) / 2
-    inset.set_xlim(centre - half, centre + half)
+    if background is not None:
+        inset.imshow(
+            background, extent=locator.display_extent, origin="upper", zorder=0
+        )
+    inset.set_xlim(*locator.display_extent[:2])
     inset.set_ylim(s0, n0)
     inset.set_aspect(aspect, adjustable="box")
     inset.apply_aspect()
@@ -899,6 +958,30 @@ def _draw_locator(
     # the right, then the left of its point, and is dropped (with its point)
     # rather than overprinting the mark or an earlier label.
     placed: list[Bbox] = [mark.get_window_extent(renderer).expanded(1.6, 1.6)]
+    if locator.country_label:
+        x, y, name = locator.country_label
+        for dy in (0, -6, 6, -12, 12):
+            label = inset.annotate(
+                name,
+                (x, y),
+                xytext=(0, dy),
+                textcoords="offset points",
+                ha="center",
+                va="center",
+                fontsize=5.5,
+                fontweight="bold",
+                color=maps["locator_city"],
+                path_effects=halo,
+            )
+            box = label.get_window_extent(renderer)
+            if (
+                inset.bbox.contains(*box.p0)
+                and inset.bbox.contains(*box.p1)
+                and not box.overlaps(placed[0])
+            ):
+                placed.append(box)
+                break
+            label.remove()
     for x, y, name in locator.places:
         (marker,) = inset.plot(x, y, "o", ms=1.8, color=maps["locator_city"])
         point = marker.get_window_extent(renderer)
@@ -958,14 +1041,16 @@ def wrap_key_title(title: str | None) -> str | None:
     )
 
 
-def _side_legend(ax: Axes, handles: list, title: str | None, fontsize: float) -> Any:
+def _side_legend(
+    ax: Axes, handles: list, title: str | None, fontsize: float, bottom=0.0
+) -> Any:
     """A key in the side panel, its lower-left corner on the frame's bottom."""
     preset = active()
     return ax.legend(
         handles=handles,
         title=title,
         loc="lower left",
-        bbox_to_anchor=(PANEL_LEFT, 0.0),
+        bbox_to_anchor=(PANEL_LEFT, bottom),
         bbox_transform=ax.transAxes,
         borderaxespad=0.0,
         borderpad=0.0,
@@ -979,13 +1064,15 @@ def _side_legend(ax: Axes, handles: list, title: str | None, fontsize: float) ->
     )
 
 
-def _fit_legend(fig: Figure, ax: Axes, handles, title, available: float) -> Any:
+def _fit_legend(
+    fig: Figure, ax: Axes, handles, title, available: float, bottom=0.0
+) -> Any:
     """Shrink a side legend's text until it fits ``available`` of the frame height.
 
     Warns when it still does not fit at the smallest permitted size.
     """
     fontsize = active().fonts["tick"]
-    legend = _side_legend(ax, handles, title, fontsize)
+    legend = _side_legend(ax, handles, title, fontsize, bottom)
     for _ in range(6):
         fig.canvas.draw()
         height = legend.get_window_extent().height / ax.bbox.height
@@ -994,7 +1081,7 @@ def _fit_legend(fig: Figure, ax: Axes, handles, title, available: float) -> Any:
         fontsize *= 0.97 * available / height
         if fontsize < MIN_KEY_FONT:
             break
-        legend = _side_legend(ax, handles, title, fontsize)
+        legend = _side_legend(ax, handles, title, fontsize, bottom)
     warnings.warn(
         f"Map key ({len(handles)} entries) exceeds the frame height", stacklevel=3
     )
@@ -1207,6 +1294,9 @@ def draw_raster_map(
     show_key: bool = True,
     locator_in_map: bool = False,
     *,
+    spatial_keys: bool = False,
+    background=None,
+    locator_background=None,
     ax: Axes | None = None,
     compact: bool = False,
     key_missing: bool = False,
@@ -1341,7 +1431,17 @@ def draw_raster_map(
         )
         for spine in ax.spines.values():
             spine.set_linewidth(active().lines["boundary"] * overlay_scale)
-    labels = _draw_overlays(ax, overlays, overlay_scale)
+    if background is not None:
+        ax.imshow(
+            background,
+            extent=(west, east, south, north),
+            aspect=frame.aspect,
+            origin="upper",
+            interpolation="nearest",
+            zorder=1.1,
+        )
+    point_handles = {} if spatial_keys else None
+    labels = _draw_overlays(ax, overlays, overlay_scale, point_handles)
     if compact:
         ax.set_xticks([])
         ax.set_yticks([])
@@ -1362,7 +1462,35 @@ def draw_raster_map(
     if locator is not None and locator_in_map:
         _draw_locator(ax, locator, frame, top, overlays)
     elif locator is not None:
-        top -= _draw_locator(ax, locator, frame, top) + PANEL_GAP
+        top -= (
+            _draw_locator(ax, locator, frame, top, background=locator_background)
+            + PANEL_GAP
+        )
+    bottom = 0.0
+    point_key = None
+    if point_handles:
+        kinds = [kind for kind in _POINT_LABELS if kind in point_handles]
+        point_key = Legend(
+            ax,
+            [point_handles[k] for k in kinds],
+            [_POINT_LABELS[k] for k in kinds],
+            loc="lower left",
+            bbox_to_anchor=(PANEL_LEFT, 0),
+            bbox_transform=ax.transAxes,
+            frameon=False,
+            borderpad=0,
+            borderaxespad=0,
+            alignment="left",
+            fontsize=active().fonts["tick"],
+            labelcolor=active().colors["ink"],
+            handlelength=1,
+            handletextpad=0.45,
+            labelspacing=0.65,
+        )
+        ax.add_artist(point_key)
+        if locator is None:
+            fig.canvas.draw()
+            bottom = point_key.get_window_extent().height / ax.bbox.height + PANEL_GAP
     missing_color = scale.missing_color
     if show_key and classes is not None:
         handles = [
@@ -1379,25 +1507,31 @@ def draw_raster_map(
         ]
         if missing:
             handles.append(_swatch(missing_color, MISSING_LABEL))
-        _fit_legend(fig, ax, handles, wrap_key_title(classes.title), top)
+        _fit_legend(
+            fig, ax, handles, wrap_key_title(classes.title), top - bottom, bottom
+        )
     elif show_key and scale.status == "available":
-        bottom = 0.0
         if missing:
             swatch = _side_legend(
                 ax,
                 [_swatch(missing_color, MISSING_LABEL)],
                 None,
                 active().fonts["tick"],
+                bottom,
             )
             fig.canvas.draw()
-            bottom = swatch.get_window_extent().height / ax.bbox.height + PANEL_GAP
+            bottom += swatch.get_window_extent().height / ax.bbox.height + PANEL_GAP
         # Placed in the map axes' own fractions rather than through
         # ``fig.colorbar(ax=ax)``: the locked aspect leaves the axes shorter than
         # its layout cell, so a cell-anchored bar overhangs the frame bottom.
         # Width keeps matplotlib's default 20:1 bar in physical units; the bar
         # gives way to the locator and its own title.
         height = max(
-            min(COLORBAR_HEIGHT, top - bottom - COLORBAR_TITLE_ROOM), COLORBAR_MIN
+            min(
+                0.46 if point_key and locator is None else COLORBAR_HEIGHT,
+                top - bottom - COLORBAR_TITLE_ROOM,
+            ),
+            COLORBAR_MIN,
         )
         axes_ratio = frame.aspect * (north - south) / (east - west)
         cax = ax.inset_axes((PANEL_LEFT, bottom, height / 20 * axes_ratio, height))
@@ -1408,17 +1542,50 @@ def draw_raster_map(
             wrap_key_title(scale.units if colorbar_title is None else colorbar_title),
         )
         _thin_crowded_key_ticks(fig, colorbar)
+        if point_key and locator is not None:
+            fig.canvas.draw()
+            renderer = fig.canvas.get_renderer()
+            bar_right = cax.get_tightbbox(renderer).x1
+            point_width = point_key.get_window_extent(renderer).width
+            x = max(
+                bar_right + renderer.points_to_pixels(3),
+                (bar_right + ax.child_axes[0].bbox.x1 - point_width) / 2,
+            )
+            point_key.set_bbox_to_anchor(
+                (ax.transAxes.inverted().transform((x, 0))[0], 0),
+                transform=ax.transAxes,
+            )
     elif show_key and missing:
         _side_legend(
-            ax, [_swatch(missing_color, MISSING_LABEL)], None, active().fonts["tick"]
+            ax,
+            [_swatch(missing_color, MISSING_LABEL)],
+            None,
+            active().fonts["tick"],
+            bottom,
         )
-    _place_point_labels(fig, ax, labels)
+    _place_point_labels(fig, ax, labels, short_leaders=spatial_keys)
     _draw_scale_bar(ax, frame, raster, overlays)
+    if background is not None or locator_background is not None:
+        ax.annotate(
+            "Positron (adapted) · OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors",
+            xy=(1, 0),
+            xycoords="axes fraction",
+            xytext=(-2, 2),
+            textcoords="offset points",
+            ha="right",
+            va="bottom",
+            fontsize=4.8,
+            color="#494949",
+            zorder=10,
+            bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "none", "pad": 1},
+        )
     if owns_canvas:
         # Reserved wherever the panel holds something, so keyed maps share one
         # canvas width; a map with no key or locator (subbasin overview) is
         # cropped to its frame instead of carrying an empty panel.
-        _fit_map_canvas(fig, ax, side_panel=show_key or locator is not None)
+        _fit_map_canvas(
+            fig, ax, side_panel=show_key or locator is not None or bool(point_handles)
+        )
     return fig
 
 

@@ -4,18 +4,11 @@
 repository. It exists so the overview maps' **locator inset** can say where in the
 world a basin is without a network call.
 
-## Why it is here and not fetched
+## Spatial-sheet backgrounds
 
-The basin figure used to pull live satellite tiles at render time. That was
-removed because a network dependency
-inside WF1 is a licence question, a reproducibility question, and a failure
-mode on an offline machine. Cartopy's own `cartopy.feature.COASTLINE` has the
-same problem: it downloads Natural Earth on first use and caches it per user,
-so a fresh machine hits the network and two machines can disagree.
+The spatial renderer requests adapted OpenFreeMap Positron backgrounds on first use and saves the completed geographic images under `data/spatial/_engine/plots/positron/`. The extent, layer selection, place names and style revision identify a cache entry. The main canvas and elevation locator have separate entries. Cached renders work offline. On a cache miss, rendering needs internet access and a Chromium browser accessible to Playwright. If either is unavailable, the renderer reports the fallback and uses a plain main background and the bundled Natural Earth locator. The scientific layers and point keys are rendered in both modes.
 
-Vendoring the three layers the inset actually draws costs 1.8 MB and removes
-the question. This is a static cartographic asset, like a font — **not** an
-exception to the rule that real basin data lives outside the repository.
+The rendered image credits OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. The adapted Positron design is © MapTiler and OpenMapTiles contributors, derived from CARTO Positron. [Style licence](https://github.com/openmaptiles/positron-gl-style/blob/master/LICENSE.md) · [OpenStreetMap copyright](https://www.openstreetmap.org/copyright)
 
 ## Provenance
 
@@ -34,6 +27,7 @@ exception to the rule that real basin data lives outside the repository.
 | `land` | Polygon | 1420 | geometry only — its boundary IS the coastline, so no separate coastline layer is stored |
 | `borders` | LineString | 390 | geometry only |
 | `places` | Point | 1251 | `name`, `pop_max`, `scalerank` |
+| `country_parts` | Polygon | 288 | `name`; individual land components of the 1:110m admin-0 countries for country framing |
 
 `scalerank` is Natural Earth's own prominence ranking, 0 being most prominent;
 `shared/map_classes.py` filters on it so a locator does not fill with town names.
@@ -58,5 +52,11 @@ gpd.read_file(ne / "ne_50m_populated_places_simple.shp")[
     out, layer="places", driver="GPKG", mode="a")
 ```
 
-Dropping the unused columns is what keeps this to 1.8 MB; the full
-`populated_places` carries 38 of them.
+Append the locator country layer from Natural Earth's [1:110m countries archive](https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip):
+
+```python
+parts = gpd.read_file("ne_110m_admin_0_countries.zip", columns=["NAME_EN"]).explode(index_parts=False)
+parts.rename(columns={"NAME_EN": "name"}).to_file(out, layer="country_parts", driver="GPKG", mode="a")
+```
+
+The GeoPackage retains only the attributes used by the locator and place selection.
