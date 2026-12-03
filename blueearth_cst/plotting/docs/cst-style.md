@@ -619,14 +619,17 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   and seasons. Panel titles use 6 pt; ticks, signs and legend use 5 pt, an exception to 7/6 pt. Each
   cell shows the `robustness` class from `sign_agreement.csv` (thresholds
   `ROBUST_EXCEED_FRACTION` 0.66 and `ROBUST_SIGN_FRACTION` 0.80 in `projection_analysis.py`):
-  robust change saturated blue/red with a white median sign; agreed sign, within variability in the
-  paler 80–90% tint with a dark sign; conflicting signals white with gray cross-hatching; no robust
-  change neutral gray without a sign. The legend is a 2 × 2 grid read row-wise in that order; the
+  robust signal saturated blue/red with a white median sign; no robust signal, models agree on sign
+  in the paler 80–90% tint with a dark sign; conflicting signals white with gray cross-hatching; no
+  change or no robust signal neutral gray without a sign. Legend labels use this IPCC AR6 WGI Atlas
+  wording while the CSV keeps its tokens (`robust`, `agreed_sign`, `conflicting`,
+  `no_robust_change`). The legend is a 2 × 2 grid read row-wise in that order; the
   conflicting swatch has a thin hatch-coloured edge. Hatch precipitation cells retaining at most half
   the scenario's models, and cells with no class (no model with a variability half-width), omit sign
   and add `Excluded (too few models)` to the legend; the dry rule takes precedence. Counts and shares
   stay in the table. Robustness is neither probability nor significance; the caption gives the class
-  definitions and the departure from IPCC AR6 approach C.
+  definitions, the AR6 approach C names and the split of its no change or no robust signal class by
+  the approach B 80% sign criterion.
 - Coverage is a compact one-line-per-model table with model, family, institution, country and
   historical-reference column, on alternating pale rows. Filled tiles mark loaded members; print a
   count only above one. Empty cells mean none. Deduplicate loaded historical reference series. Omit

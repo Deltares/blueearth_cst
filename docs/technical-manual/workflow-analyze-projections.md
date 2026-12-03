@@ -202,10 +202,12 @@ analysis finished successfully.
   exceeds their own variability range (`exceed_fraction`, over the `n_variability` models with one) and
   a class (`robustness`). A change is robust when at least 66% of models exceed their variability and
   at least 80% share the sign; `agreed_sign` keeps the sign agreement without the exceedance,
-  `conflicting` the exceedance without the agreement, and `no_robust_change` neither. The classes
-  follow IPCC AR6 WGI Atlas approach C with the agreed-sign class added; each model's variability is
-  the 90% range of its mean change from the detrended reference-period standard deviation, not a
-  pre-industrial control. They describe consistency, not significance or independent evidence,
+  `conflicting` the exceedance without the agreement, and `no_robust_change` neither. The figure
+  labels them robust signal, no robust signal with models agreeing on sign, conflicting signals and no
+  change or no robust signal: the IPCC AR6 WGI Cross-Chapter Box Atlas.1 approach C classes, with its
+  no change or no robust signal class split by the 80% sign criterion of the AR6 simple approach
+  (approach B). Each model's variability is the 90% range of its mean change from the detrended
+  reference-period standard deviation, not a pre-industrial control. They describe consistency, not significance or independent evidence,
   because related models are counted separately.
 - **Dry periods and sparse ensembles.** Percentage changes exclude reference precipitation below
   the dry threshold (default 0.1 mm/day); CV also excludes dry future means. Hatching flags periods

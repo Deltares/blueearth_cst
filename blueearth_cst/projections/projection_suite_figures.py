@@ -1612,7 +1612,10 @@ def _conflict_cell(xy, width, height, **kw):
 
 
 def _robustness_handles(any_excluded):
-    """Legend swatches in class order, read row-wise in two columns."""
+    """Legend swatches in class order, read row-wise in two columns.
+
+    Labels use the IPCC AR6 WGI Atlas wording; the CSV keeps its tokens.
+    """
     conflict = _conflict_cell((0, 0), 1, 1)
     # A thin hatch-coloured edge closes the swatch, so the hatch does not
     # read as clipped where it meets the handle box.
@@ -1620,14 +1623,14 @@ def _robustness_handles(any_excluded):
     entries = [
         (
             (Patch(facecolor=ROBUST_FILLS["+"]), Patch(facecolor=ROBUST_FILLS["−"])),
-            "Robust change (+ / −)",
+            "Robust signal (+ / −)",
         ),
         (
             (Patch(facecolor=AGREED_FILLS["+"]), Patch(facecolor=AGREED_FILLS["−"])),
-            "Agreed sign, within variability",
+            "No robust signal, models agree on sign (+ / −)",
         ),
         (conflict, "Conflicting signals"),
-        (Patch(facecolor=NO_ROBUST_FILL), "No robust change"),
+        (Patch(facecolor=NO_ROBUST_FILL), "No change or no robust signal"),
     ]
     if any_excluded:
         entries.append((_dry_cell((0, 0), 1, 1), "Excluded (too few models)"))

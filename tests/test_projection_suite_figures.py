@@ -879,17 +879,20 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
     assert [t.get_text() for t in panel_precip.texts] == ["−"] * 4
     labels = [t.get_text() for t in fig.legends[0].get_texts()]
     assert labels == [
-        "Robust change (+ / −)",
+        "Robust signal (+ / −)",
         "Conflicting signals",
         "Excluded (too few models)",
-        "Agreed sign, within variability",
-        "No robust change",
+        "No robust signal, models agree on sign (+ / −)",
+        "No change or no robust signal",
     ]
+    fig.canvas.draw()
+    assert fig.bbox.contains(*fig.legends[0].get_window_extent().p1)
     plt.close(fig)
     text = caption(name, record, "2036-2065", {"unclassified": True})
     for phrase in (
-        "Robust: at least 66% of models exceed",
-        "IPCC AR6 WGI Atlas approach C",
+        "Robust signal: at least 66% of models exceed",
+        "Cross-Chapter Box Atlas.1 approach C",
+        "simple approach (approach B)",
         "1985–2014 interannual standard deviation",
         "Hatched cells: no model with a variability estimate.",
     ):
