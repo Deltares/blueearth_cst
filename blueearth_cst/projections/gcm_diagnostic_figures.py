@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -24,6 +25,7 @@ from blueearth_cst.projections.projection_analysis import (
 )
 from blueearth_cst.projections.projection_figures import period_folder, scenario_label
 from blueearth_cst.shared.plot_colors import (
+    IPCC_DIVERGING_COLORS,
     PROJECTION_CHANGE_COLORS,
 )
 from blueearth_cst.shared.plot_preset import CST_PRESET
@@ -42,10 +44,14 @@ MIN_MAP_CELLS = 4
 AGREEMENT_GRID_DEGREES = 1.0
 MIN_CELL_COVER = 0.5
 MIN_AGREEMENT_MODELS = 3
-#: Low-agreement hatching: a dark hatch over a wider white one, so it reads on
-#: the darkest and the lightest classes.
+#: Low-agreement hatching (AR6 approach B): thin dark diagonal lines over a
+#: wider white line, because a plain dark line is lost on the darkest teal and
+#: blue classes.
 AGREEMENT_HATCH = "///"
 MISSING_GREY = "#dddddd"
+#: Agreement-map panels wrap in at most two columns, each map at most this tall.
+AGREEMENT_COLUMNS = 2
+AGREEMENT_MAX_MAP_MM = 70.0
 
 
 def _token(value: str) -> str:
@@ -200,6 +206,66 @@ def _change_scale(variable, values):
         MISSING_GREY,
         "available",
     )
+
+
+def _agreement_scale(variable, values):
+    """IPCC AR6 diverging classes for the agreement map, one half when one sign occurs.
+
+    Zero is a class boundary. When every value shares one sign, the classes run
+    from zero over that half only; otherwise the scale is symmetric. Class
+    colours sample the AR6 map (``prec_div`` or ``temp_div``) at each class
+    centre on a range symmetric about zero, so the half shown keeps the map's
+    colours for those values.
+    """
+    from blueearth_cst.plotting.prepared_maps import MapScale
+
+    finite = np.asarray(values, dtype=float)
+    finite = finite[np.isfinite(finite)]
+    low, high = float(finite.min()), float(finite.max())
+    limit = max(abs(low), abs(high), 0.01)
+    if low >= 0 and high > 0:
+        bounds = MaxNLocator(nbins=8).tick_values(0, limit)
+    elif high <= 0 and low < 0:
+        bounds = MaxNLocator(nbins=8).tick_values(-limit, 0)
+    else:
+        bounds = MaxNLocator(nbins=8, symmetric=True).tick_values(-limit, limit)
+    top = float(np.abs(bounds).max())
+    cmap = LinearSegmentedColormap.from_list(
+        f"ipcc_{variable}", IPCC_DIVERGING_COLORS[variable]
+    )
+    centres = (bounds[:-1] + bounds[1:]) / 2
+    return MapScale(
+        "°C" if variable == "temp" else "%",
+        bounds,
+        bounds,
+        cmap(0.5 + centres / (2 * top)),
+        cmap(0.5 + bounds[0] / (2 * top)),
+        cmap(0.5 + bounds[-1] / (2 * top)),
+        MISSING_GREY,
+        "available",
+    )
+
+
+def _agreement_preset(frame, panels):
+    """The map-panel preset wrapped in two columns, maps at most a set height.
+
+    Four scenarios give 2 × 2, as the combined-periods cloud. The canvas
+    narrows only when a tall frame would make maps taller than
+    ``AGREEMENT_MAX_MAP_MM``.
+    """
+    preset = active()
+    settings = dict(preset.map_panels)
+    columns = min(AGREEMENT_COLUMNS, max(1, panels))
+    west, east, south, north = frame.extent
+    ratio = frame.aspect * (north - south) / (east - west)
+    fixed = (
+        2 * settings["outer_padding_mm"]
+        + settings["key_space_mm"]
+        + (columns - 1) * settings["horizontal_gap_mm"]
+    )
+    widest = columns * AGREEMENT_MAX_MAP_MM / ratio + fixed
+    settings.update(columns=columns, width_mm=min(settings["width_mm"], widest))
+    return replace(preset, map_panels=settings)
 
 
 def _hatch(ax, x0, y0, width, height, clip):
@@ -424,7 +490,7 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                     }
                 )
                 continue
-            scale = _change_scale(
+            scale = _agreement_scale(
                 variable,
                 np.concatenate([m[over_basin] for _, m, _ in drawn.values()]),
             )
@@ -439,14 +505,20 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                 else f"{scenario_label(s)}: unavailable"
                 for s in scenario_names
             ]
-            figures = draw_raster_panels(
-                [RasterMap(fields[s], lon_edges, lat_edges) for s in scenario_names],
-                titles,
-                frame,
-                scale,
-                overlays,
-                colorbar_title=f"Change ({scale.units})",
-            )
+            with use_preset(
+                _agreement_preset(frame, len(scenario_names)), rcparams=False
+            ):
+                figures = draw_raster_panels(
+                    [
+                        RasterMap(fields[s], lon_edges, lat_edges)
+                        for s in scenario_names
+                    ],
+                    titles,
+                    frame,
+                    scale,
+                    overlays,
+                    colorbar_title=f"Change ({scale.units})",
+                )
             hatched = {
                 s: np.isfinite(fields[s]) & ~drawn[s][2] & over_basin for s in drawn
             }
@@ -469,13 +541,21 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                             clip_path,
                         )
                 clip_maps(fig)
+                ink = active().colors["ink"]
+                colour = Patch(
+                    facecolor="white",
+                    edgecolor=ink,
+                    lw=0.4,
+                    label="Colour: high model agreement "
+                    f"(≥{ROBUST_SIGN_FRACTION:.0%} of models agree on the sign of change)",
+                )
                 hatch = Patch(
                     facecolor="white",
-                    edgecolor=active().colors["ink"],
+                    edgecolor=ink,
                     hatch=AGREEMENT_HATCH,
                     lw=0.4,
-                    label=f"Fewer than {ROBUST_SIGN_FRACTION:.0%} of models share "
-                    "the sign of the median",
+                    label="Diagonal lines: low model agreement "
+                    f"(<{ROBUST_SIGN_FRACTION:.0%})",
                 )
                 grey = Patch(
                     facecolor=MISSING_GREY,
@@ -484,13 +564,20 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                 missing = any(
                     (over_basin & ~np.isfinite(fields[s])).any() for s in scenario_names
                 )
-                _key_band(fig, [hatch, *([grey] if missing else [])])
+                _key_band(fig, [colour, hatch, *([grey] if missing else [])])
                 support = "; ".join(
                     f"{scenario_label(s)} {_count_range(drawn[s][0])}"
                     for s in scenario_names
                     if s in drawn and len(drawn[s][0])
                 )
                 unit = scale.units
+                half = (
+                    ""
+                    if scale.boundaries[0] < 0 < scale.boundaries[-1]
+                    else "; every value is "
+                    + ("an increase" if scale.boundaries[0] >= 0 else "a decrease")
+                    + ", so the scale shows only that half of the map, from zero"
+                )
                 publish(
                     fig,
                     f"{relative}{_page(page, figures)}.png",
@@ -500,11 +587,14 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                     "members is remapped from its native grid by spherical overlap "
                     "area, and a model contributes to a cell that its finite native "
                     f"cells cover by at least {MIN_CELL_COVER:.0%}. Colour: multi-model "
-                    "median, one value per model; contributing models per cell over "
-                    f"the basin: {support}. Hatching: fewer than "
-                    f"{ROBUST_SIGN_FRACTION:.0%} of contributing models share the sign "
-                    "of the median (low model agreement, the simple approach B of IPCC "
-                    "AR6 WGI Cross-Chapter Box Atlas.1). Grey: unavailable, fewer than "
+                    "median, one value per model, on the IPCC AR6 WGI "
+                    f"{'temp_div' if variable == 'temp' else 'prec_div'} colour map "
+                    f"(IPCC-WG1/colormaps){half}; contributing models per cell over "
+                    f"the basin: {support}. Colour alone: high model agreement "
+                    f"(≥{ROBUST_SIGN_FRACTION:.0%} of contributing models agree on the "
+                    "sign of the median); diagonal lines: low model agreement "
+                    f"(<{ROBUST_SIGN_FRACTION:.0%}), the simple approach B of IPCC AR6 "
+                    "WGI Cross-Chapter Box Atlas.1. Grey: unavailable, fewer than "
                     f"{MIN_AGREEMENT_MODELS} contributing models. Each 1° cell covers a "
                     "different area from the basin as a whole, so its sign agreement can "
                     "differ from the basin-mean classes of the robustness matrix. "

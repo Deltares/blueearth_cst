@@ -961,3 +961,54 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
         "Hatched cells: no model with a variability estimate.",
     ):
         assert phrase in text
+
+
+def test_agreement_scale_uses_one_half_of_the_ar6_map_when_one_sign_occurs():
+    from blueearth_cst.projections.gcm_diagnostic_figures import _agreement_scale
+
+    warming = _agreement_scale("temp", [0.3, 1.7, 2.2])
+    assert warming.boundaries[0] == 0 and warming.boundaries[-1] >= 2.2
+    # Every class is on the warm (red) half of temp_div.
+    assert all(r > b for r, _, b, _ in warming.colors)
+    drying = _agreement_scale("precip", [-6.0, -0.5])
+    assert drying.boundaries[-1] == 0 and drying.boundaries[0] <= -6.0
+    assert all(r > g > b for r, g, b, _ in drying.colors)  # prec_div browns
+    mixed = _agreement_scale("precip", [-1.0, 3.0])
+    assert mixed.boundaries[0] == -mixed.boundaries[-1] and 0 in mixed.boundaries
+    # Both halves: brown below zero, teal above.
+    assert mixed.colors[0][0] > mixed.colors[0][2]
+    assert mixed.colors[-1][1] > mixed.colors[-1][0]
+
+
+def test_agreement_panels_wrap_in_two_columns():
+    from blueearth_cst.plotting.prepared_maps import RasterMap, draw_raster_panels
+    from blueearth_cst.plotting.preset import use_preset
+    from blueearth_cst.projections.gcm_diagnostic_figures import (
+        _agreement_preset,
+        _agreement_scale,
+    )
+    from blueearth_cst.shared.map_frames import frame_from_extent
+    from blueearth_cst.shared.plot_preset import CST_PRESET
+
+    frame = frame_from_extent((6.0, 9.0, 50.0, 52.0))
+    lon, lat = np.arange(6.0, 10.0), np.arange(50.0, 53.0)
+    with use_preset(CST_PRESET):
+        for panels, shape in ((1, (1, 1)), (4, (2, 2)), (5, (3, 2))):
+            raster = RasterMap(np.ones((2, 3)), lon, lat)
+            with use_preset(_agreement_preset(frame, panels), rcparams=False):
+                (fig,) = draw_raster_panels(
+                    [raster] * panels,
+                    [f"p{i}" for i in range(panels)],
+                    frame,
+                    _agreement_scale("temp", [1.0]),
+                    {},
+                )
+            maps = [ax for ax in fig.axes if np.allclose(ax.get_xlim(), (6.0, 9.0))]
+            assert len(maps) == panels
+            rows = {round(ax.get_position().y0, 4) for ax in maps}
+            columns = {round(ax.get_position().x0, 4) for ax in maps}
+            assert (len(rows), len(columns)) == shape
+            plt.close(fig)
+        # A tall frame narrows the canvas so each map stays at most 70 mm tall.
+        tall = frame_from_extent((6.0, 7.0, 40.0, 50.0))
+        assert _agreement_preset(tall, 4).map_panels["width_mm"] < 100

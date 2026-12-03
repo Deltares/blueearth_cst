@@ -585,18 +585,26 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   basin: a few blocks read as structure they do not carry. `figure_captions.md` lists the omission
   under Not produced for each window, with the median count and the threshold.
 - The model-agreement map (`cmip6_<var>_annual_agreement_map_basin.png`) is drawn for every basin,
-  before and independently of that gate: one figure per window and variable, one panel per scenario,
-  with the native annual maps' ramps, class construction, frame, overlays, basin clipping and
-  colourbar. It is the stated exception to native grids: each model's member-median annual field is
-  remapped by spherical overlap area onto a 1° latitude–longitude grid with whole-degree edges
-  covering the frame (AR6's CMIP6 ensemble-map grid; never finer). A model contributes to a cell its
-  finite native cells cover by at least `MIN_CELL_COVER` (50%); a cell needs
+  before and independently of that gate: one figure per window and variable, one panel per scenario
+  wrapped in two columns as the combined-periods cloud (2 × 2 for four scenarios; 190 mm wide, the
+  canvas narrowing only to keep each map at most 70 mm tall), with the native maps' frame, overlays,
+  basin clipping and colourbar placement. It is the stated exception to native grids: each model's
+  member-median annual field is remapped by spherical overlap area onto a 1° latitude–longitude grid
+  with whole-degree edges covering the frame (AR6's CMIP6 ensemble-map grid; never finer). A model
+  contributes to a cell its finite native cells cover by at least `MIN_CELL_COVER` (50%); a cell needs
   `MIN_AGREEMENT_MODELS` (3) contributors, otherwise it is the family's grey. Colour is the
-  multi-model median; diagonal hatching, a dark hatch over a wider white one so it reads on every
-  class, marks cells where fewer than `ROBUST_SIGN_FRACTION` (80%) share the median's sign, using the
-  sign-agreement table's convention (AR6 approach B). A band below the panels keys the hatch, and the
-  grey when shown. A scenario with no drawable cell over the basin is grey and titled unavailable; a
-  figure with none is listed under Not produced.
+  multi-model median on the IPCC AR6 WGI diverging maps, `prec_div` (brown drier, teal wetter) and
+  `temp_div` (blue cooler, red warmer), from github.com/IPCC-WG1/colormaps (`colors.yml` →
+  `ipcc_ar6_diverging`, the 21-class blocks as anchors, sampled at class centres on a range symmetric
+  about zero). Classes are discrete with zero on a boundary; when every drawable value of a figure has
+  one sign, the scale covers only that half from zero, otherwise it is symmetric. Thin dark diagonal
+  lines over a wider white line (a plain dark line is lost on the darkest teal and blue) mark low model
+  agreement: fewer than `ROBUST_SIGN_FRACTION` (80%) share the median's sign, using the sign-agreement
+  table's convention (AR6 approach B). A band below the panels keys it in AR6 wording, "Colour: high
+  model agreement (≥80% of models agree on the sign of change)" and "Diagonal lines: low model
+  agreement (<80%)", plus the grey when shown. The agreement map alone uses the IPCC maps; the
+  native-grid maps keep the `projection_changes` ramps below. A scenario with no drawable cell over
+  the basin is grey and titled unavailable; a figure with none is listed under Not produced.
 - `colors.yml` → `projection_changes` owns the UNESCO draft report Figure 13 swatches: cyan through
   blue/purple to magenta for precipitation and blue through cyan/yellow to red for temperature.
   Adapt these ramps to signed change values with a common symmetric scale and a visible zero tick.

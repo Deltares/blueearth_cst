@@ -50,6 +50,13 @@ projection_changes:
   precip: ["#00f5f5", "#31bff7", "#398bf7", "#345bf7", "#202bf7", "#3500f5", "#6e00f5", "#9b00f5", "#c800f5", "#f500f5"]
   temp: ["#0000ff", "#3874ff", "#29dbff", "#8affbe", "#daff61", "#ffe100", "#ff8400", "#ff0000"]
 
+# IPCC AR6 WGI diverging maps for the WF2 model-agreement map: the 21-class
+# prec_div and temp_div blocks of github.com/IPCC-WG1/colormaps
+# (discrete_colormaps_rgb_0-255), used as anchors for the map's classes.
+ipcc_ar6_diverging:
+  precip: ["#543005", "#6e440f", "#895819", "#a46c23", "#bf812c", "#c8944f", "#d2a971", "#dcbd93", "#e5d1b4", "#efe4d7", "#f8f8f7", "#d8e8e7", "#b7d8d5", "#97c8c3", "#76b7b2", "#55a7a0", "#35978f", "#278077", "#1a695f", "#0d5247", "#003c30"]
+  temp: ["#053061", "#144879", "#246192", "#337aaa", "#4393c3", "#61a3cb", "#7fb5d4", "#9ec6de", "#bcd6e6", "#dae8f0", "#f8f8f8", "#f3dfdc", "#edc5bf", "#e7aca3", "#e19286", "#db7969", "#d6604c", "#ba4841", "#9e3036", "#82182a", "#67001f"]
+
 # Current WF0/WF1 historical display-reference maps use these reviewed ramps.
 # PET takes a tan-brown ramp so it never reads as precipitation.
 historical_maps:
