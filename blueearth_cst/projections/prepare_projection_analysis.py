@@ -15,9 +15,9 @@ from time import perf_counter, process_time
 import numpy as np
 import pandas as pd
 
+from blueearth_cst.projections import horizon_summaries, series_identity
 from blueearth_cst.projections import projection_analysis as analysis
 from blueearth_cst.projections import projection_trajectories as trajectories
-from blueearth_cst.projections import series_identity
 from blueearth_cst.projections.get_change_climate_proj import (
     NoCompleteHydrologicalYear,
     hydrological_year_bounds,
@@ -277,11 +277,14 @@ def prepare_tables(
         "variability_model_ratios": model_ratios,
         "variability_summary": analysis.ratio_summary(ratios),
     }
+    summaries = horizon_summaries.prepare(tables, [w["window_id"] for w in windows])
+    tables.update(summaries)
     tables["availability"] = analysis.product_availability(
         {
             "coverage": coverage,
             "trajectories": anomalies,
             "models": models,
+            **summaries,
             "climatology": climate,
             "member_ratios": ratios,
             "model_ratios": model_ratios,

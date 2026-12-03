@@ -559,9 +559,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 ### WF2 annual and variability products
 
-- WF2 figures cover precipitation and temperature only. Calculated PET, dew point and 10 m wind are
-  reported in the analysis tables and record, not drawn; PET does not enter the
-  temperature–precipitation cloud.
+- The full-period horizon and water-balance figures show horizontal model ranges with median points and model counts per scenario and horizon. The spread partition uses stacked bars with model and scenario counts, plus the pooled member SD where available. The 20-year trajectory uses the scenario colours for the model median and range. Calculated PET appears with P−PET in the water-balance figure. Dew point and 10 m wind are reported in the analysis tables and record.
 - Annual-overview median lines use 1.0 pt; trajectory medians 1.5 pt. Do not smooth annual values or
   bridge missing-year gaps.
 - Show temperature SD, precipitation SD and precipitation CV variability in separate figures, with

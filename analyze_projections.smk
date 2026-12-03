@@ -869,6 +869,7 @@ ANALYSIS_TABLE_NAMES = (
     "seasonal_values", "seasonal_values_summary",
     "sign_agreement", "climatology", "climatology_summary", "monthly_change_summary",
     "member_anomalies", "trajectory_range", "variability_member_ratios",
+    "horizon_summary", "spread_partition", "water_balance", "running_mean",
     "variability_model_ratios", "variability_summary",
 )
 ANALYSIS_OUTPUTS = {

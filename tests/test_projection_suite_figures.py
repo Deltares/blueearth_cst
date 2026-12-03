@@ -98,11 +98,17 @@ def _suite_template():
     tables["seasonal_values_summary"] = analysis.ensemble_summary(
         tables["seasonal_values"]
     )
+    from blueearth_cst.projections.horizon_summaries import prepare
+
+    tables["changes"] = changes
+    summaries = prepare(tables, ["2036-2065"])
+    tables.update(summaries)
     tables["availability"] = analysis.product_availability(
         {
             "coverage": tables["coverage"],
             "trajectories": anomalies,
             "models": models,
+            **summaries,
             "climatology": tables["climatology"],
             "member_ratios": ratios,
             "model_ratios": tables["variability_model_ratios"],
@@ -214,11 +220,11 @@ def test_manifest_bijection_unavailable_and_annotation_mode(
     )
     plots = tmp_path / "plots"
     manifest, skipped = render_suite(tables, record, plots, annotation=annotation)
-    assert len(manifest) == 1 and len(skipped) == 20
+    assert len(manifest) == 1 and len(skipped) == 24
     console = capsys.readouterr().out
     assert "projection_plots - Rendering windows:" in console
     assert "; reference: " in console
-    assert "Wrote 1 figure; 20 skipped; reasons → figure_captions.md" in console
+    assert "Wrote 1 figure; 24 skipped; reasons → figure_captions.md" in console
     assert set(manifest) == {"period_2036_2065/cmip6_temp_seasonal_change_basin.png"}
     assert (plots / next(iter(manifest))).is_file()
     assert not (plots / "captioned").exists()
@@ -265,7 +271,7 @@ def test_captions_and_distinct_folder_contract(suite):
         "period_2071_2100",
         "period_2081_2100",
     ]
-    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 21
+    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 25
 
 
 def test_rerender_retires_previously_owned_names_and_preserves_the_rest(
