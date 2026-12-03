@@ -1275,24 +1275,27 @@ def _place_key(fig, key, first, numbers, columns, handles=(), title=""):
     shortfall and the layout settles again, so every model is listed.
     """
     rows = -(-len(numbers) // columns)
+    legend = None
+    if handles:
+        # Added before the layout settles, so the key column widens for it.
+        legend = key.legend(
+            handles=handles,
+            loc="upper left",
+            bbox_to_anchor=(0, 1),
+            frameon=False,
+            title=title,
+            alignment="left",
+            borderaxespad=0,
+            title_fontproperties={"weight": "bold", "size": FS_NOTE},
+            handler_map={FancyArrowPatch: HandlerPatch(patch_func=_arrow_handle)},
+        )
+        legend.get_title().set_color(INK)
     for _ in range(KEY_FIT_ATTEMPTS):
         _freeze_layout(fig)
         top = _key_top(fig, first, key)
         height = key.get_position().height * fig.get_size_inches()[1] * 72
-        legend = None
-        if handles:
-            legend = key.legend(
-                handles=handles,
-                loc="upper left",
-                bbox_to_anchor=(0, top),
-                frameon=False,
-                title=title,
-                alignment="left",
-                borderaxespad=0,
-                title_fontproperties={"weight": "bold", "size": FS_NOTE},
-                handler_map={FancyArrowPatch: HandlerPatch(patch_func=_arrow_handle)},
-            )
-            legend.get_title().set_color(INK)
+        if legend is not None:
+            legend.set_bbox_to_anchor((0, top), transform=key.transAxes)
             fig.canvas.draw()
             box = legend.get_window_extent().transformed(key.transAxes.inverted())
             top = box.y0 - 0.5 * KEY_STEP / height
@@ -1300,8 +1303,6 @@ def _place_key(fig, key, first, numbers, columns, handles=(), title=""):
         short = (rows + 1) * KEY_STEP - top * height
         if short <= 0:
             break
-        if legend is not None:
-            legend.remove()
         width, tall = fig.get_size_inches()
         fig.set_size_inches(width, tall + (short + 1) / 72)
         _constrained(fig)

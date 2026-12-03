@@ -701,6 +701,8 @@ def _assert_full_key(fig, numbers, panels, points):
     key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
     assert {label for _, label in numbers.values()} <= {t.get_text() for t in key.texts}
     canvas = fig.bbox
+    if key.get_legend():
+        assert canvas.contains(*key.get_legend().get_window_extent().p1)
     boxes = [text.get_window_extent() for text in key.texts]
     for i, box in enumerate(boxes):
         assert canvas.x0 <= box.x0 and box.x1 <= canvas.x1
