@@ -580,6 +580,31 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   native source grids, including nonuniform Gaussian latitude spacing; clip display at the basin
   outline without resampling. Captions disclose complete-month masks, dry thresholds and member counts.
   Small ensembles remain visible in these diagnostics. Existing ensemble-summary eligibility stays unchanged.
+  Omit every native-grid change map (annual pages and monthly sheets) when the median model has fewer
+  than `MIN_MAP_CELLS` (4, `gcm_diagnostic_figures.py`) native cells whose drawn boxes overlap the
+  basin: a few blocks read as structure they do not carry. `figure_captions.md` lists the omission
+  under Not produced for each window, with the median count and the threshold.
+- The model-agreement map (`cmip6_<var>_annual_agreement_map_basin.png`) is drawn for every basin,
+  before and independently of that gate: one figure per window and variable, one panel per scenario
+  wrapped in two columns as the combined-periods cloud (2 × 2 for four scenarios; 190 mm wide, the
+  canvas narrowing only to keep each map at most 70 mm tall), with the native maps' frame, overlays,
+  basin clipping and colourbar placement. It is the stated exception to native grids: each model's
+  member-median annual field is remapped by spherical overlap area onto a 1° latitude–longitude grid
+  with whole-degree edges covering the frame (AR6's CMIP6 ensemble-map grid; never finer). A model
+  contributes to a cell its finite native cells cover by at least `MIN_CELL_COVER` (50%); a cell needs
+  `MIN_AGREEMENT_MODELS` (3) contributors, otherwise it is the family's grey. Colour is the
+  multi-model median on the IPCC AR6 WGI diverging maps, `prec_div` (brown drier, teal wetter) and
+  `temp_div` (blue cooler, red warmer), from github.com/IPCC-WG1/colormaps (`colors.yml` →
+  `ipcc_ar6_diverging`, the 21-class blocks as anchors, sampled at class centres on a range symmetric
+  about zero). Classes are discrete with zero on a boundary; when every drawable value of a figure has
+  one sign, the scale covers only that half from zero, otherwise it is symmetric. Thin dark diagonal
+  lines over a wider white line (a plain dark line is lost on the darkest teal and blue) mark low model
+  agreement: fewer than `ROBUST_SIGN_FRACTION` (80%) share the median's sign, using the sign-agreement
+  table's convention (AR6 approach B). A band below the panels keys it in AR6 wording, "Colour: high
+  model agreement (≥80% of models agree on the sign of change)" and "Diagonal lines: low model
+  agreement (<80%)", plus the grey when shown. The agreement map alone uses the IPCC maps; the
+  native-grid maps keep the `projection_changes` ramps below. A scenario with no drawable cell over
+  the basin is grey and titled unavailable; a figure with none is listed under Not produced.
 - `colors.yml` → `projection_changes` owns the UNESCO draft report Figure 13 swatches: cyan through
   blue/purple to magenta for precipitation and blue through cyan/yellow to red for temperature.
   Adapt these ramps to signed change values with a common symmetric scale and a visible zero tick.
@@ -587,17 +612,62 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 - Change clouds have square plotting areas and circular, slightly transparent, dark-edged points for
   every scenario. Colour distinguishes scenarios; stack the inset legend in the clearer upper corner.
-  The combined-periods cloud draws the earliest period as open circles and the latest filled, with a
-  gray key entry for each, so the direction along each model's line reads (exception to filled points).
+  The annual cloud draws whole points at 0.8 opacity; the seasonal and combined clouds make only the
+  faces translucent (`FACE_ALPHA` 0.75) and keep edges and numerals opaque, so dense clusters show
+  through without losing outlines.
+  Each filled point carries its model's number (5 pt; white or ink by blended fill luminance on the
+  annual cloud, by the higher contrast ratio on the translucent faces), stable
+  across windows and clouds: models are numbered in case-insensitive `source_id` order, as in the
+  coverage figure. A `Models` key beside the plotting area lists every number; it wraps into further
+  columns, widening the key column, rather than dropping models. The key column (its legend, then the
+  model key) starts level with the top of the first panel. The layout is settled on the drawn panels
+  and then frozen before the key and the combined cloud's arrows are placed, so what was measured is
+  what is saved, with or without a caption or title band. The key takes the fewest 30 mm columns that
+  hold the models, but never so many that a plotting area falls below `MIN_PANEL_MM` (45 mm, with
+  `PANEL_LABELS_MM` 15 mm beside it for tick labels and the axis title): two key columns at mid width,
+  two beside two panel columns and four beside one at full width. Where the model rows would then
+  run past the key's bottom, the canvas grows taller by the shortfall; figures that fit keep their
+  standard canvas. In all three clouds, square panels narrower than their slot sit at its top, level
+  with the key, leaving any spare height below. The
+  annual cloud uses the mid width
+  (140 mm × 110 mm) with the key at the right, leaving a plotting area of about 92 mm square, and draws
+  the gray zero-centred variability box from the annual `noise_halfwidth` of both variables (median
+  across shown scenarios), omitted when either value is missing or precipitation is mostly dry.
+- The seasonal cloud is one figure per window: 2 × 2 DJF/MAM/JJA/SON panels at full width (180 ×
+  140 mm) with shared limits, each season's own variability box, numbered points and a right-hand
+  column holding the scenario legend above the model key.
+- The combined-periods cloud has one panel per scenario, wrapped in two columns at full width with
+  shared limits, and the period key and model key in a right-hand column. An arrow takes each model
+  through its windows: the earliest an open circle, any intermediate windows small dots and the latest
+  a filled, numbered point (exception to filled points). A model without the latest window is
+  numbered at its latest available one, drawn at the numbered size in that window's own style (an
+  open circle with an ink numeral, or a filled edgeless dot), and the caption says so only then.
+  Segments stop at the marker edges and carry
+  the faces' opacity; one small head, on the last step only, points into the latest window, and the
+  period key shows it. A step between overlapping markers is left out, and a step too short for the
+  head is drawn without it.
   Spatial matrix column headers use the SSP display labels (`projection_figures.scenario_label`).
   Axes read `Mean precipitation change (%)` and `Mean temperature change (°C)`; captions state periods.
-- Sign-agreement matrices have temperature and precipitation percentage-change panels, four discrete
-  agreement classes with paired blue/red swatches, cells about 7 × 3.6 mm, and horizontal two-line
-  SSP labels (SSP1 over 2.6). Rows are Annual and seasons. Panel titles use 6 pt; ticks, signs and
-  legend use 5 pt, an exception to 7/6 pt. Show only median sign per cell, with text colour chosen
-  by fill luminance; k/n stays in `sign_agreement.csv`. Hatch precipitation cells retaining at most
-  half the scenario's models, omit sign and label `Excluded (too few models)`. Directional agreement
-  is neither probability nor significance; state this in the caption.
+- Robustness matrices (`sign-agreement.png`) have temperature and precipitation percentage-change
+  panels, cells about 7 × 3.6 mm, and horizontal two-line SSP labels (SSP1 over 2.6). Rows are Annual
+  and seasons. Panel titles use 6 pt; ticks, signs and legend use 5 pt, an exception to 7/6 pt. Each
+  cell shows the `robustness` class from `sign_agreement.csv` (thresholds
+  `ROBUST_EXCEED_FRACTION` 0.66 and `ROBUST_SIGN_FRACTION` 0.80 in `projection_analysis.py`):
+  robust signal saturated blue/red with a white median sign; no robust signal, models agree on sign
+  in the paler 80–90% tint with a dark sign; conflicting signals white with gray cross-hatching; no
+  change or no robust signal neutral gray without a sign. Legend labels use this IPCC AR6 WGI Atlas
+  wording while the CSV keeps its tokens (`robust`, `agreed_sign`, `conflicting`,
+  `no_robust_change`). The legend is a 2 × 2 grid read row-wise in that order, falling back to one
+  column only where two would run past a narrow canvas; the conflicting swatch has a thin
+  hatch-coloured edge. Hatch precipitation cells retaining at most half the scenario's models
+  (`Excluded (too few models)`; this dry rule takes precedence) and cells with no class, omitting the
+  sign. A cell without a class gives its reason from its row, in the same words in the legend and the
+  caption: `Excluded (no model change)` when no model has a change (`n` 0), `Excluded (too few models
+  with a variability estimate)` when models have one but at most half of them a variability half-width
+  (`n_variability` ≤ `n` / 2, the analysis majority rule). Counts and shares
+  stay in the table. Robustness is neither probability nor significance; the caption gives the class
+  definitions, the AR6 approach C names and the split of its no change or no robust signal class by
+  the approach B 80% sign criterion.
 - Coverage is a compact one-line-per-model table with model, family, institution, country and
   historical-reference column, on alternating pale rows. Filled tiles mark loaded members; print a
   count only above one. Empty cells mean none. Deduplicate loaded historical reference series. Omit

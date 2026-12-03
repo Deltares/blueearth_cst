@@ -30,7 +30,8 @@ TITLES = {
     "monthly-change-precipitation.png": "Monthly precipitation change (%)",
     "variability-member-ratios.png": "Annual interannual variability ratios by ensemble member",
     "change-factor-cloud.png": "Annual temperature and precipitation change",
-    "sign-agreement.png": "Model agreement on the sign of annual and seasonal change",
+    "change-factor-cloud-seasonal.png": "Seasonal temperature and precipitation change",
+    "sign-agreement.png": "Robustness of annual and seasonal change",
     "change-factor-cloud-combined.png": "Annual temperature and precipitation change across future periods",
 }
 
@@ -38,9 +39,9 @@ TITLES = {
 SUITE_NOTE = (
     "All figures show basin-average quantities from the CMIP6 ensemble. Spatial averages use the "
     "selected buffered bounding box with spherical cell-area weights, including cells outside the "
-    "basin polygon; they are not polygon integrals. Spatial change maps keep native GCM cells, "
+    "basin polygon; they are not polygon integrals. Native-grid change maps keep native GCM cells, "
     "clipped to the basin outline for display, and show the cell-wise median of paired members "
-    "within each model/scenario. Unless stated otherwise, each model is the mean of its available "
+    "within each model/scenario; model-agreement maps remap each model to a common 1° grid. Unless stated otherwise, each model is the mean of its available "
     "ensemble members and models are weighted equally. Seasonal and annual temperatures are "
     "day-weighted means; precipitation totals are monthly rates times days per month; variability "
     "statistics use linearly detrended series. Inter-model spread describes structural model "
@@ -191,32 +192,65 @@ def caption(filename, record, window_id="", counts=None):
         windows = [
             w for w in record["windows"] if not window_id or w["window_id"] == window_id
         ]
+        seasonal = "seasonal" in filename
         text = [
-            "Annual temperature change (°C) versus precipitation change (%), "
-            f"{'; '.join(_period(w) for w in windows)}. Each point is one model under one "
-            "scenario; the cloud shows ensemble spread, not a joint probability."
+            f"{'Seasonal' if seasonal else 'Annual'} temperature change (°C) versus "
+            f"precipitation change (%), {'; '.join(_period(w) for w in windows)}"
+            f"{' (a–d: DJF, MAM, JJA, SON; shared axes)' if seasonal else ''}. "
+            "Each point is one model under one "
+            "scenario; the cloud shows ensemble spread, not a joint probability. "
+            "Numbers identify models, as listed in the key."
         ]
         if "combined" in filename:
             ordered = sorted(windows, key=lambda w: w["used"][0])
             text.append(
-                "Lines join each model and scenario across periods"
+                "One panel per scenario; arrows take each model across periods"
                 + (
-                    f"; open circles mark {_span(ordered[0]['used'])} and filled "
-                    f"circles {_span(ordered[-1]['used'])}."
+                    f", from open circles ({_span(ordered[0]['used'])}) to numbered "
+                    f"filled circles ({_span(ordered[-1]['used'])})"
+                    + ("; dots mark the periods between." if len(ordered) > 2 else ".")
                     if len(ordered) > 1
                     else "."
                 )
             )
+            if counts.get("numbered_earlier"):
+                text.append(
+                    "A model without the latest period is numbered at its latest "
+                    "available period, drawn at the numbered size in that period's "
+                    "style."
+                )
+        elif counts.get("variability_band"):
+            text.append(
+                f"Grey box{'es' if seasonal else ''}: 90% range of window-mean "
+                "differences in each variable expected from interannual variability "
+                f"alone{', per season' if seasonal else ''}."
+            )
     elif filename == "sign-agreement.png":
-        text = [
-            "Fraction of models sharing the sign of the multi-model median change in "
-            f"temperature (a) and precipitation (b), {_period(window)} (blue: increase; red: "
-            "decrease). Agreement is not significance.",
+        # The reasons for cells without a class come in the legend's words.
+        hatched = [
             *(
-                ["Hatched cells: too few models above the dry threshold."]
+                ["too few models above the dry threshold"]
                 if counts.get("mostly_dry")
                 else []
             ),
+            *counts.get("unclassified", []),
+        ]
+        text = [
+            "Robustness of the multi-model median change in temperature (a) and "
+            f"precipitation (b), {_period(window)}; signs give its direction (blue: "
+            "increase; red: decrease). Robust signal: at least 66% of models exceed "
+            "their own interannual variability and at least 80% share the median "
+            "sign; conflicting signals: at least 66% exceed it but fewer than 80% "
+            "agree; no robust signal, models agree on sign: at least 80% share the "
+            "sign but fewer than 66% exceed it; no change or no robust signal: "
+            "otherwise. The first, second and fourth names are those of IPCC AR6 WGI "
+            "Cross-Chapter Box Atlas.1 approach C; the third class splits AR6's no "
+            "change or no robust signal using the 80% sign criterion of the AR6 "
+            "simple approach (approach B). Each model's variability is the 90% range "
+            "of the mean change from its own detrended "
+            f"{_span(window['reference'])} interannual standard deviation, rather "
+            "than from a pre-industrial control. Agreement is not significance.",
+            *([f"Hatched cells: {' or '.join(hatched)}."] if hatched else []),
         ]
     elif filename.startswith("seasonal-cycle-"):
         unit = "°C" if temperature else "mm d⁻¹"

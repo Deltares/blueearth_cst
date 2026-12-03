@@ -259,7 +259,9 @@ def prepare_tables(
         "change_summary": analysis.with_variability_band(
             analysis.ensemble_summary(models), changes
         ),
-        "sign_agreement": analysis.sign_agreement(models),
+        "sign_agreement": analysis.sign_agreement(
+            models, analysis.model_variability(changes)
+        ),
         "climatology": climate,
         "climatology_summary": analysis.climatology_summary(climate),
         "seasonal_values": (values := analysis.seasonal_values(climate, changes)),
@@ -348,6 +350,14 @@ def prepare_tables(
                 for (variable, quantity), value in analysis.AGREEMENT_BANDS.items()
             },
             "agreement_interpretation": "model and family sign counts; bands are display heuristics, not likelihoods",
+            "robustness": {
+                "exceed_fraction": analysis.ROBUST_EXCEED_FRACTION,
+                "sign_fraction": analysis.ROBUST_SIGN_FRACTION,
+                "min_variability_share": analysis.MIN_VARIABILITY_SHARE,
+                "variability": "each model's 90% half-width of the mean change from its detrended reference-period interannual SD (model_variability)",
+                "classes": "robust: both shares met; agreed_sign: sign share only; conflicting: exceedance share only; no_robust_change: neither; empty: at most half the models with a finite change also have a finite half-width",
+                "basis": "IPCC AR6 WGI Atlas approach C, plus the agreed_sign class",
+            },
             "null_band": {
                 "level": analysis.NULL_BAND_LEVEL,
                 "simulations": analysis.NULL_SIMULATIONS,
@@ -403,6 +413,7 @@ def skipped_product_messages(availability):
             "values-precipitation-sd.png": "Precipitation interannual standard deviation",
             "values-precipitation-cv.png": "Precipitation coefficient of variation",
             "change-factor-cloud.png": "Annual temperature–precipitation change cloud",
+            "change-factor-cloud-seasonal.png": "Seasonal temperature–precipitation change cloud",
             "sign-agreement.png": "Model sign agreement",
             "change-factor-cloud-combined.png": "Combined-window temperature–precipitation change cloud",
         }.get(key, key.removesuffix(".png").replace("-", " "))

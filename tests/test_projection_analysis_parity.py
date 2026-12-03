@@ -245,7 +245,16 @@ def test_reductions(parity_inputs, product, reference):
     if product == "variability_member_ratios":
         keys = ["model", "scenario", "member", "period", "variable", "statistic"]
     excluded = (
-        {"k_fam", "n_fam", "small_change"} if product == "sign_agreement" else set()
+        {
+            "k_fam",
+            "n_fam",
+            "small_change",
+            "n_variability",
+            "exceed_fraction",
+            "robustness",
+        }
+        if product == "sign_agreement"
+        else set()
     )
     _schema(got, want, keys, fields, actual_only=excluded)
     if "statistic" in want:

@@ -252,7 +252,7 @@ def test_shared_windows_compute_once_with_identity_checks(tmp_path):
     }
     assert tables["member_anomalies"].year.min() == 1950
     assert tables["member_anomalies"].year.max() == 2100
-    assert len(tables["availability"]) == 20
+    assert len(tables["availability"]) == 21
     assert (
         not tables["availability"]
         .loc[

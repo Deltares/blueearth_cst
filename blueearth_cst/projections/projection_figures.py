@@ -50,6 +50,7 @@ FIGURE_FILENAMES = {
     "values-precipitation-cv.png": "cmip6_precip_seasonal_cv_basin.png",
     "variability-member-ratios.png": "cmip6_precip_temp_variability_ratio_basin.png",
     "change-factor-cloud.png": "cmip6_precip_temp_change_cloud_basin.png",
+    "change-factor-cloud-seasonal.png": "cmip6_precip_temp_change_cloud_seasonal_basin.png",
     "sign-agreement.png": "cmip6_precip_temp_sign_agreement_basin.png",
     # Filenames map back to one product key, so the full-period combined
     # cloud keeps a distinct name from the per-window cloud.
@@ -105,7 +106,10 @@ _SUITE_PRODUCT_KEYS = {
         ),
     },
     "F3.5c": {"folder_kind": "period", "filenames": ("variability-member-ratios.png",)},
-    "F3.6b": {"folder_kind": "period", "filenames": ("change-factor-cloud.png",)},
+    "F3.6b": {
+        "folder_kind": "period",
+        "filenames": ("change-factor-cloud.png", "change-factor-cloud-seasonal.png"),
+    },
     "F5.1": {"folder_kind": "period", "filenames": ("sign-agreement.png",)},
     "combined-cloud": {
         "folder_kind": "full_period",

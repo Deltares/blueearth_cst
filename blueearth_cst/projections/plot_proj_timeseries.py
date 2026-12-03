@@ -24,10 +24,14 @@ from blueearth_cst.projections.projection_figures import (
     period_folder,
 )
 from blueearth_cst.projections.projection_suite_figures import (
+    CLOUD_PERIODS,
     GRID_PRODUCTS,
+    cloud_boxes,
     dry_shading,
     grid_support,
+    numbered_before_latest,
     render_product,
+    unclassified_cells,
 )
 from blueearth_cst.shared.plot_preset import CST_PRESET
 from blueearth_cst.shared.snake_utils import (
@@ -76,8 +80,9 @@ def figure_counts(filename, tables, window_id=""):
             )
         ]
     elif "cloud" in filename:
-        data = data.loc[(data.statistic == "mean") & (data.period == "annual")]
-        keys = ["model", "scenario", "window_id"]
+        periods = PERIODS[1:5] if "seasonal" in filename else ("annual",)
+        data = data.loc[(data.statistic == "mean") & data.period.isin(periods)]
+        keys = ["model", "scenario", "window_id", "period"]
         temp = data.loc[
             (data.variable == "temp")
             & (data.quantity == "change")
@@ -90,7 +95,7 @@ def figure_counts(filename, tables, window_id=""):
             & np.isfinite(data.value),
             keys,
         ]
-        data = temp.merge(precip, on=keys).drop_duplicates()
+        data = temp.merge(precip, on=keys).drop(columns="period").drop_duplicates()
     elif filename == "sign-agreement.png":
         data = data.loc[
             (data.statistic == "mean")
@@ -222,6 +227,8 @@ def render_suite(
         window_id = row.get("window_id") or ""
         counts = figure_counts(row["filename"], tables, window_id)
         counts["mostly_dry"] = dry_shading(row["filename"], tables, record, window_id)
+        if figure_key(row["filename"]) == "sign-agreement.png":
+            counts["unclassified"] = unclassified_cells(tables, window_id)
         counts.update(grid_support(row["filename"], tables, window_id, scenarios))
         if figure_key(row["filename"]) == "availability.png":
             coverage = tables["coverage"]
@@ -232,6 +239,16 @@ def render_suite(
             and "cloud" not in figure_key(row["filename"])
             and "noise_halfwidth" in tables["change_summary"]
         )
+        if figure_key(row["filename"]) in CLOUD_PERIODS:
+            boxes = cloud_boxes(
+                tables,
+                window_id,
+                periods=CLOUD_PERIODS[figure_key(row["filename"])],
+                scenarios=scenarios,
+            )
+            counts["variability_band"] = any(b is not None for b in boxes.values())
+        if figure_key(row["filename"]) == "change-factor-cloud-combined.png":
+            counts["numbered_earlier"] = numbered_before_latest(tables["model_changes"])
         text = caption(row["filename"], record, window_id, counts)
         with use_preset(CST_PRESET):
             fig = render_product(
@@ -268,17 +285,17 @@ def render_suite(
         }
     from blueearth_cst.projections.gcm_diagnostic_figures import render_gcm_diagnostics
 
-    manifest.update(
-        render_gcm_diagnostics(
-            tables,
-            record,
-            root,
-            grids=gridded_changes,
-            geometries=map_geoms,
-            scenarios=scenarios,
-            annotation=annotation,
-        )
+    maps, omitted = render_gcm_diagnostics(
+        tables,
+        record,
+        root,
+        grids=gridded_changes,
+        geometries=map_geoms,
+        scenarios=scenarios,
+        annotation=annotation,
     )
+    manifest.update(maps)
+    skipped.extend(omitted)
     # Retire PNGs the previous managed publication owned and this one does not
     # (renamed, discontinued or opted-out products). Unlisted files, raw inputs
     # and unrelated products are never cleanup candidates.

@@ -37,6 +37,16 @@ ZERO_VARIABILITY_RTOL = 1e-12
 NULL_BAND_LEVEL = 0.90
 NULL_SIMULATIONS = 20_000
 NULL_SEED = 20261007
+#: Robustness classes of the agreement matrix (IPCC AR6 WGI Atlas approach C,
+#: plus an agreed-sign class): the share of models whose change exceeds their
+#: own variability half-width, and the share sharing the median sign.
+ROBUST_EXCEED_FRACTION = 0.66
+ROBUST_SIGN_FRACTION = 0.80
+#: A cell is classed only when more than this share of its models with a
+#: change also have a variability half-width (``n_variability > n / 2``):
+#: with at most half, too few models carry the exceedance share. The
+#: matrix's dry rule uses the same "at most half the models" threshold.
+MIN_VARIABILITY_SHARE = 0.5
 AGREEMENT_BANDS = {
     ("temp", "change"): 0.5,
     ("precip", "change_pct"): 5.0,
@@ -685,8 +695,61 @@ def ensemble_summary(models, min_models_iqr=MIN_MODELS_IQR):
     return pd.DataFrame(rows, columns=SUMMARY_COLUMNS)
 
 
-def sign_agreement(models):
-    """Model and family sign counts; small-change bands are display heuristics."""
+def median_sign_share(values):
+    """Median of the finite ``values``, its sign and the share sharing that sign.
+
+    The sign-agreement convention: with no finite value, or a zero median,
+    the sign is 0 and the share NaN, which never counts as agreement.
+    """
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    if not len(values):
+        return np.nan, 0, np.nan
+    median = float(np.median(values))
+    sign = int(np.sign(median))
+    share = float((np.sign(values) == sign).sum() / len(values)) if sign else np.nan
+    return median, sign, share
+
+
+def signs_agree(share):
+    """Whether a sign share meets ``ROBUST_SIGN_FRACTION`` (NaN never does)."""
+    return bool(np.isfinite(share) and share >= ROBUST_SIGN_FRACTION)
+
+
+def has_variability_majority(n_variability, n):
+    """Whether more than ``MIN_VARIABILITY_SHARE`` of ``n`` models have a half-width."""
+    return n_variability > MIN_VARIABILITY_SHARE * n
+
+
+def _robustness(fraction, exceed_fraction, n_variability, n):
+    """Class of one cell from its sign and exceedance shares ("" if none)."""
+    if not np.isfinite(exceed_fraction) or not has_variability_majority(
+        n_variability, n
+    ):
+        return ""
+    agreed = signs_agree(fraction)
+    if exceed_fraction >= ROBUST_EXCEED_FRACTION:
+        return "robust" if agreed else "conflicting"
+    return "agreed_sign" if agreed else "no_robust_change"
+
+
+def sign_agreement(models, variability=None):
+    """Model and family sign counts and the robustness class of each cell.
+
+    ``variability`` holds each model's ``noise_halfwidth`` per cell
+    (:func:`model_variability`). The exceedance share uses the models with
+    both a finite change and a finite half-width (``n_variability``). A cell
+    has a class only when more than half its ``n`` models with a change have
+    a half-width (:func:`has_variability_majority`); otherwise ``robustness``
+    is empty and ``exceed_fraction`` stays as computed. The sign share is
+    ``fraction`` over all models. Small-change bands are display heuristics.
+    """
+    if variability is not None:
+        models = models.merge(
+            variability[["model", *CELL, "noise_halfwidth"]],
+            on=["model", *CELL],
+            how="left",
+        )
     columns = [
         *CELL,
         "k",
@@ -701,18 +764,31 @@ def sign_agreement(models):
         "n_zero",
         "band",
         "small_change",
+        "n_variability",
+        "exceed_fraction",
+        "robustness",
     ]
     rows = []
     for key, group in models.groupby(CELL, dropna=False, sort=False):
         group = group.loc[np.isfinite(group.value.astype(float))]
         values = group.value.to_numpy(float)
-        median = float(np.median(values)) if len(values) else np.nan
-        sign = int(np.sign(median)) if len(values) else 0
+        median, sign, fraction = median_sign_share(values)
         votes = group.groupby("family", dropna=False).value.median().to_numpy(float)
         k = int((np.sign(values) == sign).sum()) if sign else 0
         k_fam = int((np.sign(votes) == sign).sum()) if sign else 0
         row = dict(zip(CELL, key))
         band = AGREEMENT_BANDS.get((row["variable"], row["quantity"]), np.nan)
+        half = (
+            group.noise_halfwidth.to_numpy(float)
+            if "noise_halfwidth" in group
+            else np.full(len(values), np.nan)
+        )
+        known = np.isfinite(half)
+        exceed = (
+            float((np.abs(values[known]) > half[known]).mean())
+            if known.any()
+            else np.nan
+        )
         rows.append(
             {
                 **row,
@@ -722,7 +798,7 @@ def sign_agreement(models):
                 "n_fam": len(votes),
                 "median": median,
                 "median_sign": "+" if sign > 0 else "−" if sign < 0 else "0",
-                "fraction": k / len(values) if len(values) and sign else np.nan,
+                "fraction": fraction,
                 "n_positive": int((values > 0).sum()),
                 "n_negative": int((values < 0).sum()),
                 "n_zero": int((values == 0).sum()),
@@ -730,6 +806,11 @@ def sign_agreement(models):
                 "small_change": bool(abs(median) < band)
                 if np.isfinite(median) and np.isfinite(band)
                 else False,
+                "n_variability": int(known.sum()),
+                "exceed_fraction": exceed,
+                "robustness": _robustness(
+                    fraction, exceed, int(known.sum()), len(values)
+                ),
             }
         )
     return pd.DataFrame(rows, columns=columns)
@@ -790,15 +871,13 @@ def monthly_change(table):
     return models, ensemble_summary(models)
 
 
-def variability_band(changes, level=NULL_BAND_LEVEL):
-    """Half-width of the mean change that interannual variability alone gives.
+def model_variability(changes, level=NULL_BAND_LEVEL):
+    """Each model's half-width of the mean change variability alone gives.
 
     Per member, z·σ·√(1/n_ref + 1/n_fut), with σ the detrended reference SD
     the null bands use (``null_reference_sd``) and, for ``change_pct``, as a
-    percentage of the reference mean. Members average within their model and
-    each cell takes the median across models: the historical runs' own noise,
-    against which a projected mean change can be read. Independent years are
-    assumed, so autocorrelation widens the true range.
+    percentage of the reference mean; members average within their model.
+    Independent years are assumed, so autocorrelation widens the true range.
     """
     rows = changes.loc[
         (changes.statistic == "mean")
@@ -806,7 +885,7 @@ def variability_band(changes, level=NULL_BAND_LEVEL):
         & changes.mean_change_eligible.astype(bool)
     ].copy()
     if rows.empty:
-        return pd.DataFrame(columns=[*CELL, "noise_halfwidth"])
+        return pd.DataFrame(columns=["model", *CELL, "noise_halfwidth"])
     z = NormalDist().inv_cdf(0.5 + level / 2)
     half = (
         z
@@ -816,11 +895,22 @@ def variability_band(changes, level=NULL_BAND_LEVEL):
     pct = rows.quantity == "change_pct"
     half[pct] = half[pct] / rows.loc[pct, "null_reference_mean"].astype(float) * 100
     rows["noise_halfwidth"] = half
-    per_model = (
+    return (
         rows.groupby(["model", *CELL], dropna=False)
         .noise_halfwidth.mean()
         .reset_index()
     )
+
+
+def variability_band(changes, level=NULL_BAND_LEVEL):
+    """Half-width of the mean change that interannual variability alone gives.
+
+    The median across models of :func:`model_variability`: the historical
+    runs' own noise, against which a projected mean change can be read.
+    """
+    per_model = model_variability(changes, level)
+    if per_model.empty:
+        return pd.DataFrame(columns=[*CELL, "noise_halfwidth"])
     return per_model.groupby(CELL, dropna=False).noise_halfwidth.median().reset_index()
 
 
@@ -1521,6 +1611,28 @@ def product_availability(tables, windows=None):
             window_id,
             cloud,
             "no paired annual temperature and precipitation model changes",
+        )
+        seasons = mean.loc[mean.period.isin(PERIODS[1:5])]
+        keys = ["model", "scenario", "period"]
+        seasonal = not (
+            seasons.loc[
+                (seasons.variable == "temp") & (seasons.quantity == "change"), keys
+            ]
+            .merge(
+                seasons.loc[
+                    (seasons.variable == "precip") & (seasons.quantity == "change_pct"),
+                    keys,
+                ],
+                on=keys,
+            )
+            .empty
+        )
+        add(
+            "change-factor-cloud-seasonal.png",
+            period_folder(window_id),
+            window_id,
+            seasonal,
+            "no paired seasonal temperature and precipitation model changes",
         )
         agreement_cells = mean.loc[
             mean.period.isin(PERIODS[:5])  # annual and the seasons, as plotted

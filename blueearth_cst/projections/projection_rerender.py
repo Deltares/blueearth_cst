@@ -31,8 +31,10 @@ def rerender_projections(
     from blueearth_cst.projections.plot_proj_timeseries import render_suite
     from blueearth_cst.projections.projection_analysis import (
         ensemble_summary,
+        model_variability,
         product_availability,
         seasonal_values,
+        sign_agreement,
         with_variability_band,
     )
     from blueearth_cst.projections.projection_figures import FIGURE_KEYS
@@ -81,6 +83,10 @@ def rerender_projections(
         for name in ("change_summary", "monthly_change_summary"):
             if "noise_halfwidth" not in tables[name]:
                 tables[name] = with_variability_band(tables[name], tables["changes"])
+        if "robustness" not in tables["sign_agreement"]:
+            tables["sign_agreement"] = sign_agreement(
+                tables["model_changes"], model_variability(tables["changes"])
+            )
         if "seasonal_values" not in tables:
             tables["seasonal_values"] = seasonal_values(
                 tables["climatology"], tables["changes"]

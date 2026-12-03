@@ -41,6 +41,7 @@ def load_palette(path: Path = PALETTE_PATH) -> dict[str, Any]:
         "climate_index_maps",
         "historical_maps",
         "projection_changes",
+        "ipcc_ar6_diverging",
         "precip_anomaly",
         "neutral",
         "elevation",
@@ -104,9 +105,19 @@ def load_palette(path: Path = PALETTE_PATH) -> dict[str, Any]:
             fail(f"{name} must be a nonempty Matplotlib colormap name")
     if set(palette["historical_maps"]) != {"temp", "precip", "pet"}:
         fail("historical_maps requires temp, precip and pet")
-    if set(palette["projection_changes"]) != {"temp", "precip"}:
-        fail("projection_changes requires temp and precip")
-    for name, colors in palette["projection_changes"].items():
+    for section in ("projection_changes", "ipcc_ar6_diverging"):
+        if set(palette[section]) != {"temp", "precip"}:
+            fail(f"{section} requires temp and precip")
+    for name, colors in {
+        **{
+            f"projection_changes.{k}": v
+            for k, v in palette["projection_changes"].items()
+        },
+        **{
+            f"ipcc_ar6_diverging.{k}": v
+            for k, v in palette["ipcc_ar6_diverging"].items()
+        },
+    }.items():
         if (
             not isinstance(colors, list)
             or len(colors) < 2
@@ -116,9 +127,7 @@ def load_palette(path: Path = PALETTE_PATH) -> dict[str, Any]:
                 for color in colors
             )
         ):
-            fail(
-                f"projection_changes.{name} requires at least two six-digit hex colours"
-            )
+            fail(f"{name} requires at least two six-digit hex colours")
     for name, ramp in palette["historical_maps"].items():
         if not isinstance(ramp, dict) or set(ramp) != {"colors", "under", "over"}:
             fail(f"historical_maps.{name} requires colors, under and over")
@@ -152,6 +161,7 @@ SCENARIO_COLORS: dict[str, str] = _PALETTE["scenarios"]
 CLIMATE_COLORMAPS: dict[str, str] = _PALETTE["climate_maps"]
 CLIMATE_INDEX_COLORMAPS: dict[str, str] = _PALETTE["climate_index_maps"]
 PROJECTION_CHANGE_COLORS: dict[str, list[str]] = _PALETTE["projection_changes"]
+IPCC_DIVERGING_COLORS: dict[str, list[str]] = _PALETTE["ipcc_ar6_diverging"]
 PRECIP_ANOMALY_COLORMAP: str = _PALETTE["precip_anomaly"]
 HISTORICAL_MAP_COLORS: dict[str, dict[str, Any]] = _PALETTE["historical_maps"]
 NEUTRAL_COLORS: dict[str, str] = _PALETTE["neutral"]
