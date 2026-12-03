@@ -143,8 +143,9 @@ Results are saved under `data/climate/projections/<ensemble>/` in the output dir
   latitude–longitude grid, AR6's grid for CMIP6 ensemble maps; a model contributes to a cell its finite
   native cells cover by at least half. Colour is the multi-model median where at least three models
   contribute; hatching marks cells where fewer than 80% of them share the median's sign (IPCC AR6 WGI Atlas
-  simple approach, "low model agreement"). The map is computed when figures are drawn and adds nothing
-  to the saved native-grid changes.
+  simple approach, "low model agreement"). Each 1° cell covers a different area from the basin as a
+  whole, so its sign agreement can differ from the basin-mean classes of the robustness matrix. The map
+  is computed when figures are drawn and adds nothing to the saved native-grid changes.
 - Temperature–precipitation change clouds number each model, with a key beside the plot, and show the range
   expected from interannual variability alone as a grey box. Each window has an annual and a four-season
   cloud; the full-period cloud has one panel per scenario.

@@ -835,7 +835,9 @@ def test_spatial_maps_are_omitted_for_basins_few_native_cells_cover(suite, tmp_p
     assert list(manifest) == [agreement]
     assert (plots / agreement).exists()
     assert manifest[agreement]["model_counts"] == {"ssp245": [3, 3]}
-    assert "common 1° latitude–longitude grid" in manifest[agreement]["caption"]
+    text = manifest[agreement]["caption"]
+    assert "common 1° latitude–longitude grid" in text
+    assert "can differ from the basin-mean classes of the robustness matrix" in text
     pattern = "period_2036_2065/cmip6_*_change_map_*.png"
     assert not fnmatch(agreement, pattern)
     reason = (

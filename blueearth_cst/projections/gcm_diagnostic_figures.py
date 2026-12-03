@@ -505,8 +505,11 @@ def _spatial_maps(grids, geometries, record, publish, scenarios):
                     f"{ROBUST_SIGN_FRACTION:.0%} of contributing models share the sign "
                     "of the median (low model agreement, the simple approach B of IPCC "
                     "AR6 WGI Cross-Chapter Box Atlas.1). Grey: unavailable, fewer than "
-                    f"{MIN_AGREEMENT_MODELS} contributing models. Agreement is not "
-                    f"significance. Page {page}/{len(figures)}.",
+                    f"{MIN_AGREEMENT_MODELS} contributing models. Each 1° cell covers a "
+                    "different area from the basin as a whole, so its sign agreement can "
+                    "differ from the basin-mean classes of the robustness matrix. "
+                    "Agreement is not significance. "
+                    f"Page {page}/{len(figures)}.",
                     window,
                     model_counts={
                         s: [int(drawn[s][0].min()), int(drawn[s][0].max())]
