@@ -690,11 +690,32 @@ def ensemble_summary(models, min_models_iqr=MIN_MODELS_IQR):
     return pd.DataFrame(rows, columns=SUMMARY_COLUMNS)
 
 
+def median_sign_share(values):
+    """Median of the finite ``values``, its sign and the share sharing that sign.
+
+    The sign-agreement convention: with no finite value, or a zero median,
+    the sign is 0 and the share NaN, which never counts as agreement.
+    """
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    if not len(values):
+        return np.nan, 0, np.nan
+    median = float(np.median(values))
+    sign = int(np.sign(median))
+    share = float((np.sign(values) == sign).sum() / len(values)) if sign else np.nan
+    return median, sign, share
+
+
+def signs_agree(share):
+    """Whether a sign share meets ``ROBUST_SIGN_FRACTION`` (NaN never does)."""
+    return bool(np.isfinite(share) and share >= ROBUST_SIGN_FRACTION)
+
+
 def _robustness(fraction, exceed_fraction):
     """Class of one cell from its sign and exceedance shares ("" if none)."""
     if not np.isfinite(exceed_fraction):
         return ""
-    agreed = bool(np.isfinite(fraction) and fraction >= ROBUST_SIGN_FRACTION)
+    agreed = signs_agree(fraction)
     if exceed_fraction >= ROBUST_EXCEED_FRACTION:
         return "robust" if agreed else "conflicting"
     return "agreed_sign" if agreed else "no_robust_change"
@@ -737,8 +758,7 @@ def sign_agreement(models, variability=None):
     for key, group in models.groupby(CELL, dropna=False, sort=False):
         group = group.loc[np.isfinite(group.value.astype(float))]
         values = group.value.to_numpy(float)
-        median = float(np.median(values)) if len(values) else np.nan
-        sign = int(np.sign(median)) if len(values) else 0
+        median, sign, fraction = median_sign_share(values)
         votes = group.groupby("family", dropna=False).value.median().to_numpy(float)
         k = int((np.sign(values) == sign).sum()) if sign else 0
         k_fam = int((np.sign(votes) == sign).sum()) if sign else 0
@@ -755,7 +775,6 @@ def sign_agreement(models, variability=None):
             if known.any()
             else np.nan
         )
-        fraction = k / len(values) if len(values) and sign else np.nan
         rows.append(
             {
                 **row,

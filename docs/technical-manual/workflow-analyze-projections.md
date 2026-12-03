@@ -135,9 +135,16 @@ Results are saved under `data/climate/projections/<ensemble>/` in the output dir
 - Basin-average monthly changes are summarized by box plots.
 - Spatial sheets summarize members by cell-wise median and keep their counts in captions. Every available
   combination is shown, including ensembles smaller than ten models.
-- Maps use native GCM cells, clipped to the basin outline for display without interpolation. When the median
-  model has fewer than four cells overlapping the basin, no spatial maps are drawn; `figure_captions.md` lists
-  them under Not produced with the median cell count.
+- Native-grid maps use native GCM cells, clipped to the basin outline for display without interpolation. When
+  the median model has fewer than four cells overlapping the basin, they are not drawn; `figure_captions.md`
+  lists them under Not produced with the median cell count.
+- Every basin also gets a model-agreement map per window and variable, one panel per scenario. Each model's
+  annual change (median of its members) is remapped by spherical overlap area onto a common 1°
+  latitude–longitude grid, AR6's grid for CMIP6 ensemble maps; a model contributes to a cell its finite
+  native cells cover by at least half. Colour is the multi-model median where at least three models
+  contribute; hatching marks cells where fewer than 80% of them share the median's sign (IPCC AR6 WGI Atlas
+  simple approach, "low model agreement"). The map is computed at render time and adds nothing to the
+  retained grids.
 - Temperature–precipitation change clouds number each model, with a key beside the plot, and show the range
   expected from interannual variability alone as a grey box. Each window has an annual and a four-season
   cloud; the full-period cloud has one panel per scenario.

@@ -221,7 +221,9 @@ they distinguish products. The figure suite covers precipitation and temperature
 - `diagnostic`: `annual`, `annual_anomaly`, `monthly_cycle`, `monthly_change`, `seasonal_change`,
   `seasonal_total`, `seasonal_mean`, `seasonal_sd`, `seasonal_cv`, `variability_ratio`, `change_cloud`,
   `change_cloud_seasonal`, `change_cloud_periods` (all windows, in `full_period/`), `sign_agreement`,
-  `annual_change_map` and `monthly_change_map_<source_id>_<scenario>`. Filenames map back to one product key, so the combined
+  `annual_change_map`, `monthly_change_map_<source_id>_<scenario>` and `annual_agreement_map` (the 1°
+  model-agreement map, drawn for every basin; it avoids `change_map` so the native-grid maps' omission
+  pattern `cmip6_*_change_map_*.png` never names it). Filenames map back to one product key, so the combined
   cloud keeps `_periods` although its folder already differs.
 - Maps keep the CMIP6 `source_id` without the institution prefix. Products spanning several pages append
   `_page_01`, `_page_02`, …; a single page has no suffix, as in WF0.

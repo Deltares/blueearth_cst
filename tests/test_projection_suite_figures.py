@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from fnmatch import fnmatch
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -809,9 +810,9 @@ def test_spatial_maps_are_omitted_for_basins_few_native_cells_cover(suite, tmp_p
     grids = tmp_path / "gridded_changes"
     grids.mkdir()
     members = []
-    for i, model in enumerate(("TEST/A", "TEST/B")):
+    for i, model in enumerate(("TEST/A", "TEST/B", "TEST/C")):
         path = grids / f"member_{i}.nc"
-        coarse.to_dataset(name="temp_annual").to_netcdf(path)
+        (coarse + 1).to_dataset(name="temp_annual").to_netcdf(path)
         members.append(
             {
                 "model": model,
@@ -828,17 +829,78 @@ def test_spatial_maps_are_omitted_for_basins_few_native_cells_cover(suite, tmp_p
     manifest, skipped = render_suite(
         tables, record, plots, gridded_changes=grids, map_geoms=[geoms]
     )
-    assert manifest == {}
+    # The agreement map is drawn although the native-grid maps are omitted,
+    # and the omission's pattern does not name it.
+    agreement = "period_2036_2065/cmip6_temp_annual_agreement_map_basin.png"
+    assert list(manifest) == [agreement]
+    assert (plots / agreement).exists()
+    assert manifest[agreement]["model_counts"] == {"ssp245": [3, 3]}
+    assert "common 1° latitude–longitude grid" in manifest[agreement]["caption"]
+    pattern = "period_2036_2065/cmip6_*_change_map_*.png"
+    assert not fnmatch(agreement, pattern)
     reason = (
         "median model has 1 native cell intersecting the basin, fewer than the 4 "
-        "spatial change maps require"
+        "native-grid change maps require"
     )
-    assert {"path": "period_2036_2065/cmip6_*_change_map_*.png", "reason": reason} in (
-        skipped
+    assert {"path": pattern, "reason": reason} in skipped
+    assert f"- {pattern}: {reason}" in (plots / "figure_captions.md").read_text(
+        encoding="utf-8"
     )
-    assert f"- period_2036_2065/cmip6_*_change_map_*.png: {reason}" in (
-        plots / "figure_captions.md"
-    ).read_text(encoding="utf-8")
+
+
+def _field(lon, lat, values):
+    return xr.DataArray(
+        np.asarray(values, dtype=float),
+        coords={"lat": lat, "lon": lon},
+        dims=("lat", "lon"),
+    )
+
+
+def test_agreement_remap_weights_by_spherical_overlap_and_cover():
+    from blueearth_cst.projections.gcm_diagnostic_figures import remap_by_overlap
+
+    # Native rows 58–60° (0) and 60–62° (10); the target cell spans 59–61°.
+    field = _field([0.0, 2.0], [59.0, 61.0], [[0.0, 0.0], [10.0, np.nan]])
+    sin = np.sin(np.deg2rad([59.0, 60.0, 61.0]))
+    spherical = 10 * (sin[2] - sin[1]) / (sin[2] - sin[0])  # a planar mean gives 5
+    lat = np.array([59.0, 61.0])
+    for native in (field, field.isel(lat=slice(None, None, -1))):
+        (value,) = remap_by_overlap(native, np.array([0.0, 1.0]), lat)[0]
+        assert value == pytest.approx(spherical, rel=1e-12)
+    # The missing native cell leaves its half uncovered: about half the area
+    # stays, so the cell keeps the finite part's value.
+    (value,) = remap_by_overlap(field, np.array([1.0, 2.0]), lat)[0]
+    assert value == pytest.approx(0.0)
+    # Native cells cover 56% (kept) or 40% (dropped) of a cell's longitudes.
+    (half,) = remap_by_overlap(field, np.array([-1.8, 0.0]), lat)[0]
+    (less,) = remap_by_overlap(field, np.array([-2.2, -0.2]), lat)[0]
+    assert np.isfinite(half) and np.isnan(less)
+
+
+def test_agreement_marks_cells_where_fewer_than_80_percent_share_the_sign():
+    from blueearth_cst.projections.gcm_diagnostic_figures import (
+        model_agreement,
+        remap_by_overlap,
+    )
+
+    lon_edges, lat_edges = np.array([0.0, 1.0, 2.0]), np.array([50.0, 51.0])
+    half = [50.25, 50.75]
+    models = [
+        _field([0.5, 1.5], half, [[1, 2], [1, 2]]),
+        _field([0.25, 0.75, 1.25, 1.75], half, [[2, 2, -1, -1]] * 2),
+        _field([1.0, 3.0], [50.5, 52.5], [[3, 3], [3, 3]]),  # one 2° cell
+        _field([0.5, 1.5], half, [[1, -2], [1, -2]]),
+        # Edges 0.05, 0.65, 1.25: a quarter of the right cell, so it drops out.
+        _field([0.35, 0.95], half, [[1, 1], [1, 1]]),
+    ]
+    stack = [remap_by_overlap(m, lon_edges, lat_edges) for m in models]
+    count, median, agree = model_agreement(stack)
+    # Left: five models, all positive. Right: four models, two of each sign.
+    assert count.tolist() == [[5, 4]]
+    assert median[0, 0] == pytest.approx(1.0) and median[0, 1] == pytest.approx(0.5)
+    assert agree.tolist() == [[True, False]]
+    count, median, agree = model_agreement(stack[:2])
+    assert np.isnan(median).all() and not agree.any()
 
 
 def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):

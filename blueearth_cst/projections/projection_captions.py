@@ -39,9 +39,9 @@ TITLES = {
 SUITE_NOTE = (
     "All figures show basin-average quantities from the CMIP6 ensemble. Spatial averages use the "
     "selected buffered bounding box with spherical cell-area weights, including cells outside the "
-    "basin polygon; they are not polygon integrals. Spatial change maps keep native GCM cells, "
+    "basin polygon; they are not polygon integrals. Native-grid change maps keep native GCM cells, "
     "clipped to the basin outline for display, and show the cell-wise median of paired members "
-    "within each model/scenario. Unless stated otherwise, each model is the mean of its available "
+    "within each model/scenario; model-agreement maps remap each model to a common 1° grid. Unless stated otherwise, each model is the mean of its available "
     "ensemble members and models are weighted equally. Seasonal and annual temperatures are "
     "day-weighted means; precipitation totals are monthly rates times days per month; variability "
     "statistics use linearly detrended series. Inter-model spread describes structural model "

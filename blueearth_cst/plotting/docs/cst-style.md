@@ -580,10 +580,23 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   native source grids, including nonuniform Gaussian latitude spacing; clip display at the basin
   outline without resampling. Captions disclose complete-month masks, dry thresholds and member counts.
   Small ensembles remain visible in these diagnostics. Existing ensemble-summary eligibility stays unchanged.
-  Omit every spatial change map (annual pages and monthly sheets) when the median model has fewer
+  Omit every native-grid change map (annual pages and monthly sheets) when the median model has fewer
   than `MIN_MAP_CELLS` (4, `gcm_diagnostic_figures.py`) native cells whose drawn boxes overlap the
   basin: a few blocks read as structure they do not carry. `figure_captions.md` lists the omission
   under Not produced for each window, with the median count and the threshold.
+- The model-agreement map (`cmip6_<var>_annual_agreement_map_basin.png`) is drawn for every basin,
+  before and independently of that gate: one figure per window and variable, one panel per scenario,
+  with the native annual maps' ramps, class construction, frame, overlays, basin clipping and
+  colourbar. It is the stated exception to native grids: each model's member-median annual field is
+  remapped by spherical overlap area onto a 1° latitude–longitude grid with whole-degree edges
+  covering the frame (AR6's CMIP6 ensemble-map grid; never finer). A model contributes to a cell its
+  finite native cells cover by at least `MIN_CELL_COVER` (50%); a cell needs
+  `MIN_AGREEMENT_MODELS` (3) contributors, otherwise it is the family's grey. Colour is the
+  multi-model median; diagonal hatching, a dark hatch over a wider white one so it reads on every
+  class, marks cells where fewer than `ROBUST_SIGN_FRACTION` (80%) share the median's sign, using the
+  sign-agreement table's convention (AR6 approach B). A band below the panels keys the hatch, and the
+  grey when shown. A scenario with no drawable cell over the basin is grey and titled unavailable; a
+  figure with none is listed under Not produced.
 - `colors.yml` → `projection_changes` owns the UNESCO draft report Figure 13 swatches: cyan through
   blue/purple to magenta for precipitation and blue through cyan/yellow to red for temperature.
   Adapt these ramps to signed change values with a common symmetric scale and a visible zero tick.
