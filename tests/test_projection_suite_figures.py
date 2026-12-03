@@ -733,6 +733,75 @@ def test_change_clouds_number_and_key_every_model_at_scale():
     plt.close(fig)
 
 
+def _seasonal_rows(rows):
+    return pd.concat(
+        [rows.assign(period=season) for season in ("DJF", "MAM", "JJA", "SON")]
+    )
+
+
+@pytest.mark.parametrize("annotation", ["none", "title"])
+def test_cloud_key_and_arrows_hold_their_place_through_the_save(annotation, tmp_path):
+    """The layout measured for the key and arrows is the one written to disk.
+
+    Positions are compared in inches from the canvas bottom, which a title
+    band above the canvas leaves unchanged.
+    """
+    from blueearth_cst.plotting.preset import use_preset
+    from blueearth_cst.projections.projection_suite_figures import (
+        change_cloud,
+        combined_change_cloud,
+        seasonal_change_cloud,
+    )
+    from blueearth_cst.shared.plot_preset import CST_PRESET
+    from blueearth_cst.shared.snake_utils import save_figure
+
+    def physical(fig):
+        height = fig.get_size_inches()[1]
+        renderer = fig.canvas.get_renderer()
+        key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
+        anchor = key.get_legend() or key.texts[0]  # period legend, or "Models"
+        panel = next(ax for ax in fig.axes if ax.get_visible() and ax.axison)
+        return (
+            [
+                np.array(ax.get_position().bounds) * [1, height, 1, height]
+                for ax in fig.axes
+            ],
+            anchor.get_window_extent(renderer).y1 / fig.dpi,
+            panel.get_position().y1 * height,
+        )
+
+    rows = _cloud_rows(12, ["ssp126", "ssp245", "ssp370", "ssp585"], [2021, 2041, 2081])
+    with use_preset(CST_PRESET):
+        figures = {
+            "annual": change_cloud(rows.loc[rows.window_id == "2041-2060"]),
+            "combined": combined_change_cloud(rows),
+            "seasonal": seasonal_change_cloud(
+                _seasonal_rows(rows.loc[rows.window_id == "2041-2060"])
+            ),
+        }
+        for name, fig in figures.items():
+            fig.canvas.draw()
+            positions, anchor, top = physical(fig)
+            # The key starts level with the top of the first panel.
+            assert anchor == pytest.approx(top, abs=0.002), name
+            save_figure(
+                tmp_path / f"{name}.png",
+                module="test",
+                fig=fig,
+                annotation=annotation,
+                title="Title",
+                caption="Caption",
+                dpi=150,
+                facecolor="white",
+            )
+            saved, saved_anchor, saved_top = physical(fig)
+            for before, after in zip(positions, saved, strict=True):
+                assert after[[0, 2]] == pytest.approx(before[[0, 2]], abs=1e-9), name
+                assert after[[1, 3]] == pytest.approx(before[[1, 3]], abs=1e-6), name
+            assert (saved_anchor, saved_top) == pytest.approx((anchor, top), abs=0.002)
+            plt.close(fig)
+
+
 def test_cloud_variability_box_and_caption_follow_the_band(suite):
     tables, record = suite
     name = "cmip6_precip_temp_change_cloud_basin.png"

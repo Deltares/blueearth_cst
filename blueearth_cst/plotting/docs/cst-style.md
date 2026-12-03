@@ -619,7 +619,11 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   annual cloud, by the higher contrast ratio on the translucent faces), stable
   across windows and clouds: models are numbered in case-insensitive `source_id` order, as in the
   coverage figure. A `Models` key beside the plotting area lists every number; it wraps into further
-  columns, widening the key column, rather than dropping models. The annual cloud uses the mid width
+  columns, widening the key column, rather than dropping models. The key column (its legend, then the
+  model key) starts level with the top of the first panel. The layout is settled on the drawn panels
+  and then frozen before the key and the combined cloud's arrows are placed, so what was measured is
+  what is saved, with or without a caption or title band. Where the model rows would run past the
+  key's bottom, the canvas grows taller by the shortfall. The annual cloud uses the mid width
   (140 mm × 110 mm) with the key at the right, leaving a plotting area of about 92 mm square, and draws
   the gray zero-centred variability box from the annual `noise_halfwidth` of both variables (median
   across shown scenarios), omitted when either value is missing or precipitation is mostly dry.

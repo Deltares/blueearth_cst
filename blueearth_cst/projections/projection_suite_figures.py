@@ -1031,6 +1031,14 @@ ARROW_WIDTH = 0.6
 #: Model-key line pitch (pt) and the key width (mm) per column of models.
 KEY_STEP = 1.55 * FS_NOTE
 KEY_WIDTH_MM = 30
+#: Canvas height (mm) the key column cannot use: the panel-title band above
+#: the first panel's top, where the key starts, and the axis band below. It
+#: sets the first estimate of the rows per key column only.
+KEY_MARGIN_MM = 20
+#: Rounds of growing the canvas until the key fits; a width-limited square
+#: panel gains about half the added height above it, so each round closes at
+#: least half the remaining shortfall.
+KEY_FIT_ATTEMPTS = 8
 
 
 def model_numbers(models):
@@ -1208,25 +1216,84 @@ def _key_figure(height_mm, panels, width_mm, numbers, reserved=1):
     The key column widens by one key width per further column of models, so
     long ensembles are listed in full rather than cut at the canvas edge.
     ``reserved`` key lines above the models (the key title and any legend)
-    reduce the rows each column holds. Returns the figure, its axes and the
-    key's column count, which :func:`_model_key` then fills.
+    reduce the rows each column holds in this first estimate; :func:`_place_key`
+    measures the drawn room and grows the canvas if the key still overflows.
+    Returns the figure, its axes and the key's column count.
     """
-    rows = int((height_mm - 14) / (KEY_STEP / 72 * 25.4)) - reserved
+    rows = int((height_mm - KEY_MARGIN_MM) / (KEY_STEP / 72 * 25.4)) - reserved
     columns = -(-len(numbers) // max(1, rows))
     key = KEY_WIDTH_MM * columns
     ncols = len(panels[0])
     fig, axes = plt.subplot_mosaic(
         [[*row, "key"] for row in panels],
         figsize=(width_mm * MM, height_mm * MM),
-        layout="constrained",
         gridspec_kw={"width_ratios": [1] * ncols + [key / ((width_mm - key) / ncols)]},
     )
-    preset = active()
-    fig.get_layout_engine().set(
-        w_pad=preset.padding["x"] * MM, h_pad=preset.padding["y"] * MM
-    )
+    _constrained(fig)
     axes["key"].set_axis_off()
     return fig, axes, columns
+
+
+def _constrained(fig):
+    """Constrained layout with the preset's padding."""
+    preset = active()
+    fig.set_layout_engine(
+        "constrained", w_pad=preset.padding["x"] * MM, h_pad=preset.padding["y"] * MM
+    )
+
+
+def _freeze_layout(fig):
+    """Settle the constrained layout on the drawn panels, then fix it.
+
+    Anything placed from measured positions (the model key, the period legend,
+    the arrows) follows this, so the layout it measured is the one saved: with
+    the engine left on, the key column's own text would re-run the layout at
+    save time and move the panels away from those measurements.
+    """
+    fig.canvas.draw()
+    fig.set_layout_engine("none")
+
+
+def _place_key(fig, key, first, numbers, columns, handles=(), title=""):
+    """Freeze the layout, then place the key column level with panel ``first``.
+
+    A titled legend of ``handles`` (if any) sits at the top and the numbered
+    model key below it. The room is measured on the frozen layout; where the
+    model rows would run past the key's bottom, the canvas grows by the
+    shortfall and the layout settles again, so every model is listed.
+    """
+    rows = -(-len(numbers) // columns)
+    for _ in range(KEY_FIT_ATTEMPTS):
+        _freeze_layout(fig)
+        top = _key_top(fig, first, key)
+        height = key.get_position().height * fig.get_size_inches()[1] * 72
+        legend = None
+        if handles:
+            legend = key.legend(
+                handles=handles,
+                loc="upper left",
+                bbox_to_anchor=(0, top),
+                frameon=False,
+                title=title,
+                alignment="left",
+                borderaxespad=0,
+                title_fontproperties={"weight": "bold", "size": FS_NOTE},
+                handler_map={FancyArrowPatch: HandlerPatch(patch_func=_arrow_handle)},
+            )
+            legend.get_title().set_color(INK)
+            fig.canvas.draw()
+            box = legend.get_window_extent().transformed(key.transAxes.inverted())
+            top = box.y0 - 0.5 * KEY_STEP / height
+        # The title line and the model rows, in points below ``top``.
+        short = (rows + 1) * KEY_STEP - top * height
+        if short <= 0:
+            break
+        if legend is not None:
+            legend.remove()
+        width, tall = fig.get_size_inches()
+        fig.set_size_inches(width, tall + (short + 1) / 72)
+        _constrained(fig)
+    _model_key(key, numbers, columns, top)
 
 
 def _key_top(fig, ax, key):
@@ -1257,7 +1324,7 @@ def _model_key(ax, numbers, columns, top=1.0):
     rows = -(-len(numbers) // columns)
     for i, (number, label) in enumerate(numbers.values()):
         x = (i // rows) / columns
-        y = top - (i % rows + 1) * step - 0.01
+        y = top - (i % rows + 1.1) * step
         for dx, text, ha in ((0.12, str(number), "right"), (0.17, label, "left")):
             ax.text(
                 x + dx / columns,
@@ -1367,7 +1434,7 @@ def change_cloud(models, summary=None, *, scenarios=None, numbers=None):
     for s in scen:
         z = _numbered(ax, paired.loc[paired.scenario == s], numbers, _color(s), z)
     _cloud_axes(ax, *_cloud_limits(paired, [box] if box else []), box=box)
-    _model_key(axes["key"], numbers, columns, _key_top(fig, ax, axes["key"]))
+    _place_key(fig, axes["key"], ax, numbers, columns)
     inside_legend(fig, ax, _scenario_handles(scen))
     return fig
 
@@ -1498,32 +1565,11 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
             label="Towards the latest period",
         ),
     ]
-    _key_column(
-        fig, axes["key"], axes[names[0][0]], handles, "Period", numbers, columns
-    )
-    # Arrow ends are measured in points, so they follow the final layout.
+    _place_key(fig, axes["key"], axes[names[0][0]], numbers, columns, handles, "Period")
+    # Gaps are measured on the frozen layout, which is the one saved.
     for ax, segments, color in arrows:
         _draw_arrows(ax, segments, color)
     return fig
-
-
-def _key_column(fig, key, first, handles, title, numbers, columns):
-    """A titled legend level with the first panel's top, the model key below."""
-    legend = key.legend(
-        handles=handles,
-        loc="upper left",
-        bbox_to_anchor=(0, _key_top(fig, first, key)),
-        frameon=False,
-        title=title,
-        alignment="left",
-        borderaxespad=0,
-        title_fontproperties={"weight": "bold", "size": FS_NOTE},
-        handler_map={FancyArrowPatch: HandlerPatch(patch_func=_arrow_handle)},
-    )
-    legend.get_title().set_color(INK)
-    fig.canvas.draw()
-    below = legend.get_window_extent().transformed(key.transAxes.inverted()).y0
-    _model_key(key, numbers, columns, below - 0.03)
 
 
 def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None):
@@ -1568,14 +1614,14 @@ def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None)
                 fontsize=FS_NOTE,
                 color=MUTED,
             )
-    _key_column(
+    _place_key(
         fig,
         axes["key"],
         axes["DJF"],
-        _scenario_handles(scen, FACE_ALPHA),
-        "Scenario",
         numbers,
         columns,
+        _scenario_handles(scen, FACE_ALPHA),
+        "Scenario",
     )
     return fig
 
