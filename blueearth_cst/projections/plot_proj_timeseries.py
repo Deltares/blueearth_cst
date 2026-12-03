@@ -29,6 +29,7 @@ from blueearth_cst.projections.projection_suite_figures import (
     cloud_boxes,
     dry_shading,
     grid_support,
+    numbered_before_latest,
     render_product,
     unclassified_cells,
 )
@@ -246,6 +247,8 @@ def render_suite(
                 scenarios=scenarios,
             )
             counts["variability_band"] = any(b is not None for b in boxes.values())
+        if figure_key(row["filename"]) == "change-factor-cloud-combined.png":
+            counts["numbered_earlier"] = numbered_before_latest(tables["model_changes"])
         text = caption(row["filename"], record, window_id, counts)
         with use_preset(CST_PRESET):
             fig = render_product(

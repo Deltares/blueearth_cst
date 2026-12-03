@@ -638,7 +638,10 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 - The combined-periods cloud has one panel per scenario, wrapped in two columns at full width with
   shared limits, and the period key and model key in a right-hand column. An arrow takes each model
   through its windows: the earliest an open circle, any intermediate windows small dots and the latest
-  a filled, numbered point (exception to filled points). Segments stop at the marker edges and carry
+  a filled, numbered point (exception to filled points). A model without the latest window is
+  numbered at its latest available one, drawn at the numbered size in that window's own style (an
+  open circle with an ink numeral, or a filled edgeless dot), and the caption says so only then.
+  Segments stop at the marker edges and carry
   the faces' opacity; one small head, on the last step only, points into the latest window, and the
   period key shows it. A step between overlapping markers is left out, and a step too short for the
   head is drawn without it.

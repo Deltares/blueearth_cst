@@ -679,6 +679,49 @@ def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
     plt.close(fig)
 
 
+def test_combined_cloud_numbers_models_missing_the_latest_window(suite, cst_preset):
+    """A model is numbered at its latest window, in that window's style."""
+    from blueearth_cst.projections.projection_suite_figures import (
+        FACE_ALPHA,
+        INK,
+        NUMBER_AREA,
+        combined_change_cloud,
+        model_numbers,
+        numbered_before_latest,
+    )
+
+    rows = _cloud_rows(3, ["ssp370"], [2021, 2041, 2081])
+    numbers = model_numbers(rows)
+    first, second = (m for m, (n, _) in numbers.items() if n in (1, 2))
+    kept = rows.loc[
+        ~((rows.model == first) & rows.window_id.isin(["2041-2060", "2081-2100"]))
+        & ~((rows.model == second) & (rows.window_id == "2081-2100"))
+    ]
+    assert numbered_before_latest(kept) and not numbered_before_latest(rows)
+    fig = combined_change_cloud(kept, numbers=numbers)
+    panel = next(ax for ax in fig.axes if ax.axison)
+    numerals = {t.get_text(): t for t in panel.texts}
+    assert set(numerals) == {"1", "2", "3"}
+    # Model 1 has only the opening window: an open circle, numbered in ink.
+    assert to_hex(numerals["1"].get_color()) == to_hex(INK)
+    big = [c for c in panel.collections if c.get_sizes()[0] == NUMBER_AREA]
+    faces = [tuple(c.get_facecolor()[0]) for c in big]
+    assert (1.0, 1.0, 1.0, FACE_ALPHA) in faces
+    # Model 2 ends between: a filled, edgeless dot at the numbered size.
+    assert any(c.get_linewidths()[0] == 0 for c in big)
+    # Model 3 keeps its two steps, the head on the last; model 2's one step
+    # has none, because it does not reach the latest window.
+    assert _heads(panel) == (1, 2)
+    plt.close(fig)
+    tables, record = suite
+    name = "cmip6_precip_temp_change_cloud_periods_basin.png"
+    window_free = {"numbered_earlier": True}
+    assert "numbered at its latest available period" in caption(
+        name, record, "", window_free
+    )
+    assert "latest available period" not in caption(name, record, "", {})
+
+
 @pytest.fixture
 def cst_preset():
     """The production plotting preset, which sets the sizes being checked."""

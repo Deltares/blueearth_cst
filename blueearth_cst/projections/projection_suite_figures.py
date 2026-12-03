@@ -1452,17 +1452,8 @@ def change_cloud(models, summary=None, *, scenarios=None, numbers=None):
     return fig
 
 
-def combined_change_cloud(models, *, scenarios=None, numbers=None):
-    """One panel per scenario, an arrow taking each model across windows.
-
-    The earliest window is an open circle and the latest a filled, numbered
-    one; windows between are small dots. Lines stop at the marker edges and a
-    small head on the last step points into the latest window. Faces and
-    arrows are slightly translucent. Panels share limits and wrap in two
-    columns.
-    """
-    numbers = numbers or model_numbers(models)
-    paired = _paired(models)
+def _cloud_windows(models, paired):
+    """The paired windows in time order, and a function giving each one's span."""
     spans = (
         models.loc[models.window_id.isin(set(paired.window_id))]
         .drop_duplicates("window_id")
@@ -1481,6 +1472,72 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
             else str(window)
         )
 
+    return windows, span
+
+
+def numbered_before_latest(models):
+    """Whether the combined cloud numbers a model at a window before the latest.
+
+    That happens where a model has paired changes under a scenario but none
+    in the latest window; the caption then says how it is drawn.
+    """
+    paired = _paired(models)
+    if paired.empty:
+        return False
+    windows, _ = _cloud_windows(models, paired)
+    has_latest = paired.groupby(["scenario", "model"]).window_id.agg(
+        lambda s: windows[-1] in set(s)
+    )
+    return bool((~has_latest).any())
+
+
+def _numbered_early(ax, points, numbers, color, opening, z):
+    """Number models at their latest window when it is not the last one.
+
+    The marker keeps that window's style at the numbered size: the opening
+    window an open circle with an ink numeral, a window between a filled,
+    edgeless dot.
+    """
+    rgb = to_rgb(color)
+    for row in points.itertuples(index=False):
+        hollow = row.window_id == opening
+        ax.scatter(
+            row.value_precip,
+            row.value_temp,
+            s=NUMBER_AREA,
+            facecolor=(1, 1, 1, FACE_ALPHA) if hollow else (*rgb, FACE_ALPHA),
+            edgecolor=color if hollow else "none",
+            linewidth=0.8 if hollow else 0,
+            zorder=z,
+        )
+        ax.text(
+            row.value_precip,
+            row.value_temp,
+            str(numbers[row.model][0]),
+            ha="center",
+            va="center_baseline",
+            fontsize=NUMBER_SIZE,
+            color=INK
+            if hollow
+            else _numeral_color([FACE_ALPHA * c + 1 - FACE_ALPHA for c in rgb]),
+            zorder=z + 0.0005,
+        )
+        z += 0.001
+
+
+def combined_change_cloud(models, *, scenarios=None, numbers=None):
+    """One panel per scenario, an arrow taking each model across windows.
+
+    The earliest window is an open circle and the latest a filled, numbered
+    one; windows between are small dots. Lines stop at the marker edges and a
+    small head on the last step points into the latest window. A model
+    without the latest window is numbered at its latest one, in that window's
+    style. Faces and arrows are slightly translucent. Panels share limits and
+    wrap in two columns.
+    """
+    numbers = numbers or model_numbers(models)
+    paired = _paired(models)
+    windows, span = _cloud_windows(models, paired)
     scen = _scenarios(paired, scenarios)
     ncols = min(2, max(1, len(scen)))
     nrows = max(1, -(-len(scen) // ncols))
@@ -1507,10 +1564,21 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
         color = _color(scen[i])
         rgb = to_rgb(color)
         sub = paired.loc[paired.scenario == scen[i]]
+        # A model without the latest window is numbered at its latest one.
+        last = sub.groupby("model").window_id.transform(
+            lambda s: max(s, key=windows.index)
+        )
+        early = (sub.window_id == last) & (sub.window_id != windows[-1])
         segments = []
         for _, group in sub.groupby("model"):
             group = group.set_index("window_id").reindex(windows).dropna()
             ends = list(zip(group.value_precip, group.value_temp, strict=True))
+            final = group.index[-1]
+            end = (
+                radius[final]
+                if final == windows[-1]
+                else _marker_radius(NUMBER_AREA, 0.8 if final == windows[0] else 0)
+            )
             # The head marks the last step only, and only into the latest window.
             for k in range(len(ends) - 1):
                 segments.append(
@@ -1518,12 +1586,12 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
                         ends[k],
                         ends[k + 1],
                         radius[group.index[k]],
-                        radius[group.index[k + 1]],
-                        k == len(ends) - 2 and group.index[-1] == windows[-1],
+                        end if k == len(ends) - 2 else radius[group.index[k + 1]],
+                        k == len(ends) - 2 and final == windows[-1],
                     )
                 )
         arrows.append((ax, segments, color))
-        first = sub.loc[sub.window_id == windows[0]]
+        first = sub.loc[(sub.window_id == windows[0]) & ~early]
         ax.scatter(
             first.value_precip,
             first.value_temp,
@@ -1533,7 +1601,7 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
             linewidth=0.8,
             zorder=2.5,
         )
-        middle = sub.loc[sub.window_id.isin(windows[1:-1])]
+        middle = sub.loc[sub.window_id.isin(windows[1:-1]) & ~early]
         ax.scatter(
             middle.value_precip,
             middle.value_temp,
@@ -1542,13 +1610,14 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
             lw=0,
             zorder=2.5,
         )
-        _numbered(
+        z = _numbered(
             ax,
             sub.loc[sub.window_id == windows[-1]],
             numbers,
             color,
             face_alpha=FACE_ALPHA,
         )
+        _numbered_early(ax, sub.loc[early], numbers, color, windows[0], z)
         _cloud_axes(ax, *limits, xlabel=i + ncols >= len(scen), ylabel=i % ncols == 0)
         ax.set_title(f"{chr(97 + i)}) {_label(scen[i])}", loc="left")
     handles = [

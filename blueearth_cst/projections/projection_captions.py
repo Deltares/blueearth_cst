@@ -213,6 +213,12 @@ def caption(filename, record, window_id="", counts=None):
                     else "."
                 )
             )
+            if counts.get("numbered_earlier"):
+                text.append(
+                    "A model without the latest period is numbered at its latest "
+                    "available period, drawn at the numbered size in that period's "
+                    "style."
+                )
         elif counts.get("variability_band"):
             text.append(
                 f"Grey box{'es' if seasonal else ''}: 90% range of window-mean "
