@@ -679,7 +679,76 @@ def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
     plt.close(fig)
 
 
-def test_change_clouds_number_and_key_every_model_at_scale():
+@pytest.fixture
+def cst_preset():
+    """The production plotting preset, which sets the sizes being checked."""
+    from blueearth_cst.plotting.preset import use_preset
+    from blueearth_cst.shared.plot_preset import CST_PRESET
+
+    with use_preset(CST_PRESET):
+        yield
+
+
+def _assert_full_key(fig, numbers, panels, points):
+    """Every model keyed and every point numbered; key text inside the canvas,
+    without overlaps, and no plotting area narrower than ``MIN_PANEL_MM``.
+    """
+    from blueearth_cst.projections.projection_suite_figures import MIN_PANEL_MM
+
+    fig.canvas.draw()
+    drawn = [ax for ax in fig.axes if ax.get_visible() and ax.axison]
+    assert len(drawn) == panels
+    key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
+    assert {label for _, label in numbers.values()} <= {t.get_text() for t in key.texts}
+    canvas = fig.bbox
+    boxes = [text.get_window_extent() for text in key.texts]
+    for i, box in enumerate(boxes):
+        assert canvas.x0 <= box.x0 and box.x1 <= canvas.x1
+        assert canvas.y0 <= box.y0 and box.y1 <= canvas.y1
+        assert not any(box.overlaps(other) for other in boxes[i + 1 :])
+    for ax in drawn:
+        assert ax.get_window_extent().width / fig.dpi * 25.4 >= MIN_PANEL_MM
+    numerals = [t.get_text() for ax in drawn for t in ax.texts]
+    assert len(numerals) == points
+
+
+@pytest.mark.parametrize(
+    ("cloud", "n_scenarios", "n_models"),
+    [
+        *(("combined", k, n) for k in (1, 2) for n in (29, 43, 57, 71)),
+        ("annual", 1, 85),
+        ("annual", 1, 113),
+        ("seasonal", 4, 40),
+    ],
+)
+def test_large_ensembles_keep_panels_and_grow_the_canvas(
+    cloud, n_scenarios, n_models, cst_preset
+):
+    """Up to 113 models: no raise, every model keyed, no panel squeezed."""
+    from blueearth_cst.projections.projection_suite_figures import (
+        change_cloud,
+        combined_change_cloud,
+        model_numbers,
+        seasonal_change_cloud,
+    )
+
+    scenarios = ["ssp126", "ssp245", "ssp370", "ssp585"][:n_scenarios]
+    rows = _cloud_rows(n_models, scenarios, [2041, 2081])
+    numbers = model_numbers(rows)
+    latest = rows.loc[rows.window_id == "2081-2100"]
+    if cloud == "combined":
+        fig, panels, points = combined_change_cloud(rows), n_scenarios, n_models
+        points *= n_scenarios
+    elif cloud == "annual":
+        fig, panels, points = change_cloud(latest), 1, n_models
+    else:
+        fig = seasonal_change_cloud(_seasonal_rows(latest))
+        panels, points = 4, 4 * n_scenarios * n_models
+    _assert_full_key(fig, numbers, panels, points)
+    plt.close(fig)
+
+
+def test_change_clouds_number_and_key_every_model_at_scale(cst_preset):
     """20+ models, five scenarios and three windows: nothing dropped or clipped.
 
     Two scenarios leave one short panel row, so the key wraps into a second
@@ -697,26 +766,14 @@ def test_change_clouds_number_and_key_every_model_at_scale():
     # Case-insensitive source_id order, independent of the model key.
     assert [label for _, label in numbers.values()][:3] == ["am00", "am02", "am04"]
     two = rows.loc[rows.scenario.isin(["ssp245", "ssp585"])]
-    for fig, panels, points in (
-        (change_cloud(rows.loc[rows.window_id == "2041-2060"]), 1, 24 * 5),
-        (combined_change_cloud(rows), len(scenarios), 24 * 5),
-        (combined_change_cloud(two), 2, 24 * 2),
+    for fig, panels, points, canvas_mm in (
+        (change_cloud(rows.loc[rows.window_id == "2041-2060"]), 1, 24 * 5, (140, 110)),
+        (combined_change_cloud(rows), len(scenarios), 24 * 5, (180, 220)),
+        (combined_change_cloud(two), 2, 24 * 2, (180, 80)),
     ):
-        fig.canvas.draw()
-        drawn = [ax for ax in fig.axes if ax.get_visible() and ax.axison]
-        assert len(drawn) == panels
-        key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
-        assert {label for _, label in numbers.values()} <= {
-            t.get_text() for t in key.texts
-        }
-        canvas = fig.bbox
-        boxes = [text.get_window_extent() for text in key.texts]
-        for i, box in enumerate(boxes):
-            assert canvas.x0 <= box.x0 and box.x1 <= canvas.x1
-            assert canvas.y0 <= box.y0 and box.y1 <= canvas.y1
-            assert not any(box.overlaps(other) for other in boxes[i + 1 :])
-        numerals = [t.get_text() for ax in drawn for t in ax.texts]
-        assert len(numerals) == points
+        # These fit their standard canvas, which therefore does not grow.
+        assert fig.get_size_inches() * 25.4 == pytest.approx(canvas_mm)
+        _assert_full_key(fig, numbers, panels, points)
         plt.close(fig)
     fig = combined_change_cloud(rows)
     key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)

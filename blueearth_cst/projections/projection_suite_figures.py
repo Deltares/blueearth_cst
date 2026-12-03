@@ -1031,14 +1031,19 @@ ARROW_WIDTH = 0.6
 #: Model-key line pitch (pt) and the key width (mm) per column of models.
 KEY_STEP = 1.55 * FS_NOTE
 KEY_WIDTH_MM = 30
+#: Narrowest plotting area (mm) the model key may leave a cloud panel, and the
+#: width its tick labels and axis title take beside it. Mid width then allows
+#: two key columns beside the annual cloud; full width two beside two panel
+#: columns and four beside one.
+MIN_PANEL_MM = 45
+PANEL_LABELS_MM = 15
 #: Canvas height (mm) the key column cannot use: the panel-title band above
 #: the first panel's top, where the key starts, and the axis band below. It
 #: sets the first estimate of the rows per key column only.
 KEY_MARGIN_MM = 20
-#: Rounds of growing the canvas until the key fits; a width-limited square
-#: panel gains about half the added height above it, so each round closes at
-#: least half the remaining shortfall.
-KEY_FIT_ATTEMPTS = 8
+#: Rounds of growing the canvas until the key fits. Panels sit at the top of
+#: their slots, so one round normally closes the shortfall.
+KEY_FIT_ATTEMPTS = 4
 
 
 def model_numbers(models):
@@ -1199,7 +1204,9 @@ def _cloud_axes(ax, xlim, ylim, box=None, xlabel=True, ylabel=True):
                 zorder=0.5,
             )
         )
-    ax.set(xlim=xlim, ylim=ylim, box_aspect=1)
+    # A square panel narrower than its slot sits at the slot's top, where the
+    # key column starts, so the key's room does not depend on the panel width.
+    ax.set(xlim=xlim, ylim=ylim, box_aspect=1, anchor="N")
     if xlabel:
         ax.set_xlabel("Mean precipitation change (%)")
     if ylabel:
@@ -1214,16 +1221,21 @@ def _key_figure(height_mm, panels, width_mm, numbers, reserved=1):
     """Cloud panels (a mosaic of names) beside a full-height model-key column.
 
     The key column widens by one key width per further column of models, so
-    long ensembles are listed in full rather than cut at the canvas edge.
-    ``reserved`` key lines above the models (the key title and any legend)
+    long ensembles are listed in full rather than cut at the canvas edge,
+    until a plotting area would fall below ``MIN_PANEL_MM``; from there the
+    canvas grows taller instead. ``reserved`` key lines above the models (the key title and any legend)
     reduce the rows each column holds in this first estimate; :func:`_place_key`
     measures the drawn room and grows the canvas if the key still overflows.
     Returns the figure, its axes and the key's column count.
     """
+    ncols = len(panels[0])
     rows = int((height_mm - KEY_MARGIN_MM) / (KEY_STEP / 72 * 25.4)) - reserved
     columns = -(-len(numbers) // max(1, rows))
+    # The key never narrows a plotting area below MIN_PANEL_MM: it keeps fewer
+    # columns, and _place_key grows the canvas to hold their longer lists.
+    column = MIN_PANEL_MM + PANEL_LABELS_MM
+    columns = min(columns, max(1, int((width_mm - ncols * column) // KEY_WIDTH_MM)))
     key = KEY_WIDTH_MM * columns
-    ncols = len(panels[0])
     fig, axes = plt.subplot_mosaic(
         [[*row, "key"] for row in panels],
         figsize=(width_mm * MM, height_mm * MM),

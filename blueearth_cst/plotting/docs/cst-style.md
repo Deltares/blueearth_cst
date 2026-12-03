@@ -622,8 +622,13 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   columns, widening the key column, rather than dropping models. The key column (its legend, then the
   model key) starts level with the top of the first panel. The layout is settled on the drawn panels
   and then frozen before the key and the combined cloud's arrows are placed, so what was measured is
-  what is saved, with or without a caption or title band. Where the model rows would run past the
-  key's bottom, the canvas grows taller by the shortfall. The annual cloud uses the mid width
+  what is saved, with or without a caption or title band. The key takes the fewest 30 mm columns that
+  hold the models, but never so many that a plotting area falls below `MIN_PANEL_MM` (45 mm, with
+  `PANEL_LABELS_MM` 15 mm beside it for tick labels and the axis title): two key columns at mid width,
+  two beside two panel columns and four beside one at full width. Where the model rows would then
+  run past the key's bottom, the canvas grows taller by the shortfall; figures that fit keep their
+  standard canvas. Square panels narrower than their slot sit at its top, level with the key. The
+  annual cloud uses the mid width
   (140 mm × 110 mm) with the key at the right, leaving a plotting area of about 92 mm square, and draws
   the gray zero-centred variability box from the annual `noise_halfwidth` of both variables (median
   across shown scenarios), omitted when either value is missing or precipitation is mostly dry.
