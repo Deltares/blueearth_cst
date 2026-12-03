@@ -19,12 +19,12 @@ updated: 2026-12-02
 
 ## Progress
 
-Next: Land batch one on `main` once the owner accepts the round-3 renders
+Next: Land batch one on `main` on the owner's go-ahead; the pre-landing review and its fixes are complete
 
 - [x] Review the existing WF2 figures against AR6 practice
 - [x] Prototype batch one and review before/after with the owner
 - [x] Implement the accepted batch-one designs in the package, with captions, availability, tests and style-doc updates
-- [x] Apply the owner's reviews of the production renders: arrows and transparency in the clouds, AR6 class names in the robustness matrix, an always-produced model-agreement map in IPCC AR6 style
+- [x] Apply the owner's reviews of the production renders: arrows and transparency in the clouds, AR6 class names in the robustness matrix, an always-produced model-agreement map in IPCC AR6 style; then review the branch independently and fix the findings
 - [ ] Land batch one on `main`
 - [ ] Batch two: cross-horizon summary, uncertainty partitioning, PET and P−PET, running-mean trajectories
 - [ ] Batch three: warming-level framing, evaluation against observations, map colour ramps
@@ -37,14 +37,18 @@ Owner review of the production renders, 2026-12-03: the combined-periods cloud s
 
 Owner review of the model-agreement map, 2026-12-03: it uses the IPCC AR6 WGI `prec_div` and `temp_div` colour maps, the AR6 simple-approach hatching and key wording, and at most two scenario panels per row; a figure whose values share one sign shows only that half of the map, from zero. The native-grid change maps keep their recorded ramps.
 
+Pre-landing review, 2026-12-03: an independent code review found no blocker. Fixed from it: the cloud layout is frozen before the key and arrows are placed; panels keep at least a 45 mm plotting area and the canvas grows taller for large ensembles; a model without the latest window is numbered at its latest available one; unclassified robustness cells carry one reason in legend and caption; the native-cell count is vectorised. Owner ruling: a robustness cell is classed only when more than half of its models with a change have a variability estimate (`n_variability > n / 2`). Coordinator ruling: all three clouds anchor square panels at the top of their slot.
+
 Open after batch one: the WF2 analysis record enters the delta-change collection identity, so adding a figure product or a record entry re-keys GCM delta collections once WF2 reruns; the user-guide cloud and agreement illustrations are stale; `check_baseline.py` still lists the old figure targets; the new `ipcc_ar6_diverging` palette changes the plot-setup digest, so every figure rule reruns once in existing projects (figures only); the agreement map's hatch spacing is untested on a basin spanning many 1° cells.
 
 ## Work location
 
-Session `session-2`, branch `feat/t066`, branched from `main` at `3b113169`. Batch one is implemented in eleven commits, `ffc66bc2` to `68f03143`, not landed.
+Session `session-2`, branch `feat/t066`, branched from `main` at `3b113169`. Batch one is implemented in twenty commits, `ffc66bc2` to `200bbaa2`, not landed. Commits `931208e1` and `b098d13e` render a clipped Period legend on their own; `981d380f` completes them.
 
 ## Evidence
 
 Tested at `76435eb3`: `test-fast` with 4 workers, 6585 passed, 25 skipped, 1 xfailed, 1 failed. The failure is `tests/test_snake_utils.py::test_console_aliases_preserve_saved_commands[\\-child]`; the branch changes none of its inputs, and it fails when pytest's base temp sits outside the executing checkout, which the linked task scratch always does in a session. Method pins are current for all five producers.
 
 Tested at `f3b18268`: the same `test-fast` invocation, 6587 passed, 25 skipped, 1 xfailed, 1 failed (the same `test_snake_utils` case). The three later commits change one manual page, one caption, the agreement-map drawing and the colour configuration; at `68f03143` the targeted run of `tests/test_projection_suite_figures.py`, `tests/test_plot_colors.py`, `tests/test_text_digests.py` and `tests/test_projection_figures.py` gave 91 passed, `tests/test_weather_plot_identity.py` passed, and the pins are current. `test-fast` has not been rerun at `68f03143`.
+
+Tested at `200bbaa2`: the same `test-fast` invocation, 6610 passed, 25 skipped, 1 xfailed, 1 failed (the same `test_snake_utils` case). Method pins are current. The 1° remap was recomputed twice independently of the package: on synthetic grids by the reviewer and on the Ruhr fields by the coordinator, which agree with `remap_by_overlap` to 3.6e-15 and reproduce the hatching of the 2081–2100 precipitation maps. On the Ruhr tables `sign_agreement` is unchanged by the majority rule (exact frame equality, 1496 × 26). Against the `68f03143` render only the five change clouds differ; the matrices, agreement maps and captions are pixel-identical.
