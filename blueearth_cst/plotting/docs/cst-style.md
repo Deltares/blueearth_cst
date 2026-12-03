@@ -627,7 +627,8 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   `PANEL_LABELS_MM` 15 mm beside it for tick labels and the axis title): two key columns at mid width,
   two beside two panel columns and four beside one at full width. Where the model rows would then
   run past the key's bottom, the canvas grows taller by the shortfall; figures that fit keep their
-  standard canvas. Square panels narrower than their slot sit at its top, level with the key. The
+  standard canvas. In all three clouds, square panels narrower than their slot sit at its top, level
+  with the key, leaving any spare height below. The
   annual cloud uses the mid width
   (140 mm × 110 mm) with the key at the right, leaving a plotting area of about 92 mm square, and draws
   the gray zero-centred variability box from the annual `noise_halfwidth` of both variables (median
