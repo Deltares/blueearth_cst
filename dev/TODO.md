@@ -7,7 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                                            | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------- | ------------- |
-|        | [t066][]                 | WF2 improvements                                                                | pipeline | active (4/7)  |
+|        | [t066][]                 | WF2 improvements                                                                | pipeline | active (5/7)  |
 |        | [t064][]                 | Local era5_orography catalog entry for WF0/WF1                                  | pipeline | backlog (0/1) |
 |        | [t053][]                 | Delta-change coverage check refuses interval_end stores at the window start     | pipeline | backlog (0/1) |
 |        | [t045][]                 | Admit user catalog datasets in WF0 comparison and as temperature/PET companions | pipeline | backlog (0/1) |

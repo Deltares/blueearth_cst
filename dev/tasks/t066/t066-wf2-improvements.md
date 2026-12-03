@@ -3,7 +3,7 @@ title: WF2 improvements
 type: todo-item
 sequence: 66
 status: active
-branch: feat/t066
+branch:
 area: pipeline
 queue:
 created: 2026-12-02
@@ -19,13 +19,13 @@ updated: 2026-12-02
 
 ## Progress
 
-Next: Land batch one on `main` on the owner's go-ahead; the pre-landing review and its fixes are complete
+Next: Scope batch two with the owner
 
 - [x] Review the existing WF2 figures against AR6 practice
 - [x] Prototype batch one and review before/after with the owner
 - [x] Implement the accepted batch-one designs in the package, with captions, availability, tests and style-doc updates
 - [x] Apply the owner's reviews of the production renders: arrows and transparency in the clouds, AR6 class names in the robustness matrix, an always-produced model-agreement map in IPCC AR6 style; then review the branch independently and fix the findings
-- [ ] Land batch one on `main`
+- [x] Land batch one on `main`
 - [ ] Batch two: cross-horizon summary, uncertainty partitioning, PET and P−PET, running-mean trajectories
 - [ ] Batch three: warming-level framing, evaluation against observations, map colour ramps
 
@@ -43,7 +43,7 @@ Open after batch one: the WF2 analysis record enters the delta-change collection
 
 ## Work location
 
-Session `session-2`, branch `feat/t066`, branched from `main` at `3b113169`. Batch one is implemented in twenty commits, `ffc66bc2` to `200bbaa2`, not landed. Commits `931208e1` and `b098d13e` render a clipped Period legend on their own; `981d380f` completes them.
+Batch one landed on local `main` on 2026-12-03 as the twenty commits `841dee73` to `7df0ce7e` (merge `e92ed80c`); it is not pushed. The branch was rebased for landing, so the pre-landing hashes cited in this note (`ffc66bc2` to `200bbaa2`, including the tested commits) name the same changes in the same order but are no longer in history. Within the landed range, the layout-freeze and large-ensemble commits render a clipped Period legend on their own until "Reserve the WF2 cloud key legend's width before freezing the layout". `session-2` is parked and `feat/t066` is deleted; a later batch starts a new session.
 
 ## Evidence
 
@@ -52,3 +52,5 @@ Tested at `76435eb3`: `test-fast` with 4 workers, 6585 passed, 25 skipped, 1 xfa
 Tested at `f3b18268`: the same `test-fast` invocation, 6587 passed, 25 skipped, 1 xfailed, 1 failed (the same `test_snake_utils` case). The three later commits change one manual page, one caption, the agreement-map drawing and the colour configuration; at `68f03143` the targeted run of `tests/test_projection_suite_figures.py`, `tests/test_plot_colors.py`, `tests/test_text_digests.py` and `tests/test_projection_figures.py` gave 91 passed, `tests/test_weather_plot_identity.py` passed, and the pins are current. `test-fast` has not been rerun at `68f03143`.
 
 Tested at `200bbaa2`: the same `test-fast` invocation, 6610 passed, 25 skipped, 1 xfailed, 1 failed (the same `test_snake_utils` case). Method pins are current. The 1° remap was recomputed twice independently of the package: on synthetic grids by the reviewer and on the Ruhr fields by the coordinator, which agree with `remap_by_overlap` to 3.6e-15 and reproduce the hatching of the 2081–2100 precipitation maps. On the Ruhr tables `sign_agreement` is unchanged by the majority rule (exact frame equality, 1496 × 26). Against the `68f03143` render only the five change clouds differ; the matrices, agreement maps and captions are pixel-identical.
+
+Landing gate at `7df0ce7e` (the rebased tip, run by `task-land --verify` in the session): `test-fast` with 4 workers and pytest's default scratch, 6611 passed, 25 skipped, 1 xfailed, none failed. The earlier `test_snake_utils` failure came from the explicit `--basetemp` behind the task link, not from the code. The merged tree equals the verified one.
