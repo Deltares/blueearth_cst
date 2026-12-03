@@ -13,6 +13,10 @@ from blueearth_cst.projections.projection_figures import figure_key
 
 TITLES = {
     "availability.png": "CMIP6 ensemble composition",
+    "horizon-summary.png": "Annual climate change across horizons",
+    "spread-partition.png": "Sources of spread in projected annual change",
+    "water-balance.png": "Changes in annual PET and climatic water balance",
+    "running-mean.png": "Twenty-year running mean climate anomalies",
     "trajectory-temperature.png": "Annual temperature anomalies",
     "trajectory-precipitation.png": "Annual precipitation anomalies",
     "annual-temperature.png": "Annual temperature by scenario",
@@ -159,7 +163,15 @@ def caption(filename, record, window_id="", counts=None):
     temperature = "temperature" in filename
     variable = "temperature" if temperature else "precipitation"
 
-    if filename == "availability.png":
+    if filename == "horizon-summary.png":
+        text = [f"Annual changes relative to {reference}. Points give the median and whiskers the range across models available in every horizon for that variable and scenario. Labels give model counts."]
+    elif filename == "spread-partition.png":
+        text = ["Bars give the model, scenario and interaction shares of variance in annual model-mean changes, using models present in every selected scenario at each horizon. Labels give model and scenario counts. Where member replication permits, SD gives the pooled within-cell standard deviation of member changes, separately in the panel units."]
+    elif filename == "water-balance.png":
+        text = [f"Changes in annual potential evapotranspiration and precipitation minus potential evapotranspiration relative to {reference}. Each member’s water balance uses paired annual totals. Points and whiskers show the median and range of model means. Labels give model counts."]
+    elif filename == "running-mean.png":
+        text = [f"Trailing means of twenty consecutive annual member anomalies relative to {reference}, plotted at the final water year. Members are averaged within each model. Lines show the model median and shading spans the available models."]
+    elif filename == "availability.png":
         missing = counts.get("n_unretrieved", 0)
         text = [
             "CMIP6 ensemble composition. Shaded cells: models with at least one retrieved member "

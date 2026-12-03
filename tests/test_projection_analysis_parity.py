@@ -379,7 +379,13 @@ def test_coverage_and_product_support(parity_inputs):
     }
     # Product availability is a new long predicate table, not the lab's wide
     # source-availability matrix. P0 must expose all eligible product families;
-    # only the combined cloud needs a second distinct window and is unavailable.
+    # P0 has a single horizon and no calculated PET.
     assert availability.available.eq(
-        ~availability.filename.eq("cmip6_precip_temp_change_cloud_periods_basin.png")
+        ~availability.filename.isin(
+            [
+                "cmip6_precip_temp_change_cloud_periods_basin.png",
+                "cmip6_precip_temp_change_horizons_basin.png",
+                "cmip6_pet_water_balance_change_basin.png",
+            ]
+        )
     ).all()

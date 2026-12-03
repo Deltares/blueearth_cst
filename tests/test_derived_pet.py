@@ -400,7 +400,10 @@ def test_supplied_pet_keeps_legacy_analysis_product_boundary():
     assert member_anomalies(
         hist, future, identity=identity, reference_window=(2000, 2004)
     ).empty
-    assert not product_availability({}).filename.str.contains("_pet_").any()
+    from blueearth_cst.projections.horizon_summaries import water_balance
+
+    products = product_availability({"water_balance": water_balance(table)})
+    assert not products.loc[products.filename.str.contains("_pet_"), "available"].any()
     annual = get_change_annual_clim_proj(
         hist, future, stats=["mean"], calendar="360_day", variable_spec=spec
     )

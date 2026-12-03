@@ -2031,6 +2031,103 @@ def availability_matrix(coverage, scenarios=None):
     return fig
 
 
+def horizon_diagnostic(filename, data, scenarios):
+    """Draw the prepared equal-model comparisons on separate variable axes."""
+    water = filename == "water-balance.png"
+    variables = ("pet", "p_minus_pet") if water else ("temp", "precip")
+    labels = (
+        ("PET (mm/year)", "P − PET (mm/year)")
+        if water
+        else ("Temperature (°C)", "Precipitation (%)")
+    )
+    running = filename == "running-mean.png"
+    partition = filename == "spread-partition.png"
+    order = [] if partition else _scenarios(data, scenarios)
+    if running:
+        groups = []
+    elif partition:
+        groups = sorted(data.window_id.unique())
+    else:
+        groups = [
+            (w, s)
+            for w in sorted(data.window_id.unique())
+            for s in order
+            if ((data.window_id == w) & (data.scenario == s)).any()
+        ]
+    fig, axes = new_fig(max(80, 35 + 9 * len(groups)), ncols=2, width_mm=W_FULL)
+    for ax, variable, label in zip(axes.flat, variables, labels, strict=True):
+        panel = data.loc[data.variable.eq(variable)]
+        if running:
+            for scenario, rows in panel.groupby("scenario"):
+                summary = rows.groupby("year").value.agg(["min", "median", "max"])
+                summary = summary.reindex(
+                    range(summary.index.min(), summary.index.max() + 1)
+                )
+                ax.fill_between(
+                    summary.index,
+                    summary["min"],
+                    summary["max"],
+                    color=_color(scenario),
+                    alpha=0.15,
+                )
+                ax.plot(summary.index, summary["median"], color=_color(scenario))
+            ax.axhline(0, color=MUTED, lw=0.5)
+            ax.set(xlabel="Final water year", ylabel=label)
+        elif partition:
+            names = ("Model", "Scenario", "Interaction")
+            for y, window in enumerate(groups):
+                cell = panel.loc[panel.window_id.eq(window)]
+                if cell.empty:
+                    continue
+                row = cell.iloc[0]
+                left = 0
+                for component, color in zip(
+                    names, ("#48769a", "#d8a34c", "#87858e"), strict=True
+                ):
+                    share = row[f"{component.lower()}_pct"]
+                    ax.barh(y, share, left=left, color=color, height=0.45)
+                    left += share
+                support = (
+                    f"{int(row.n_models)} models × {int(row.n_scenarios)} scenarios"
+                )
+                if np.isfinite(row.within_sd):
+                    support += f", SD {row.within_sd:.2g}"
+                ax.text(0, y - 0.27, support, fontsize=FS_NOTE, va="bottom")
+            ax.set(xlabel="Share of ensemble variance (%)", xlim=(0, 100), ylabel=label)
+            ax.set_yticks(range(len(groups)), groups)
+            ax.set_ylim(len(groups) - 0.4, -0.75)
+        else:
+            ticks = []
+            for y, (window, scenario) in enumerate(groups):
+                values = panel.loc[
+                    panel.window_id.eq(window) & panel.scenario.eq(scenario), "value"
+                ]
+                ticks.append(f"{window}  {_label(scenario)} ({len(values)})")
+                if len(values):
+                    ax.hlines(y, values.min(), values.max(), color=_color(scenario))
+                    ax.plot(values.median(), y, "o", color=_color(scenario))
+            ax.set_yticks(range(len(groups)), ticks)
+            ax.invert_yaxis()
+            ax.axvline(0, color=MUTED, lw=0.5)
+            ax.set_xlabel(label)
+        if panel.empty:
+            ax.text(
+                0.5, 0.5, "No eligible estimates", transform=ax.transAxes, ha="center"
+            )
+    if running:
+        _legend(fig, order)
+    if partition:
+        fig.legend(
+            handles=[
+                Patch(color=c, label=n)
+                for c, n in zip(("#48769a", "#d8a34c", "#87858e"), names, strict=True)
+            ],
+            loc="outside upper center",
+            ncols=3,
+        )
+    return fig
+
+
 def render_product(filename, tables, record, *, window_id="", scenarios=None):
     """Dispatch one available product inside the shared WF0 style context."""
 
@@ -2045,6 +2142,10 @@ def render_product(filename, tables, record, *, window_id="", scenarios=None):
         )
 
     with use_preset(CST_PRESET):
+        from blueearth_cst.projections.horizon_summaries import PRODUCTS
+
+        if filename in PRODUCTS:
+            return horizon_diagnostic(filename, table(PRODUCTS[filename][0]), scenarios)
         if filename == "availability.png":
             return availability_matrix(table("coverage"), scenarios)
         variable = "temp" if "temperature" in filename else "precip"

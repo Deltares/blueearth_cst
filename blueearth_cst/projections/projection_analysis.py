@@ -1657,6 +1657,16 @@ def product_availability(tables, windows=None):
             agreement,
             "fewer than two eligible models per cell",
         )
+    from blueearth_cst.projections.horizon_summaries import PRODUCTS
+
+    for filename, (name, reason) in PRODUCTS.items():
+        add(
+            filename,
+            "full_period",
+            "",
+            name in tables and not tables[name].empty,
+            reason,
+        )
     add(
         "change-factor-cloud-combined.png",
         "full_period",

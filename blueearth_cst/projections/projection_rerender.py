@@ -28,6 +28,7 @@ def rerender_projections(
 ) -> dict[str, Path]:
     """Write each ensemble's suite into ``out_dir/projections/<ensemble>/plots``."""
     from blueearth_cst.plotting.figure_titles import figure_engine_dir
+    from blueearth_cst.projections.horizon_summaries import PRODUCTS, prepare
     from blueearth_cst.projections.plot_proj_timeseries import render_suite
     from blueearth_cst.projections.projection_analysis import (
         ensemble_summary,
@@ -64,12 +65,19 @@ def rerender_projections(
         # own function.
         record = json.loads(record_path.read_text(encoding="utf-8"))
         availability = tables["availability"]
-        if set(availability.filename) != set(FIGURE_KEYS):
+        if (
+            scenarios
+            or set(availability.filename) != set(FIGURE_KEYS)
+            or any(name not in tables for name, _ in PRODUCTS.values())
+        ):
+            summaries = prepare(tables, [w["window_id"] for w in record["windows"]])
+            tables.update(summaries)
             availability = product_availability(
                 {
                     "coverage": tables["coverage"],
                     "trajectories": tables["member_anomalies"],
                     "models": tables["model_changes"],
+                    **summaries,
                     "climatology": tables["climatology"],
                     "member_ratios": tables["variability_member_ratios"],
                     "model_ratios": tables["variability_model_ratios"],
