@@ -7,7 +7,7 @@ branch:
 area: pipeline
 queue:
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 > [!note] Overview
@@ -19,14 +19,14 @@ updated: 2026-12-02
 
 ## Progress
 
-Next: Scope batch two with the owner
+Next: Scope batch three with the owner
 
 - [x] Review the existing WF2 figures against AR6 practice
 - [x] Prototype batch one and review before/after with the owner
 - [x] Implement the accepted batch-one designs in the package, with captions, availability, tests and style-doc updates
 - [x] Apply the owner's reviews of the production renders: arrows and transparency in the clouds, AR6 class names in the robustness matrix, an always-produced model-agreement map in IPCC AR6 style; then review the branch independently and fix the findings
 - [x] Land batch one on `main`
-- [ ] Batch two: cross-horizon summary, uncertainty partitioning, PET and P−PET, running-mean trajectories
+- [x] Batch two: cross-horizon summary, uncertainty partitioning, PET and P−PET, running-mean trajectories
 - [ ] Batch three: warming-level framing, evaluation against observations, map colour ramps
 
 ## Scope and acceptance
@@ -43,9 +43,13 @@ Open after batch one: the WF2 analysis record enters the delta-change collection
 
 ## Work location
 
+Batch two landed on local `main` at `3bae7373` (implementation `81df1a1d`). The managed session is parked.
+
 Batch one landed on local `main` on 2026-12-03 as `841dee73` to `7df0ce7e` (merge `e92ed80c`), not pushed. Landing rebased the branch, so the earlier hashes in this note name the same twenty changes in order but are no longer in history. `session-2` is parked; a later batch starts a new session.
 
 ## Evidence
+
+Batch two passed 409 affected tests at landing. Eleven parity tests skipped because the local Gabon analysis and lab fixtures were unavailable. The rapid WF2 DAG dry-run passed and all five producer pins were current. Independent calculations from retained Ruhr tables reproduced the common-model horizon medians, the model and scenario variance shares, and the final twenty-year means. The Ruhr ensemble had twelve models and four scenarios at both horizons, one member per model and scenario, and no calculated PET. A controlled 360-day case gave +360 mm/year for both annual PET and P−PET changes. All four figure families were rendered and inspected.
 
 Tested at `76435eb3`: `test-fast` with 4 workers, 6585 passed, 25 skipped, 1 xfailed, 1 failed. The failure is `tests/test_snake_utils.py::test_console_aliases_preserve_saved_commands[\\-child]`; the branch changes none of its inputs, and it fails when pytest's base temp sits outside the executing checkout, which the linked task scratch always does in a session. Method pins are current for all five producers.
 
