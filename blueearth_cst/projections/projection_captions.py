@@ -204,7 +204,7 @@ def caption(filename, record, window_id="", counts=None):
         if "combined" in filename:
             ordered = sorted(windows, key=lambda w: w["used"][0])
             text.append(
-                "One panel per scenario; lines join each model across periods"
+                "One panel per scenario; arrows take each model across periods"
                 + (
                     f", from open circles ({_span(ordered[0]['used'])}) to numbered "
                     f"filled circles ({_span(ordered[-1]['used'])})"

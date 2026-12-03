@@ -591,7 +591,11 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 - Change clouds have square plotting areas and circular, slightly transparent, dark-edged points for
   every scenario. Colour distinguishes scenarios; stack the inset legend in the clearer upper corner.
-  Each filled point carries its model's number (5 pt, white or ink by blended fill luminance), stable
+  The annual cloud draws whole points at 0.8 opacity; the seasonal and combined clouds make only the
+  faces translucent (`FACE_ALPHA` 0.75) and keep edges and numerals opaque, so dense clusters show
+  through without losing outlines.
+  Each filled point carries its model's number (5 pt; white or ink by blended fill luminance on the
+  annual cloud, by the higher contrast ratio on the translucent faces), stable
   across windows and clouds: models are numbered in case-insensitive `source_id` order, as in the
   coverage figure. A `Models` key beside the plotting area lists every number; it wraps into further
   columns, widening the key column, rather than dropping models. The annual cloud uses the mid width
@@ -602,9 +606,12 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   140 mm) with shared limits, each season's own variability box, numbered points and a right-hand
   column holding the scenario legend above the model key.
 - The combined-periods cloud has one panel per scenario, wrapped in two columns at full width with
-  shared limits, and the period key and model key in a right-hand column. Each model's line joins its
-  windows: the earliest an open circle, any intermediate windows small dots and the latest a filled,
-  numbered point (exception to filled points), so the direction along each line reads.
+  shared limits, and the period key and model key in a right-hand column. An arrow takes each model
+  through its windows: the earliest an open circle, any intermediate windows small dots and the latest
+  a filled, numbered point (exception to filled points). Segments stop at the marker edges and carry
+  the faces' opacity; one small head, on the last step only, points into the latest window, and the
+  period key shows it. A step between overlapping markers is left out, and a step too short for the
+  head is drawn without it.
   Spatial matrix column headers use the SSP display labels (`projection_figures.scenario_label`).
   Axes read `Mean precipitation change (%)` and `Mean temperature change (°C)`; captions state periods.
 - Robustness matrices (`sign-agreement.png`) have temperature and precipitation percentage-change

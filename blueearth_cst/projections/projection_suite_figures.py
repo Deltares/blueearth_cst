@@ -9,9 +9,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import to_rgb
-from matplotlib.legend_handler import HandlerTuple
+from matplotlib.legend_handler import HandlerPatch, HandlerTuple
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import FancyArrowPatch, Patch, Rectangle
 from matplotlib.ticker import MaxNLocator, MultipleLocator
 
 from blueearth_cst.plotting.fundamentals import (
@@ -1018,6 +1018,16 @@ def pooled_ratio_figure(members, summary, scenarios=None):
 NUMBER_SIZE = FS_NOTE - 1
 NUMBER_AREA = 62.0
 POINT_ALPHA = 0.8
+#: Face opacity of the combined and seasonal clouds' markers (and the
+#: combined cloud's arrows); their edges and numerals stay opaque.
+FACE_ALPHA = 0.75
+#: Combined-cloud markers: open earliest-window circle and the small dots of
+#: windows between (areas, pt²), and the arrow into the latest window.
+OPEN_AREA = 28.0
+DOT_AREA = 8.0
+ARROW_STYLE = "-|>,head_length=0.32,head_width=0.16"
+ARROW_SCALE = 10.0
+ARROW_WIDTH = 0.6
 #: Model-key line pitch (pt) and the key width (mm) per column of models.
 KEY_STEP = 1.55 * FS_NOTE
 KEY_WIDTH_MM = 30
@@ -1107,25 +1117,40 @@ def _luminance(rgb):
     return sum(c * w for c, w in zip(linear, (0.2126, 0.7152, 0.0722), strict=True))
 
 
-def _numbered(ax, points, numbers, color, z=3.0):
+def _numeral_color(face):
+    """White or ink, whichever has the higher contrast ratio on ``face``."""
+    light = _luminance(face)
+    white = 1.05 / (light + 0.05)
+    ink = (light + 0.05) / (_luminance(to_rgb(INK)) + 0.05)
+    return "white" if white > ink else INK
+
+
+def _numbered(ax, points, numbers, color, z=3.0, face_alpha=None):
     """Filled circles with each model's number inside; returns the next zorder.
 
     A point and its numeral share a zorder step, so an overlapping circle
-    covers the numeral beneath it instead of the numeral showing through.
+    covers the numeral beneath it. With ``face_alpha`` only the face is
+    translucent: edges and numerals stay opaque, and the numeral takes the
+    colour contrasting more with the face over white. Without it the whole
+    point takes ``POINT_ALPHA`` (the annual cloud).
     """
-    blend = [POINT_ALPHA * c + 1 - POINT_ALPHA for c in to_rgb(color)]
-    text = "white" if _luminance(blend) < 0.3 else INK
-    edge = tuple(0.6 * c for c in to_rgb(color))
+    rgb = to_rgb(color)
+    edge = tuple(0.6 * c for c in rgb)
+    if face_alpha is None:
+        blend = [POINT_ALPHA * c + 1 - POINT_ALPHA for c in rgb]
+        text = "white" if _luminance(blend) < 0.3 else INK
+        style = {"facecolor": color, "edgecolor": edge, "alpha": POINT_ALPHA}
+    else:
+        text = _numeral_color([face_alpha * c + 1 - face_alpha for c in rgb])
+        style = {"facecolor": (*rgb, face_alpha), "edgecolor": edge}
     for row in points.itertuples(index=False):
         ax.scatter(
             row.value_precip,
             row.value_temp,
             s=NUMBER_AREA,
-            facecolor=color,
-            edgecolor=edge,
             linewidth=0.55,
-            alpha=POINT_ALPHA,
             zorder=z,
+            **style,
         )
         ax.text(
             row.value_precip,
@@ -1259,18 +1284,70 @@ def _point(label, size, face, edge=MUTED):
     )
 
 
-def _scenario_handles(scenarios):
+def _scenario_handles(scenarios, face_alpha=None):
+    """Scenario swatches drawn as the cloud draws its points (see `_numbered`)."""
     handles = []
     for s in scenarios:
+        rgb = to_rgb(_color(s))
         handle = _point(
             _label(s),
             np.sqrt(NUMBER_AREA) * 0.75,
-            _color(s),
-            tuple(0.6 * c for c in to_rgb(_color(s))),
+            rgb if face_alpha is None else (*rgb, face_alpha),
+            tuple(0.6 * c for c in rgb),
         )
-        handle.set_alpha(POINT_ALPHA)
+        if face_alpha is None:
+            handle.set_alpha(POINT_ALPHA)
         handles.append(handle)
     return handles
+
+
+def _marker_radius(area, edge_width=0.0):
+    """Outer radius (pt) of a scatter marker of ``area`` pt² and its edge."""
+    return np.sqrt(area) / 2 + edge_width / 2
+
+
+def _arrow_handle(legend, orig_handle, xdescent, ydescent, width, height, fontsize):
+    """Legend handler drawing the combined cloud's arrow across the handle box."""
+    y = height / 2 - ydescent
+    return FancyArrowPatch(
+        (-xdescent, y),
+        (width - xdescent, y),
+        arrowstyle=ARROW_STYLE,
+        mutation_scale=ARROW_SCALE,
+        lw=ARROW_WIDTH,
+        color=MUTED,
+    )
+
+
+def _draw_arrows(ax, segments, color):
+    """Join each model's windows, stopping at the marker edges.
+
+    ``segments`` holds ``(start, end, start radius, end radius, head)`` in
+    data coordinates and points. Run after the layout is final: a segment
+    whose markers overlap is left out (it has no readable direction), and the
+    head is dropped where the gap is shorter than the head.
+    """
+    to_points = 72 / ax.figure.dpi
+    head_length = 0.32 * ARROW_SCALE
+    for start, end, r_start, r_end, head in segments:
+        a, b = ax.transData.transform([start, end])
+        gap = np.hypot(*(b - a)) * to_points - r_start - r_end
+        if gap <= 0:
+            continue
+        ax.add_patch(
+            FancyArrowPatch(
+                start,
+                end,
+                arrowstyle=ARROW_STYLE if head and gap > head_length else "-",
+                mutation_scale=ARROW_SCALE,
+                shrinkA=r_start,
+                shrinkB=r_end,
+                lw=ARROW_WIDTH,
+                color=color,
+                alpha=FACE_ALPHA,
+                zorder=2,
+            )
+        )
 
 
 def change_cloud(models, summary=None, *, scenarios=None, numbers=None):
@@ -1296,11 +1373,13 @@ def change_cloud(models, summary=None, *, scenarios=None, numbers=None):
 
 
 def combined_change_cloud(models, *, scenarios=None, numbers=None):
-    """One panel per scenario joining each model across windows.
+    """One panel per scenario, an arrow taking each model across windows.
 
     The earliest window is an open circle and the latest a filled, numbered
-    one, so the direction along each model's line reads; windows between are
-    small dots. Panels share limits and wrap in two columns.
+    one; windows between are small dots. Lines stop at the marker edges and a
+    small head on the last step points into the latest window. Faces and
+    arrows are slightly translucent. Panels share limits and wrap in two
+    columns.
     """
     numbers = numbers or model_numbers(models)
     paired = _paired(models)
@@ -1326,51 +1405,105 @@ def combined_change_cloud(models, *, scenarios=None, numbers=None):
     ncols = min(2, max(1, len(scen)))
     nrows = max(1, -(-len(scen) // ncols))
     names = [[f"p{r * ncols + c}" for c in range(ncols)] for r in range(nrows)]
-    # The period key (title and up to three entries) sits above the models.
-    reserved = 3 + min(len(windows), 3)
+    # The period key (title, up to three periods and the arrow) sits above
+    # the models.
+    reserved = 4 + min(len(windows), 3)
     fig, axes, columns = _key_figure(10 + 70 * nrows, names, W_FULL, numbers, reserved)
     limits = _cloud_limits(paired)
+    radius = {
+        w: _marker_radius(OPEN_AREA, 0.8)
+        if w == windows[0]
+        else _marker_radius(NUMBER_AREA, 0.55)
+        if w == windows[-1]
+        else _marker_radius(DOT_AREA)
+        for w in windows
+    }
+    arrows = []
     for i, name in enumerate(n for row in names for n in row):
         ax = axes[name]
         if i >= len(scen):
             ax.set_visible(False)
             continue
         color = _color(scen[i])
+        rgb = to_rgb(color)
         sub = paired.loc[paired.scenario == scen[i]]
+        segments = []
         for _, group in sub.groupby("model"):
             group = group.set_index("window_id").reindex(windows).dropna()
-            ax.plot(
-                group.value_precip, group.value_temp, color=color, alpha=0.35, lw=0.6
-            )
+            ends = list(zip(group.value_precip, group.value_temp, strict=True))
+            # The head marks the last step only, and only into the latest window.
+            for k in range(len(ends) - 1):
+                segments.append(
+                    (
+                        ends[k],
+                        ends[k + 1],
+                        radius[group.index[k]],
+                        radius[group.index[k + 1]],
+                        k == len(ends) - 2 and group.index[-1] == windows[-1],
+                    )
+                )
+        arrows.append((ax, segments, color))
         first = sub.loc[sub.window_id == windows[0]]
         ax.scatter(
             first.value_precip,
             first.value_temp,
-            facecolor="white",
-            s=28,
+            facecolor=(1, 1, 1, FACE_ALPHA),
+            s=OPEN_AREA,
             edgecolor=color,
             linewidth=0.8,
             zorder=2.5,
         )
         middle = sub.loc[sub.window_id.isin(windows[1:-1])]
         ax.scatter(
-            middle.value_precip, middle.value_temp, color=color, s=8, lw=0, zorder=2.5
+            middle.value_precip,
+            middle.value_temp,
+            facecolor=(*rgb, FACE_ALPHA),
+            s=DOT_AREA,
+            lw=0,
+            zorder=2.5,
         )
-        _numbered(ax, sub.loc[sub.window_id == windows[-1]], numbers, color)
+        _numbered(
+            ax,
+            sub.loc[sub.window_id == windows[-1]],
+            numbers,
+            color,
+            face_alpha=FACE_ALPHA,
+        )
         _cloud_axes(ax, *limits, xlabel=i + ncols >= len(scen), ylabel=i % ncols == 0)
         ax.set_title(f"{chr(97 + i)}) {_label(scen[i])}", loc="left")
     handles = [
-        _point(span(windows[0]), 4, "white"),
+        _point(span(windows[0]), 4, (1, 1, 1, FACE_ALPHA)),
         *(
-            [_point(", ".join(span(w) for w in windows[1:-1]), 2.5, MUTED)]
+            [
+                _point(
+                    ", ".join(span(w) for w in windows[1:-1]),
+                    2.5,
+                    (*to_rgb(MUTED), FACE_ALPHA),
+                )
+            ]
             if len(windows) > 2
             else []
         ),
-        _point(f"{span(windows[-1])} (model no.)", np.sqrt(NUMBER_AREA) * 0.75, MUTED),
+        _point(
+            f"{span(windows[-1])} (model no.)",
+            np.sqrt(NUMBER_AREA) * 0.75,
+            (*to_rgb(MUTED), FACE_ALPHA),
+        ),
+        # The legend copies colour and width from this handle onto the arrow.
+        FancyArrowPatch(
+            (0, 0),
+            (1, 0),
+            color=MUTED,
+            lw=ARROW_WIDTH,
+            label="Towards the latest period",
+        ),
     ]
     _key_column(
         fig, axes["key"], axes[names[0][0]], handles, "Period", numbers, columns
     )
+    # Arrow ends are measured in points, so they follow the final layout.
+    for ax, segments, color in arrows:
+        _draw_arrows(ax, segments, color)
     return fig
 
 
@@ -1385,6 +1518,7 @@ def _key_column(fig, key, first, handles, title, numbers, columns):
         alignment="left",
         borderaxespad=0,
         title_fontproperties={"weight": "bold", "size": FS_NOTE},
+        handler_map={FancyArrowPatch: HandlerPatch(patch_func=_arrow_handle)},
     )
     legend.get_title().set_color(INK)
     fig.canvas.draw()
@@ -1395,8 +1529,9 @@ def _key_column(fig, key, first, handles, title, numbers, columns):
 def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None):
     """DJF/MAM/JJA/SON clouds of one window with shared limits.
 
-    Each season panel draws its own variability box; the scenario legend and
-    the model key share the right-hand column.
+    Each season panel draws its own variability box; marker faces are
+    slightly translucent. The scenario legend and the model key share the
+    right-hand column.
     """
     numbers = numbers or model_numbers(models)
     paired = {season: _paired(models, season) for season in SEASONS}
@@ -1412,7 +1547,14 @@ def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None)
         ax, data = axes[season], paired[season]
         z = 3.0
         for s in scen:
-            z = _numbered(ax, data.loc[data.scenario == s], numbers, _color(s), z)
+            z = _numbered(
+                ax,
+                data.loc[data.scenario == s],
+                numbers,
+                _color(s),
+                z,
+                face_alpha=FACE_ALPHA,
+            )
         _cloud_axes(ax, *limits, box=boxes[season], xlabel=i >= 2, ylabel=i % 2 == 0)
         ax.set_title(f"{chr(97 + i)}) {season}", loc="left")
         if data.empty:
@@ -1430,7 +1572,7 @@ def seasonal_change_cloud(models, summary=None, *, scenarios=None, numbers=None)
         fig,
         axes["key"],
         axes["DJF"],
-        _scenario_handles(scen),
+        _scenario_handles(scen, FACE_ALPHA),
         "Scenario",
         numbers,
         columns,

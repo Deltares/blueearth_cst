@@ -638,12 +638,22 @@ def _cloud_rows(n_models, scenarios, windows):
     )
 
 
-def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
-    """Row 74: the earliest period is hollow, so travel along each line reads."""
-    from matplotlib.colors import to_rgba
+def _heads(ax):
+    """Combined-cloud arrows on ``ax``: (with a head, without one)."""
+    from matplotlib.patches import ArrowStyle, FancyArrowPatch
 
+    arrows = [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
+    headed = [
+        a for a in arrows if isinstance(a.get_arrowstyle(), ArrowStyle.CurveFilledB)
+    ]
+    return len(headed), len(arrows) - len(headed)
+
+
+def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
+    """Row 74: the earliest period is hollow and an arrow points to the latest."""
     from blueearth_cst.projections.projection_figures import scenario_label
     from blueearth_cst.projections.projection_suite_figures import (
+        FACE_ALPHA,
         combined_change_cloud,
     )
 
@@ -651,10 +661,19 @@ def test_combined_change_cloud_opens_the_earlier_period_and_labels_ssps():
     fig = combined_change_cloud(rows)
     panel, key = fig.axes[0], fig.axes[-1]
     faces = {tuple(c.get_facecolor()[0]) for c in panel.collections}
-    assert to_rgba("white") in faces
+    assert (1.0, 1.0, 1.0, FACE_ALPHA) in faces
+    # Translucent faces, opaque edges.
+    edged = [c for c in panel.collections if c.get_linewidths()[0] > 0]
+    assert edged and all(c.get_edgecolor()[0][3] == 1 for c in edged)
+    # Two windows: one headed arrow per model.
+    assert _heads(panel) == (2, 0)
     assert panel.get_title(loc="left") == "a) SSP1-2.6"
     labels = [t.get_text() for t in key.get_legend().get_texts()]
-    assert labels == ["2041–2060", "2081–2100 (model no.)"]
+    assert labels == [
+        "2041–2060",
+        "2081–2100 (model no.)",
+        "Towards the latest period",
+    ]
     assert scenario_label("ssp585") == "SSP5-8.5"
     plt.close(fig)
 
@@ -701,7 +720,15 @@ def test_change_clouds_number_and_key_every_model_at_scale():
     fig = combined_change_cloud(rows)
     key = next(ax for ax in fig.axes if ax.get_visible() and not ax.axison)
     labels = [t.get_text() for t in key.get_legend().get_texts()]
-    assert labels == ["2021–2040", "2041–2060", "2081–2100 (model no.)"]
+    assert labels == [
+        "2021–2040",
+        "2041–2060",
+        "2081–2100 (model no.)",
+        "Towards the latest period",
+    ]
+    # Three windows: the head sits on the last step only.
+    drawn = [ax for ax in fig.axes if ax.get_visible() and ax.axison]
+    assert all(_heads(ax) == (24, 24) for ax in drawn)
     plt.close(fig)
 
 
@@ -713,6 +740,8 @@ def test_cloud_variability_box_and_caption_follow_the_band(suite):
     fig = render_product(name, tables, record, window_id="2036-2065")
     (box,) = fig.axes[0].patches
     assert (box.get_width(), box.get_height()) == pytest.approx((8.0, 0.6))
+    # The annual cloud keeps whole-point transparency.
+    assert {c.get_alpha() for c in fig.axes[0].collections} == {0.8}
     plt.close(fig)
     text = caption(name, record, "2036-2065", {"variability_band": True})
     assert "Numbers identify models" in text and "Grey box: 90% range" in text
@@ -745,6 +774,8 @@ def test_seasonal_change_cloud_shares_limits_and_boxes_each_season(suite):
     assert len({(ax.get_xlim(), ax.get_ylim()) for ax in panels}) == 1
     assert [len(ax.patches) for ax in panels] == [1, 1, 0, 1]
     assert all({t.get_text() for t in ax.texts} == {"1", "2"} for ax in panels)
+    face = panels[0].collections[0]
+    assert face.get_facecolor()[0][3] == 0.75 and face.get_edgecolor()[0][3] == 1
     plt.close(fig)
     boxes = cloud_boxes(tables, "2036-2065", periods=("DJF", "MAM", "JJA", "SON"))
     assert boxes["JJA"] is None and boxes["DJF"] == pytest.approx((4.0, 0.3))
