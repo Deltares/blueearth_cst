@@ -148,27 +148,54 @@ def _mostly_dry(rows):
     return excluded > 0 and kept <= excluded
 
 
-def unclassified_cells(tables, window_id=""):
-    """Whether the robustness matrix hatches a cell for want of a class.
+#: Why a robustness cell has no class, in the words the matrix legend
+#: ("Excluded (…)") and the caption share. The dry rule takes precedence and
+#: keeps its own wording.
+UNCLASSIFIED_REASONS = {
+    "no_change": "no model change",
+    "no_variability": "no variability estimate",
+}
 
-    Counts shown cells only (annual and seasonal mean change), leaving the
-    dry-excluded precipitation cells to :func:`dry_shading`.
+
+def _unclassified(row):
+    """Why a cell has no robustness class, from its row ("" when it has one).
+
+    No model has a change (``n`` is 0), or models have one but none has a
+    variability estimate (``n_variability`` is 0).
+    """
+    category = row.get("robustness")
+    if isinstance(category, str) and category:
+        return ""
+    return UNCLASSIFIED_REASONS["no_variability" if row.n > 0 else "no_change"]
+
+
+def _dry_excluded(data):
+    """Precipitation cells left with at most half their scenario's largest support.
+
+    The matrix's dry rule: the dry threshold left too few models for
+    agreement to mean much. ``data`` holds one variable/quantity's rows.
+    """
+    return data.n <= 0.5 * data.groupby("scenario").n.transform("max")
+
+
+def unclassified_cells(tables, window_id=""):
+    """The reasons the robustness matrix hatches a shown cell for want of a class.
+
+    Shown cells are the annual and seasonal mean changes; dry-excluded
+    precipitation cells are left to :func:`dry_shading`, as the dry rule
+    takes precedence. Returns the reasons present, in the
+    ``UNCLASSIFIED_REASONS`` order and wording.
     """
     data = tables.get("sign_agreement", pd.DataFrame())
     if data.empty or "robustness" not in data:
-        return False
-    data = data.loc[
-        (data.window_id == window_id)
-        & (data.statistic == "mean")
-        & data.period.isin(STRIP_PERIODS)
-        & (
-            ((data.variable == "temp") & (data.quantity == "change"))
-            | ((data.variable == "precip") & (data.quantity == "change_pct"))
-        )
-    ]
-    return bool(
-        (~data.robustness.apply(lambda c: isinstance(c, str) and c != "")).any()
-    )
+        return []
+    data = data.loc[(data.window_id == window_id) & (data.statistic == "mean")]
+    temp = data.loc[(data.variable == "temp") & (data.quantity == "change")]
+    precip = data.loc[(data.variable == "precip") & (data.quantity == "change_pct")]
+    shown = pd.concat([temp, precip.loc[~_dry_excluded(precip)]])
+    shown = shown.loc[shown.period.isin(STRIP_PERIODS)]
+    found = {_unclassified(row) for _, row in shown.iterrows()}
+    return [reason for reason in UNCLASSIFIED_REASONS.values() if reason in found]
 
 
 def dry_shading(filename, tables, record, window_id=""):
@@ -1739,10 +1766,11 @@ def _conflict_cell(xy, width, height, **kw):
     return patch
 
 
-def _robustness_handles(any_excluded):
-    """Legend swatches in class order, read row-wise in two columns.
+def _robustness_handles(excluded=(), columns=2):
+    """Legend swatches in class order, read row-wise in ``columns`` columns.
 
     Labels use the IPCC AR6 WGI Atlas wording; the CSV keeps its tokens.
+    Each reason in ``excluded`` adds a hatched "Excluded (reason)" entry.
     """
     conflict = _conflict_cell((0, 0), 1, 1)
     # A thin hatch-coloured edge closes the swatch, so the hatch does not
@@ -1760,10 +1788,15 @@ def _robustness_handles(any_excluded):
         (conflict, "Conflicting signals"),
         (Patch(facecolor=NO_ROBUST_FILL), "No change or no robust signal"),
     ]
-    if any_excluded:
-        entries.append((_dry_cell((0, 0), 1, 1), "Excluded (too few models)"))
+    entries.extend(
+        (_dry_cell((0, 0), 1, 1), f"Excluded ({reason})") for reason in excluded
+    )
     # Matplotlib fills legend columns first; reorder so rows read in order.
-    order = [*range(0, len(entries), 2), *range(1, len(entries), 2)]
+    order = (
+        [*range(0, len(entries), 2), *range(1, len(entries), 2)]
+        if columns == 2
+        else range(len(entries))
+    )
     return [entries[i][0] for i in order], [entries[i][1] for i in order]
 
 
@@ -1797,7 +1830,7 @@ def agreement_matrix(agreement, scenarios=None):
     ys = [
         i + (0.45 if i and periods[0] == "annual" else 0) for i in range(len(periods))
     ]
-    any_excluded = False
+    excluded = set()
     for b, (ax, (variable, quantity, title)) in enumerate(
         zip(axes.flat, quantities, strict=True)
     ):
@@ -1826,10 +1859,11 @@ def agreement_matrix(agreement, scenarios=None):
                 ax.add_patch(
                     Rectangle((j, y), 1, 1, facecolor="white", edgecolor="white", lw=1)
                 )
-                if sparse or not category:
+                reason = "too few models" if sparse else _unclassified(row)
+                if reason:
                     # Excluded: hatched with no sign, so no direction is read
                     # into it, and not flat gray, which reads like no change.
-                    any_excluded = True
+                    excluded.add(reason)
                     ax.add_patch(_dry_cell((j + 0.04, y + 0.06), 0.92, 0.88))
                     continue
                 if category == "conflicting":
@@ -1870,27 +1904,37 @@ def agreement_matrix(agreement, scenarios=None):
         ax.grid(False)
         for spine in ax.spines.values():
             spine.set_visible(False)
-    handles, labels = _robustness_handles(any_excluded)
-    legend = fig.legend(
-        handles,
-        labels,
-        handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)},
-        loc="upper left",
-        bbox_to_anchor=(0.01, 0.995),
-        ncols=2,
-        frameon=False,
-        alignment="left",
-        handlelength=3.0,
-        handleheight=1.6,
-        fontsize=small,
-        title_fontsize=small,
-        title="Robustness of the multi-model change",
-    )
-    legend.get_title().set_color(INK)
-    # Reserve exactly the legend's height: the "outside" legend slot leaves a
-    # wide band above titles that sit over top-side tick labels.
-    legend.set_in_layout(False)
-    fig.canvas.draw()
+    reasons = [
+        reason
+        for reason in ("too few models", *UNCLASSIFIED_REASONS.values())
+        if reason in excluded
+    ]
+    # Two columns, or one where two would run past a narrow canvas.
+    for ncols in (2, 1):
+        handles, labels = _robustness_handles(reasons, ncols)
+        legend = fig.legend(
+            handles,
+            labels,
+            handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)},
+            loc="upper left",
+            bbox_to_anchor=(0.01, 0.995),
+            ncols=ncols,
+            frameon=False,
+            alignment="left",
+            handlelength=3.0,
+            handleheight=1.6,
+            fontsize=small,
+            title_fontsize=small,
+            title="Robustness of the multi-model change",
+        )
+        legend.get_title().set_color(INK)
+        # Reserve exactly the legend's height: the "outside" legend slot leaves
+        # a wide band above titles that sit over top-side tick labels.
+        legend.set_in_layout(False)
+        fig.canvas.draw()
+        if ncols == 1 or legend.get_window_extent().x1 <= fig.bbox.x1:
+            break
+        legend.remove()
     top = legend.get_window_extent().y0 / fig.bbox.height - 0.01
     fig.get_layout_engine().set(rect=(0, 0, 1, top))
     return fig

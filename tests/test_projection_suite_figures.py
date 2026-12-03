@@ -1081,6 +1081,7 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
         AGREED_FILLS,
         NO_ROBUST_FILL,
         ROBUST_FILLS,
+        _robustness_handles,
         unclassified_cells,
     )
 
@@ -1097,11 +1098,19 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
     classes = ["robust", "agreed_sign", "conflicting", "no_robust_change", ""]
     agreement.loc[temp, "robustness"] = classes
     agreement.loc[temp, "median_sign"] = "+"
+    # The unclassified temperature cell has no model change at all.
+    no_change = agreement.index[temp][-1]
+    agreement.loc[no_change, "n"] = 0
     agreement.loc[precip, "robustness"] = "robust"
     agreement.loc[precip, "median_sign"] = "−"
-    # A dry-excluded cell is hatched whatever its class.
-    agreement.loc[agreement.index[precip][0], "n"] = 0
-    assert unclassified_cells(tables, "2036-2065")
+    # A dry-excluded cell is hatched whatever its class, under the dry
+    # wording, although it has neither a class nor a model.
+    dry, unknown = agreement.index[precip][:2]
+    agreement.loc[dry, ["n", "robustness"]] = [0, ""]
+    # Models with changes, none with a variability estimate.
+    agreement.loc[unknown, "robustness"] = ""
+    reasons = ["no model change", "no variability estimate"]
+    assert unclassified_cells(tables, "2036-2065") == reasons
     fig = render_product(name, tables, record, window_id="2036-2065")
     panel_temp, panel_precip = fig.axes
     fills = [
@@ -1111,27 +1120,41 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
     ]
     assert fills == [ROBUST_FILLS["+"], AGREED_FILLS["+"], NO_ROBUST_FILL]
     assert [t.get_text() for t in panel_temp.texts] == ["+", "+"]
-    assert [t.get_text() for t in panel_precip.texts] == ["−"] * 4
+    assert [t.get_text() for t in panel_precip.texts] == ["−"] * 3
     labels = [t.get_text() for t in fig.legends[0].get_texts()]
-    assert labels == [
+    ordered = [
         "Robust signal (+ / −)",
-        "Conflicting signals",
-        "Excluded (too few models)",
         "No robust signal, models agree on sign (+ / −)",
+        "Conflicting signals",
         "No change or no robust signal",
+        "Excluded (too few models)",
+        "Excluded (no model change)",
+        "Excluded (no variability estimate)",
     ]
+    # Two columns would run past this one-scenario canvas: one column, in
+    # class order, the excluded reasons after the classes.
+    assert labels == ordered
+    # Two columns, where they fit, read row-wise in the same order.
+    _, two = _robustness_handles(["too few models", *reasons], 2)
+    assert two == [ordered[i] for i in (0, 2, 4, 6, 1, 3, 5)]
     fig.canvas.draw()
     assert fig.bbox.contains(*fig.legends[0].get_window_extent().p1)
     plt.close(fig)
-    text = caption(name, record, "2036-2065", {"unclassified": True})
+    text = caption(
+        name, record, "2036-2065", {"mostly_dry": True, "unclassified": reasons}
+    )
     for phrase in (
         "Robust signal: at least 66% of models exceed",
         "Cross-Chapter Box Atlas.1 approach C",
         "simple approach (approach B)",
         "1985–2014 interannual standard deviation",
-        "Hatched cells: no model with a variability estimate.",
+        "Hatched cells: too few models above the dry threshold or no model change "
+        "or no variability estimate.",
     ):
         assert phrase in text
+    # The dry rule takes precedence: its cell adds no "no model change".
+    agreement.loc[no_change, ["n", "robustness"]] = [3, "no_robust_change"]
+    assert unclassified_cells(tables, "2036-2065") == ["no variability estimate"]
 
 
 def test_agreement_scale_uses_one_half_of_the_ar6_map_when_one_sign_occurs():

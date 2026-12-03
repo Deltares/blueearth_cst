@@ -656,10 +656,13 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   in the paler 80–90% tint with a dark sign; conflicting signals white with gray cross-hatching; no
   change or no robust signal neutral gray without a sign. Legend labels use this IPCC AR6 WGI Atlas
   wording while the CSV keeps its tokens (`robust`, `agreed_sign`, `conflicting`,
-  `no_robust_change`). The legend is a 2 × 2 grid read row-wise in that order; the
-  conflicting swatch has a thin hatch-coloured edge. Hatch precipitation cells retaining at most half
-  the scenario's models, and cells with no class (no model with a variability half-width), omit sign
-  and add `Excluded (too few models)` to the legend; the dry rule takes precedence. Counts and shares
+  `no_robust_change`). The legend is a 2 × 2 grid read row-wise in that order, falling back to one
+  column only where two would run past a narrow canvas; the conflicting swatch has a thin
+  hatch-coloured edge. Hatch precipitation cells retaining at most half the scenario's models
+  (`Excluded (too few models)`; this dry rule takes precedence) and cells with no class, omitting the
+  sign. A cell without a class gives its reason from its row, in the same words in the legend and the
+  caption: `Excluded (no model change)` when no model has a change (`n` 0), `Excluded (no variability
+  estimate)` when models have one but none a variability half-width (`n_variability` 0). Counts and shares
   stay in the table. Robustness is neither probability nor significance; the caption gives the class
   definitions, the AR6 approach C names and the split of its no change or no robust signal class by
   the approach B 80% sign criterion.

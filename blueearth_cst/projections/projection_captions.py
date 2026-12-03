@@ -226,13 +226,14 @@ def caption(filename, record, window_id="", counts=None):
                 f"alone{', per season' if seasonal else ''}."
             )
     elif filename == "sign-agreement.png":
+        # The reasons for cells without a class come in the legend's words.
         hatched = [
-            reason
-            for reason, flag in (
-                ("too few models above the dry threshold", counts.get("mostly_dry")),
-                ("no model with a variability estimate", counts.get("unclassified")),
-            )
-            if flag
+            *(
+                ["too few models above the dry threshold"]
+                if counts.get("mostly_dry")
+                else []
+            ),
+            *counts.get("unclassified", []),
         ]
         text = [
             "Robustness of the multi-model median change in temperature (a) and "
