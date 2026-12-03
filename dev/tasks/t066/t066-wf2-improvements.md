@@ -43,7 +43,7 @@ Open after batch one: the WF2 analysis record enters the delta-change collection
 
 ## Work location
 
-Batch one landed on local `main` on 2026-12-03 as the twenty commits `841dee73` to `7df0ce7e` (merge `e92ed80c`); it is not pushed. The branch was rebased for landing, so the pre-landing hashes cited in this note (`ffc66bc2` to `200bbaa2`, including the tested commits) name the same changes in the same order but are no longer in history. Within the landed range, the layout-freeze and large-ensemble commits render a clipped Period legend on their own until "Reserve the WF2 cloud key legend's width before freezing the layout". `session-2` is parked and `feat/t066` is deleted; a later batch starts a new session.
+Batch one landed on local `main` on 2026-12-03 as `841dee73` to `7df0ce7e` (merge `e92ed80c`), not pushed. Landing rebased the branch, so the earlier hashes in this note name the same twenty changes in order but are no longer in history. `session-2` is parked; a later batch starts a new session.
 
 ## Evidence
 
@@ -53,4 +53,4 @@ Tested at `f3b18268`: the same `test-fast` invocation, 6587 passed, 25 skipped, 
 
 Tested at `200bbaa2`: the same `test-fast` invocation, 6610 passed, 25 skipped, 1 xfailed, 1 failed (the same `test_snake_utils` case). Method pins are current. The 1° remap was recomputed twice independently of the package: on synthetic grids by the reviewer and on the Ruhr fields by the coordinator, which agree with `remap_by_overlap` to 3.6e-15 and reproduce the hatching of the 2081–2100 precipitation maps. On the Ruhr tables `sign_agreement` is unchanged by the majority rule (exact frame equality, 1496 × 26). Against the `68f03143` render only the five change clouds differ; the matrices, agreement maps and captions are pixel-identical.
 
-Landing gate at `7df0ce7e` (the rebased tip, run by `task-land --verify` in the session): `test-fast` with 4 workers and pytest's default scratch, 6611 passed, 25 skipped, 1 xfailed, none failed. The earlier `test_snake_utils` failure came from the explicit `--basetemp` behind the task link, not from the code. The merged tree equals the verified one.
+Landing gate at `7df0ce7e` (the rebased tip, run by `task-land --verify` in the session): `test-fast` with 4 workers and pytest's default scratch, 6611 passed, 25 skipped, 1 xfailed, none failed. The earlier `test_snake_utils` failure came from the explicit `--basetemp` behind the task link, not from the code. The merged tree equals the verified one. When bisecting the landed range, note that the layout-freeze and large-ensemble commits render a clipped Period legend until "Reserve the WF2 cloud key legend's width before freezing the layout".
