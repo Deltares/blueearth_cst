@@ -143,8 +143,8 @@ Results are saved under `data/climate/projections/<ensemble>/` in the output dir
   latitude–longitude grid, AR6's grid for CMIP6 ensemble maps; a model contributes to a cell its finite
   native cells cover by at least half. Colour is the multi-model median where at least three models
   contribute; hatching marks cells where fewer than 80% of them share the median's sign (IPCC AR6 WGI Atlas
-  simple approach, "low model agreement"). The map is computed at render time and adds nothing to the
-  retained grids.
+  simple approach, "low model agreement"). The map is computed when figures are drawn and adds nothing
+  to the saved native-grid changes.
 - Temperature–precipitation change clouds number each model, with a key beside the plot, and show the range
   expected from interannual variability alone as a grey box. Each window has an annual and a four-season
   cloud; the full-period cloud has one panel per scenario.
@@ -214,8 +214,8 @@ analysis finished successfully.
   change or no robust signal: the IPCC AR6 WGI Cross-Chapter Box Atlas.1 approach C classes, with its
   no change or no robust signal class split by the 80% sign criterion of the AR6 simple approach
   (approach B). Each model's variability is the 90% range of its mean change from the detrended
-  reference-period standard deviation, not a pre-industrial control. They describe consistency, not significance or independent evidence,
-  because related models are counted separately.
+  reference-period standard deviation, not a pre-industrial control. They describe consistency, not
+  significance or independent evidence, because related models are counted separately.
 - **Dry periods and sparse ensembles.** Percentage changes exclude reference precipitation below
   the dry threshold (default 0.1 mm/day); CV also excludes dry future means. Hatching flags periods
   where at least half the models are excluded by this criterion, and affected summary plots omit
