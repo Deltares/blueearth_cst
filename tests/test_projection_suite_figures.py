@@ -1021,6 +1021,69 @@ def test_spatial_maps_are_omitted_for_basins_few_native_cells_cover(suite, tmp_p
     )
 
 
+def _cells_over_loop(xs, ys, basin):
+    """The native-cell count's former per-box loop, kept as the parity reference."""
+    from shapely.geometry import box
+
+    mask = np.zeros((len(ys) - 1, len(xs) - 1), dtype=bool)
+    for i in range(len(xs) - 1):
+        for j in range(len(ys) - 1):
+            cell = box(
+                min(xs[i], xs[i + 1]),
+                min(ys[j], ys[j + 1]),
+                max(xs[i], xs[i + 1]),
+                max(ys[j], ys[j + 1]),
+            )
+            mask[j, i] = basin.intersection(cell).area > 1e-9 * cell.area
+    return mask
+
+
+def test_basin_cells_match_the_per_box_overlap_rule():
+    """Drawn boxes with positive overlap: touching boxes, holes, any order."""
+    from shapely.geometry import MultiPolygon, Polygon, box
+
+    from blueearth_cst.projections.gcm_diagnostic_figures import (
+        _cells_over,
+        basin_cells,
+    )
+    from blueearth_cst.projections.grid_weights import midpoint_edges
+
+    # Edges at whole degrees: the basin's west and north sides lie on box
+    # edges, so the boxes beyond them only touch it.
+    touching = box(6.0, 50.3, 7.4, 52.0)
+    ring = Polygon(
+        [(4.2, 48.1), (9.7, 48.4), (9.1, 53.6), (4.6, 53.2)],
+        [[(6.1, 50.1), (7.9, 50.2), (7.6, 51.8), (6.3, 51.7)]],
+    )
+    islands = MultiPolygon([box(4.05, 49.05, 4.6, 49.4), box(8.2, 52.1, 9.9, 53.9)])
+    grids = [
+        (np.arange(3.0, 11.0), np.arange(47.0, 55.0)),  # whole-degree edges
+        (np.arange(3.5, 11.0, 1.875), np.array([47.6, 49.4, 51.3, 53.1, 54.9])),
+        (np.arange(3.25, 11.0, 0.5), np.arange(54.75, 47.0, -0.5)),  # N->S
+    ]
+    for basin in (touching, ring, islands):
+        for lon, lat in grids:
+            xs, ys = midpoint_edges(lon), midpoint_edges(lat)
+            expected = _cells_over_loop(xs, ys, basin)
+            assert np.array_equal(_cells_over(xs, ys, basin), expected)
+            field = _field(lon, lat, np.zeros((len(lat), len(lon))))
+            assert basin_cells(field, basin) == expected.sum()
+    # The touching case is exercised: boxes sharing only an edge drop out.
+    xs, ys = np.arange(3.0, 11.0), np.arange(47.0, 55.0)
+    assert _touches_a_box(touching, xs, ys) and _cells_over(xs, ys, touching).sum() == 4
+
+
+def _touches_a_box(basin, xs, ys):
+    """Whether some box between the edges touches ``basin`` without overlapping."""
+    from shapely.geometry import box
+
+    return any(
+        basin.touches(box(xs[i], ys[j], xs[i + 1], ys[j + 1]))
+        for i in range(len(xs) - 1)
+        for j in range(len(ys) - 1)
+    )
+
+
 def _field(lon, lat, values):
     return xr.DataArray(
         np.asarray(values, dtype=float),

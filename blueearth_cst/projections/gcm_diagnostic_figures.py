@@ -78,20 +78,25 @@ def _dims(field):
 def _cells_over(xs, ys, basin) -> np.ndarray:
     """(lat, lon) mask of the boxes between edges ``xs``/``ys`` overlapping ``basin``.
 
-    A box only touching the outline does not count.
+    A box only touching the outline does not count: the overlap area must
+    exceed ``1e-9`` of the box. Only boxes crossing the outline need that
+    area; boxes inside it count and boxes clear of it do not.
     """
-    from shapely.geometry import box
+    import shapely
 
-    mask = np.zeros((len(ys) - 1, len(xs) - 1), dtype=bool)
-    for i in range(len(xs) - 1):
-        for j in range(len(ys) - 1):
-            cell = box(
-                min(xs[i], xs[i + 1]),
-                min(ys[j], ys[j + 1]),
-                max(xs[i], xs[i + 1]),
-                max(ys[j], ys[j + 1]),
-            )
-            mask[j, i] = basin.intersection(cell).area > 1e-9 * cell.area
+    def bounds(edges):
+        edges = np.asarray(edges, dtype=float)
+        return np.minimum(edges[:-1], edges[1:]), np.maximum(edges[:-1], edges[1:])
+
+    (x0, x1), (y0, y1) = bounds(xs), bounds(ys)
+    boxes = shapely.box(
+        x0[None, :], y0[:, None], x1[None, :], y1[:, None]
+    )  # (lat, lon)
+    shapely.prepare(basin)  # in place; speeds the predicates, changes nothing else
+    mask = shapely.intersects(basin, boxes)
+    edge = mask & ~shapely.contains_properly(basin, boxes)
+    overlap = shapely.area(shapely.intersection(boxes[edge], basin))
+    mask[edge] = overlap > 1e-9 * shapely.area(boxes[edge])
     return mask
 
 
