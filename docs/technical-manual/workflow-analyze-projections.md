@@ -218,7 +218,10 @@ analysis finished successfully.
   no change or no robust signal class split by the 80% sign criterion of the AR6 simple approach
   (approach B). Each model's variability is the 90% range of its mean change from the detrended
   reference-period standard deviation, not a pre-industrial control. They describe consistency, not
-  significance or independent evidence, because related models are counted separately.
+  significance or independent evidence, because related models are counted separately. A cell is
+  classed only when more than half of its models with a change also have a variability range
+  (`n_variability` > `n` / 2); otherwise `robustness` is empty, `exceed_fraction` is still reported,
+  and the figure hatches the cell as excluded.
 - **Dry periods and sparse ensembles.** Percentage changes exclude reference precipitation below
   the dry threshold (default 0.1 mm/day); CV also excludes dry future means. Hatching flags periods
   where at least half the models are excluded by this criterion, and affected summary plots omit

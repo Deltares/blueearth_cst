@@ -344,3 +344,46 @@ def test_robustness_classes_use_each_models_own_variability():
     # Without half-widths the table keeps its columns and assigns no class.
     plain = analysis.sign_agreement(pd.DataFrame(rows))
     assert plain.robustness.eq("").all() and plain.n_variability.eq(0).all()
+
+
+@pytest.mark.parametrize(
+    ("n", "estimated", "exceed", "expected"),
+    [
+        (12, 1, 1, ""),
+        (12, 5, 4, ""),
+        (12, 6, 6, ""),  # equality: exactly half is not a majority
+        (12, 7, 5, "robust"),
+        (3, 3, 2, "robust"),
+        (2, 2, 2, "robust"),
+    ],
+)
+def test_a_cell_is_classed_only_when_most_models_have_a_variability_estimate(
+    n, estimated, exceed, expected
+):
+    """``n_variability > n / 2``; the exceedance share stays as computed."""
+    base = {
+        "window_id": "2041-2060",
+        "reference_start": 1995,
+        "reference_end": 2014,
+        "future_start": 2041,
+        "future_end": 2060,
+        "scenario": "ssp585",
+        "period": "annual",
+        "variable": "temp",
+        "statistic": "mean",
+        "quantity": "change",
+        "units": "degC",
+        "family": "F",
+    }
+    # Every model warms (sign share 1); estimated models exceed a half-width
+    # of 1 with a change of 2, the rest stay inside it with 0.5.
+    values = [2.0] * exceed + [0.5] * (n - exceed)
+    halves = [1.0] * estimated + [np.nan] * (n - estimated)
+    rows = [dict(base, model=f"M/{i}", value=v) for i, v in enumerate(values)]
+    variability = [
+        dict(base, model=f"M/{i}", noise_halfwidth=h) for i, h in enumerate(halves)
+    ]
+    row = analysis.sign_agreement(pd.DataFrame(rows), pd.DataFrame(variability)).iloc[0]
+    assert (row.n, row.n_variability) == (n, estimated)
+    assert row.exceed_fraction == pytest.approx(exceed / estimated)
+    assert row.robustness == expected

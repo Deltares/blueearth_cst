@@ -42,6 +42,11 @@ NULL_SEED = 20261007
 #: own variability half-width, and the share sharing the median sign.
 ROBUST_EXCEED_FRACTION = 0.66
 ROBUST_SIGN_FRACTION = 0.80
+#: A cell is classed only when more than this share of its models with a
+#: change also have a variability half-width (``n_variability > n / 2``):
+#: with at most half, too few models carry the exceedance share. The
+#: matrix's dry rule uses the same "at most half the models" threshold.
+MIN_VARIABILITY_SHARE = 0.5
 AGREEMENT_BANDS = {
     ("temp", "change"): 0.5,
     ("precip", "change_pct"): 5.0,
@@ -711,9 +716,16 @@ def signs_agree(share):
     return bool(np.isfinite(share) and share >= ROBUST_SIGN_FRACTION)
 
 
-def _robustness(fraction, exceed_fraction):
+def has_variability_majority(n_variability, n):
+    """Whether more than ``MIN_VARIABILITY_SHARE`` of ``n`` models have a half-width."""
+    return n_variability > MIN_VARIABILITY_SHARE * n
+
+
+def _robustness(fraction, exceed_fraction, n_variability, n):
     """Class of one cell from its sign and exceedance shares ("" if none)."""
-    if not np.isfinite(exceed_fraction):
+    if not np.isfinite(exceed_fraction) or not has_variability_majority(
+        n_variability, n
+    ):
         return ""
     agreed = signs_agree(fraction)
     if exceed_fraction >= ROBUST_EXCEED_FRACTION:
@@ -726,9 +738,11 @@ def sign_agreement(models, variability=None):
 
     ``variability`` holds each model's ``noise_halfwidth`` per cell
     (:func:`model_variability`). The exceedance share uses the models with
-    both a finite change and a finite half-width (``n_variability``); a cell
-    with none has no class. The sign share is ``fraction`` over all models.
-    Small-change bands are display heuristics.
+    both a finite change and a finite half-width (``n_variability``). A cell
+    has a class only when more than half its ``n`` models with a change have
+    a half-width (:func:`has_variability_majority`); otherwise ``robustness``
+    is empty and ``exceed_fraction`` stays as computed. The sign share is
+    ``fraction`` over all models. Small-change bands are display heuristics.
     """
     if variability is not None:
         models = models.merge(
@@ -794,7 +808,9 @@ def sign_agreement(models, variability=None):
                 else False,
                 "n_variability": int(known.sum()),
                 "exceed_fraction": exceed,
-                "robustness": _robustness(fraction, exceed),
+                "robustness": _robustness(
+                    fraction, exceed, int(known.sum()), len(values)
+                ),
             }
         )
     return pd.DataFrame(rows, columns=columns)

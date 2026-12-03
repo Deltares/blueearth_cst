@@ -1170,9 +1170,9 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
     # wording, although it has neither a class nor a model.
     dry, unknown = agreement.index[precip][:2]
     agreement.loc[dry, ["n", "robustness"]] = [0, ""]
-    # Models with changes, none with a variability estimate.
+    # Models with changes, at most half of them with a variability estimate.
     agreement.loc[unknown, "robustness"] = ""
-    reasons = ["no model change", "no variability estimate"]
+    reasons = ["no model change", "too few models with a variability estimate"]
     assert unclassified_cells(tables, "2036-2065") == reasons
     fig = render_product(name, tables, record, window_id="2036-2065")
     panel_temp, panel_precip = fig.axes
@@ -1192,7 +1192,7 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
         "No change or no robust signal",
         "Excluded (too few models)",
         "Excluded (no model change)",
-        "Excluded (no variability estimate)",
+        "Excluded (too few models with a variability estimate)",
     ]
     # Two columns would run past this one-scenario canvas: one column, in
     # class order, the excluded reasons after the classes.
@@ -1212,12 +1212,14 @@ def test_robustness_matrix_draws_classes_and_hatches_unclassified(suite):
         "simple approach (approach B)",
         "1985–2014 interannual standard deviation",
         "Hatched cells: too few models above the dry threshold or no model change "
-        "or no variability estimate.",
+        "or too few models with a variability estimate.",
     ):
         assert phrase in text
     # The dry rule takes precedence: its cell adds no "no model change".
     agreement.loc[no_change, ["n", "robustness"]] = [3, "no_robust_change"]
-    assert unclassified_cells(tables, "2036-2065") == ["no variability estimate"]
+    assert unclassified_cells(tables, "2036-2065") == [
+        "too few models with a variability estimate"
+    ]
 
 
 def test_agreement_scale_uses_one_half_of_the_ar6_map_when_one_sign_occurs():

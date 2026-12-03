@@ -153,20 +153,21 @@ def _mostly_dry(rows):
 #: keeps its own wording.
 UNCLASSIFIED_REASONS = {
     "no_change": "no model change",
-    "no_variability": "no variability estimate",
+    "few_variability": "too few models with a variability estimate",
 }
 
 
 def _unclassified(row):
     """Why a cell has no robustness class, from its row ("" when it has one).
 
-    No model has a change (``n`` is 0), or models have one but none has a
-    variability estimate (``n_variability`` is 0).
+    No model has a change (``n`` is 0), or models have one but at most half
+    of them have a variability estimate (the analysis majority rule,
+    ``has_variability_majority``).
     """
     category = row.get("robustness")
     if isinstance(category, str) and category:
         return ""
-    return UNCLASSIFIED_REASONS["no_variability" if row.n > 0 else "no_change"]
+    return UNCLASSIFIED_REASONS["few_variability" if row.n > 0 else "no_change"]
 
 
 def _dry_excluded(data):

@@ -353,8 +353,9 @@ def prepare_tables(
             "robustness": {
                 "exceed_fraction": analysis.ROBUST_EXCEED_FRACTION,
                 "sign_fraction": analysis.ROBUST_SIGN_FRACTION,
+                "min_variability_share": analysis.MIN_VARIABILITY_SHARE,
                 "variability": "each model's 90% half-width of the mean change from its detrended reference-period interannual SD (model_variability)",
-                "classes": "robust: both shares met; agreed_sign: sign share only; conflicting: exceedance share only; no_robust_change: neither; empty: no model with a finite change and half-width",
+                "classes": "robust: both shares met; agreed_sign: sign share only; conflicting: exceedance share only; no_robust_change: neither; empty: at most half the models with a finite change also have a finite half-width",
                 "basis": "IPCC AR6 WGI Atlas approach C, plus the agreed_sign class",
             },
             "null_band": {

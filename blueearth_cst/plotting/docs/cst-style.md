@@ -661,8 +661,9 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   hatch-coloured edge. Hatch precipitation cells retaining at most half the scenario's models
   (`Excluded (too few models)`; this dry rule takes precedence) and cells with no class, omitting the
   sign. A cell without a class gives its reason from its row, in the same words in the legend and the
-  caption: `Excluded (no model change)` when no model has a change (`n` 0), `Excluded (no variability
-  estimate)` when models have one but none a variability half-width (`n_variability` 0). Counts and shares
+  caption: `Excluded (no model change)` when no model has a change (`n` 0), `Excluded (too few models
+  with a variability estimate)` when models have one but at most half of them a variability half-width
+  (`n_variability` ≤ `n` / 2, the analysis majority rule). Counts and shares
   stay in the table. Robustness is neither probability nor significance; the caption gives the class
   definitions, the AR6 approach C names and the split of its no change or no robust signal class by
   the approach B 80% sign criterion.
