@@ -106,7 +106,7 @@ projection runs only.
 
 ### Monthly factors
 
-Daily forcing, including historical override files, uses interval-end timestamps. The midnight stamp on February 1 describes January 31 and receives January's factors. Generation selects the inclusive reference window in calendar days and retains the interval-end timestamps in the series passed to WF4.
+Daily forcing, including historical override files, uses interval-end timestamps. The midnight stamp on February 1 describes January 31 and receives January's factors. Generation selects the inclusive reference window in calendar days and retains the interval-end timestamps in the series passed to hydrological simulation.
 
 For calendar month *m* and each historical grid cell, the projection analysis monthly kernel supplies the
 temperature offset (future minus reference mean) and the precipitation ratio (future divided by reference

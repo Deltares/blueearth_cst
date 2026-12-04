@@ -42,7 +42,7 @@ availability.
   `config/_engine/snapshots/<workflow>/`.
 - A snapshot of the current generation holds only its `run_record.yml`, because the readable copy holds its
   sources; a superseded generation's snapshot holds its sources, which are then their only copy.
-- Scenario generation and hydrological simulation captures belong to their collection/experiment.
+- Scenario generation and hydrological simulation captures belong to their scenario set or experiment.
 
 Edit source YAML, never generated archives. Archives preserve exact source bytes, resolved paths and
 relevant input references; recording them does not copy external datasets.
@@ -69,7 +69,7 @@ The argument owners are `scripts/run_workflows.py`, `scripts/run_workflow.py` an
 | `--cores` | Positive integer, default 3 |
 | `--new-experiment` | Request the next experiment allocation |
 | `--note` | Optional experiment note on the all-workflow and hydrological simulation run commands |
-| `--recover-reservation` | Request guarded reservation recovery on those same run commands |
+| `--recover-reservation` | Request guarded recovery of an interrupted experiment number allocation on those same run commands |
 | `--dry-run` | Direct hydrological simulation option; all-workflow execution forwards it after `--` |
 | `--forceall` | Direct hydrological simulation option or forwarded execution flag; does not bypass checks of the recorded inputs |
 
@@ -101,8 +101,8 @@ simulation execution flags are limited to an allowlist; arbitrary config or targ
 
 After a failed or interrupted attempt, existing files remain evidence rather than proof of readiness. A
 mismatch with the recorded inputs calls for a separate experiment; forced scheduling never makes incompatible
-inputs equivalent. Reservation recovery is guarded; it is not a general overwrite switch, nor a repair tool
-for partial weather generation or damaged model-response files.
+inputs equivalent. Recovery of an experiment number allocation is guarded; it is not a general overwrite
+switch, nor a repair tool for partial weather generation or damaged model-response files.
 
 ## Run status and elapsed time {#timing-and-attempt-lifecycle}
 

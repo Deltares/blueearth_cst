@@ -38,14 +38,14 @@ To keep ERA5 orography reads local, stage the original `era5_orography_2018.nc` 
 pixi run python dev/scripts/staging/write_staged_catalog.py --orography-file <staged-netcdf> --output <case-directory>/local-orography.yml
 ```
 
-List `local-orography.yml` last in the case's `project.catalog` stack. The overlay binds `era5_orography` to the supplied file, with the original geopotential-to-elevation conversion and a single file URI. Workflows using that source resolve it through the same catalog stack. WF4 copies the selected input into its retained preparation. A missing file fails at the local path. Other catalog sources keep their configured locations.
+List `local-orography.yml` last in the case's `project.catalog` stack. The overlay binds `era5_orography` to the supplied file, with the original geopotential-to-elevation conversion and a single file URI. Workflows using that source resolve it through the same catalog stack. Hydrological simulation copies the selected input into its retained preparation. A missing file fails at the local path. Other catalog sources keep their configured locations.
 
 ## Choosing, replacing, and recording sources {#choosing-replacing-and-recording-sources}
 
 HydroMT catalogs allow a project to name alternative data products without embedding file paths in the
 workflow. A substitute must still provide the variables, units, geometry, temporal coverage, and
 HydroMT-readable structure expected by the model setup. Changing a source can require rebuilding the model or
-regenerating the weather collection before results are comparable.
+regenerating the scenario set before results are comparable.
 
 Record the catalog and entry names, source product and version, spatial resolution, temporal windows,
 any local preprocessing and observation series used for evaluation. Keep them with run records when

@@ -1,5 +1,5 @@
 ---
-title: "WF3 — Generate scenarios"
+title: "Climate-scenario generation"
 format: html
 ---
 
