@@ -59,7 +59,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "fa1ff2760c3937c5d538a8ea954fc2d7b10fa25c9b133e4b61c740274784f94b",
+      "closure_sha256": "bcbc462d6d4646532302c1978b2d302a7ff09de88444bf018db029a53eebdc55",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -75,7 +75,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "610933c9ddd1a223e0c1b59616e11a04cb85ec93ba62e89d6a2b83a2cbb78908"
+          "sha256": "252b19a0dd8488416d3bf983c68dce67628f7f6d7654629b2aadaac537a76968"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "8b5b73e0b42e91aabd2ff09e262a00b9e95d1b6477cb418e20d789c4f93b7237"
+          "sha256": "8c8106673a9d1f572a54e16e6ca69abbcac1029d243609425891823a565f5a23"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -128,7 +128,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "catalog chunk alignment keeps per-source roots (t065, fixes t046)"
+        "reason": "Admit comparison-only catalog rainfall and record external weather-role file identities without changing existing extraction arithmetic"
       },
       "revision": 3
     },

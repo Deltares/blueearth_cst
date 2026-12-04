@@ -112,6 +112,92 @@ def test_a_declared_entry_is_admitted_by_composition_only(tmp_path, catalog):
         resolve_climate_forcing(climate, required=True, catalog_sources=set())
 
 
+def test_catalog_comparison_extracts_native_precipitation_only(
+    tmp_path, catalog, reads
+):
+    radar(tmp_path / "radar.nc")
+    project_catalog = with_entry(catalog, tmp_path)
+    job = _radar_job(tmp_path / "trial" / "outputs", project_catalog)
+    job.params.forcing_required = False
+    del job.output.oro_nc
+    store = _run(job)
+
+    assert reads == [ENTRY]
+    assert not (store / "orography.nc").exists()
+    with xr.open_dataset(store / "extract_historical.nc") as data:
+        assert set(data.data_vars) - {"spatial_ref"} == {"precip"}
+        assert data.precip.attrs["units"] == "mm/day"
+        source = xr.open_dataset(tmp_path / "radar.nc")
+        expected = source.rain.sel(time=data.time).sel(
+            lat=data.latitude, lon=data.longitude, method="nearest"
+        )
+        np.testing.assert_allclose(data.precip.values, expected.values)
+        source.close()
+
+
+@pytest.mark.parametrize("pet_mode", ["computed", "direct"])
+def test_catalog_temperature_and_pet_share_daily_admission_and_reuse(
+    tmp_path, catalog, reads, pet_mode
+):
+    import yaml
+
+    document = yaml.safe_load(catalog.read_text(encoding="utf-8"))
+    temp_name = "regional_weather"
+    temp_file = tmp_path / "regional_weather.nc"
+    with xr.open_dataset(catalog.parent / "era5.nc") as weather:
+        weather = weather.assign(temp=xr.full_like(weather.temp, 12.0))
+        weather.to_netcdf(temp_file)
+    document[temp_name] = {**document["era5"], "uri": temp_file.as_posix()}
+    project_catalog = tmp_path / "project.yml"
+    project_catalog.write_text(yaml.safe_dump(document), encoding="utf-8")
+    forcing = {
+        "temp_pet_source": temp_name,
+        "orography_source": "era5_orography",
+        "temp_correction": False,
+    }
+    external = [temp_name]
+    if pet_mode == "direct":
+        forcing["pet"] = {"mode": "direct", "source": "pet_source"}
+        external.insert(0, "pet_source")
+    first = tmp_path / "first" / "outputs"
+    store = _run(_job(first, project_catalog, LARGE, forcing=forcing))
+    with xr.open_dataset(store / "extract_historical.nc") as data:
+        np.testing.assert_allclose(data.temp, 12.0)
+        if pet_mode == "direct":
+            with xr.open_dataset(catalog.parent / "pet.nc") as pet:
+                expected = pet.pet.sel(time=data.time).sel(
+                    latitude=data.latitude, longitude=data.longitude, method="nearest"
+                )
+                np.testing.assert_allclose(data.pet, expected)
+    record = json.loads((store / data_reuse.RECORD_RELPATH).read_text())
+    assert record["external"] == {"catalog_sources": external}
+    assert all(record["bindings"][source]["external_files"] for source in external)
+
+    reads.clear()
+    _run(
+        _job(
+            tmp_path / "same" / "outputs",
+            project_catalog,
+            SMALL,
+            forcing=forcing,
+            reuse_from=[first],
+        )
+    )
+    assert reads == []
+    stat = temp_file.stat()
+    os.utime(temp_file, ns=(stat.st_atime_ns, stat.st_mtime_ns + 10**9))
+    _run(
+        _job(
+            tmp_path / "edited" / "outputs",
+            project_catalog,
+            SMALL,
+            forcing=forcing,
+            reuse_from=[first],
+        )
+    )
+    assert temp_name in reads
+
+
 def test_the_entry_is_extracted_with_companions_and_recorded_external(
     tmp_path, catalog, reads
 ):

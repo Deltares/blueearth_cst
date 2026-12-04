@@ -714,6 +714,45 @@ def test_no_store_job_reads_its_script_from_a_loop_variable(tmp_path, executed):
 
 
 @pytest.mark.workflow_contract
+@pytest.mark.parametrize("default", ["era5", "radar_qpe"])
+def test_wf0_and_wf1_share_declared_catalog_producers(tmp_path, default):
+    import yaml
+
+    overlay = tmp_path / "radar.yml"
+    entry = {
+        "data_type": "RasterDataset",
+        "driver": {"name": "raster_xarray"},
+        "uri": "radar_qpe.nc",
+        "metadata": {"time_label": "interval_end", "crs": 4326},
+    }
+    overlay.write_text(yaml.safe_dump({"radar_qpe": entry}), encoding="utf-8")
+    cfg = set_forcings(
+        load_composed_config(CONFIG_FN), ["era5", "radar_qpe"], default=default
+    )
+    base = cfg["project"]["catalog"]
+    cfg["project"]["catalog"] = [
+        *(base if isinstance(base, list) else [base]),
+        overlay.as_posix(),
+    ]
+    if default == "radar_qpe":
+        cfg["climate"]["forcings"]["radar_qpe"]["temp_correction"] = False
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_catalog_sources")
+
+    wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
+    wf1 = _parse_workflow("build_model.smk", cfg_path)
+    candidate = _wf0_rule(wf0, "radar_qpe")
+    shared = _store_producer(wf1, str(candidate.output.climate_nc))
+    assert _iofile_signature(candidate.input) == _iofile_signature(shared.input)
+    assert _iofile_signature(candidate.output) == _iofile_signature(shared.output)
+    assert _params_signature(candidate.params) == _params_signature(shared.params)
+    assert ("oro_nc" in candidate.output.keys()) == (default == "radar_qpe")
+    if default == "era5":
+        assert candidate.params.forcing_required is False
+    else:
+        assert candidate.params.forcing["temp_correction"] is False
+
+
+@pytest.mark.workflow_contract
 def test_wf0_rejects_an_unsupported_candidate_source(tmp_path):
     """An unsupported candidate fails at PARSE time, naming the config key.
 

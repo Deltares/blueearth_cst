@@ -80,7 +80,7 @@ climate:
     chirps:
       # Select the precipitation forcing dataset. Input: era5 | chirps | chirps_global | eobs.
       precip_source: chirps
-      # Select the temperature and PET dataset. Input: era5 (default) | eobs.
+      # Select the weather companion. Input: era5 (default) | eobs | canonical daily entry.
       temp_source: era5
 
     # The base catalog includes E-OBS v31.0e. For E-OBS temperature and PET, use
@@ -94,10 +94,14 @@ climate:
     #   press_correction: true
     #   pet: {mode: computed, method: debruin}   # ERA5: debruin | makkink. E-OBS: makkink.
 
-    # Your own daily precipitation product: name its project.catalog entry (listed
-    # first, with metadata.time_label: interval_end and mm/day values).
+    # Compare or use a project.catalog rainfall entry with daily mm/day values
+    # and metadata.time_label: interval_end. A custom temperature or direct PET
+    # entry uses the same interval convention and canonical units for its role.
     # radar:
     #   precip_source: radar_qpe
+    #   temp_source: regional_weather
+    #   orography_source: regional_orography
+    #   pet: {mode: direct, source: regional_pet}
 
     # A store prepared elsewhere (another trial's data/climate/historical/<store>/)
     # can supply a set's data instead of the catalog; it is checked, not trusted.

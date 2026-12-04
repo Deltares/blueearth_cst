@@ -9,6 +9,12 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Compare daily rainfall from declared project-catalog entries in WF0. Historical forcing also admits canonical daily temperature companions and direct PET from project catalogs, with source-file records for reuse.
+
+- Generate a case catalog overlay that resolves ERA5 orography from a staged local netCDF file.
+
+- Fix daily historical coverage and monthly factor selection for WF3 delta-change collections. The corrected method creates a new collection when regenerated.
+
 - Add WF2 diagnostics for local climate at IPCC global warming levels and the historical seasonal cycle against available E-OBS basin observations. Use IPCC AR6 colour ramps for both native-grid temperature and precipitation changes.
 
 - Add a WF2 figure and source table partitioning the spread in annual precipitation and temperature changes across models and scenarios.

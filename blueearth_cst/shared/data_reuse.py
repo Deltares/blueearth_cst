@@ -280,13 +280,18 @@ def store_record(
     bindings = bindings_from_catalog_files(catalogs, names)
     if bindings is None:
         return None
-    external = {}
-    if is_catalog_source(recipe.precip_source) and bindings.get(recipe.precip_source):
-        # User data may change in place under one locator; its files then
-        # differ in size or modification time and the binding stops matching.
-        binding = bindings[recipe.precip_source]
+    external_names = sorted(
+        name
+        for name in {recipe.precip_source, recipe.temp_pet_source, recipe.pet_source}
+        if name is not None and bindings.get(name) and is_catalog_source(name)
+    )
+    for name in external_names:
+        # A file edited in place can invalidate reuse through any weather role.
+        binding = bindings[name]
         binding["external_files"] = catalog_file_signature(binding["uri"])
-        external = {"external": {"catalog_sources": [recipe.precip_source]}}
+    external = (
+        {"external": {"catalog_sources": external_names}} if external_names else {}
+    )
     return {
         **external,
         "schema": RECORD_SCHEMA,

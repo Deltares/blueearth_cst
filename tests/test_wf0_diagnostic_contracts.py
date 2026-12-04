@@ -300,8 +300,11 @@ def test_sensitivity_omission_is_left_to_the_comparison(compared, expected):
     assert _reported_by_comparison(shorter, ["era5"]) is False
 
 
-def test_comparison_split_tables_and_single_temperature_carrier_render(tmp_path):
-    sources = ["era5", "chirps"]
+@pytest.mark.parametrize("rainfall_source", ["chirps", "radar_qpe"])
+def test_comparison_split_tables_and_single_temperature_carrier_render(
+    tmp_path, rainfall_source
+):
+    sources = ["era5", rainfall_source]
     settings = parse_settings(None, {"start": 2000, "end": 2002}, sources)
     dates = pd.date_range("2000-01-01", "2002-12-31")
     results = {}
@@ -335,14 +338,23 @@ def test_comparison_split_tables_and_single_temperature_carrier_render(tmp_path)
         "agreement",
     }
     assert all(Path(paths["compute"][key]).is_file() for key in FILES)
-    paths["figures"] = {"temperature": paths["figures"]["temperature"]}
+    paths["figures"] = {
+        key: paths["figures"][key] for key in ("seasonal", "temperature")
+    }
     records = render(paths, settings, 1, sources, stores)
-    assert len(records) == 1
-    record = next(iter(records.values()))
-    assert record["sources"] == ["era5"]
-    assert "ERA5" in record["title"] and "CHIRPS" not in record["title"]
-    assert record["availability"] == "available"
-    assert Path(next(iter(records))).name == "temp_monthly_cycle_basin.png"
+    assert len(records) == 2
+    records_by_name = {Path(path).name: record for path, record in records.items()}
+    temperature = records_by_name["temp_monthly_cycle_basin.png"]
+    assert temperature["sources"] == ["era5"]
+    assert (
+        "ERA5" in temperature["title"]
+        and rainfall_source.upper() not in temperature["title"]
+    )
+    assert temperature["availability"] == "available"
+    rainfall = records_by_name[Path(paths["figures"]["seasonal"]).name]
+    assert rainfall["sources"] == sources
+    assert rainfall_source.upper() in rainfall["title"]
+    assert rainfall["availability"] == "available"
 
 
 def test_an_omitted_sensitivity_figure_removes_a_stale_earlier_render(tmp_path):

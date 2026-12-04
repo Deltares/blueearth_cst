@@ -141,8 +141,8 @@ def historical_map_reference_rule(
     completeness = resolve_map_completeness(climate.get("map_reference"))
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
     from blueearth_cst.shared.forcing_sources import (
-        PRECIP_ONLY_SOURCES,
         is_catalog_source,
+        is_precip_only,
     )
     from blueearth_cst.shared.named_forcing_producers import external_store_supply
     from blueearth_cst.shared.named_forcings import active_forcing_name
@@ -171,7 +171,7 @@ def historical_map_reference_rule(
             hydrography=hydrography,
             basin_index=basin_index,
             enforce_min_years=full,
-            forcing_required=full or name not in PRECIP_ONLY_SOURCES,
+            forcing_required=full or not is_precip_only(name),
             forcing=recipe.settings(),
             prepared_store_dir=prepared,
             forcing_name=forcing_name,

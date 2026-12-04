@@ -252,8 +252,7 @@ separate source qualification.
 
 #### Catalog sources {#catalog-sources}
 
-A project's own daily precipitation product, such as a radar or gauge-merged analysis, can be a set's
-`precip_source`. Add its entry to a catalog in `project.catalog` under a name of its own and declare it:
+A project's own daily precipitation product, such as a radar or gauge-merged analysis, can be a set's `precip_source` and participate in WF0 comparisons. Add its entry to a catalog in `project.catalog` under a unique name and declare it:
 
 ```yaml
 radar_qpe:
@@ -270,16 +269,13 @@ entry as a catalog source and refuses an undeclared name. Precipitation must alr
 lapse-correction elevation come from the set's `temp_source` (ERA5 by default), regridded onto the entry's
 grid. A missing `precip`, another unit label, conversion arithmetic, a sub-daily axis, dates outside the
 window or a grid that misses the basin stops extraction and names the check; a shorter record is narrowed and
-meets the forcing-record floor like any dataset. The store's record lists the entry under
-`external.catalog_sources`, with the size and modification time of its files. An edited entry reschedules
+meets the forcing-record floor like any dataset. A comparison-only WF0 store reads native precipitation and uses the comparison coverage checks. A selected catalog forcing with a resolvable recipe uses the same forcing store in WF0 and WF1.
+
+Use a canonical daily catalog entry as `temp_source` or `pet.source` with the same `time_label` declaration and the variables and units required by its role. Set `orography_source` explicitly for a custom temperature companion. A direct PET source uses `pet.mode: direct` and supplies `pet` on a daily axis. The store's record lists the project-catalog entries it read under `external.catalog_sources`, with the size and modification time of their files. An edited entry reschedules
 extraction; an edited file does not, but when the store job runs again (`--forcerun`, or another trial
 reusing the store) it extracts again instead of slicing the kept store. Delete the store to force that.
 
-List the project catalog first in `project.catalog`. Catalogs later in the list replace entries of the same
-name, and extraction rebuilds the stack with the last catalog's data root, so an entry with a relative `uri`
-in a catalog listed after the toolbox catalogs is resolved against the wrong folder; an absolute `uri` avoids
-this. Catalog sources are used as model forcing only: historical climate analysis compares built-in datasets
-and refuses a case that declares one.
+Entries resolve relative `uri`s against their own catalog root. Catalogs later in the stack override entries of the same name. Use unique entry names for distinct products so the dataset selected for comparison is also the dataset used by its forcing recipe.
 
 #### Prepared stores {#prepared-stores}
 

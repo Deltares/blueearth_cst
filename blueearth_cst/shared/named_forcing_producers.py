@@ -18,17 +18,16 @@ def forcing_store_sources(climate: Mapping[str, object]) -> frozenset[str]:
     WF1 re-extract it against each other. Legacy projects return an empty set.
     Recipes resolve as in :func:`_resolved_recipes`.
     """
-    from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+    from blueearth_cst.shared.forcing_recipe import (
+        is_default_extraction,
+        normalize_forcing_recipe,
+    )
 
     sources = set()
     for recipe in _resolved_recipes(climate).values():
         source = recipe["selected"]
-        default = normalize_forcing_recipe(source).extraction_fingerprint
-        if (
-            normalize_forcing_recipe(
-                source, recipe.get("forcing")
-            ).extraction_fingerprint
-            == default
+        if is_default_extraction(
+            normalize_forcing_recipe(source, recipe.get("forcing"))
         ):
             sources.add(source)
     return frozenset(sources)
