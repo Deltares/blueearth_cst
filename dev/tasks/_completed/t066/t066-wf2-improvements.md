@@ -2,12 +2,17 @@
 title: WF2 improvements
 type: todo-item
 sequence: 66
-status: active
+status: closed
 branch:
 area: pipeline
 queue:
 created: 2026-12-02
 updated: 2026-12-04
+outcome: shipped
+closed_at: '2026-12-04T20:10:26.507387+00:00'
+result: All three WF2 batches, Ruhr guide examples, baseline figure coverage and the
+  full-Rhine hatch and legend check landed through 58d7a188.
+last_event: 1
 ---
 
 > [!note] Overview
@@ -19,7 +24,7 @@ updated: 2026-12-04
 
 ## Progress
 
-Next: Scope batch three with the owner
+All three batches and the guide, baseline and large-basin follow-ups landed on local main.
 
 - [x] Review the existing WF2 figures against AR6 practice
 - [x] Prototype batch one and review before/after with the owner
@@ -27,7 +32,7 @@ Next: Scope batch three with the owner
 - [x] Apply the owner's reviews of the production renders: arrows and transparency in the clouds, AR6 class names in the robustness matrix, an always-produced model-agreement map in IPCC AR6 style; then review the branch independently and fix the findings
 - [x] Land batch one on `main`
 - [x] Batch two: ensemble uncertainty partition for annual temperature and precipitation changes
-- [ ] Batch three: warming-level framing, evaluation against observations, map colour ramps
+- [x] Batch three: warming-level framing, evaluation against observations, map colour ramps
 
 ## Scope and acceptance
 
@@ -51,6 +56,8 @@ Batch one landed on local `main` on 2026-12-03 as `841dee73` to `7df0ce7e` (merg
 
 ## Evidence
 
+Batch three landed at `48ebfcd2` and the Ruhr figure-format review fixes at `d8832fd2`. Follow-ups landed at `58d7a188` (implementation `16191c8d`). The guide uses the numbered Ruhr change cloud and AR6 robustness matrix. All 13 guide image hashes matched. The three optional WF2 baseline targets exist in the retained seed run, including the robustness matrix. All 34 baseline scope tests and 44 projection suite figure tests passed. The full Rhine basin intersects 38 one-degree cells. Two controlled sign patterns verified hatch legibility on light and dark fills and revealed a clipped legend. The corrected key fits in two rows on the Rhine example and one on the Ruhr example. Legend containment was checked on the Rhine diagnostic and four retained-input Ruhr maps. The Rhine fields were constructed for the display check.
+
 Batch two passed 409 affected tests at landing. Eleven parity tests skipped because the local Gabon analysis and lab fixtures were unavailable. The rapid WF2 DAG dry-run passed and all five producer pins were current. Independent calculations from retained Ruhr tables reproduced the common-model horizon medians, the model and scenario variance shares, and the final twenty-year means. The Ruhr ensemble had twelve models and four scenarios at both horizons, one member per model and scenario, and no calculated PET. A controlled 360-day case gave +360 mm/year for both annual PET and P−PET changes. All four figure families were rendered and inspected.
 
 Tested at `76435eb3`: `test-fast` with 4 workers, 6585 passed, 25 skipped, 1 xfailed, 1 failed. The failure is `tests/test_snake_utils.py::test_console_aliases_preserve_saved_commands[\\-child]`; the branch changes none of its inputs, and it fails when pytest's base temp sits outside the executing checkout, which the linked task scratch always does in a session. Method pins are current for all five producers.
@@ -60,3 +67,18 @@ Tested at `f3b18268`: the same `test-fast` invocation, 6587 passed, 25 skipped, 
 Tested at `200bbaa2`: the same `test-fast` invocation, 6610 passed, 25 skipped, 1 xfailed, 1 failed (the same `test_snake_utils` case). Method pins are current. The 1° remap was recomputed twice independently of the package: on synthetic grids by the reviewer and on the Ruhr fields by the coordinator, which agree with `remap_by_overlap` to 3.6e-15 and reproduce the hatching of the 2081–2100 precipitation maps. On the Ruhr tables `sign_agreement` is unchanged by the majority rule (exact frame equality, 1496 × 26). Against the `68f03143` render only the five change clouds differ; the matrices, agreement maps and captions are pixel-identical.
 
 Landing gate at `7df0ce7e` (the rebased tip, run by `task-land --verify` in the session): `test-fast` with 4 workers and pytest's default scratch, 6611 passed, 25 skipped, 1 xfailed, none failed. The earlier `test_snake_utils` failure came from the explicit `--basetemp` behind the task link, not from the code. The merged tree equals the verified one. When bisecting the landed range, note that the layout-freeze and large-ensemble commits render a clipped Period legend until "Reserve the WF2 cloud key legend's width before freezing the layout".
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-04T20:10:26.507387+00:00",
+    "action": "close",
+    "result": "All three WF2 batches, Ruhr guide examples, baseline figure coverage and the full-Rhine hatch and legend check landed through 58d7a188.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
