@@ -25,6 +25,7 @@ from blueearth_cst.experiment.forcing_descriptor import (
     reader_unit_interpretation,
 )
 from blueearth_cst.experiment.method_revisions import DELTA, method_revision
+from blueearth_cst.shared.interval_end import described_days, window_stamps
 from blueearth_cst.shared.provenance import file_sha256
 from blueearth_cst.shared.variable_registry import VARIABLES
 from blueearth_cst.shared.workflow_config_snapshot import (
@@ -466,8 +467,10 @@ def apply_factors(
     offsets: np.ndarray,
     ratios: np.ndarray,
     pet_ratios: np.ndarray | None = None,
+    *,
+    interval_end: bool = False,
 ) -> xr.Dataset:
-    """Apply monthly factors by labelled time; preserve dtype, grid and masks."""
+    """Apply factors by calendar month while preserving the original time axis."""
     offsets, ratios = np.asarray(offsets), np.asarray(ratios)
     if (
         offsets.shape != ratios.shape
@@ -486,7 +489,11 @@ def apply_factors(
     ):
         raise ValueError("factors require twelve finite offsets and nonnegative ratios")
     result = historical.copy(deep=True)
-    months = historical.time.dt.month.values - 1
+    months = (
+        described_days(historical.time.values).month.to_numpy()
+        if interval_end
+        else historical.time.dt.month.values
+    ) - 1
     if pet_ratios is not None:
         pet_ratios = np.asarray(pet_ratios)
         if (
@@ -1052,9 +1059,12 @@ def generate_collection(
         if "historical_period" in resolved
         else (f"{window['start']:04d}-01-01", f"{window['end']:04d}-12-31")
     )
-    if descriptor["start"][:10] > first or descriptor["end"][:10] < last:
+    bounds = (descriptor["start"][:10], descriptor["end"][:10])
+    if settings["schema_version"] == "delta-change/3":
+        bounds = tuple(day.date().isoformat() for day in described_days(bounds))
+    if bounds[0] > first or bounds[1] < last:
         raise ValueError(
-            f"historical forcing {descriptor['start'][:10]}..{descriptor['end'][:10]} "
+            f"historical forcing {bounds[0]}..{bounds[1]} "
             f"({paths[0]}) does not cover the required period {first}..{last}"
         )
     if settings["schema_version"] == "delta-change/3":
@@ -1439,7 +1449,7 @@ def _publish_named(
     historical_path = project_root / resolved["historical_path"]
     first, last = resolved["historical_period"]["effective"]
     with xr.open_dataset(historical_path) as source:
-        historical = source.sel(time=slice(first, last)).load()
+        historical = source.sel(time=slice(*window_stamps(first, last))).load()
         if "pet" in resolved:
             from blueearth_cst.experiment.delta_wf2 import historical_pet
 
@@ -1464,7 +1474,9 @@ def _publish_named(
                 factor_refs.append(
                     file_reference(factor_path, "project_root", project_root)
                 )
-                transformed = apply_factors(historical, offsets, ratios, pet)
+                transformed = apply_factors(
+                    historical, offsets, ratios, pet, interval_end=True
+                )
             elif index == 1:
                 transformed = apply_factors(
                     historical, np.zeros(12), np.ones(12), neutral_pet

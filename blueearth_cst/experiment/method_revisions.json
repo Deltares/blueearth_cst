@@ -1,7 +1,7 @@
 {
   "producers": {
     "delta-collection": {
-      "closure_sha256": "3fdee721594e279326010dd04cc594c474ba9b02fa593747f2eda773fe701e13",
+      "closure_sha256": "6f9fe937f3f14a85db476433556d3ceffea860d5bd74d01ed983736a983767cf",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -29,7 +29,7 @@
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "0feda7b9d8af66971813c9f6f9b3d8bf1fc4e46d4a6c31947874dcc8d55355ea"
+          "sha256": "d6d78a8d42675d4d9e3bbd510aefde2e881129b1cdc670bfd52f8f841cdd20b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -44,15 +44,19 @@
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
+          "path": "blueearth_cst/shared/interval_end.py",
+          "sha256": "aebf0b5ecc4063cf0c2b1ab294aa323b6bf3920ee770798bff80c16297ab833f"
+        },
+        {
           "path": "blueearth_cst/shared/variable_registry.py",
           "sha256": "8d5221e9d420760d3e5ada6a5ac9ddc8941948d33a6adaaa88e7a60fbed08a76"
         }
       ],
       "last_record": {
-        "kind": "no-numerical-change",
-        "reason": "t044 phase 4: delta_change.factors_path route (opt-in); WF2-sourced and existing values unchanged"
+        "kind": "bump",
+        "reason": "Use described calendar days for daily historical coverage, selection and monthly factors"
       },
-      "revision": 1
+      "revision": 2
     },
     "historical-extraction": {
       "closure_sha256": "fa1ff2760c3937c5d538a8ea954fc2d7b10fa25c9b133e4b61c740274784f94b",
@@ -129,7 +133,7 @@
       "revision": 3
     },
     "indicator-set": {
-      "closure_sha256": "abd0abd2a63949482ddd74adc3d76e65447ed00a2690fc2af3de5d334d5672f9",
+      "closure_sha256": "9573663099e7d21abe4af6897b490d7e87e15a3b4c5fad0c57366934a2ab47fd",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -161,7 +165,7 @@
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "0feda7b9d8af66971813c9f6f9b3d8bf1fc4e46d4a6c31947874dcc8d55355ea"
+          "sha256": "d6d78a8d42675d4d9e3bbd510aefde2e881129b1cdc670bfd52f8f841cdd20b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -344,6 +348,10 @@
           "sha256": "ee0340e7f09275f52e2793fa57971133f4cce090c87b6921b1fa67c1ba301f92"
         },
         {
+          "path": "blueearth_cst/shared/interval_end.py",
+          "sha256": "aebf0b5ecc4063cf0c2b1ab294aa323b6bf3920ee770798bff80c16297ab833f"
+        },
+        {
           "path": "blueearth_cst/shared/model_digest.py",
           "sha256": "cab6258f0198234c569f10e48e7f0465ea2433a92c7134812aca499caa7c5512"
         },
@@ -386,7 +394,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "t058: saved responses stay readable under the pre-t058 reader revision of unchanged reader code"
+        "reason": "Delta date correction changes producer inputs without changing indicator computation"
       },
       "revision": 1
     },
@@ -505,7 +513,7 @@
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "40e2bb9cc562bb042c592ed2e27c4e139c45819aed92a34fa1b3786d36586bfc",
+      "closure_sha256": "e0c53acf50a794b75c83ca77ccf40588e37a2a28fa5a9fce77f3265cde3d8d42",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -545,7 +553,7 @@
         },
         {
           "path": "blueearth_cst/experiment/delta_scenarios.py",
-          "sha256": "0feda7b9d8af66971813c9f6f9b3d8bf1fc4e46d4a6c31947874dcc8d55355ea"
+          "sha256": "d6d78a8d42675d4d9e3bbd510aefde2e881129b1cdc670bfd52f8f841cdd20b1"
         },
         {
           "path": "blueearth_cst/experiment/delta_wf2.py",
@@ -628,6 +636,10 @@
           "sha256": "542b601b441ef19d5645f322b1ea5db4178a255c71aa610631c59a95b83749b0"
         },
         {
+          "path": "blueearth_cst/shared/interval_end.py",
+          "sha256": "aebf0b5ecc4063cf0c2b1ab294aa323b6bf3920ee770798bff80c16297ab833f"
+        },
+        {
           "path": "blueearth_cst/shared/layout_paths.py",
           "sha256": "0b8f26de92b8cfbb5bbd7af5dd41158f2db3d14ea4db14a8c27f7a837340e3a4"
         },
@@ -666,7 +678,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "layout_paths: tree-contract entry for the model validation folder (t062)"
+        "reason": "Delta producer changes are keyed separately by the input collection"
       },
       "revision": 1
     }
