@@ -277,14 +277,13 @@ def prepare_tables(
         "variability_model_ratios": model_ratios,
         "variability_summary": analysis.ratio_summary(ratios),
     }
-    summaries = horizon_summaries.prepare(tables, [w["window_id"] for w in windows])
-    tables.update(summaries)
+    tables["spread_partition"] = horizon_summaries.prepare(tables)
     tables["availability"] = analysis.product_availability(
         {
             "coverage": coverage,
             "trajectories": anomalies,
             "models": models,
-            **summaries,
+            "spread_partition": tables["spread_partition"],
             "climatology": climate,
             "member_ratios": ratios,
             "model_ratios": model_ratios,

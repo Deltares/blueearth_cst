@@ -237,7 +237,8 @@ not assign probabilities to its hydrological outcomes.
 
 ### Derived variables
 
-Calculated PET adds an annual PET and P−PET figure alongside its analysis tables. Dew point and wind add rows to the analysis tables. See [dew point and wind](../technical-manual/projected-derived-variables.md#dew-point-and-wind)
+Figures cover precipitation and temperature only; calculated PET, dew point and wind add rows to the same
+tables. See [dew point and wind](../technical-manual/projected-derived-variables.md#dew-point-and-wind)
 for their methods, spatial averaging and records.
 
 See [projected PET](../technical-manual/projected-derived-variables.md#pet)

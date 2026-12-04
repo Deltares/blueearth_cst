@@ -33,10 +33,7 @@ def scenario_label(scenario: str) -> str:
 # Logical product keys remain independent of their public output filenames.
 FIGURE_FILENAMES = {
     "availability.png": "cmip6_ensemble_coverage.png",
-    "horizon-summary.png": "cmip6_precip_temp_change_horizons_basin.png",
     "spread-partition.png": "cmip6_precip_temp_spread_partition_basin.png",
-    "water-balance.png": "cmip6_pet_water_balance_change_basin.png",
-    "running-mean.png": "cmip6_precip_temp_anomaly_running_mean_basin.png",
     "trajectory-temperature.png": "cmip6_temp_annual_anomaly_basin.png",
     "trajectory-precipitation.png": "cmip6_precip_annual_anomaly_basin.png",
     "annual-temperature.png": "cmip6_temp_annual_basin.png",
@@ -119,14 +116,9 @@ _SUITE_PRODUCT_KEYS = {
         "folder_kind": "full_period",
         "filenames": ("change-factor-cloud-combined.png",),
     },
-    "horizon-diagnostics": {
+    "spread-partition": {
         "folder_kind": "full_period",
-        "filenames": (
-            "horizon-summary.png",
-            "spread-partition.png",
-            "water-balance.png",
-            "running-mean.png",
-        ),
+        "filenames": ("spread-partition.png",),
     },
 }
 

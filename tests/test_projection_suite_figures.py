@@ -101,14 +101,13 @@ def _suite_template():
     from blueearth_cst.projections.horizon_summaries import prepare
 
     tables["changes"] = changes
-    summaries = prepare(tables, ["2036-2065"])
-    tables.update(summaries)
+    tables["spread_partition"] = prepare(tables)
     tables["availability"] = analysis.product_availability(
         {
             "coverage": tables["coverage"],
             "trajectories": anomalies,
             "models": models,
-            **summaries,
+            "spread_partition": tables["spread_partition"],
             "climatology": tables["climatology"],
             "member_ratios": ratios,
             "model_ratios": tables["variability_model_ratios"],
@@ -220,11 +219,11 @@ def test_manifest_bijection_unavailable_and_annotation_mode(
     )
     plots = tmp_path / "plots"
     manifest, skipped = render_suite(tables, record, plots, annotation=annotation)
-    assert len(manifest) == 1 and len(skipped) == 24
+    assert len(manifest) == 1 and len(skipped) == 21
     console = capsys.readouterr().out
     assert "projection_plots - Rendering windows:" in console
     assert "; reference: " in console
-    assert "Wrote 1 figure; 24 skipped; reasons → figure_captions.md" in console
+    assert "Wrote 1 figure; 21 skipped; reasons → figure_captions.md" in console
     assert set(manifest) == {"period_2036_2065/cmip6_temp_seasonal_change_basin.png"}
     assert (plots / next(iter(manifest))).is_file()
     assert not (plots / "captioned").exists()
@@ -271,7 +270,7 @@ def test_captions_and_distinct_folder_contract(suite):
         "period_2071_2100",
         "period_2081_2100",
     ]
-    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 25
+    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 22
 
 
 def test_rerender_retires_previously_owned_names_and_preserves_the_rest(
@@ -282,6 +281,9 @@ def test_rerender_retires_previously_owned_names_and_preserves_the_rest(
     plots = tmp_path / "plots"
     old_folder = plots / "period_2036_2065"
     retired = [
+        plots / "full_period" / "cmip6_precip_temp_change_horizons_basin.png",
+        plots / "full_period" / "cmip6_pet_water_balance_change_basin.png",
+        plots / "full_period" / "cmip6_precip_temp_anomaly_running_mean_basin.png",
         plots / "full_period" / "cmip6_temp_annual_anomaly_ts_basin_avg.png",
         old_folder / "cmip6_pet_monthly_clim_basin_avg.png",
     ]
