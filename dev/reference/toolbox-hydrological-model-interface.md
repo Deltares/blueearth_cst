@@ -1,6 +1,6 @@
 # Hydrological-model interface
 
-Last updated: 2026-11-05
+Last updated: 2026-12-04
 
 Use this reference when changing simulator preparation, replacing the hydrological engine, or changing
 retained responses. **HM** stands for **hydrological model**. HM-1 through HM-7, including HM-6a and HM-6b,
@@ -44,6 +44,14 @@ does not compare coordinate arrays with HM-1 or prove daily cadence. WF1 forcing
 forcing is temporary and can be absent after a completed run.
 
 WF4 checks coverage and alignment between the forcing and the elevation grid before applying HydroMT-Wflow's preparation. For retained recipes with E-OBS elevation on EPSG:4326, a fallback permits up to `1e-5` degrees of coordinate roundoff when all cell centers match a contiguous part of the elevation grid and their spacing matches within that tolerance. It compares the cells in the same direction even when their latitude axes are stored in opposite orders. This check leaves the coordinates and elevation values as read.
+
+### WF4 forcing window and input checks
+
+The simulation year pair sets inclusive forcing timestamps from 1 January through 31 December at midnight. [Preparation](../../blueearth_cst/experiment/downscale_climate_forcing.py) passes those bounds to the ancillary grid check and sets them in the model configuration before calling HydroMT-Wflow. HydroMT-Wflow uses them to select precipitation, temperature and PET inputs before regridding and any PET calculation. The adapter then applies the final time selection after calendar conversion, prepends optional warm-up forcing from the selected days and refreshes the TOML endpoints from the prepared axis. [Batch sizing](toolbox-run-identity.md#batching) includes the warm-up in the estimated native forcing footprint.
+
+Preparation can still read beyond the requested window during input checks. [Collection admission](../../blueearth_cst/experiment/scenario_collection_v2.py) verifies the checksums of retained files. Each preparation job rereads the collection marker and validates its references, even when comparing it with the invocation's validated snapshot. The [forcing descriptor](../../blueearth_cst/experiment/forcing_descriptor.py) counts non-finite values across the selected member's complete series. A second, pre-sliced NetCDF would add an intermediate file while leaving those checks in place.
+
+If preparation exceeds a resource limit, measure peak memory and elapsed time for collection verification, descriptor inspection and HydroMT preparation separately on a representative run. If descriptor inspection dominates, evaluate a chunked full-series scan that preserves rejection of non-finite values outside the run window. Any optimization needs to preserve checksum verification, the prepared forcing values and axes, and response dates through calendar conversion and warm-up.
 
 ## HM-3 — model geometries and outlet mapping
 
