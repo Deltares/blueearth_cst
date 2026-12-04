@@ -16,6 +16,7 @@ Run after changing ``dev/scripts/staging/stage_data.yml`` or the vendored catalo
 
 from __future__ import annotations
 
+import argparse
 import fnmatch
 from pathlib import Path
 
@@ -69,6 +70,40 @@ def staged_catalog() -> str:
     return HEADER + "\n" + body
 
 
+def orography_catalog(source: Path) -> str:
+    """Point the vendored ERA5 elevation reader at a staged netCDF file."""
+    source = source.resolve(strict=True)
+    if not source.is_file() or source.suffix.lower() != ".nc":
+        raise ValueError(f"ERA5 orography must be a netCDF file: {source}")
+    vendored = yaml.safe_load(VENDORED.read_text(encoding="utf-8"))
+    entry = {**vendored["era5_orography"], "uri": source.as_posix()}
+    return yaml.safe_dump({"era5_orography": entry}, sort_keys=False)
+
+
+def main() -> None:
+    """Write the development overlay or create a case-local orography overlay."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument(
+        "--orography-file", type=Path, help="staged ERA5 orography netCDF"
+    )
+    parser.add_argument(
+        "--output", type=Path, help="new YAML file for the case overlay"
+    )
+    args = parser.parse_args()
+    if args.orography_file is None and args.output is None:
+        OUTPUT.write_text(staged_catalog(), encoding="utf-8", newline="\n")
+        print(f"wrote {OUTPUT.relative_to(REPO)}")
+        return
+    if args.orography_file is None or args.output is None:
+        parser.error("--orography-file and --output must be supplied together")
+    try:
+        data = orography_catalog(args.orography_file)
+        with args.output.open("x", encoding="utf-8", newline="\n") as output:
+            output.write(data)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    print(f"wrote {args.output}")
+
+
 if __name__ == "__main__":
-    OUTPUT.write_text(staged_catalog(), encoding="utf-8", newline="\n")
-    print(f"wrote {OUTPUT.relative_to(REPO)}")
+    main()
