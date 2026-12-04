@@ -4,7 +4,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Union
 
-from blueearth_cst.shared.snake_utils import PRECIP_ONLY_SOURCES, log_row
+from blueearth_cst.shared.forcing_sources import is_catalog_source, is_precip_only
+from blueearth_cst.shared.snake_utils import log_row
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -95,12 +96,15 @@ def _remarks(source: str, ds: "xr.Dataset") -> str:
     note = _attr(ds, "notes")
     if note != MISSING:
         parts.append(note)
-    if source in PRECIP_ONLY_SOURCES:
+    if is_precip_only(source):
         parts.append("precipitation only")
         if "temp" in ds:
-            parts.append("ERA5 temperature companion is present")
+            parts.append("temperature companion is present")
         else:
-            parts.append("no ERA5 companion fields; promotion requires re-extraction")
+            companion = "temperature" if is_catalog_source(source) else "ERA5"
+            parts.append(
+                f"no {companion} companion fields; promotion requires re-extraction"
+            )
     return "; ".join(parts) if parts else MISSING
 
 
@@ -151,7 +155,7 @@ def write_comparison_table(table: "pd.DataFrame", out_dir: Union[str, Path]) -> 
         notes = "\n" + "\n".join(lines) + "\n" if lines else ""
     if "wg1_status" in table.columns:
         notes += "\n## WG-1 readiness of extracted stores\n\n"
-        notes += "Readiness checks the existing full forcing contract; it does not block available-variable comparisons. Precipitation-only candidates require re-extraction with ERA5 companions when selected. This is structural and metadata conformance, not a check of record length, missing values or scientific suitability.\n\n"
+        notes += "Readiness checks the existing full forcing contract; it does not block available-variable comparisons. Precipitation-only candidates require re-extraction with their configured companions when selected. This is structural and metadata conformance, not a check of record length, missing values or scientific suitability.\n\n"
         for _, row in table.iterrows():
             notes += f"- **{row['source']}** — {row['wg1_status']}\n"
             for diff in row["wg1_diffs"].splitlines():

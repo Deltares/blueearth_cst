@@ -49,7 +49,7 @@ from blueearth_cst.shared.forcing_recipe import (
     is_default_extraction,
     normalize_forcing_recipe,
 )
-from blueearth_cst.shared.forcing_sources import is_catalog_source
+from blueearth_cst.shared.forcing_sources import is_catalog_source, is_precip_only
 from blueearth_cst.shared.interval_end import described_days, window_stamps
 from blueearth_cst.shared.progress import DaskProgress
 from blueearth_cst.shared.provenance import file_sha256
@@ -822,14 +822,8 @@ def prep_historical_climate(
     recipe = normalize_forcing_recipe(clim_source, forcing)
     changed_extraction = forcing_required and not is_default_extraction(recipe)
     if is_catalog_source(clim_source):
-        if not forcing_required:
-            raise ValueError(
-                f"{clim_source}: a project-catalog source is extracted only as "
-                "model forcing, never as a comparison candidate"
-            )
         log_row(
-            f"External data: precipitation from project catalog entry {clim_source} "
-            "(canonical daily units checked; the toolbox adds ERA5-style companions)",
+            f"External data: precipitation from project catalog entry {clim_source}",
             module="extract",
         )
 
@@ -846,9 +840,9 @@ def prep_historical_climate(
     # describes. Ntoum sits inside one half and reads 0.48 GB either way, so
     # this buys that basin no bytes -- it removes a basin-dependent cliff, and
     # it stops the two arms from disagreeing about how to read the same source.
-    is_precip_only = clim_source in {"chirps", "chirps_global"}
+    precip_only = is_precip_only(clim_source)
     sources = [clim_source]
-    if is_precip_only and forcing_required:
+    if precip_only and forcing_required and not changed_extraction:
         sources.append("era5")
     if changed_extraction:
         sources.extend([recipe.temp_pet_source, recipe.pet_source])
@@ -866,7 +860,7 @@ def prep_historical_climate(
             or os.path.join(os.path.dirname(fn_out), f"{clim_source}_orography.nc"),
             domain=required_domain,
         )
-    elif is_precip_only:
+    elif precip_only:
         log_row(
             (
                 f"{clim_source} provides precipitation only; "

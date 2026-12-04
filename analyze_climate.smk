@@ -137,8 +137,7 @@ CANDIDATE_SOURCES = ([clim_source] if clim_source is not None else []) + [
 if not CANDIDATE_SOURCES:
     raise ValueError("climate.forcings must declare the datasets to compare")
 
-# Composition (forcing_recipe.SUPPORTED_CLIMATE_SOURCES) already refused any
-# dataset the raw-climate path does not support.
+# Composition admits built-in datasets and declared project-catalog entries.
 
 # The current-only run record, one per workflow (config-snapshot redesign,
 # 2026-08-13).
@@ -233,7 +232,7 @@ from blueearth_cst.shared.named_forcing_producers import (
     forcing_store_sources,
 )
 from blueearth_cst.shared.named_forcings import active_forcing_name
-from blueearth_cst.shared.forcing_sources import PRECIP_ONLY_SOURCES
+from blueearth_cst.shared.forcing_sources import is_precip_only
 from blueearth_cst.shared.snake_utils import stores_by_extraction_script
 from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT, EOBS_STORE_SCRIPT
 _FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
@@ -260,7 +259,7 @@ def _candidate_store(source):
         enforce_min_years=full,
         forcing=forcing,
         prepared_store_dir=prepared,
-        forcing_required=full or source not in PRECIP_ONLY_SOURCES,
+        forcing_required=full or not is_precip_only(source),
         forcing_name=name,
     )
 

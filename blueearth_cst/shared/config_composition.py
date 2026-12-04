@@ -2172,7 +2172,23 @@ def compose_config(
                 sources = climate.get("sources", [])
                 selected = sources[0] if len(sources) == 1 else None
             if isinstance(selected, str) and selected in climate.get("sources", []):
-                climate["selected"] = selected
+                if entry == "analyze_climate" and selected in admitted:
+                    # The selected catalog source always uses a named forcing
+                    # store. Preserve the actual recipe when it resolves, so
+                    # WF0 and WF1 declare the same producer for that folder.
+                    if forcing_id or declared.get("forcing_name"):
+                        try:
+                            climate, _ = resolve_climate_forcing(
+                                declared,
+                                required=True,
+                                notices=False,
+                                catalog_sources=admitted,
+                            )
+                        except ValueError:
+                            # A draft recipe still allows native rainfall comparison.
+                            pass
+                else:
+                    climate["selected"] = selected
     elif retained_only or delta_generation:
         climate, recipe = composed.get("climate", {}), None
     else:
@@ -2196,14 +2212,6 @@ def compose_config(
         composed["climate"] = climate
     if entry == "analyze_climate" and not climate.get("sources"):
         raise ValueError("climate.forcings must declare the datasets to compare")
-    external = sorted(set(climate.get("sources") or ()) & admitted)
-    if entry == "analyze_climate" and external:
-        raise ValueError(
-            f"analyze_climate compares built-in datasets only; {external} "
-            "are project-catalog precipitation sources, used as model forcing "
-            "(build_model, generate_scenarios, simulate_system). Disable "
-            "analyze_climate for this case."
-        )
     merged: dict[str, Any] = {}
     workflow_config_paths: dict[str, str] = {}
     for name, stanza in workflows.items():
