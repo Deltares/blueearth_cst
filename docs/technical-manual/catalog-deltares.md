@@ -39,7 +39,9 @@ globcover:
 
 The full entry also supplies reader options and metadata. In the project file, `basin.sources`
 selects spatial entries, and `climate.forcings` names the datasets each forcing set uses for comparison,
-historical simulation and weather generation. These names must match catalog entries.
+historical simulation and weather generation. These names must match catalog entries; the historical
+meteorology entries are `era5`, `chirps`, `chirps_global` and `eobs` (E-OBS v31.0e), described in
+[meteorological data](historical-meteorological-data.md).
 
 ## Other bundled variants
 

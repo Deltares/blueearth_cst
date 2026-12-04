@@ -87,7 +87,7 @@ The [saved-results reference](saved-results.md#identities-and-reuse) specifies r
 Use the User Guide to
 [select or create an experiment](../guide/running.md#select-resume-or-create-an-experiment) or
 [recalculate indicators](../guide/running.md#calculate-different-indicators-from-existing-simulations).
-An interrupted allocation has separate reservation-recovery checks; recovery does not repair partial
+An interrupted experiment number allocation has separate recovery checks; recovery does not repair partial
 weather generation or damaged responses. A rebuild permanently removes generated products and all
 experiments, including disabled workflows' outputs. Its preview and deletion boundaries are described
 beside the [rebuild procedure](../guide/advanced-tasks.md#rebuild-outputs-for-testing).

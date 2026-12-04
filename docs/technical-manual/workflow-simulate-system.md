@@ -49,8 +49,8 @@ simulations. Climate projections are not simulation inputs.
 [several forcing sets](configuration.md#named-historical-forcing-recipes), `historical_forcing` chooses the
 forcing set whose `wflow_sbm_<id>.toml`, model record, forcing preparation, end state and historical
 Qcrit discharge the experiment uses. Projects with one forcing set accept only `default`. Hydrological
-simulation refuses a forcing set that model building has not simulated, a scenario collection whose forcing
-extraction differs from the forcing set, and any non-default forcing set for delta-change collections, which
+simulation refuses a forcing set that model building has not simulated, a scenario set whose forcing
+extraction differs from the forcing set, and any non-default forcing set for delta-change scenario sets, which
 record no forcing set. An existing experiment keeps the forcing set it was created with: changing the
 selection requires `--new-experiment`, and indicators-only recalculation refuses a different selection.
 

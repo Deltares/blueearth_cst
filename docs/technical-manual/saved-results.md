@@ -15,7 +15,7 @@ Relative paths below start at `project_dir`, unless an experiment folder is name
 
 | Product | Immutable data and authoritative record |
 |---|---|
-| Scenario collection | `scenarios/<name>/`; marker `scenarios/<name>/_engine/collection.json` |
+| Scenario set | `scenarios/<name>/`; marker `scenarios/<name>/_engine/collection.json` |
 | Simulation | `experiments/<name>/_engine/simulation.json`; per-variable `simulations/<run_id>/` and `_engine/response_inventory.json` inside that experiment |
 | Indicator set | Experiment `_engine/indicator_sets/<id>/indicators.json` (hashes); its tables only in `results/indicator_sets/<set-id>/` |
 | Named indicator view | Experiment `results/indicator_sets/<set-id>/`; committed by `_engine/indicator_sets/names/<set-id>/current.json` |
@@ -24,7 +24,7 @@ Each saved result records the settings, inputs, method revision and key numerica
 it. A toolbox update that does not change a method revision or key package keeps every saved result reusable;
 the code and full environment that produced a result stay recorded with it.
 
-Changing the model, collection or frozen simulation inputs requires a new experiment. Changing a compatible
+Changing the model, scenario set or frozen simulation inputs requires a new experiment. Changing a compatible
 indicator request can create another immutable set without rerunning Wflow. A missing saved variable requires
 a new simulation. Different simulations are never combined within one indicator set.
 
@@ -116,7 +116,7 @@ remain necessary. See [evaluation mechanics](indicator-requests.md#inputs-evalua
 
 ## Combining indicator tables and identifying reference scenarios {#joins-and-reference-membership}
 
-For a run table, join `run_id` to the selected collection's `scenario_run_lookup.csv`, then join its `st_id`
+For a run table, join `run_id` to the selected scenario set's `scenario_run_lookup.csv`, then join its `st_id`
 to `perturbation_lookup.csv`. The second join expands a design point to twelve monthly rows.
 Filter/select a month deliberately when a single monthly setting is needed.
 

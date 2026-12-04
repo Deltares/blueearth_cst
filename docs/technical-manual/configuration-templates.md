@@ -11,31 +11,31 @@ These annotated YAML files come from the example basin starter. Use [Creating a 
 
 <!-- include-yaml: config/templates/example-basin/project_config.yml -->
 
-## WF0 Historical climate analysis
+## Historical climate analysis
 
 `project_config_analyze_climate.yml`
 
 <!-- include-yaml: config/templates/example-basin/project_config_analyze_climate.yml -->
 
-## WF1 Model building
+## Model building
 
 `project_config_build_model.yml`
 
 <!-- include-yaml: config/templates/example-basin/project_config_build_model.yml -->
 
-## WF2 Projection analysis
+## Projection analysis
 
 `project_config_analyze_projections.yml`
 
 <!-- include-yaml: config/templates/example-basin/project_config_analyze_projections.yml -->
 
-## WF3 Scenario generation
+## Scenario generation
 
 `project_config_generate_scenarios.yml`
 
 <!-- include-yaml: config/templates/example-basin/project_config_generate_scenarios.yml -->
 
-## WF4 Hydrological simulation
+## Hydrological simulation
 
 `project_config_simulate_system.yml`
 

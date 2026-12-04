@@ -165,8 +165,9 @@ Every trial reads the observation files as given. Copying a project or changing 
 `climate.forcings` names one or more forcing sets; each body lists its datasets (keys below). Historical
 comparison analyzes each dataset the sets use once per variable: every `precip_source` and every
 temperature/PET source (ERA5 unless a set names another), with native/default source preparation.
-Projection analysis does not use the sets. Precipitation must be `era5`, `chirps` or `chirps_global`;
-unsupported datasets fail before execution. Omission and explicit defaults are equivalent. The
+Projection analysis does not use the sets. Precipitation must be `era5`, `chirps`, `chirps_global` or `eobs`,
+or a [catalog source](#catalog-sources); unsupported datasets fail before execution. Omission and explicit
+defaults are equivalent. The
 [annotated starter](../../config/templates/example-basin/project_config.yml) shows the keys.
 
 ```yaml
@@ -252,7 +253,7 @@ separate source qualification.
 
 #### Catalog sources {#catalog-sources}
 
-A project's own daily precipitation product, such as a radar or gauge-merged analysis, can be a set's `precip_source` and participate in WF0 comparisons. Add its entry to a catalog in `project.catalog` under a unique name and declare it:
+A project's own daily precipitation product, such as a radar or gauge-merged analysis, can be a set's `precip_source` and participate in historical climate analysis comparisons. Add its entry to a catalog in `project.catalog` under a unique name and declare it:
 
 ```yaml
 radar_qpe:
@@ -269,13 +270,13 @@ entry as a catalog source and refuses an undeclared name. Precipitation must alr
 lapse-correction elevation come from the set's `temp_source` (ERA5 by default), regridded onto the entry's
 grid. A missing `precip`, another unit label, conversion arithmetic, a sub-daily axis, dates outside the
 window or a grid that misses the basin stops extraction and names the check; a shorter record is narrowed and
-meets the forcing-record floor like any dataset. A comparison-only WF0 store reads native precipitation and uses the comparison coverage checks. A selected catalog forcing with a resolvable recipe uses the same forcing store in WF0 and WF1.
+meets the forcing-record floor like any dataset. A comparison-only store in historical climate analysis reads native precipitation and uses the comparison coverage checks. When a resolvable forcing set selects a catalog source, historical climate analysis and model building use the same forcing store.
 
 Use a canonical daily catalog entry as `temp_source` or `pet.source` with the same `time_label` declaration and the variables and units required by its role. Set `orography_source` explicitly for a custom temperature companion. A direct PET source uses `pet.mode: direct` and supplies `pet` on a daily axis. The store's record lists the project-catalog entries it read under `external.catalog_sources`, with the size and modification time of their files. An edited entry reschedules
 extraction; an edited file does not, but when the store job runs again (`--forcerun`, or another trial
 reusing the store) it extracts again instead of slicing the kept store. Delete the store to force that.
 
-Entries resolve relative `uri`s against their own catalog root. Catalogs later in the stack override entries of the same name. Use unique entry names for distinct products so the dataset selected for comparison is also the dataset used by its forcing recipe.
+Entries resolve relative `uri`s against their own catalog root. Catalogs later in the stack override entries of the same name. Use unique entry names for distinct products so the dataset selected for comparison is also the dataset used by its forcing set.
 
 #### Prepared stores {#prepared-stores}
 
@@ -320,8 +321,8 @@ previous store on the next run (a prepared store is cut again from `prepared_sto
 Preparation-only pressure settings, and same-source elevation/lapse settings, do not change that store or
 the generator's record of inputs.
 
-Scenario simulation compares extraction settings with the selected collection's archived creator settings and
-applies the current preparation settings. Non-default preparation records use version 3; saved version-2
+Scenario simulation compares extraction settings with the selected scenario set's archived creator settings
+and applies the current preparation settings. Non-default preparation records use version 3; saved version-2
 records keep their original correction settings. A scenario set's record of inputs includes the
 generator's [method revision](saved-results.md#identities-and-reuse) and key numerical packages, not its code.
 Numerical backward comparisons use equivalent fixed inputs and seeds.
@@ -369,7 +370,7 @@ The following links explain the settings for each workflow.
 | model building | `run_period`, `hydromt` build configuration files, workflow-local `plotting`, `evaluation`: [model](workflow-build-model.md#configuration) |
 | projection analysis | `projections_catalog`, `ensemble`, `models`, `scenarios`, `members`, `variables`, `variable_options`, `reference_period`, `future_periods`, `stats`: [projections](workflow-analyze-projections.md#configuration) |
 | scenario generation | `seed`, `n_realizations`, `future_period`, monthly perturbations, `generator_config_path` and capacity: [generation](workflow-generate-scenarios.md#configuration) |
-| hydrological simulation | Collection, experiment, `steps`, `indicators` and `compute`: [simulation](workflow-simulate-system.md#configuration) |
+| hydrological simulation | Scenario set, experiment, `steps`, `indicators` and `compute`: [simulation](workflow-simulate-system.md#configuration) |
 
 `experiment_name` is optional. An omitted name selects family `stress_test`, initially `stress_test_01`;
 a custom base selects its own numbered family. Plain execution selects the highest allocation, irrespective

@@ -93,7 +93,7 @@ Use [Reading the outputs](outputs.md) to locate the plots and interpret them.
 **Then inspect the indicator tables** in:
 
 ```text
-test_case/test_rapid/experiments/experiment_rapid/results/indicator_sets/default/
+test_case/test_rapid/experiments/experiment_rapid_01/results/indicator_sets/default/
 ```
 
 1. **Definitions:** open `indicators.csv` for indicator descriptions and units.

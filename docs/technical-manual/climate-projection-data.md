@@ -20,7 +20,7 @@ temperature. The [Pangeo archive documentation][pangeo] describes its holdings a
 ## Use with the stress test
 
 Changing the CMIP6 ensemble or windows changes the plausibility comparison, not an already generated
-scenario collection. Align relative precipitation changes and absolute temperature changes with the
+scenario set. Align relative precipitation changes and absolute temperature changes with the
 stress-test axes before plotting them together. The projection settings template shows example selections;
 it is not a prescribed ensemble for every basin. The number of available models and members, spatial
 resolution, and variable coverage depend on the catalog. Ensemble spread describes differences among those
