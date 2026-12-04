@@ -206,7 +206,7 @@ def _check_ns(
 
 @pytest.fixture
 def project(tmp_path):
-    """A synthetic project dir with all 11 targets present + a recorded manifest.
+    """A synthetic project dir with all 12 targets present + a recorded manifest.
 
     Returns (project_dir, manifest_path). Both point under tmp_path.
     """
@@ -224,7 +224,7 @@ def project(tmp_path):
 
 
 def test_targets_tagged_with_expected_cardinality():
-    """The shipping TARGETS carry the 4/5/2 workflow tags the count math relies on.
+    """The shipping TARGETS carry the 4/6/2 workflow tags the count math relies on.
 
     `build_model` gained the beyond-`rule all` discharge target, then dropped
     one again on 2026-08-10: the evaluation hydrograph is keyed by `wflow_id`
@@ -243,7 +243,7 @@ def test_targets_tagged_with_expected_cardinality():
     counts = Counter(workflow for workflow, _kind, _template in cb.TARGETS)
     assert counts == {
         "build_model": 4,
-        "analyze_projections": 5,
+        "analyze_projections": 6,
         "simulate_system": 2,
     }
 
@@ -270,8 +270,8 @@ def test_simulation_json_is_never_a_target():
 
 
 def test_scoped_count_is_selected_not_full(project, capsys):
-    """`--workflow build_model --workflow analyze_projections` reports nine
-    of the eleven targets, not the full set."""
+    """`--workflow build_model --workflow analyze_projections` reports ten
+    of the twelve targets, not the full set."""
     project_dir, manifest_path = project
     rc = cb.cmd_check(
         _check_ns(
@@ -283,7 +283,7 @@ def test_scoped_count_is_selected_not_full(project, capsys):
     )
     out = capsys.readouterr().out
     assert rc == 0
-    assert "OK - 9 target(s)" in out
+    assert "OK - 10 target(s)" in out
 
 
 def test_selected_missing_target_fails(project, capsys):
@@ -310,7 +310,7 @@ def test_selected_missing_target_fails(project, capsys):
 
 def test_unselected_missing_target_ignored(project, capsys):
     """An unselected (workflow-3) target missing on disk is ignored by a scoped
-    check -> returns 0, count stays nine."""
+    check -> returns 0, count stays ten."""
     project_dir, manifest_path = project
     victim = cb.resolve("{indicator_set_dir}/q_group_indicators.csv", project_dir)
     Path(victim).unlink()
@@ -325,14 +325,14 @@ def test_unselected_missing_target_ignored(project, capsys):
     )
     out = capsys.readouterr().out
     assert rc == 0
-    assert "OK - 9 target(s)" in out
+    assert "OK - 10 target(s)" in out
 
 
 def test_unscoped_record_writes_all_targets(project):
-    """An unscoped record with --include-figures writes all eleven (overwrite)."""
+    """An unscoped record with --include-figures writes all twelve (overwrite)."""
     project_dir, manifest_path = project
     written = json.loads(Path(manifest_path).read_text())
-    assert len(written["targets"]) == 11
+    assert len(written["targets"]) == 12
     assert written["version"] == cb.MANIFEST_VERSION
 
 
@@ -367,7 +367,7 @@ def test_record_workflow_merges_and_preserves_other_slices(project):
     assert rc == 0
     after = json.loads(Path(manifest_path).read_text())["targets"]
 
-    assert len(after) == 11  # nothing dropped
+    assert len(after) == 12  # nothing dropped
     assert after[cp_path] == cp_before  # wf2 row preserved verbatim
     assert after[exp_path] == exp_before  # wf3 row preserved verbatim
     # wf1 discharge row re-recorded against the mutated series.
@@ -376,14 +376,14 @@ def test_record_workflow_merges_and_preserves_other_slices(project):
 
 
 def test_unscoped_check_spans_all_targets(project, capsys):
-    """`check --include-figures` with no `--workflow` spans all 11 targets."""
+    """`check --include-figures` with no `--workflow` spans all 12 targets."""
     project_dir, manifest_path = project
     rc = cb.cmd_check(
         _check_ns(project_dir, manifest_path, workflow=None, include_figures=True)
     )
     out = capsys.readouterr().out
     assert rc == 0
-    assert "OK - 11 target(s)" in out
+    assert "OK - 12 target(s)" in out
 
 
 # --- figure targets are excluded by default (2026-08-03) ----------------------
@@ -428,6 +428,9 @@ def test_projection_figure_targets_match_baseline_analysis_window():
         "{clim_project_dir}/plots/period_"
         + window.replace("-", "_")
         + "/cmip6_precip_temp_change_cloud_basin.png",
+        "{clim_project_dir}/plots/period_"
+        + window.replace("-", "_")
+        + "/cmip6_precip_temp_sign_agreement_basin.png",
     }
     assert [kind for _, kind, _ in cb.active_targets({"analyze_projections"})] == [
         "csv",

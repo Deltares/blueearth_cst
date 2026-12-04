@@ -186,9 +186,7 @@ def model_agreement(stack):
 
 
 def _cmap(variable: str):
-    return LinearSegmentedColormap.from_list(
-        variable, IPCC_DIVERGING_COLORS[variable]
-    )
+    return LinearSegmentedColormap.from_list(variable, IPCC_DIVERGING_COLORS[variable])
 
 
 def _change_scale(variable, values):
@@ -291,28 +289,44 @@ def _hatch(ax, x0, y0, width, height, clip):
 
 
 def _key_band(fig, handles, height_mm=6.0):
-    """Add a band below the panels holding a one-row legend of ``handles``."""
+    """Fit the agreement key below the panels without resizing the maps."""
     width, height = fig.get_size_inches()
-    extra = height_mm / 25.4
-    scale = height / (height + extra)
-    for ax in fig.axes:
-        x0, y0, w, h = ax.get_position().bounds
-        ax.set_position((x0, y0 * scale + extra / (height + extra), w, h * scale))
-    fig.set_size_inches(width, height + extra)
     preset = active()
     padding = preset.map_panels["outer_padding_mm"] / 25.4
-    fig.legend(
-        handles=handles,
-        loc="lower left",
-        bbox_to_anchor=(padding / width, 0.4 * padding / (height + extra)),
-        ncols=len(handles),
-        frameon=False,
-        borderaxespad=0,
-        handlelength=2.2,
-        handleheight=1.2,
-        fontsize=preset.fonts["tick"],
-        labelcolor=preset.colors["ink"],
-    )
+    renderer = fig.canvas.get_renderer()
+    for columns in range(len(handles), 0, -1):
+        legend = fig.legend(
+            handles=handles,
+            loc="lower left",
+            ncols=columns,
+            frameon=False,
+            borderaxespad=0,
+            handlelength=2.2,
+            handleheight=1.2,
+            fontsize=preset.fonts["tick"],
+            labelcolor=preset.colors["ink"],
+        )
+        bounds = legend.get_window_extent(renderer).transformed(
+            fig.dpi_scale_trans.inverted()
+        )
+        if bounds.width <= width - 2 * padding or columns == 1:
+            break
+        legend.remove()
+    # Very tall basins can produce a canvas narrower than a single key entry.
+    new_width = max(width, bounds.width + 2 * padding)
+    extra = max(height_mm / 25.4, bounds.height + 0.8 * padding)
+    positions = [ax.get_position().bounds for ax in fig.axes]
+    fig.set_size_inches(new_width, height + extra)
+    for ax, (x, y, w, h) in zip(fig.axes, positions, strict=True):
+        ax.set_position(
+            (
+                (x * width + (new_width - width) / 2) / new_width,
+                (y * height + extra) / (height + extra),
+                w * width / new_width,
+                h * height / (height + extra),
+            )
+        )
+    legend.set_bbox_to_anchor((padding / new_width, 0.4 * padding / (height + extra)))
 
 
 def render_gcm_diagnostics(

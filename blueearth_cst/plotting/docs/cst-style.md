@@ -603,7 +603,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   one sign, the scale covers only that half from zero, otherwise it is symmetric. Thin dark diagonal
   lines over a wider white line (a plain dark line is lost on the darkest teal and blue) mark low model
   agreement: fewer than `ROBUST_SIGN_FRACTION` (80%) share the median's sign, using the sign-agreement
-  table's convention (AR6 approach B). A band below the panels keys it in AR6 wording, "Colour: high
+  table's convention (AR6 approach B). The key below the panels wraps to fit narrow canvases while preserving map size. It uses AR6 wording, "Colour: high
   model agreement (≥80% of models agree on the sign of change)" and "Diagonal lines: low model
   agreement (<80%)", plus the grey when shown. A scenario with no drawable cell over
   the basin is grey and titled unavailable; a figure with none is listed under Not produced.

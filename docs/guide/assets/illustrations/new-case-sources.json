@@ -26,13 +26,21 @@
     },
     {
       "asset": "cmip6-agreement.png",
-      "source": "wf2/projections/cmip6/plots/period_2040_2060/cmip6_precip_temp_sign_agreement_basin.png",
-      "sha256": "6a5e736f167acfa6bd37f47c7797145f45bc2c6f3c88526c95d857f677a65d16"
+      "source": "data/climate/projections/cmip6/plots/period_2041_2060/cmip6_precip_temp_sign_agreement_basin.png",
+      "sha256": "dca0731bce500269697ad1d091617ab22f6e812b1b9970678afd1895ca68ef2e",
+      "retained_run": "germany-ruhr/default",
+      "source_root": "outputs",
+      "copied_on": "2026-12-04",
+      "render_code_revision": "84ea56eae4c84bec843c7a430a6b8b25578d5461"
     },
     {
       "asset": "cmip6-cloud.png",
-      "source": "wf2/projections/cmip6/plots/period_2040_2060/cmip6_precip_temp_change_cloud_basin.png",
-      "sha256": "9f8be2a2039862bb2fcf1b742de9b91a9162d8176d680bdca2b98ad63ad184c6"
+      "source": "data/climate/projections/cmip6/plots/period_2041_2060/cmip6_precip_temp_change_cloud_basin.png",
+      "sha256": "ab1f7f307b55dd892b0c6bc45c930cebe128c378cd0a38a8b788dd7c3a46ebd2",
+      "retained_run": "germany-ruhr/default",
+      "source_root": "outputs",
+      "copied_on": "2026-12-04",
+      "render_code_revision": "84ea56eae4c84bec843c7a430a6b8b25578d5461"
     },
     {
       "asset": "cmip6-seasonal-precip.png",
