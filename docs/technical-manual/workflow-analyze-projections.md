@@ -156,7 +156,7 @@ Results are saved under `data/climate/projections/<ensemble>/` in the output dir
   ratios; display changes are `100 × (factor − 1)`.
 - Each cell must have all monthly inputs in both complete analysis windows; dry or incomplete cells remain
   unavailable.
-- Temperature and precipitation map ramps follow UNESCO draft report Figure 13, with explicit signed scales
+- Temperature and precipitation map ramps use IPCC AR6 `temp_div` and `prec_div`, with explicit signed scales
   and zero ticks. Maps share a scale across models/scenarios for each variable, window and temporal scope.
   Project `plotting.annotation` selects a title, caption or neither.
 
@@ -228,6 +228,12 @@ analysis finished successfully.
   scenario groups with fewer than ten models. Captions report eligible counts and omissions.
 
 See the [processing rule reference](workflow-rule-reference.md#analyze-projections) for individual steps.
+
+### Warming levels and historical observations
+
+The full-period warming-level figure matches each model, realization and SSP to the bundled CMIP6 Atlas crossing table. Thresholds are global warming above 1850–1900. Local annual anomalies use the configured reference years on a January–December calendar. The 20 years from nine before through ten after the crossing year must all have finite temperature and precipitation estimates. Members are averaged within each model before the scenario median and range. The caption reports contributing models at each level, and `analysis/warming_levels.csv` records unmatched runs, levels never reached, missing Atlas scenarios and incomplete local windows. The crossing table is reproduced from the IPCC WGI AR6 Atlas under CC BY 4.0. [Source and method](https://github.com/IPCC-WG1/Atlas/tree/main/warming-levels) · [Atlas chapter](https://doi.org/10.1017/9781009157896.021) · [Iturbide et al. (2022)](https://doi.org/10.1038/s41597-022-01739-y) · [Licence](https://creativecommons.org/licenses/by/4.0/)
+
+The historical seasonal-cycle figure uses retained WF0 E-OBS monthly basin tables under the same project’s `data/climate/historical/eobs*/tables/`. If multiple extracts exist, WF2 selects the longest complete overlap with historical CMIP6, preferring the larger member sample and then the extract path when overlap lengths tie. Only members covering all selected years contribute. Monthly temperature is in °C and precipitation in mm/day. The historical model cycle represents the buffered grid box and E-OBS represents the basin. Use the record length and spatial supports when interpreting differences. The contributing model cycles, E-OBS values, extract name and years are retained in `analysis/historical_cycle.csv`. WF2 runs independently when E-OBS is absent and records the figure as unavailable.
 
 ### Sources of ensemble spread
 

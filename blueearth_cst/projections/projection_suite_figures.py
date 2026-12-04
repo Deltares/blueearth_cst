@@ -2031,6 +2031,73 @@ def availability_matrix(coverage, scenarios=None):
     return fig
 
 
+def warming_level_figure(rows, scenarios=None):
+    from blueearth_cst.projections.atlas_diagnostics import LEVELS
+
+    order = _scenarios(rows, scenarios)
+    used = (
+        rows.loc[rows.status.eq("used")]
+        .groupby(["level", "scenario", "model"], as_index=False)[["temp", "precip"]]
+        .mean()
+    )
+    fig, axes = new_fig(92, ncols=2, width_mm=W_FULL)
+    for ax, var, units in zip(axes.flat, ("temp", "precip"), ("°C", "%"), strict=True):
+        ax.axhline(0, color=MUTED, lw=0.5)
+        for i, scenario in enumerate(order):
+            for j, level in enumerate(LEVELS):
+                values = used.loc[
+                    used.scenario.eq(scenario) & used.level.eq(level), var
+                ]
+                if len(values):
+                    x = j + (i - (len(order) - 1) / 2) * 0.65 / len(order)
+                    ax.vlines(x, values.min(), values.max(), color=_color(scenario))
+                    ax.plot(
+                        x, values.median(), "o", color=_color(scenario), markersize=4
+                    )
+        ax.set_xticks(range(len(LEVELS)), [f"{level:g}" for level in LEVELS])
+        ax.set(
+            xlabel="Global warming above 1850–1900 (°C)",
+            ylabel=f"{'Temperature' if var == 'temp' else 'Precipitation'} change ({units})",
+        )
+    _legend(fig, order)
+    return fig
+
+
+def historical_cycle_figure(rows):
+    fig, axes = new_fig(87, ncols=2, width_mm=W_FULL)
+    observed = rows.loc[rows.source.eq("E-OBS")].set_index("month").sort_index()
+    models = rows.loc[rows.source.eq("CMIP6")]
+    for ax, var, label in zip(
+        axes.flat,
+        ("temp", "precip"),
+        ("Temperature (°C)", "Precipitation (mm/day)"),
+        strict=True,
+    ):
+        values = models.groupby("month")[var].agg(["min", "median", "max"])
+        ax.fill_between(
+            values.index,
+            values["min"],
+            values["max"],
+            color="#ccdfe8",
+            label="Model range",
+        )
+        ax.plot(values.index, values["median"], color="#386888", label="Model median")
+        ax.plot(
+            observed.index,
+            observed[var],
+            color=INK,
+            marker="o",
+            markersize=3,
+            label="E-OBS",
+        )
+        ax.set_xticks(range(1, 13), list("JFMAMJJASOND"))
+        ax.set_ylabel(label)
+    fig.legend(
+        *axes.flat[0].get_legend_handles_labels(), loc="outside upper center", ncols=3
+    )
+    return fig
+
+
 def spread_partition_figure(data):
     """Draw the balanced ensemble variance shares for each horizon."""
     variables = ("temp", "precip")
@@ -2088,6 +2155,10 @@ def render_product(filename, tables, record, *, window_id="", scenarios=None):
         )
 
     with use_preset(CST_PRESET):
+        if filename == "warming-levels.png":
+            return warming_level_figure(table("warming_levels"), scenarios)
+        if filename == "historical-cycle.png":
+            return historical_cycle_figure(table("historical_cycle"))
         if filename == "spread-partition.png":
             return spread_partition_figure(table("spread_partition"))
         if filename == "availability.png":

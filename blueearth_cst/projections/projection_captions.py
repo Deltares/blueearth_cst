@@ -14,6 +14,8 @@ from blueearth_cst.projections.projection_figures import figure_key
 TITLES = {
     "availability.png": "CMIP6 ensemble composition",
     "spread-partition.png": "Sources of spread in projected annual change",
+    "warming-levels.png": "Local climate change at global warming levels",
+    "historical-cycle.png": "Historical seasonal cycle against E-OBS",
     "trajectory-temperature.png": "Annual temperature anomalies",
     "trajectory-precipitation.png": "Annual precipitation anomalies",
     "annual-temperature.png": "Annual temperature by scenario",
@@ -160,8 +162,22 @@ def caption(filename, record, window_id="", counts=None):
     temperature = "temperature" in filename
     variable = "temperature" if temperature else "precipitation"
 
-    if filename == "spread-partition.png":
-        text = ["Bars give the model, scenario and interaction shares of variance in annual model-mean changes, using models present in every selected scenario at each horizon. Labels give model and scenario counts. Where member replication permits, SD gives the pooled within-cell standard deviation of member changes, separately in the panel units."]
+    if filename == "warming-levels.png":
+        support = ". ".join(
+            f"{scenario}: {', '.join(map(str, ns))}"
+            for scenario, ns in counts.get("support", {}).items()
+        )
+        text = [
+            f"Annual anomalies relative to {reference} (calendar years). Each member uses its IPCC AR6 Atlas 20-year crossing window. Points and whiskers show the median and range of model means. Model counts at 1.5, 2, 3 and 4 °C: {support}."
+        ]
+    elif filename == "historical-cycle.png":
+        text = [
+            f"Mean monthly temperature and daily precipitation rate over shared calendar years {counts.get('years', '')}. E-OBS represents the basin. The median and range summarize {n_models} historical CMIP6 models over their area-weighted buffered grid boxes."
+        ]
+    elif filename == "spread-partition.png":
+        text = [
+            "Bars give the model, scenario and interaction shares of variance in annual model-mean changes, using models present in every selected scenario at each horizon. Labels give model and scenario counts. Where member replication permits, SD gives the pooled within-cell standard deviation of member changes, separately in the panel units."
+        ]
     elif filename == "availability.png":
         missing = counts.get("n_unretrieved", 0)
         text = [

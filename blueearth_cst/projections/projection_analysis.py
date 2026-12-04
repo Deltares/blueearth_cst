@@ -1658,6 +1658,20 @@ def product_availability(tables, windows=None):
             "fewer than two eligible models per cell",
         )
     add(
+        "warming-levels.png",
+        "full_period",
+        "",
+        "warming_levels" in tables and tables["warming_levels"].status.eq("used").any(),
+        "no matched Atlas crossing with twenty complete local calendar years",
+    )
+    add(
+        "historical-cycle.png",
+        "full_period",
+        "",
+        "historical_cycle" in tables and not tables["historical_cycle"].empty,
+        "no complete shared E-OBS and historical CMIP6 years",
+    )
+    add(
         "spread-partition.png",
         "full_period",
         "",

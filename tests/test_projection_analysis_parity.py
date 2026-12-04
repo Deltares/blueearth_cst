@@ -380,6 +380,15 @@ def test_coverage_and_product_support(parity_inputs):
     # Product availability is a new long predicate table, not the lab's wide
     # source-availability matrix. P0 must expose all eligible product families;
     # only the combined cloud needs a second distinct window and is unavailable.
+    # Optional observational and Atlas products have their own input coverage.
+    availability = availability.loc[
+        ~availability.filename.isin(
+            [
+                "cmip6_precip_temp_warming_levels_basin.png",
+                "cmip6_precip_temp_historical_cycle_eobs_basin.png",
+            ]
+        )
+    ]
     assert availability.available.eq(
         ~availability.filename.eq("cmip6_precip_temp_change_cloud_periods_basin.png")
     ).all()

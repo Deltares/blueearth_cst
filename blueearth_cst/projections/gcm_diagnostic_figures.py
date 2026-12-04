@@ -26,7 +26,6 @@ from blueearth_cst.projections.projection_analysis import (
 from blueearth_cst.projections.projection_figures import period_folder, scenario_label
 from blueearth_cst.shared.plot_colors import (
     IPCC_DIVERGING_COLORS,
-    PROJECTION_CHANGE_COLORS,
 )
 from blueearth_cst.shared.plot_preset import CST_PRESET
 from blueearth_cst.shared.provenance import file_sha256
@@ -188,7 +187,7 @@ def model_agreement(stack):
 
 def _cmap(variable: str):
     return LinearSegmentedColormap.from_list(
-        variable, PROJECTION_CHANGE_COLORS[variable]
+        variable, IPCC_DIVERGING_COLORS[variable]
     )
 
 

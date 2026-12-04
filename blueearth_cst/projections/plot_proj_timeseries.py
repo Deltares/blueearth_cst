@@ -46,6 +46,25 @@ from blueearth_cst.shared.snake_utils import (
 def figure_counts(filename, tables, window_id=""):
     """Count plotted support, rather than claiming the full resolved ensemble."""
     filename = figure_key(filename)
+    if filename == "warming-levels.png":
+        rows = tables["warming_levels"]
+        used = rows.loc[rows.status.eq("used")]
+        counts = used.groupby(["scenario", "level"]).model.nunique()
+        return {
+            "n_models": used.model.nunique(),
+            "support": {
+                scenario: [
+                    int(counts.get((scenario, level), 0)) for level in (1.5, 2, 3, 4)
+                ]
+                for scenario in sorted(rows.scenario.unique())
+            },
+        }
+    if filename == "historical-cycle.png":
+        rows = tables["historical_cycle"]
+        return {
+            "n_models": rows.loc[rows.source.eq("CMIP6"), "model"].nunique(),
+            "years": str(rows.years.iloc[0]),
+        }
     if filename == "spread-partition.png":
         rows = tables["spread_partition"]
         pairs = [

@@ -34,6 +34,8 @@ def scenario_label(scenario: str) -> str:
 FIGURE_FILENAMES = {
     "availability.png": "cmip6_ensemble_coverage.png",
     "spread-partition.png": "cmip6_precip_temp_spread_partition_basin.png",
+    "warming-levels.png": "cmip6_precip_temp_warming_levels_basin.png",
+    "historical-cycle.png": "cmip6_precip_temp_historical_cycle_eobs_basin.png",
     "trajectory-temperature.png": "cmip6_temp_annual_anomaly_basin.png",
     "trajectory-precipitation.png": "cmip6_precip_annual_anomaly_basin.png",
     "annual-temperature.png": "cmip6_temp_annual_basin.png",
@@ -119,6 +121,10 @@ _SUITE_PRODUCT_KEYS = {
     "spread-partition": {
         "folder_kind": "full_period",
         "filenames": ("spread-partition.png",),
+    },
+    "atlas-diagnostics": {
+        "folder_kind": "full_period",
+        "filenames": ("warming-levels.png", "historical-cycle.png"),
     },
 }
 

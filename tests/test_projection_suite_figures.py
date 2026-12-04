@@ -219,11 +219,11 @@ def test_manifest_bijection_unavailable_and_annotation_mode(
     )
     plots = tmp_path / "plots"
     manifest, skipped = render_suite(tables, record, plots, annotation=annotation)
-    assert len(manifest) == 1 and len(skipped) == 21
+    assert len(manifest) == 1 and len(skipped) == 23
     console = capsys.readouterr().out
     assert "projection_plots - Rendering windows:" in console
     assert "; reference: " in console
-    assert "Wrote 1 figure; 21 skipped; reasons → figure_captions.md" in console
+    assert "Wrote 1 figure; 23 skipped; reasons → figure_captions.md" in console
     assert set(manifest) == {"period_2036_2065/cmip6_temp_seasonal_change_basin.png"}
     assert (plots / next(iter(manifest))).is_file()
     assert not (plots / "captioned").exists()
@@ -270,7 +270,7 @@ def test_captions_and_distinct_folder_contract(suite):
         "period_2071_2100",
         "period_2081_2100",
     ]
-    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 22
+    assert sum(len(p["filenames"]) for p in contract.SUITE_PRODUCTS.values()) == 24
 
 
 def test_rerender_retires_previously_owned_names_and_preserves_the_rest(
