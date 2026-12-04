@@ -248,10 +248,9 @@ for configuration, source requirements and qualification limits. PET does not ad
 
 <figure class="guide-illustration" style="max-width:440px">
 
-[![](assets/illustrations/cmip6-cloud.png){fig-alt="Example paired CMIP6 precipitation and temperature changes, coloured by emissions scenario." width=100%}](assets/illustrations/cmip6-cloud.png)
+[![](assets/illustrations/cmip6-cloud.png){fig-alt="Numbered model points show paired Ruhr precipitation and temperature changes, coloured by SSP." width=100%}](assets/illustrations/cmip6-cloud.png)
 
-<figcaption>Example paired precipitation (%) and temperature (°C) changes for 2040–2060 relative
-to 1985–2004, with one point per model and scenario after member averaging.</figcaption>
+<figcaption>Ruhr precipitation (%) and temperature (°C) changes for 2041–2060 relative to 1995–2014. Each point pairs the changes for one model and scenario after member averaging. Match the number to the model key and the colour to the SSP.</figcaption>
 </figure>
 
 Point density does not represent probability.
@@ -289,15 +288,12 @@ and SON denote the four three-month seasons.
 
 <figure class="guide-illustration" style="max-width:560px">
 
-[![](assets/illustrations/cmip6-agreement.png){fig-alt="Annual and seasonal model agreement on temperature and precipitation change, with signs and percentage classes; hatching marks excluded results." width=100%}](assets/illustrations/cmip6-agreement.png)
+[![](assets/illustrations/cmip6-agreement.png){fig-alt="Annual and seasonal robustness classes for Ruhr temperature and precipitation changes by SSP." width=100%}](assets/illustrations/cmip6-agreement.png)
 
-<figcaption>Annual and seasonal agreement: the proportion of eligible models sharing the median
-direction of change for 2040–2060 relative to 1985–2004.</figcaption>
+<figcaption>Robustness of annual and seasonal Ruhr temperature and precipitation changes for 2041–2060 relative to 1995–2014. The sign gives the direction of the ensemble median.</figcaption>
 </figure>
 
-Read the signs and agreement classes together; consult the accompanying tables for model counts.
-Hatching identifies excluded results with too few eligible models. Agreement describes direction,
-not magnitude, probability or statistical significance.
+Saturated cells show a robust signal. Pale signed cells indicate agreement on direction without a robust signal. Grey cells indicate no change or no robust signal. Cross-hatching indicates conflicting signals. When cells are excluded, the key gives the reason. The accompanying tables give model counts.
 
 ### Transfer to another project
 

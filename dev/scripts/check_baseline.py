@@ -286,15 +286,17 @@ TARGETS: list[tuple[str, str, str]] = [
         "csv",
         "{clim_project_dir}/summary/{clim_project}_change_factors_monthly.csv",
     ),
-    # Suite figures remain outside the default numeric gate. The baseline's
-    # configured mid 2046-2054 horizon resolves to analysis WY2036-2065 (Jan).
-    # Like CLIM_PROJECT, this pins the seed config, not an arbitrary run.
-    # The stale manifest is not re-recorded here: --include-figures reports
-    # these replacements as unrecorded until baseline regeneration.
+    # Optional visual targets for the seed's configured 2046–2054 horizon.
+    # The default baseline manifest records numerical and run-record targets.
     (
         "analyze_projections",
         "png",
         "{clim_project_dir}/plots/period_2046_2054/cmip6_precip_temp_change_cloud_basin.png",
+    ),
+    (
+        "analyze_projections",
+        "png",
+        "{clim_project_dir}/plots/period_2046_2054/cmip6_precip_temp_sign_agreement_basin.png",
     ),
     (
         "analyze_projections",
