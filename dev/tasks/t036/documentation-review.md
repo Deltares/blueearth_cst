@@ -35,6 +35,12 @@ These cannot be settled by reading. One run of the rapid example (`test_case/pro
 | D3 | Should the pages state platform support? | The installation guide covers Windows only. Linux configuration seeds are tracked and one catalog page mentions Linux paths, but no page says whether Linux is supported. |
 | D4 | How should the README describe the repository? | It says "This is a personal fork of the Deltares project" and links to `Deltares/blueearth_cst`, the repository the README itself is in. |
 
+| D5 | Should the results viewer and the workflow map keep their workflow tags? | The viewer prints `WF0` to `WF4` beside each workflow title (`blueearth_cst/plotting/catalogue/workflows.json`), and `docs/technical-manual/assets/workflow-map.html` uses the shorthand in its labels. `docs/guide/outputs.md` now quotes the viewer tag once. Removing the tags is a code and asset change, outside the page edits. |
+
+## Status after the first fixes, 2026-12-04
+
+F1 to F6 are fixed on `main` (`2cd5e5ca`, `2030e165`, `7731ca30`). Three points differ from the findings as first written. `catalog-deltares.md` named no meteorological dataset at all, so it gained one sentence listing the historical entries, E-OBS among them. `export_climate_index_table` carries a `_<source>` suffix and runs only with `diagnostics.climate_indices.enabled: true`. `configuration.md` also said precipitation must be ERA5 or CHIRPS, against its own key table; that sentence now agrees with the table. The same pass replaced bare "collection" with "scenario set" in seven further sentences.
+
 ## Checked and consistent
 
 - Every relative link and heading anchor in the 81 files resolves. The seven links in `docs/site/index.qmd` and `404.qmd` point at guide copies the site build stages.
