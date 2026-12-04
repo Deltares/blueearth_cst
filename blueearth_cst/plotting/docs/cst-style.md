@@ -559,7 +559,8 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 ### WF2 annual and variability products
 
-- The spread partition uses stacked bars with model and scenario counts, plus the pooled member SD where available.
+- The historical cycle, warming levels and spread partition label their panels `a) Temp.` and `b) Precip.`. The historical cycle uses three-letter months and unit-only vertical axes. Warming levels identify the local analysis reference on the vertical axes and the global warming baseline on the horizontal axes.
+- The spread partition uses stacked bars with windows on the vertical axes, model and scenario counts, and the pooled member SD with units where available.
 
 - WF2 figures cover precipitation and temperature only. Calculated PET, dew point and 10 m wind are
   reported in the analysis tables and record, not drawn; PET does not enter the
@@ -668,7 +669,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   stay in the table. Robustness is neither probability nor significance; the caption gives the class
   definitions, the AR6 approach C names and the split of its no change or no robust signal class by
   the approach B 80% sign criterion.
-- Coverage is a compact one-line-per-model table with model, family, institution, country and
+- Coverage is a compact one-line-per-model table with model, family, a combined `Institution, country` field and
   historical-reference column, on alternating pale rows. Filled tiles mark loaded members; print a
   count only above one. Empty cells mean none. Deduplicate loaded historical reference series. Omit
   models with no loaded member and count them in the caption. A dash denotes unknown family; cite the

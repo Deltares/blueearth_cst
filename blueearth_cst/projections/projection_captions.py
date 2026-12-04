@@ -40,7 +40,7 @@ TITLES = {
 
 #: Stated once for the whole suite, at the head of ``figure_captions.md``.
 SUITE_NOTE = (
-    "All figures show basin-average quantities from the CMIP6 ensemble. Spatial averages use the "
+    "The basin-average charts summarize CMIP6 climate. Their spatial averages use the "
     "selected buffered bounding box with spherical cell-area weights, including cells outside the "
     "basin polygon; they are not polygon integrals. Native-grid change maps keep native GCM cells, "
     "clipped to the basin outline for display, and show the cell-wise median of paired members "
@@ -168,15 +168,15 @@ def caption(filename, record, window_id="", counts=None):
             for scenario, ns in counts.get("support", {}).items()
         )
         text = [
-            f"Annual anomalies relative to {reference} (calendar years). Each member uses its IPCC AR6 Atlas 20-year crossing window. Points and whiskers show the median and range of model means. Model counts at 1.5, 2, 3 and 4 °C: {support}."
+            f"Annual temperature (a) and precipitation (b) anomalies relative to {reference} (calendar years). Each member uses its IPCC AR6 Atlas 20-year crossing window. Points and whiskers show the median and range of model means. Model counts at 1.5, 2, 3 and 4 °C: {support}."
         ]
     elif filename == "historical-cycle.png":
         text = [
-            f"Mean monthly temperature and daily precipitation rate over shared calendar years {counts.get('years', '')}. E-OBS represents the basin. The median and range summarize {n_models} historical CMIP6 models over their area-weighted buffered grid boxes."
+            f"Mean monthly temperature (a) and daily precipitation rate (b) over shared calendar years {counts.get('years', '')}. E-OBS represents the basin. The median and range summarize {n_models} historical CMIP6 models over their area-weighted buffered grid boxes."
         ]
     elif filename == "spread-partition.png":
         text = [
-            "Bars give the model, scenario and interaction shares of variance in annual model-mean changes, using models present in every selected scenario at each horizon. Labels give model and scenario counts. Where member replication permits, SD gives the pooled within-cell standard deviation of member changes, separately in the panel units."
+            "Bars give the model, scenario and interaction shares of variance in annual model-mean temperature (a) and precipitation (b) changes, using models present in every selected scenario at each horizon. Labels give model and scenario counts. Where member replication permits, SD gives the pooled within-cell standard deviation of member changes."
         ]
     elif filename == "availability.png":
         missing = counts.get("n_unretrieved", 0)
