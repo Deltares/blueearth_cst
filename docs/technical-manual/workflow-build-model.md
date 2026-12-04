@@ -116,9 +116,12 @@ plotting:
 - The forcing comparison (`forcing_comparison/`) always renders with two or more forcing sets.
 - Turning a family off leaves its previously generated files intact; the workflow no longer requests them.
   Turning it on requests any missing products through the usual run command.
+- Forcing QA writes supported maps and time series to each recipe's `forcing/plots/` directory. Its machine-readable inventory in `forcing/_engine/plots/figure_captions.json` records any omitted products and the recipe used for attribution.
 
 Shared `plotting.annotation` remains in the project YAML. Unknown plotting keys and nonboolean switches
 are errors.
+
+Re-render forcing QA from an existing project's model inputs with `python scripts/render_figures.py wf1-forcing --project <project_dir> --out <figure_dir>`. Add `--forcing-id <id>` to select a named recipe when the model has multiple retained recipes. Old single-recipe runs can be re-rendered with an attribution note if they lack a retained recipe record.
 
 ## Diagnostics and interpretation {#interpretation}
 

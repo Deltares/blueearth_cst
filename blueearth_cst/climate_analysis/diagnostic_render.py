@@ -129,6 +129,7 @@ def prepared_map(
     cell_edges=True,
     sheet_frame=None,
     sheet_background=None,
+    omit_empty=False,
 ):
     """Draw basin-focused native fields with the declared historical color scale."""
     field = field.transpose("latitude", "longitude")
@@ -170,17 +171,19 @@ def prepared_map(
         or list(drawn_scale.ticks) != list(drawn_scale.boundaries)
     ):
         raise ValueError(f"{variable}: historical reference scale breaks climate rules")
-    raster = RasterMap(field.values, x, y, inside=mask, cell_edges=cell_edges)
-    fig = draw_raster_map(
-        raster,
-        frame,
-        drawn_scale,
-        overlays,
-        spatial_keys=sheet_frame is not None,
-        scale_bar_end_labels=sheet_frame is not None,
-        background=outside_raster(sheet_background, frame.extent, raster),
-        colorbar_title=f"{label}\n{'(°C)' if variable == 'temp' else '(mm/year)'}",
-    )
+    fig = None
+    if not omit_empty or finite.any():
+        raster = RasterMap(field.values, x, y, inside=mask, cell_edges=cell_edges)
+        fig = draw_raster_map(
+            raster,
+            frame,
+            drawn_scale,
+            overlays,
+            spatial_keys=sheet_frame is not None,
+            scale_bar_end_labels=sheet_frame is not None,
+            background=outside_raster(sheet_background, frame.extent, raster),
+            colorbar_title=f"{label}\n{'(°C)' if variable == 'temp' else '(mm/year)'}",
+        )
     info = {
         "reference_id": reference["reference_id"],
         "reference_path": "data/climate/historical/_engine/map_reference.json",

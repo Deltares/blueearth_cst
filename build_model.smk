@@ -20,11 +20,6 @@ from blueearth_cst.shared.config_composition import shared_indicator_settings
 from blueearth_cst.experiment.indicator_sets import parse_selection
 from blueearth_cst.shared.workflow_archive_launch import captured_projection, require_capture
 from blueearth_cst.spatial.config import parse_spatial_config
-# The canonical climate figure set (rules 1.12 and 1.15 both draw it). Imported
-# for figure_names() ONLY, so every figure is declared from the same list the
-# plotter writes from and the two cannot drift.
-from blueearth_cst.climate_analysis.climate_figures import figure_names
-
 # The thematic map family rule 1.11 draws beside elevation_basin. Same reason as
 # above: the output list comes from the registry the plotter iterates, so a
 # figure cannot be added in one place and forgotten in the other.
@@ -329,7 +324,6 @@ MODEL_ORIGIN = model_origin(basin_dir)
 spatial_dir = f"{project_dir}/data/spatial"
 
 # Rule 1.12 draws the model forcing; source diagnostics belong to WF0.
-# Variable x kind is a fixed cross-product, fully knowable at parse time.
 # One key per executed recipe: `None` is the single-recipe layout (t014).
 from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
 from blueearth_cst.shared.named_forcings import HistoricalLayout, active_forcing_name, composed_forcing_ids
@@ -360,9 +354,6 @@ def _hp(key, attr):
 def _rule_name(base, key):
     return base if key is None else f"{base}_{key}"
 
-
-def _forcing_pngs(key):
-    return [f"{_hp(key, 'forcing_plots_dir')}/{name}" for name in figure_names("forcing")]
 
 # --- The shared historical-climate store (R07 B1) -----------------------------
 # ONE producer contract, built here and identically in
@@ -692,15 +683,14 @@ WF1_TERMINALS = [
     # The Excel-ready tables (1.14). A product of the workflow rather than an
     # incidental by-product, so they are rule-`all` members like the figures —
     # nothing downstream consumes them, so without this they never build.
-    # ONE representative is enough, as with the nine figures below: 1.14 writes
+    # ONE representative is enough: 1.14 writes
     # the whole set (WFLOW_TABLE_PATHS) in a single job, so requesting the
     # discharge table schedules every other table with it.
     *[f"{_hp(key, 'run_dir')}/output_q.csv" for key in FORCING_KEYS],
     *[_hp(key, "indicator_sets_dir") for key in FORCING_KEYS],
     *(spatial_figure_index_paths(spatial_dir) if _spatial_plots else []),
-    # One representative schedules the full model-forcing figure set.
     *(
-        [f"{_hp(key, 'forcing_plots_dir')}/forcing_precip_map.png" for key in FORCING_KEYS]
+        [_hp(key, "forcing_plots_dir") for key in FORCING_KEYS]
         if _forcing_plots else []
     ),
     f"{basin_dir}/_engine/outlet_index.csv",
@@ -1657,6 +1647,7 @@ for _k in FORCING_KEYS:
             rain_stations = [_rain_stations] if _rain_stations else [],
             discharge_series = [_discharge_series] if _discharge_series else [],
             forcing_path = _hp(_k, "forcing"),
+            forcing_record = [f"{_hp(_k, 'config_dir')}/historical_forcing.json"] if _k is not None else [],
             wflow_toml = [] if _k is None else [_hp(_k, "toml")],
             map_reference = MAP_REFERENCE.outputs["reference"],
             **{key: value for key, value in MAP_REFERENCE.inputs.items() if key != "basins"},
@@ -1666,23 +1657,19 @@ for _k in FORCING_KEYS:
             # Shared spatial context also used by WF0's source-grid diagnostics.
             **{name: SPATIAL_UNITS.outputs[name] for name in
                ("basins", "subbasins", "rivers", "locations")},
-        # R07 B10 + O-24: the forcing/model-input QA figures sit beside the forcing
-        # they describe, and ALL of them are declared — variable x kind is a fixed
-        # cross-product, so the list comes from climate_figures.figure_names()
-        # rather than being restated here.
+        # The QA directory owns the figures and readable inventories. Which
+        # PNGs have eligible values is only known at render time.
         output:
-            _forcing_pngs(_k),
-            titles_md = f"{_hp(_k, 'forcing_plots_dir')}/figure_titles.md",
+            plots = directory(_hp(_k, "forcing_plots_dir")),
             titles_json = (figure_engine_dir(_hp(_k, "forcing_plots_dir")) / "figure_titles.json").as_posix(),
-            captions_md = f"{_hp(_k, 'forcing_plots_dir')}/figure_captions.md",
             captions_json = (figure_engine_dir(_hp(_k, "forcing_plots_dir")) / "figure_captions.json").as_posix(),
         params:
             annotation = plot_annotation,
             plot_setup_digest = plot_setup_digest,
-            project_dir = f"{project_dir}",
+            clim_source = RECIPES[_k]["selected"],
+            forcing = RECIPES[_k]["forcing"],
             # Rule-owned model root; see rule 1.15's note.
             model_dir = basin_dir,
-            plot_dir = _hp(_k, "forcing_plots_dir"),
             toml_name = HistoricalLayout(_k).toml,
             geoms_dir = SPATIAL_UNITS.spatial_dir + "/geoms",
             water_year_start = WATER_YEAR_START,

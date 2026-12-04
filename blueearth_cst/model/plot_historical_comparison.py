@@ -20,6 +20,7 @@ from blueearth_cst.climate_analysis.diagnostic_figures import (
 from blueearth_cst.model.historical_comparison import read_comparison
 from blueearth_cst.plotting.export import export_figure
 from blueearth_cst.plotting.figure_titles import write_figure_titles
+from blueearth_cst.plotting.location_labels import location_label, station_display_label
 from blueearth_cst.plotting.prepared_charts import PreparedLine, series_panel
 from blueearth_cst.plotting.preset import use_preset
 from blueearth_cst.shared.forcing_labels import dataset_name, recipe_label
@@ -80,10 +81,25 @@ def render(
     start_month = metadata["water_year_start_month"]
     months = list(range(start_month, 13)) + list(range(1, start_month))
     figures = {}
+    omitted = {}
     coverage_table = tables["coverage"].set_index("wflow_id")
+    station_labels = {
+        row.wflow_id: location_label(row._asdict())
+        for row in tables["stations"].itertuples()
+    }
+    automatic_count = sum(
+        label.startswith("auto_") for label in station_labels.values()
+    )
+    start, end = metadata["requested_start"], metadata["requested_end"]
+    period = (
+        f"{start[:4]}–{end[:4]}"
+        if start[5:] == "01-01" and end[5:] == "12-31"
+        else f"{start} to {end}"
+    )
     with use_preset(CST_PRESET):
         for station in tables["stations"].itertuples():
-            station_label = str(getattr(station, "station_name", station.wflow_id))
+            station_label = station_labels[station.wflow_id]
+            display_label = station_display_label(station_label, automatic_count)
             # One figure set per station: observation-paired where the station
             # has observations, otherwise simulations on their common support.
             observed_here = metadata["observations_supplied"] and bool(
@@ -100,6 +116,9 @@ def render(
                     ("seasonal", "monthly_cycle", ""),
                     ("flow_duration", "flow_duration", "Exceedance probability (%)"),
                 ):
+                    filename = (
+                        f"comparison_discharge_{form}_station{station.wflow_id}.png"
+                    )
                     data = tables[table_name]
                     data = data.loc[
                         data.wflow_id.eq(station.wflow_id) & data.support.eq(support)
@@ -137,6 +156,19 @@ def render(
                                 LINE_WIDTH if observed else None,
                             )
                         )
+                    log_y = table_name == "flow_duration"
+                    values = np.concatenate(
+                        [np.asarray(line.y, dtype=float) for line in lines]
+                    )
+                    finite = np.isfinite(values)
+                    if not finite.any() or (log_y and not (values[finite] > 0).any()):
+                        omitted[filename] = (
+                            "No positive discharge on common support"
+                            if finite.any()
+                            else "No eligible values on common support"
+                        )
+                        (plots / filename).unlink(missing_ok=True)
+                        continue
                     zero_share = {
                         line.label: float(np.mean(np.asarray(line.y, float) <= 0))
                         for line in lines
@@ -167,19 +199,14 @@ def render(
                         ylabel="m³/s",
                         ticks=ticks,
                         xlim=limits,
-                        log_y=table_name == "flow_duration",
-                    )
-                    # figure-naming.md: <dataset>_<subject>_<diagnostic>_<location>;
-                    # the support (paired or common) is stated in the caption.
-                    filename = (
-                        f"comparison_discharge_{form}_station{station.wflow_id}.png"
+                        log_y=log_y,
                     )
                     description = {
                         "daily": "daily hydrograph",
                         "seasonal": "mean monthly discharge",
                         "flow_duration": "flow-duration curve",
                     }[table_name]
-                    title = f"{station_label} ({station.wflow_id}): {description}"
+                    title = f"{description.capitalize()} — {display_label}; {period}"
                     coverage = coverage_table.loc[station.wflow_id]
                     count = int(
                         coverage[
@@ -187,12 +214,6 @@ def render(
                             if support == "observation_paired"
                             else "simulated_common_days"
                         ]
-                    )
-                    start, end = metadata["requested_start"], metadata["requested_end"]
-                    period = (
-                        f"{start[:4]}–{end[:4]}"
-                        if start[5:] == "01-01" and end[5:] == "12-31"
-                        else f"{start} to {end}"
                     )
                     runs = [labels[name] for name in metadata["runs"]]
                     forcing = (
@@ -207,9 +228,9 @@ def render(
                     }[table_name]
                     paired = support == "observation_paired"
                     caption = (
-                        f"{lead} at {station_label} ({station.wflow_id}), {period}: "
+                        f"{lead} (m³/s) at {station_label} ({station.wflow_id}), {period}. "
                         f"Wflow simulations forced by {forcing}"
-                        + (" against observations" if paired else "")
+                        + (f" compared with {labels['__observed__']}" if paired else "")
                         + f", on days with all series available (n = {count})."
                     )
                     if table_name == "flow_duration":
@@ -218,7 +239,9 @@ def render(
                             for label, share in zero_share.items()
                             if share > 0
                         ]
-                        caption += " Log discharge axis; exceedance is rank/(n + 1)."
+                        caption += (
+                            " The logarithmic axis shows discharge at rank/(n + 1)."
+                        )
                         if zeros:
                             caption += (
                                 f" Zero flows not drawn ({', '.join(zeros)} of days)."
@@ -246,7 +269,12 @@ def render(
     )
     (engine / "figure_captions.json").write_text(
         json.dumps(
-            {"schema_version": 1, "path_base": "../../plots", "figures": figures},
+            {
+                "schema_version": 1,
+                "path_base": "../../plots",
+                "figures": figures,
+                "omitted": omitted,
+            },
             indent=2,
         )
         + "\n",

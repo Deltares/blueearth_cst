@@ -401,8 +401,8 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 - Use WF0 map, annual-series and monthly-climatology styles for precipitation, temperature and PET.
   Read actual model-grid forcing, mask to the model basin and use equal-weight cell means for temporal
-  figures. Keep the nine `forcing_<variable>_<kind>.png` names. Identify Wflow forcing in legends and
-  captions; use ERA5 blue. This is QA, not a change to forcing or simulation calculations.
+  figures. Keep the `forcing_<variable>_<kind>.png` names. Identify the Wflow forcing and each variable's source from the plotted recipe in titles and captions, including the actual temperature and PET carriers. Use ERA5 blue for the QA series and the shared historical reference for map scales.
+- Omit a forcing PNG when it has no eligible values. The workflow owns the plot directory and records omissions in the figure caption inventory. A map with finite cells and an unavailable historical scale still shows those cells with neutral hatching.
 - Model-grid maps retain their footprint and basin mask, coordinate labels, palettes, overlays and
   gauge labels. WF0 source and WF1 forcing maps share
   `data/climate/historical/_engine/map_reference.json`. The selected source's outer cell edges define
@@ -455,6 +455,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 - Single standard chart canvas, inside legend only for two or more series, vertical axes in units
   alone (`m³/s`), no `Month` label, calendar-year hydrograph ticks. Flow-duration curves use a log
   discharge axis; zero flows keep their positions, are not drawn, and their share is captioned.
+- Use the station display label and evaluation period in the title. Use the configured observation label in observation-paired captions. Record an omission in the caption inventory when there is no eligible support or when a log flow-duration curve has no positive flows.
 
 ### WF1 performance sheets
 
