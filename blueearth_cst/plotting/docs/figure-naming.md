@@ -214,7 +214,7 @@ filenames live in `FIGURE_FILENAMES` in [`projection_figures.py`](../../projecti
 native-grid maps are named in [`gcm_diagnostic_figures.py`](../../projections/gcm_diagnostic_figures.py).
 The analysis window lives in the `period_<start>_<end>/` folder, never in the filename; full-record
 products live in `full_period/`. Shape words (`ts`, `box`) and the unit word (`pct`) are omitted unless
-they distinguish products. The annual water-balance product uses the subject `pet_water_balance`.
+they distinguish products. The figure suite covers precipitation and temperature only.
 
 - `subject`: `temp`, `precip` or `precip_temp`; ensemble composition uses `ensemble_coverage` with no
   location field because it is not a spatial quantity.

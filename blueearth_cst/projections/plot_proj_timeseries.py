@@ -46,18 +46,15 @@ from blueearth_cst.shared.snake_utils import (
 def figure_counts(filename, tables, window_id=""):
     """Count plotted support, rather than claiming the full resolved ensemble."""
     filename = figure_key(filename)
-    from blueearth_cst.projections.horizon_summaries import PRODUCTS
-
-    if filename in PRODUCTS:
-        rows = tables[PRODUCTS[filename][0]]
-        if filename == "spread-partition.png":
-            pairs = [
-                (m, s)
-                for row in rows.itertuples()
-                for m in json.loads(row.models)
-                for s in json.loads(row.scenarios)
-            ]
-            rows = pd.DataFrame(pairs, columns=["model", "scenario"])
+    if filename == "spread-partition.png":
+        rows = tables["spread_partition"]
+        pairs = [
+            (m, s)
+            for row in rows.itertuples()
+            for m in json.loads(row.models)
+            for s in json.loads(row.scenarios)
+        ]
+        rows = pd.DataFrame(pairs, columns=["model", "scenario"])
         return {
             "n_models": rows.model.nunique(),
             "by_scenario": rows.groupby("scenario").model.nunique().to_dict(),

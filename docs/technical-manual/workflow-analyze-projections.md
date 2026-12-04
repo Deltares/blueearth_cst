@@ -229,11 +229,6 @@ analysis finished successfully.
 
 See the [processing rule reference](workflow-rule-reference.md#analyze-projections) for individual steps.
 
-### Comparing horizons and sources of spread
+### Sources of ensemble spread
 
-The full-period figures use four retained tables in `analysis/`. Each model receives equal weight after averaging its eligible members.
-
-- `horizon_summary.csv` retains annual changes for models present at every configured horizon, separately for each variable and scenario. The figure gives the median, full model range and count. Temperature change is in °C and precipitation change is a percentage.
-- `spread_partition.csv` reports a balanced two-way decomposition for each variable and horizon. Each included model must have estimates in every selected scenario. Model and scenario components are the variances of the corresponding marginal means. The interaction component is the mean squared residual after subtracting both main effects. Percentages use the total variance of the model–scenario means. The analysis requires at least two models, two scenarios and positive total variance. For the separate `within_sd` estimate, CMIP6 realization indices may differ within a group while the model, scenario, initialization method, physics and forcing indices must match. Replicate-group variances are pooled by their degrees of freedom. This SD is in °C or percentage points.
-- `water_balance.csv` gives annual PET changes and changes in P−PET in mm/year. Each member’s balance uses precipitation and calculated PET integrals from matching water years in each period. The figure shows the median and range of model means. Cases without calculated PET omit this figure.
-- `running_mean.csv` gives model means of trailing 20-year member anomalies, labelled by the final water year. A member contributes only after twenty consecutive finite annual values. The figure shows the median and range across contributing models.
+`spread_partition.csv` reports a balanced two-way decomposition for each variable and horizon. Each included model must have estimates in every selected scenario. Model and scenario components are the variances of the corresponding marginal means. The interaction component is the mean squared residual after subtracting both main effects. Percentages use the total variance of the model–scenario means. The analysis requires at least two models, two scenarios and positive total variance. For the separate `within_sd` estimate, CMIP6 realization indices may differ within a group while the model, scenario, initialization method, physics and forcing indices must match. Replicate-group variances are pooled by their degrees of freedom. This SD is in °C or percentage points.

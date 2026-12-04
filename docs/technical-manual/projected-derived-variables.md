@@ -6,7 +6,7 @@ format: html
 ## PET {#pet}
 
 List `pet` in `variables` and set `variable_options.pet: {method: makkink}` to estimate PET; use
-`method: debruin` for de Bruin. PET adds analysis tables and a figure of annual changes in PET and P−PET.
+`method: debruin` for de Bruin. PET adds analysis tables but no figures.
 
 ### Selecting PET
 
@@ -59,7 +59,8 @@ area.
 ### Saved products
 
 PET's method (Makkink or de Bruin) and the approximation from monthly mean inputs are recorded in
-`_engine/analysis_record.json`. WF2 reports the derived water-balance diagnostics under `analysis/` and `plots/full_period/`.
+`_engine/analysis_record.json`. The figure suite covers precipitation and temperature only. It remains an
+analytical output: precipitation–temperature clouds and stress-test axes are unchanged.
 
 | Location | Contents |
 |---|---|
@@ -130,7 +131,7 @@ No clipping, filling, regridding or member fallback is performed.
 
 Dependencies share `raw/`, selected monthly results share `scalar/`, and additional selected-variable rows
 share `analysis/` and `summary/`. Method, statistic, height and source metadata remain in scalar attributes
-and `_engine/analysis_record.json`. Calculated PET feeds the annual PET and climatic water-balance figure described in the [WF2 manual](workflow-analyze-projections.md#comparing-horizons-and-sources-of-spread). Analysis tables also carry
+and `_engine/analysis_record.json`; no figures are drawn for these variables. Analysis tables also carry
 `method`, `definition` and `height_m`; these fields distinguish the two wind statistics when tables circulate
 independently.
 
