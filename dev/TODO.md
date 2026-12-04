@@ -8,7 +8,6 @@ cssclasses: [todo-board]
 | #      | ID                       | Item                                                    | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------- | -------- | ------------- |
 |        | [t036][]                 | Check live documentation against current workflows      | docs     | active (0/1)  |
-|        | [t007][]                 | Review repository publication checks                    | tooling  | backlog (0/1) |
 |        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1) |
 |        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1) |
 |        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1) |
@@ -21,7 +20,6 @@ cssclasses: [todo-board]
 |        | [t030][]                 | Recheck example notebooks before publication            | docs     | someday       |
 
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
-[t007]: tasks/t007/t007-review-repository-publication-checks.md
 [t001]: tasks/t001/t001-align-workflow-and-processing-step-names.md
 [t029]: tasks/t029/t029-provide-a-sample-dataset-bundle.md
 [t028]: tasks/t028/t028-validate-waterbody-overlays-on-basin-maps.md
