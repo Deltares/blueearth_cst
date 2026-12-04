@@ -2,7 +2,7 @@
 
 Scope: `README.md`, `docs/README.md`, the User Guide (`docs/guide/`), the Technical Manual (`docs/technical-manual/`) and the site pages (`docs/site/`), 81 Markdown and Quarto files, read against the code, configuration and changelog on `main`. The documentation was rewritten for v0.5.0 (2026-11-19); this review looks at what has drifted since, and at what that rewrite left open.
 
-Method: scripted cross-checks of links, repository paths, command flags, Pixi tasks, rule names, configuration keys and output paths, followed by a read of the entry pages (README, quick start, running, advanced tasks, notebooks). Method and explanation pages were not read line by line; step 6 of the task covers them.
+Method: scripted cross-checks of links, repository paths, command flags, Pixi tasks, rule names, configuration keys and output paths, followed by a read of the entry pages (README, quick start, running, advanced tasks, notebooks). Method and explanation pages were not read line by line; step S6 of the task covers them.
 
 ## Confirmed defects
 
