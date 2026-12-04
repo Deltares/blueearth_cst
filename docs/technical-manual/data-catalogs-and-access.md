@@ -30,6 +30,16 @@ Check source names, coverage, units and time conventions before substituting dat
 may differ from the prepared daily archives expected by the toolbox. Historical forcing checks stop with an
 `UnverifiedForcingUnits` message if a source's conversion rules differ from the reviewed ones.
 
+### Use a local ERA5 orography file
+
+To keep ERA5 orography reads local, stage the original `era5_orography_2018.nc` file independently of workflow outputs. The file must contain surface geopotential `z` on the ERA5 grid and cover the case's requested grid, including its buffer.
+
+```powershell
+pixi run python dev/scripts/staging/write_staged_catalog.py --orography-file <staged-netcdf> --output <case-directory>/local-orography.yml
+```
+
+List `local-orography.yml` last in the case's `project.catalog` stack. The overlay binds `era5_orography` to the supplied file, with the original geopotential-to-elevation conversion and a single file URI. Workflows using that source resolve it through the same catalog stack. WF4 copies the selected input into its retained preparation. A missing file fails at the local path. Other catalog sources keep their configured locations.
+
 ## Choosing, replacing, and recording sources {#choosing-replacing-and-recording-sources}
 
 HydroMT catalogs allow a project to name alternative data products without embedding file paths in the
