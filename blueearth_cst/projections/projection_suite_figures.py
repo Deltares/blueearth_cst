@@ -1976,7 +1976,13 @@ def availability_matrix(coverage, scenarios=None):
     ax = axes[0, 0]
     ax.set_axis_off()
     ax.set(xlim=(0, total), ylim=(n + 0.5, -1.0))
-    titles = ["Model", "Family", "Institution", "Hist.", *[_label(s) for s in scen]]
+    titles = [
+        "Model",
+        "Family",
+        "Institution, country",
+        "Hist.",
+        *[_label(s) for s in scen],
+    ]
     for j, (x, title) in enumerate(zip(xs, titles, strict=True)):
         ax.text(
             x + (step / 2 if j >= 3 else 0),
@@ -2031,7 +2037,7 @@ def availability_matrix(coverage, scenarios=None):
     return fig
 
 
-def warming_level_figure(rows, scenarios=None):
+def warming_level_figure(rows, scenarios=None, *, reference):
     from blueearth_cst.projections.atlas_diagnostics import LEVELS
 
     order = _scenarios(rows, scenarios)
@@ -2042,6 +2048,7 @@ def warming_level_figure(rows, scenarios=None):
     )
     fig, axes = new_fig(92, ncols=2, width_mm=W_FULL)
     for ax, var, units in zip(axes.flat, ("temp", "precip"), ("°C", "%"), strict=True):
+        ax.set_title("a) Temp." if var == "temp" else "b) Precip.", loc="left")
         ax.axhline(0, color=MUTED, lw=0.5)
         for i, scenario in enumerate(order):
             for j, level in enumerate(LEVELS):
@@ -2057,7 +2064,7 @@ def warming_level_figure(rows, scenarios=None):
         ax.set_xticks(range(len(LEVELS)), [f"{level:g}" for level in LEVELS])
         ax.set(
             xlabel="Global warming above 1850–1900 (°C)",
-            ylabel=f"{'Temperature' if var == 'temp' else 'Precipitation'} change ({units})",
+            ylabel=f"Relative to {reference[0]}–{reference[1]} ({units})",
         )
     _legend(fig, order)
     return fig
@@ -2070,7 +2077,7 @@ def historical_cycle_figure(rows):
     for ax, var, label in zip(
         axes.flat,
         ("temp", "precip"),
-        ("Temperature (°C)", "Precipitation (mm/day)"),
+        ("°C", "mm d⁻¹"),
         strict=True,
     ):
         values = models.groupby("month")[var].agg(["min", "median", "max"])
@@ -2090,7 +2097,8 @@ def historical_cycle_figure(rows):
             markersize=3,
             label="E-OBS",
         )
-        ax.set_xticks(range(1, 13), list("JFMAMJJASOND"))
+        ax.set_title("a) Temp." if var == "temp" else "b) Precip.", loc="left")
+        ax.set_xticks(range(1, 13), MONTHS)
         ax.set_ylabel(label)
     fig.legend(
         *axes.flat[0].get_legend_handles_labels(), loc="outside upper center", ncols=3
@@ -2101,7 +2109,7 @@ def historical_cycle_figure(rows):
 def spread_partition_figure(data):
     """Draw the balanced ensemble variance shares for each horizon."""
     variables = ("temp", "precip")
-    labels = ("Temperature (°C)", "Precipitation (%)")
+    labels = ("a) Temp.", "b) Precip.")
     groups = sorted(data.window_id.unique())
     fig, axes = new_fig(max(80, 35 + 9 * len(groups)), ncols=2, width_mm=W_FULL)
     for ax, variable, label in zip(axes.flat, variables, labels, strict=True):
@@ -2121,9 +2129,11 @@ def spread_partition_figure(data):
                 left += share
             support = f"{int(row.n_models)} models × {int(row.n_scenarios)} scenarios"
             if np.isfinite(row.within_sd):
-                support += f", SD {row.within_sd:.2g}"
+                units = "°C" if variable == "temp" else "%"
+                support += f", SD {row.within_sd:.2g} {units}"
             ax.text(0, y - 0.27, support, fontsize=FS_NOTE, va="bottom")
-        ax.set(xlabel="Share of ensemble variance (%)", xlim=(0, 100), ylabel=label)
+        ax.set_title(label, loc="left")
+        ax.set(xlabel="Share of ensemble variance (%)", xlim=(0, 100))
         ax.set_yticks(range(len(groups)), groups)
         ax.set_ylim(len(groups) - 0.4, -0.75)
         if panel.empty:
@@ -2156,7 +2166,9 @@ def render_product(filename, tables, record, *, window_id="", scenarios=None):
 
     with use_preset(CST_PRESET):
         if filename == "warming-levels.png":
-            return warming_level_figure(table("warming_levels"), scenarios)
+            return warming_level_figure(
+                table("warming_levels"), scenarios, reference=record["reference"]
+            )
         if filename == "historical-cycle.png":
             return historical_cycle_figure(table("historical_cycle"))
         if filename == "spread-partition.png":
