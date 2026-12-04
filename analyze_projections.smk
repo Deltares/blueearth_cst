@@ -29,6 +29,7 @@ from blueearth_cst.projections.gridded_outputs import RemovedGriddedOutputsError
 # performs -- stays as cheap as it is today; the drawing lives in
 # `projection_suite_figures` and is imported by the renderer, never here.
 from blueearth_cst.projections import projection_figures
+from blueearth_cst.projections.atlas_diagnostics import ATLAS, observation_paths
 from blueearth_cst.projections.get_change_climate_proj import analysis_windows
 
 # Windows: make Snakemake's benchmark memory/IO/CPU indicators work (else all NA).
@@ -869,7 +870,7 @@ ANALYSIS_TABLE_NAMES = (
     "seasonal_values", "seasonal_values_summary",
     "sign_agreement", "climatology", "climatology_summary", "monthly_change_summary",
     "member_anomalies", "trajectory_range", "variability_member_ratios",
-    "spread_partition",
+    "spread_partition", "warming_levels", "historical_cycle",
     "variability_model_ratios", "variability_summary",
 )
 ANALYSIS_OUTPUTS = {
@@ -1248,6 +1249,8 @@ rule derive_change_factors:
 rule prepare_projection_analysis:
     message: PREPARE_PROJECTION_ANALYSIS.banner()
     input:
+        atlas = str(ATLAS),
+        observations = [str(p) for p in observation_paths(project_dir)],
         series_nc = sorted(
             {series_file(m, "historical", mem) for (m, sc, mem) in POINTS}
             | {series_file(m, sc, mem) for (m, sc, mem) in POINTS}

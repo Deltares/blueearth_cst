@@ -15,7 +15,11 @@ from time import perf_counter, process_time
 import numpy as np
 import pandas as pd
 
-from blueearth_cst.projections import horizon_summaries, series_identity
+from blueearth_cst.projections import (
+    atlas_diagnostics,
+    horizon_summaries,
+    series_identity,
+)
 from blueearth_cst.projections import projection_analysis as analysis
 from blueearth_cst.projections import projection_trajectories as trajectories
 from blueearth_cst.projections.get_change_climate_proj import (
@@ -135,6 +139,8 @@ def prepare_tables(
     variable_spec=None,
     min_reference=None,
     combinations=None,
+    observations=(),
+    atlas_path=atlas_diagnostics.ATLAS,
 ):
     """Compute tables once per distinct window; corrupt identities still raise."""
     windows = distinct_windows(windows)
@@ -145,6 +151,7 @@ def prepare_tables(
         raise ValueError("full_period trajectories require one analysis reference")
     reference = next(iter(references))
     cache, change_rows, anomaly_rows, inventory, coverage_points = {}, [], [], {}, []
+    historical_months, calendar_rows = {}, []
     started = perf_counter(), process_time()
     for point in points:
         datasets = []
@@ -183,6 +190,11 @@ def prepare_tables(
                 },
             }
         historical, future = datasets
+        member_key = (point["model"], point["member"])
+        if observations and member_key not in historical_months:
+            historical_months[member_key] = atlas_diagnostics.historical_months(
+                historical, *member_key
+            )
         assert_calendar_agreement(
             historical, future, f"{point['model']} {point['scenario']}"
         )
@@ -225,6 +237,17 @@ def prepare_tables(
                 min_reference=min_reference,
             )
         )
+        if str(water_year_start)[:3].title() != "Jan":
+            calendar_rows.append(
+                trajectories.member_anomalies(
+                    historical,
+                    future,
+                    identity=point,
+                    reference_window=reference,
+                    water_year_start="Jan",
+                    min_reference=min_reference,
+                )
+            )
     _log_timing("member loading, changes and anomalies", started)
     started = perf_counter(), process_time()
     changes = (
@@ -278,12 +301,21 @@ def prepare_tables(
         "variability_summary": analysis.ratio_summary(ratios),
     }
     tables["spread_partition"] = horizon_summaries.prepare(tables)
+    tables["warming_levels"] = atlas_diagnostics.warming_levels(
+        pd.concat(calendar_rows, ignore_index=True) if calendar_rows else anomalies,
+        atlas_path,
+    )
+    tables["historical_cycle"] = atlas_diagnostics.historical_cycle(
+        historical_months.values(), observations
+    )
     tables["availability"] = analysis.product_availability(
         {
             "coverage": coverage,
             "trajectories": anomalies,
             "models": models,
             "spread_partition": tables["spread_partition"],
+            "warming_levels": tables["warming_levels"],
+            "historical_cycle": tables["historical_cycle"],
             "climatology": climate,
             "member_ratios": ratios,
             "model_ratios": model_ratios,
@@ -472,6 +504,8 @@ def run(sm):
         variable_spec=dict(sm.params.variable_spec),
         min_reference=dict(sm.params.min_reference),
         combinations=[dict(item) for item in sm.params.combinations],
+        observations=getattr(sm.input, "observations", ()),
+        atlas_path=getattr(sm.input, "atlas", atlas_diagnostics.ATLAS),
     )
     _log_timing("table preparation total", started)
     if set(tables) != set(sm.params.table_names):

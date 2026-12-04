@@ -12,9 +12,68 @@ Front end: ``scripts/render_figures.py``.
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pandas as pd
+import xarray as xr
+
+from blueearth_cst.projections import atlas_diagnostics as diagnostics
+from blueearth_cst.projections.projection_trajectories import member_anomalies
+
+
+def _restore_diagnostics(tables, record, ensemble_dir, project_dir, scenarios):
+    annual = tables["member_anomalies"]
+    need_calendar = (
+        "warming_levels" not in tables
+        and record.get("water_year_start", "Jan") != "Jan"
+    )
+    need_cycle = "historical_cycle" not in tables or bool(scenarios)
+    paths = diagnostics.observation_paths(project_dir) if need_cycle else []
+    historical, calendar = {}, []
+    if paths or need_calendar:
+        inventory = {
+            row["series_key"]: ensemble_dir
+            / "scalar"
+            / PureWindowsPath(row["path"]).name
+            for row in record.get("series", [])
+        }
+        coverage = tables["coverage"]
+        for row in coverage.loc[coverage.available].itertuples():
+            path = inventory.get(row.reference_series_key)
+            if path is None or not path.is_file():
+                continue
+            with xr.open_dataset(path) as hist:
+                key = (row.model, row.member)
+                if paths and key not in historical:
+                    historical[key] = diagnostics.historical_months(hist, *key)
+                future = inventory.get(row.series_key)
+                if need_calendar and future and future.is_file():
+                    with xr.open_dataset(future) as fut:
+                        calendar.append(
+                            member_anomalies(
+                                hist,
+                                fut,
+                                identity=row._asdict(),
+                                reference_window=record["reference"],
+                                min_reference={
+                                    "precip": record["variable_spec"].get(
+                                        "precip", [None] * 6
+                                    )[5]
+                                    or 0.1
+                                },
+                            )
+                        )
+    if "warming_levels" not in tables:
+        if need_calendar:
+            annual = (
+                pd.concat(calendar, ignore_index=True) if calendar else annual.iloc[:0]
+            )
+        tables["warming_levels"] = diagnostics.warming_levels(annual)
+    if need_cycle:
+        tables["historical_cycle"] = diagnostics.historical_cycle(
+            historical.values(), paths
+        )
+
 
 #: Where WF2 writes each ensemble's products, relative to ``project_dir``.
 PROJECTIONS_DIR = Path("data") / "climate" / "projections"
@@ -65,10 +124,15 @@ def rerender_projections(
         # own function.
         record = json.loads(record_path.read_text(encoding="utf-8"))
         availability = tables["availability"]
+        missing_diagnostics = (
+            not {"warming_levels", "historical_cycle"} <= tables.keys()
+        )
+        _restore_diagnostics(tables, record, ensemble_dir, project_dir, scenarios)
         if (
             scenarios
             or set(availability.filename) != set(FIGURE_KEYS)
             or "spread_partition" not in tables
+            or missing_diagnostics
         ):
             tables["spread_partition"] = prepare(tables)
             availability = product_availability(
@@ -77,6 +141,8 @@ def rerender_projections(
                     "trajectories": tables["member_anomalies"],
                     "models": tables["model_changes"],
                     "spread_partition": tables["spread_partition"],
+                    "warming_levels": tables["warming_levels"],
+                    "historical_cycle": tables["historical_cycle"],
                     "climatology": tables["climatology"],
                     "member_ratios": tables["variability_member_ratios"],
                     "model_ratios": tables["variability_model_ratios"],

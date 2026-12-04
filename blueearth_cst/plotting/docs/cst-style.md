@@ -604,11 +604,9 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   agreement: fewer than `ROBUST_SIGN_FRACTION` (80%) share the median's sign, using the sign-agreement
   table's convention (AR6 approach B). A band below the panels keys it in AR6 wording, "Colour: high
   model agreement (≥80% of models agree on the sign of change)" and "Diagonal lines: low model
-  agreement (<80%)", plus the grey when shown. The agreement map alone uses the IPCC maps; the
-  native-grid maps keep the `projection_changes` ramps below. A scenario with no drawable cell over
+  agreement (<80%)", plus the grey when shown. A scenario with no drawable cell over
   the basin is grey and titled unavailable; a figure with none is listed under Not produced.
-- `colors.yml` → `projection_changes` owns the UNESCO draft report Figure 13 swatches: cyan through
-  blue/purple to magenta for precipitation and blue through cyan/yellow to red for temperature.
+- Native-grid temperature and precipitation change maps use IPCC AR6 `temp_div` and `prec_div` from `ipcc_ar6_diverging`.
   Adapt these ramps to signed change values with a common symmetric scale and a visible zero tick.
   Scenario-comparison figures retain IPCC scenario colors.
 
