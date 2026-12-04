@@ -7,7 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                    | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------- | -------- | ------------- |
-|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (0/1)  |
+|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (1/7)  |
 |        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1) |
 |        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1) |
 |        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1) |
