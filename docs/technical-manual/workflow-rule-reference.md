@@ -33,7 +33,7 @@ See [historical climate analysis](workflow-analyze-climate.md) for inputs, setti
 | `compute_climate_diagnostics_<source>` | Calculate and save temporal diagnostics. |
 | `prepare_annual_spatial_anomalies_<source>` | Save optional native annual P/T anomalies. |
 | `plot_climate_diagnostics_<source>` | Produce source figures and captions. |
-| `export_climate_index_table_<source>` | Optionally export climate indices for basin, subbasins and locations. |
+| `export_climate_index_table_<source>` | With `diagnostics.climate_indices.enabled: true`, export indices for basin, subbasins and locations. |
 | `plot_climate_comparison` | Calculate and plot the common-period comparison. |
 | `prepare_location_comparisons` | Sample cells at locations and gauge sites; save matched summaries. |
 | `plot_location_comparisons` | Render coverage, annual overlays, climatology and monthly agreement. |

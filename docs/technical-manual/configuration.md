@@ -165,8 +165,9 @@ Every trial reads the observation files as given. Copying a project or changing 
 `climate.forcings` names one or more forcing sets; each body lists its datasets (keys below). Historical
 comparison analyzes each dataset the sets use once per variable: every `precip_source` and every
 temperature/PET source (ERA5 unless a set names another), with native/default source preparation.
-Projection analysis does not use the sets. Precipitation must be `era5`, `chirps` or `chirps_global`;
-unsupported datasets fail before execution. Omission and explicit defaults are equivalent. The
+Projection analysis does not use the sets. Precipitation must be `era5`, `chirps`, `chirps_global` or `eobs`,
+or a [catalog source](#catalog-sources); unsupported datasets fail before execution. Omission and explicit
+defaults are equivalent. The
 [annotated starter](../../config/templates/example-basin/project_config.yml) shows the keys.
 
 ```yaml

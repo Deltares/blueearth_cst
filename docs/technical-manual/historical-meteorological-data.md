@@ -5,7 +5,7 @@ format: html
 
 The toolbox uses ERA5, CHIRPS or E-OBS precipitation for historical climate analysis, hydrological
 forcing and weather-generator conditioning. ERA5 supplies temperature, pressure and radiation unless a
-forcing set takes them from E-OBS.
+forcing set takes them from E-OBS or a project catalog source.
 
 | Dataset | Model contribution | Spatial representation | Time representation |
 |---|---|---|---|
