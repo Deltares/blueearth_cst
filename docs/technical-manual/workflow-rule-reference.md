@@ -23,6 +23,7 @@ See [historical climate analysis](workflow-analyze-climate.md) for inputs, setti
 | Rule | Operation |
 |---|---|
 | `delineate_region` | Define the shared basin region. |
+| `prepare_display_rivers` | With `plotting.river_hydrography` set, trace the river lines drawn on maps. |
 | `delineate_subbasins_and_rivers` | Define basin, subbasin, river and location vectors. |
 | `plot_basin_map` | Render elevation and subbasin overview maps from shared hydrography. |
 | `write_spatial_figure_index` | Publish titles and captions for available spatial map figures. |
@@ -32,6 +33,7 @@ See [historical climate analysis](workflow-analyze-climate.md) for inputs, setti
 | `compute_climate_diagnostics_<source>` | Calculate and save temporal diagnostics. |
 | `prepare_annual_spatial_anomalies_<source>` | Save optional native annual P/T anomalies. |
 | `plot_climate_diagnostics_<source>` | Produce source figures and captions. |
+| `export_climate_index_table_<source>` | Optionally export climate indices for basin, subbasins and locations. |
 | `plot_climate_comparison` | Calculate and plot the common-period comparison. |
 | `prepare_location_comparisons` | Sample cells at locations and gauge sites; save matched summaries. |
 | `plot_location_comparisons` | Render coverage, annual overlays, climatology and monthly agreement. |
@@ -43,6 +45,7 @@ See [hydrological model building](workflow-build-model.md) for inputs, settings 
 | Rule | Operation |
 |---|---|
 | `delineate_region` | Define the shared basin region. |
+| `prepare_display_rivers` | With `plotting.river_hydrography` set and input maps on, trace map river lines. |
 | `delineate_subbasins_and_rivers` | Build shared vectors and location registry. |
 | `extract_climate_datasets` | Extract the selected historical climate source. |
 | `extract_map_candidates_<source>` | Extract candidates for shared historical display scales. |
@@ -64,6 +67,7 @@ See [hydrological model building](workflow-build-model.md) for inputs, settings 
 | `plot_model_forcing` | Optionally plot the model forcing grid (`plotting.forcing_figures: true`). |
 | `evaluate_budyko` | Optional observed upstream water balance against prepared forcing, without simulated Q. |
 | `run_historical_simulation` | Run Wflow on the historical window. |
+| `compare_historical_forcings` | With two or more named forcing sets, compare their historical runs. |
 | `export_simulation_tables` | Export per-variable response tables. |
 | `calculate_historical_indicators` | Calculate baseline response indicators from the saved tables for each forcing set. |
 | `plot_model_evaluation` | Compute scores and basin figures; optionally render station/subbasin figures. |
@@ -112,6 +116,7 @@ See [hydrological simulation and indicators](workflow-simulate-system.md) for in
 | `snapshot_simulation_inputs` | Checkpoint: save selected scenarios and model settings |
 | `downscale_scenario_series` | Prepare forcing per run |
 | `run_wflow_simulations_batch_<batch>` | Run Wflow for groups of weather scenarios |
+| `convert_wflow_responses` | Save rounded response tables for each run |
 | `publish_wflow_outputs` | Save and check the simulated variables |
 | `prepare_indicator_plan` | Checkpoint: check inputs for indicator calculations |
 | `derive_system_indicators` | Calculate indicators and record data availability |
