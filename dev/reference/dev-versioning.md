@@ -1,6 +1,6 @@
 # Toolbox versioning policy
 
-Last updated: 2026-11-05
+Last updated: 2026-12-04
 
 The toolbox uses manual Semantic Versioning. A release requires an explicit request; ordinary commits and
 development milestones do not create one.
@@ -49,10 +49,11 @@ gate; first explain and accept the result change.
    results, candidate identity and relevant input identity.
 4. With explicit tagging authorization, create a new annotated `vX.Y.Z` tag on the verified `main`
    commit and confirm its target. Never tag a task branch as a toolbox release.
-5. Push `main` and the tag only with separate authorization. Satisfy the pre-push gate before pushing
-   `main`, then confirm CI passes on both platforms for that commit. A tag push alone does not run the
-   branch-filtered CI; resolve failures before publication.
-6. Publish a release or distribution only with separate authorization and the approved tag and notes.
+5. Before an authorized push, record the candidate commit and annotated tag object. Confirm that `origin` is the intended public repository and push only the approved branch and exact release tag. Inspect the outgoing commits and tagged tree for local-only files, generated outputs and sensitive content. Keep the pre-push hook enabled and satisfy the [batch gate](dev-validation.md#validation-ladder).
+6. After pushing the approved refs, query the public remote with `git ls-remote --exit-code origin refs/heads/main "refs/tags/<tag>" "refs/tags/<tag>^{}"`. Compare the branch, tag object and peeled commit with the corresponding local values from `git rev-parse main "<tag>" "<tag>^{commit}"`. Require all three rows and compare each by ref name. If public `main` has advanced, confirm that it contains the release commit and confirm CI on both platforms for the exact release commit. A tag push alone does not run branch-filtered CI.
+7. With separate publication authorization, preview the release against the approved tag, changelog and asset list. Check the version, release notes, and draft or prerelease status. Download the source archive and each approved asset from the public release after publication. Check that the source archive represents the tagged tree, accounting for Git archive attributes, and compare asset names and checksums with the approved files. This toolbox uses Git tags for versions and defines no package build, so only expect additional assets if the release plan includes them.
+
+Git commands can check ref identity and list the tagged tree with `git ls-tree -r --name-only "<tag>^{commit}"`. Archive and asset checks can compare member lists and checksums. Review the release notes and the intended public file and asset list before relying on those checks.
 
 Tagging, pushing and publication are distinct actions. Do not replace a tag after failure or rewrite a
 published release; preserve evidence and correct published versions forward.
