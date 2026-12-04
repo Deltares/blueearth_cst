@@ -126,7 +126,7 @@ def era5_historical(start="1984-01-01", end="2005-12-31"):
     """Daily 2x2 forcing with every supported ERA5 variable (design 3.3)."""
     import hydromt  # noqa: F401
 
-    times = pd.date_range(start, end)
+    times = pd.date_range(start, end) + pd.Timedelta(days=1)
     data = np.full((len(times), 2, 2), 10.0, dtype="float32")
     data[:, 0, 0] = np.nan
     ds = xr.Dataset(
@@ -138,7 +138,7 @@ def era5_historical(start="1984-01-01", end="2005-12-31"):
 
 
 def _write_inputs(tmp_path, project, config=None):
-    baseline = era5_historical()
+    baseline = era5_historical("1985-01-01", "2004-12-31")
     path = project / STORE
     path.parent.mkdir(parents=True, exist_ok=True)
     baseline.to_netcdf(path)
@@ -174,10 +174,13 @@ def test_wf2_factors_equal_the_file_based_grid_path(tmp_path, monkeypatch):
     ]
     assert intent["factor_policy"]["precip"]["min_denominator"] == 0.1
     assert len(marker["series"]) == 3
-    # Series cover exactly the WF2 reference dates.
+    # Every reference day is retained on the interval-end axis.
+    expected_stamps = pd.date_range("1985-01-02", "2005-01-01")
     with xr.open_dataset(folder / "series/run_1.nc") as series:
-        assert str(series.time.values[0])[:10] == "1985-01-01"
-        assert str(series.time.values[-1])[:10] == "2004-12-31"
+        pd.testing.assert_index_equal(
+            series.indexes["time"],
+            expected_stamps.as_unit(series.indexes["time"].unit).rename("time"),
+        )
     # The same raw member through the existing delta-change/2 grid arithmetic.
     v2 = {
         **settings(),
@@ -197,6 +200,17 @@ def test_wf2_factors_equal_the_file_based_grid_path(tmp_path, monkeypatch):
     with xr.open_dataset(folder / "delta/factors/run_3.nc") as retained:
         np.testing.assert_allclose(retained["temp_offset"], offsets, rtol=1e-12)
         np.testing.assert_allclose(retained["precip_ratio"], ratios, rtol=1e-12)
+    with xr.open_dataset(folder / "series/run_3.nc") as projected:
+        pd.testing.assert_index_equal(
+            projected.indexes["time"],
+            expected_stamps.as_unit(projected.indexes["time"].unit).rename("time"),
+        )
+        # Feb 1 closes January and Feb 2 closes the first day of February.
+        for stamp, month in [("1985-02-01", 0), ("1985-02-02", 1), ("2005-01-01", 11)]:
+            expected = (baseline.temp.sel(time=stamp).values + offsets[month]).astype(
+                "float32"
+            )
+            np.testing.assert_allclose(projected.temp.sel(time=stamp), expected)
     assert generate_collection(config, project, historical=binding) == manifest
     # A rebuilt store (changed in-place input) leaves the set readable.
     member = project / resolved["members"][0]["changes_path"]
