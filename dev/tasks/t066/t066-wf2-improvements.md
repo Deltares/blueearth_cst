@@ -7,13 +7,13 @@ branch:
 area: pipeline
 queue:
 created: 2026-12-02
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 > [!note] Overview
 > **Problem** — A review of the WF2 figures on the Ruhr case found change clouds without model identity, sign agreement that cannot separate no change from model conflict, near-uniform maps for a basin of one to three cells, and no seasonal change cloud.
 >
-> **Outcome** — Change clouds identify models and exist per season, agreement uses the AR6 robustness classes, and maps that cannot show a pattern are omitted. Later batches add cross-horizon, uncertainty and PET views.
+> **Outcome** — Change clouds identify models and exist per season, agreement uses the AR6 robustness classes, and maps that cannot show a pattern are omitted. Batch two adds the uncertainty partition.
 >
 > **Size and unknowns** — Large. Unknown: which prototype variants the owner accepts, and whether later batches may overturn recorded style decisions.
 
@@ -26,10 +26,12 @@ Next: Scope batch three with the owner
 - [x] Implement the accepted batch-one designs in the package, with captions, availability, tests and style-doc updates
 - [x] Apply the owner's reviews of the production renders: arrows and transparency in the clouds, AR6 class names in the robustness matrix, an always-produced model-agreement map in IPCC AR6 style; then review the branch independently and fix the findings
 - [x] Land batch one on `main`
-- [x] Batch two: cross-horizon summary, uncertainty partitioning, PET and P−PET, running-mean trajectories
+- [x] Batch two: ensemble uncertainty partition for annual temperature and precipitation changes
 - [ ] Batch three: warming-level framing, evaluation against observations, map colour ramps
 
 ## Scope and acceptance
+
+Owner review on 2026-12-04 retained only the uncertainty partition from batch two. The removal of the cross-horizon, PET and P−PET, and running-mean figures and their dedicated tables landed at `8a42e0d0` (implementation `5304bfcc`). The 119 affected tests and rapid WF2 DAG dry-run passed. The retained Ruhr figure matched the reviewed PNG pixel for pixel.
 
 Owner rulings for batch one, 2026-12-02: numbered markers for model identity; the per-scenario combined-periods cloud and the seasonal cloud as prototyped; the agreement matrix with four classes (AR6 approach C plus "agreed sign, within variability"); spatial maps omitted when the median model has fewer than 4 native cells in the basin, as a code constant.
 
