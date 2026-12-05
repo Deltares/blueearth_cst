@@ -57,7 +57,9 @@ def test_prune_stale_runs_removes_only_old_run_roots(tmp_path):
     assert other.exists()
 
 
-def test_invalid_explicit_basetemp_preserves_contents(tmp_path, monkeypatch, pytestconfig):
+def test_invalid_explicit_basetemp_preserves_contents(
+    tmp_path, monkeypatch, pytestconfig
+):
     monkeypatch.setattr(pytest_temp, "ROOT", tmp_path)
     monkeypatch.setattr(scratch_paths, "task_id", lambda root: None)
     wrong = tmp_path / ".tmp/job/t063"
