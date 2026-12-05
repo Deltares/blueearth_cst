@@ -56,8 +56,12 @@ children inherit them. For the whole run command, including the runner's admissi
 Snakefile's parse, HydroMT's per-load `overwriting data source` warnings for declared names leave the
 console; the rule log parts keep every one, naming each source. An overwrite of any other source, and
 every other library record, prints in the house row format, never as a raw `<date> - <logger> - ...`
-record. `console_capture` and `snakemake_console` route library log handlers through
-`compact_library_console(records_only=True)`, which leaves the caller's own stdout untouched.
+record. The outermost `capture_launch`, from the launch's start (a delta capture loads the catalogs
+before the invocation record exists), `console_capture` and `snakemake_console` route library log handlers
+through `compact_library_console(records_only=True)`, which leaves the caller's own stdout untouched; the
+outermost launch also ends the declaration. The complete source-to-catalog mapping, in stack order, is
+written once per launch to the end of its transcript, `logs/<execution>/console.log`, and not to the
+console, so dry runs keep it too.
 
 ## Planning and no-op runs
 

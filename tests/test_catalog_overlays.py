@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 import re
 import sys
 
@@ -26,8 +27,10 @@ def _catalog(path, *names):
 
 @pytest.fixture
 def clean_env(monkeypatch):
-    monkeypatch.delenv(rl.CATALOG_OVERLAYS_ENV, raising=False)
-    monkeypatch.delenv(rl.CATALOG_OVERLAYS_AUTHORED_ENV, raising=False)
+    # Set before deleting, so teardown also removes a declaration the test made.
+    for name in (rl.CATALOG_OVERLAYS_ENV, rl.CATALOG_OVERLAYS_AUTHORED_ENV):
+        monkeypatch.setenv(name, "{}")
+        monkeypatch.delenv(name)
 
 
 def test_a_later_catalog_redefining_a_source_is_an_overlay(tmp_path, clean_env):
@@ -147,6 +150,30 @@ def test_a_launch_keeps_raw_library_records_off_the_console(
     assert "'era5'" not in out
     assert re.search(HOUSE_CHIRPS_ROW, out)
     assert "D:/cases/basin/project stays as written" in out
+
+
+def test_a_launch_compacts_loads_before_its_console_capture(
+    monkeypatch, capsys, clean_env, hydromt_import
+):
+    """A delta capture loads the catalogs before the invocation record exists."""
+    from blueearth_cst.shared import execution_outputs
+
+    logger = logging.getLogger("hydromt.data_catalog.data_catalog")
+
+    @execution_outputs.capture_launch
+    def launch(import_hydromt):
+        os.environ[rl.CATALOG_OVERLAYS_ENV] = json.dumps({"era5": "overlay.yml"})
+        import_hydromt()
+        logger.handle(overwrite_record("era5"))
+        logger.handle(overwrite_record("chirps"))
+
+    with hydromt_import() as import_hydromt:
+        launch(import_hydromt)
+    out = capsys.readouterr().out
+    assert not re.search(RAW_RECORD, out) and "'era5'" not in out
+    assert re.search(HOUSE_CHIRPS_ROW, out)
+    # The declaration ends with the launch that made it.
+    assert rl.CATALOG_OVERLAYS_ENV not in os.environ
 
 
 def test_a_rule_tee_still_logs_a_muted_overwrite(

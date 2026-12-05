@@ -1180,6 +1180,11 @@ def test_run_command_keeps_raw_catalog_records_off_the_console(
     )
     # The declaration ends with the invocation.
     assert CATALOG_OVERLAYS_ENV not in os.environ
+    # The complete mapping is kept in the launch transcript, file only.
+    (transcript,) = (tmp_path / "project" / "logs").glob("*/console.log")
+    staged = catalogs[1].as_posix()
+    assert f"  era5: {staged}" in transcript.read_text(encoding="utf-8")
+    assert "Catalog overlays (source:" not in output
 
 
 def test_region_description_keeps_unhandled_configuration():

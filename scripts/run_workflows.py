@@ -1555,7 +1555,14 @@ def _run_owned(
     # mint an invocation record, which exists to describe runs that did.
     from blueearth_cst.shared.config_composition import load_composed_config
     from blueearth_cst.shared.generation_config import generation_method
+    from blueearth_cst.shared.workflow_archive_launch import (
+        declare_authored_catalog_overlays,
+    )
 
+    # Before the first catalog load: a delta capture, admission, rechecks and
+    # every child Snakefile load the stack, and the opening's `catalog overlay`
+    # rows state its overlays.
+    declare_authored_catalog_overlays(config_path)
     delta_operation = None
     if (
         flags["generate_scenarios"]
@@ -1634,13 +1641,6 @@ def _run_owned(
     history["workflow_order"] = list(WORKFLOW_ORDER)
     history["requested_workflows"] = [name for name in WORKFLOW_ORDER if flags[name]]
     invocation_history.update(history_path, history)
-    # Before the first catalog load: admission, rechecks and every child Snakefile
-    # load the stack, and the opening's `catalog overlay` rows state its overlays.
-    from blueearth_cst.shared.workflow_archive_launch import (
-        declare_authored_catalog_overlays,
-    )
-
-    declare_authored_catalog_overlays(config_path)
     reservation_context = None
     try:
         with _preparation_progress(False):
@@ -2048,7 +2048,6 @@ def _run_owned(
                     ):
                         from blueearth_cst.shared.workflow_archive_launch import (
                             CONTEXT_ENV,
-                            declare_authored_catalog_overlays,
                             prepare_workflow,
                             split_config_overrides,
                         )
