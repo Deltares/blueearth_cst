@@ -288,7 +288,9 @@ def write(name: str, wf: Workflow, directory: Path) -> dict:
     if wf.failure is not None:
         shapes["failed"] = render(wf, failed=True)
     for shape, text in shapes.items():
-        (directory / f"{name}.{shape}.txt").write_text(text, encoding="utf-8", newline="\n")
+        (directory / f"{name}.{shape}.txt").write_text(
+            text, encoding="utf-8", newline="\n"
+        )
     return shapes
 
 

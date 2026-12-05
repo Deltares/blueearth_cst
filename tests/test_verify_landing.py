@@ -45,7 +45,9 @@ def _cli(root, *args):
 def test_board_task_landing_refuses_misplaced_job_scratch(repo):
     _git(repo, "switch", "-c", "chore/t063")
     (repo / ".tmp/job/t063").mkdir(parents=True)
-    result = _cli(repo, "verify", "--evidence", "evidence.json", "--require-gate", "fast")
+    result = _cli(
+        repo, "verify", "--evidence", "evidence.json", "--require-gate", "fast"
+    )
     assert result.returncode == 1
     assert ".tmp/job/t063" in result.stderr
 

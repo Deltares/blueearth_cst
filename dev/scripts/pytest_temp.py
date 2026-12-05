@@ -42,8 +42,12 @@ class WorktreeTempFactory(TempPathFactory):
             return self._basetemp
         if self._given_basetemp is not None:
             base = self._given_basetemp
-            if base.absolute().is_relative_to(ROOT / ".tmp") or base.absolute().is_relative_to(ROOT / "dev/tasks"):
-                validate_output(ROOT, base, fixture=bool(os.environ.get("PYTEST_XDIST_WORKER")))
+            if base.absolute().is_relative_to(
+                ROOT / ".tmp"
+            ) or base.absolute().is_relative_to(ROOT / "dev/tasks"):
+                validate_output(
+                    ROOT, base, fixture=bool(os.environ.get("PYTEST_XDIST_WORKER"))
+                )
             if os.name != "nt":
                 return super().getbasetemp()
             if base.exists():
