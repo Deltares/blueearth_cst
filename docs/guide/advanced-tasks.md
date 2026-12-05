@@ -25,13 +25,17 @@ run; avoid `--forceall` when you only want new figures.
 | Historical source diagnostics | `analyze_climate` | `plot_climate_diagnostics_<source>` |
 | Climate-source comparison | `analyze_climate` | `plot_climate_comparison` |
 | Basin maps | `build_model` | `plot_basin_map` |
-| Model forcing | `build_model` | `plot_model_forcing` |
-| Historical model evaluation | `build_model` | `plot_model_evaluation` |
+| Land-cover, leaf-area and soil maps | `build_model` | `plot_thematic_maps` |
+| Model forcing | `build_model` | `plot_model_forcing_<forcing-set>` |
+| Historical model evaluation | `build_model` | `plot_model_evaluation_<forcing-set>` |
 | Projected climate changes | `analyze_projections` | `plot_climate_projections` |
 
-Replace `<source>` with a configured source such as `era5`. Some plotting tasks also recalculate summaries or
-indicators, so keep the underlying climate, spatial and model-response files. To add titles or captions, set
-`plotting.annotation` in the project file to `none`, `caption` or `title`; see
+Replace `<source>` with a configured source such as `era5`. Replace `<forcing-set>` with a simulated
+forcing set such as `era5` when `climate.forcings` declares two or more sets. With one set, drop the suffix,
+as in `plot_model_evaluation`; a [registered model](glossary.md#registered-model) with one set uses
+`_default`. Some plotting tasks also recalculate summaries or indicators, so keep the underlying climate,
+spatial and model-response files. To add titles or captions, set `plotting.annotation` in the project file to
+`none`, `caption` or `title`; see
 [plot annotations](../technical-manual/shared-configuration.md#plot-annotations).
 
 ## Rebuild outputs for testing

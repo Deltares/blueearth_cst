@@ -75,13 +75,18 @@ simulations; logs, benchmarks and configuration archives are described in [run r
   [one model per folder](#model-versions)).** Model maps in `staticmaps.nc`, settings in
   `wflow_sbm.toml`, geometries and the HydroMT build configuration files used to build the model.
   `_engine/outlet_index.csv` links outlets to reporting locations.
-- **Historical forcing (`models/hydrology/wflow/forcing/`).** Model-grid forcing in
-  `inmaps_historical.nc` and optional forcing-check figures (`plotting.forcing_figures: true`).
-- **Simulated time series (`models/hydrology/wflow/historical/default/run/`).** Per-variable
+- **Historical runs (`models/hydrology/wflow/historical/<forcing-set>/`).** One folder per simulated forcing
+  set, named after the set, such as `era5`, when `climate.forcings` declares two or more sets, and `default`
+  when it declares one. The items below are inside this folder. With two or more sets, each set's settings are
+  in `wflow_sbm_<forcing-set>.toml` beside `wflow_sbm.toml`.
+- **Historical forcing (`models/hydrology/wflow/historical/<forcing-set>/forcing/`).** Model-grid forcing in
+  `inmaps_historical.nc` and optional forcing-check figures in `forcing/plots/`
+  (`plotting.forcing_figures: true`).
+- **Simulated time series (`models/hydrology/wflow/historical/<forcing-set>/run/`).** Per-variable
   `output_<code>.csv` tables and `_engine/response_tables.json`, with registry IDs linking series to reporting
   locations. Native Wflow `output.csv` is removed after successful conversion. Evaluation reads the saved
   tables.
-- **Evaluation (`models/hydrology/wflow/historical/default/plots/` and `tables/`).** Model-response
+- **Evaluation (`models/hydrology/wflow/historical/<forcing-set>/plots/` and `tables/`).** Model-response
   figures and scores where observations are available, including `tables/performance_indicators.csv`
   and discharge summaries under `plots/locations/` when `plotting.scales` includes `locations`
   (with several forcing sets and `view: comparison`, these are drawn across runs in `forcing_comparison/`).
@@ -92,7 +97,7 @@ Use the [project indicator settings](indicator-requests.md) to select the same m
 ### Native grids
 
 Optional `output.netcdf_grid` in this workflow's settings enables native grids at
-`models/hydrology/wflow/historical/default/run/output_grid.nc`. See the shared
+`models/hydrology/wflow/historical/<forcing-set>/run/output_grid.nc`. See the shared
 [configuration reference](configuration.md#netcdf-grid). This request is independent of
 ensemble simulation output and leaves scalar outputs unchanged.
 

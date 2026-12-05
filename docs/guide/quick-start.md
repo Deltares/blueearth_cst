@@ -58,7 +58,9 @@ pixi run python scripts/run_workflows.py --config test_case/project_config_rapid
 ```
 
 This uses up to three CPU cores and saves outputs to `test_case/test_rapid/`. To preview the planned
-tasks first, append `-- --dry-run` to the command.
+tasks first, append `-- --dry-run` to the command. On a new output folder, the preview plans the first four
+workflows and then stops at hydrological simulation with `simulate_system requires build_model artifacts`,
+because the model does not exist yet. This is expected; the full run builds the model first.
 
 **While it runs:**
 
@@ -99,8 +101,9 @@ test_case/test_rapid/experiments/experiment_rapid_01/results/indicator_sets/defa
 1. **Definitions:** open `indicators.csv` for indicator descriptions and units.
 2. **Individual runs:** open `q_run_indicators.csv`. Check `status` and `reason` before reading `value`;
    an unavailable value is not zero.
-3. **Grouped results:** open `q_group_indicators.csv` alongside `group_metadata.csv` to identify each
-   [group](glossary.md#group)'s climate perturbation and reference status.
+3. **Grouped results:** open `q_group_indicators.csv` alongside `group_metadata.csv`, which gives each
+   [group](glossary.md#group)'s perturbation ID (`st_id`) and whether it is the unperturbed reference
+   (`is_reference`).
 
 [Stress-test results](results.md) explains how to link these tables to their source runs and climate
 perturbations. Treat the rapid example's flood and drought return levels as demonstrations of the calculation,

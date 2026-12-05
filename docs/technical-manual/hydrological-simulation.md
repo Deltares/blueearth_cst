@@ -62,7 +62,9 @@ after one year.
 Stress-test simulations set initialization through `simulate_system.initialization`:
 
 - **State.** `auto` (default) keeps a warm state configured in the model TOML; otherwise it starts every run
-  from the historical simulation's end state (`historical/default/run/outstate/outstates.nc`). `historical`
+  from the historical simulation's end state (`historical/<forcing-set>/run/outstate/outstates.nc`, where
+  `<forcing-set>` is the set selected by `simulate_system.historical_forcing` when `climate.forcings` declares
+  two or more sets, and `default` when it declares one). `historical`
   requires that end state and `cold` uses Wflow's cold initialization; either is refused when the model TOML
   already configures a warm state. The end state is part of the simulation's record of inputs, so rerunning
   the historical simulation requires a new experiment.
