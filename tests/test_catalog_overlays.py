@@ -11,9 +11,30 @@ import pytest
 from blueearth_cst.shared import console_style as cs
 from blueearth_cst.shared import run_log_core as rl
 from blueearth_cst.shared import snakemake_console
+from blueearth_cst.shared.execution_outputs import _catalog_overlay_lines
 from tests.conftest import RAW_RECORD, overwrite_record
 
 ROW = "13:47:54 - data_catalog - WARNING - overwriting data source '{}' with provider file and version _UNSPECIFIED_\n"
+
+
+def test_transcript_catalog_paths_share_folder_tokens(tmp_path):
+    bundled = tmp_path / "bundled"
+    local = tmp_path / "local"
+    rows = _catalog_overlay_lines(
+        {
+            "chirps": str(bundled / "overlay.yml"),
+            "era5": str(local / "overlay.yml"),
+            "lakes": str(bundled / "water.yml"),
+        }
+    ).splitlines()
+    assert rows[2:] == [
+        f"  <catalog>  {bundled.as_posix()}",
+        f"  <catalog-2>  {local.as_posix()}",
+        "",
+        "  chirps: <catalog>/overlay.yml",
+        "  era5: <catalog-2>/overlay.yml",
+        "  lakes: <catalog>/water.yml",
+    ]
 
 
 def _catalog(path, *names):

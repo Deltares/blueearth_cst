@@ -305,10 +305,18 @@ def _catalog_overlay_lines(overlays: dict[str, str]) -> str:
     """The launch's complete catalog-overlay mapping, for its transcript only."""
     if not overlays:
         return ""
-    rows = "".join(
-        f"  {name}: {Path(catalog).as_posix()}\n" for name, catalog in overlays.items()
+    folders: dict[Path, str] = {}
+    rows = []
+    for name, catalog in overlays.items():
+        path = Path(catalog)
+        if path.parent not in folders:
+            index = len(folders) + 1
+            folders[path.parent] = "<catalog>" if index == 1 else f"<catalog-{index}>"
+        rows.append(f"  {name}: {folders[path.parent]}/{path.name}\n")
+    legend = [f"  {token}  {folder.as_posix()}\n" for folder, token in folders.items()]
+    return "\nCatalog overlays (source: effective catalog, stack order)\n" + "".join(
+        [*legend, "\n", *rows]
     )
-    return f"\nCatalog overlays (source: effective catalog, stack order)\n{rows}"
 
 
 @contextlib.contextmanager

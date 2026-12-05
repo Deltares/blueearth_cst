@@ -59,9 +59,7 @@ every other library record, prints in the house row format, never as a raw `<dat
 record. The outermost `capture_launch`, from the launch's start (a delta capture loads the catalogs
 before the invocation record exists), `console_capture` and `snakemake_console` route library log handlers
 through `compact_library_console(records_only=True)`, which leaves the caller's own stdout untouched; the
-outermost launch also ends the declaration. The complete source-to-catalog mapping, in stack order, is
-written once per launch to the end of its transcript, `logs/<execution>/console.log`, and not to the
-console, so dry runs keep it too.
+outermost launch also ends the declaration. Each run transcript at `logs/<execution>/console.log` ends with the complete source-to-catalog mapping in stack order, including for dry runs. The section defines each catalog folder once as `<catalog>`, `<catalog-2>`, and so on. Each source row uses the folder token and catalog filename.
 
 ## Planning and no-op runs
 
