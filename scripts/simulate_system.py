@@ -26,6 +26,9 @@ from blueearth_cst.shared.console_style import run_summary
 from blueearth_cst.shared.provenance import file_sha256
 from blueearth_cst.shared.snake_utils import warning_count
 from blueearth_cst.shared.windows_job import run_project_child
+from blueearth_cst.shared.workflow_archive_launch import (
+    declare_authored_catalog_overlays,
+)
 from blueearth_cst.shared.workflow_config_snapshot import archive_lock
 
 
@@ -96,6 +99,8 @@ def main(argv=None):
         invocation_id=os.environ.get(invocation_history.INVOCATION_ENV),
         parent_invocation_id=os.environ.get(invocation_history.PARENT_ENV),
     )
+    # Before admission's first catalog load; the WF4 child inherits it.
+    declare_authored_catalog_overlays(args.config)
     tally_key = "CST_WARNING_TALLY"
     previous_tally = os.environ.get(tally_key)
     directory = root / record["execution_directory"]

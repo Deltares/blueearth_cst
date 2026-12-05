@@ -304,18 +304,31 @@ def console_capture(pair):
     sys.stdout = _ConsoleStream(stdout, transcript)
     sys.stderr = _ConsoleStream(stderr, transcript)
     from blueearth_cst.shared.output_capture import _console_log_handlers
+    from blueearth_cst.shared.run_log_core import (
+        CATALOG_OVERLAYS_ENV,
+        compact_library_console,
+    )
 
     handlers = _console_log_handlers(stdout, stderr)
     for handler, stream in handlers.items():
         handler.stream = sys.stdout if stream is stdout else sys.stderr
+    # The launcher declares its catalog overlays for this invocation only.
+    overlays = os.environ.get(CATALOG_OVERLAYS_ENV)
     try:
-        yield
+        # Library records, such as hydromt's per-load catalog warnings, print
+        # as house rows for the whole invocation, not only inside rules.
+        with compact_library_console(os.fspath(path.parents[3]), records_only=True):
+            yield
     except BaseException as error:
         # The caller may finish its record before an outer CLI prints the error.
         with contextlib.suppress(OSError):
             transcript.write("".join(traceback.format_exception(error)))
         raise
     finally:
+        if overlays is None:
+            os.environ.pop(CATALOG_OVERLAYS_ENV, None)
+        else:
+            os.environ[CATALOG_OVERLAYS_ENV] = overlays
         for handler, stream in handlers.items():
             handler.stream = stream
         sys.stdout, sys.stderr = stdout, stderr

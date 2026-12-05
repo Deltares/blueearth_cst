@@ -31,6 +31,9 @@ from blueearth_cst.shared.output_capture import captured_output
 from blueearth_cst.shared.run_log_core import log_row, plural
 from blueearth_cst.shared.snake_utils import listed
 from blueearth_cst.shared.windows_job import run_project_child
+from blueearth_cst.shared.workflow_archive_launch import (
+    declare_authored_catalog_overlays,
+)
 from blueearth_cst.shared.workflow_config_snapshot import archive_lock
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -360,6 +363,8 @@ def main(argv: list[str] | None = None) -> int:
         else "execute",
         contract_mode="new_schema",
     )
+    # Before admission's first catalog load; the WF3 child inherits it.
+    declare_authored_catalog_overlays(args.config)
     try:
         with archive_lock(project_root, "project-execution"):
             result = run_owned(
