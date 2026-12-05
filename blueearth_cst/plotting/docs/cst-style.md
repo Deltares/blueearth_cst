@@ -401,22 +401,22 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 
 - Use WF0 map, annual-series and monthly-climatology styles for precipitation, temperature and PET.
   Read actual model-grid forcing, mask to the model basin and use equal-weight cell means for temporal
-  figures. Keep the nine `forcing_<variable>_<kind>.png` names. Identify Wflow forcing in legends and
-  captions; use ERA5 blue. This is QA, not a change to forcing or simulation calculations.
+  figures. Keep the `forcing_<variable>_<kind>.png` names. Identify the Wflow forcing and each variable's source from the plotted recipe in titles and captions, including the actual temperature and PET carriers. Use ERA5 blue for the QA series and the shared historical reference for map scales.
+- Omit a forcing PNG when it has no eligible values. The workflow owns the plot directory and records omissions in the figure caption inventory. A map with finite cells and an unavailable historical scale still shows those cells with neutral hatching.
 - Model-grid maps retain their footprint and basin mask, coordinate labels, palettes, overlays and
   gauge labels. WF0 source and WF1 forcing maps share
   `data/climate/historical/_engine/map_reference.json`. The selected source's outer cell edges define
   the reference frame; historical candidate cells intersecting it define pooled classes. Borrowed
   CHIRPS temperature/PET do not contribute.
 - Display native sources at basin bounds with spatial-map padding, clipped to native outer cell edges
-  to avoid blank space. Masked model-grid maps keep full padding. Compute ticks and midpoint-latitude
+  to avoid blank space. Model-grid maps share the spatial-sheet frame and adapted Positron background outside the model footprint. Show reporting points on all three sheets and rain gauges on precipitation only, using the spatial-sheet point symbols and key. Label both ends of the scale bar. Compute ticks and midpoint-latitude
   aspect from that viewport; without basin geometry, use the reference frame. Colours do not imply
   equal periods, eligibility or PET methods: state those differences in captions.
 - Reference scales permit both extensions; keys show them per the spatial-map extension rule.
   Report strict under/over counts in captions only when nonzero, but always in map metadata. Include the upper boundary in the
-  last class. Missing cells are gray; outside-model and uncovered areas are white. With no finite
+  last class. Missing cells within the model are gray. With no finite
   historical scale, hatch finite cells neutrally and omit the numerical colourbar. Never infer a
-  scale from model forcing or invent 0–1. Omit fine forcing-cell outlines; outside basin stays white,
+  scale from model forcing or invent 0–1. Omit fine forcing-cell outlines. The offline fallback leaves the area outside the model white and
   unavailable within-basin summaries gray.
 - Use WF0 start-year labels, completeness rules, Sen trends and monthly means with 10–90th percentile
   bands. Allow at most three missing days per month and fifteen per reporting year, even if WF0 was
@@ -455,6 +455,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 - Single standard chart canvas, inside legend only for two or more series, vertical axes in units
   alone (`m³/s`), no `Month` label, calendar-year hydrograph ticks. Flow-duration curves use a log
   discharge axis; zero flows keep their positions, are not drawn, and their share is captioned.
+- Use the station display label and evaluation period in the title. Use the configured observation label in observation-paired captions. Record an omission in the caption inventory when there is no eligible support or when a log flow-duration curve has no positive flows.
 
 ### WF1 performance sheets
 

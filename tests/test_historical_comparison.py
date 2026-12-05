@@ -237,8 +237,9 @@ def test_recipe_comparison_expands_year_window_without_trimming(tmp_path, monkey
     assert not (tmp_path / "unavailable").exists()
 
 
+@pytest.mark.parametrize("common_support", [True, False])
 def test_retained_tables_render_without_source_runs_and_damage_refuses(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, common_support
 ):
     import matplotlib.dates as mdates
 
@@ -246,32 +247,34 @@ def test_retained_tables_render_without_source_runs_and_damage_refuses(
     from blueearth_cst.model.plot_historical_comparison import render
 
     index = pd.date_range("2000-01-01", periods=3)
-    runs = runs_for(index)
+    runs = runs_for(index, None if common_support else [np.nan] * len(index))
+    for _, _, stations in runs.values():
+        stations.loc[stations.wflow_id.eq("1020"), "station_name"] = "auto_01"
     metadata, tables = prepare_comparison(
-        runs, index, observations=pd.DataFrame(index=index)
+        runs, index, observations=pd.DataFrame({"1010": [1, 2, 3]}, index=index)
     )
+    metadata["config"] = {"observations_label": "Synthetic observations"}
     root = tmp_path / "comparison"
     write_tables(root, metadata, tables)
     # There is no mutable model, observation file or retained-run directory here.
     destination = tmp_path / "rendered"
     exporter = plotting.export_figure
 
-    def inspect_empty_domains(fig, path, **kwargs):
-        if "observation_paired" in path.name:
-            assert len(fig.axes[0].get_yticks()) == 0
-            if "hydrograph" in path.name:
-                assert fig.axes[0].get_xlim() == pytest.approx(
-                    mdates.date2num([index[0], index[-1]])
-                )
-            elif "fdc" in path.name:
-                assert fig.axes[0].get_xlim() == (0, 100)
+    def inspect_domains(fig, path, **kwargs):
+        if "_daily_" in path.name:
+            assert fig.axes[0].get_xlim() == pytest.approx(
+                mdates.date2num([index[0], index[-1]])
+            )
+            assert len(fig.axes[0].get_xticks()) > 1
+        elif "_flow_duration_" in path.name:
+            assert fig.axes[0].get_xlim() == (0, 100)
         exporter(fig, path, **kwargs)
 
-    monkeypatch.setattr(plotting, "export_figure", inspect_empty_domains)
+    monkeypatch.setattr(plotting, "export_figure", inspect_domains)
     render(root, destination)
-    # One figure set (3 forms) per station, named <dataset>_<subject>_<diagnostic>_<location>.
+    # Zero flows remain valid on the daily and seasonal charts, but cannot form a log curve.
     pngs = sorted(p.name for p in (destination / "plots").glob("*.png"))
-    assert len(pngs) == 6
+    assert len(pngs) == (5 if common_support else 2)
     assert all(
         re.fullmatch(
             r"comparison_discharge_(daily|monthly_cycle|flow_duration)_station\d+\.png",
@@ -279,6 +282,21 @@ def test_retained_tables_render_without_source_runs_and_damage_refuses(
         )
         for n in pngs
     )
+    inventory = json.loads(
+        (destination / "_engine/plots/figure_captions.json").read_text(encoding="utf-8")
+    )
+    assert set(inventory["figures"]) == set(pngs)
+    absent = "comparison_discharge_flow_duration_station1020.png"
+    assert "No positive discharge" in inventory["omitted"][absent]
+    outlet = inventory["figures"]["comparison_discharge_daily_station1020.png"]
+    assert "outlet" in outlet["title"] and "2000-01-03" in outlet["title"]
+    assert "auto_01 (1020)" in outlet["caption"]
+    assert "Synthetic observations" not in outlet["caption"]
+    paired = "comparison_discharge_daily_station1010.png"
+    if common_support:
+        assert "Synthetic observations" in inventory["figures"][paired]["caption"]
+    else:
+        assert "No eligible values" in inventory["omitted"][paired]
     assert (destination / "_engine/plots/figure_titles.json").is_file()
     with (root / "tables/daily.csv").open("a") as stream:
         stream.write("changed")

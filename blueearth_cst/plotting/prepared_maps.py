@@ -595,6 +595,8 @@ def _draw_scale_bar(
     frame: MapFrame,
     raster: RasterMap,
     overlays: Mapping[str, Sequence[Mapping[str, Any]]],
+    *,
+    end_labels: bool = False,
 ) -> None:
     """Choose an in-frame corner using the scale's rendered footprint."""
     preset = active()
@@ -621,12 +623,49 @@ def _draw_scale_bar(
     segments = preset.maps["scale_bar_segments"]
     segment_width = width_pt * (length_km / width_km) / segments
     height = 3 * sizing
-    bar = DrawingArea(segment_width * segments, height)
     ink = preset.colors["ink"]
+    length = segment_width * segments
+    halo = [
+        Stroke(
+            linewidth=preset.maps["scale_bar_halo_width"],
+            foreground=preset.maps["halo"],
+        ),
+        Normal(),
+    ]
+    left = 0.0
+    if end_labels:
+        font = FontProperties(size=fontsize)
+        zero_width, _, _ = renderer.get_text_width_height_descent("0", font, False)
+        end_width, _, _ = renderer.get_text_width_height_descent(distance, font, False)
+        left = zero_width / (2 * pixels_per_point)
+        bar = DrawingArea(
+            left + length + end_width / (2 * pixels_per_point),
+            height + 2 * sizing + fontsize,
+        )
+        for x, text in ((left, "0"), (left + length, distance)):
+            bar.add_artist(
+                Text(
+                    x,
+                    height + 2 * sizing,
+                    text,
+                    ha="center",
+                    va="bottom",
+                    fontproperties=font,
+                    color=ink,
+                    path_effects=halo,
+                )
+            )
+        content = bar
+    else:
+        bar = DrawingArea(length, height)
+        label = TextArea(
+            distance, textprops={"size": fontsize, "color": ink, "path_effects": halo}
+        )
+        content = VPacker(children=[label, bar], align="center", pad=0, sep=2 * sizing)
     for index in range(segments):
         bar.add_artist(
             Rectangle(
-                (index * segment_width, 0),
+                (left + index * segment_width, 0),
                 segment_width,
                 height,
                 facecolor=ink if index % 2 == 0 else "white",
@@ -634,21 +673,6 @@ def _draw_scale_bar(
                 linewidth=0.5,
             )
         )
-    label = TextArea(
-        distance,
-        textprops={
-            "size": fontsize,
-            "color": ink,
-            "path_effects": [
-                Stroke(
-                    linewidth=preset.maps["scale_bar_halo_width"],
-                    foreground=preset.maps["halo"],
-                ),
-                Normal(),
-            ],
-        },
-    )
-    content = VPacker(children=[label, bar], align="center", pad=0, sep=2 * sizing)
     marker_boxes = [
         line.get_window_extent(renderer)
         for line in ax.lines
@@ -1301,6 +1325,7 @@ def draw_raster_map(
     compact: bool = False,
     key_missing: bool = False,
     key_rasters: Sequence[RasterMap] | None = None,
+    scale_bar_end_labels: bool = False,
 ) -> Figure:
     """Draw supplied classes or honest unscaled hatching; never change input arrays.
 
@@ -1346,9 +1371,9 @@ def draw_raster_map(
         present = sorted(
             i for i, share in shares.items() if share >= classes.key_min_share
         )
-        cmap = ListedColormap([*classes.colors, classes.unclassified_color]).with_extremes(
-            bad=classes.missing_color
-        )
+        cmap = ListedColormap(
+            [*classes.colors, classes.unclassified_color]
+        ).with_extremes(bad=classes.missing_color)
         norm = BoundaryNorm(np.arange(len(codes) + 2) - 0.5, cmap.N)
         displayed = index
     elif scale.status == "available":
@@ -1563,7 +1588,8 @@ def draw_raster_map(
             bottom,
         )
     _place_point_labels(fig, ax, labels, short_leaders=spatial_keys)
-    _draw_scale_bar(ax, frame, raster, overlays)
+    if not scale_bar_end_labels:
+        _draw_scale_bar(ax, frame, raster, overlays)
     if background is not None or locator_background is not None:
         ax.annotate(
             "Positron (adapted) · OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors",
@@ -1578,6 +1604,8 @@ def draw_raster_map(
             zorder=10,
             bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "none", "pad": 1},
         )
+    if scale_bar_end_labels:
+        _draw_scale_bar(ax, frame, raster, overlays, end_labels=True)
     if owns_canvas:
         # Reserved wherever the panel holds something, so keyed maps share one
         # canvas width; a map with no key or locator (subbasin overview) is

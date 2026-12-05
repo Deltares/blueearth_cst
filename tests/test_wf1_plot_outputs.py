@@ -59,9 +59,8 @@ SNAKEDIR = TESTDIR.parent
 CONFIG_FN = TESTDIR / "project_config_fixture.yml"
 
 
-#: The config-invariant subset O-24 declares, project-root-relative. The
-#: forcing entries come from climate_figures rather than being restated, so a
-#: change to the canonical set cannot leave this list quietly behind.
+#: Products reached by the output declarations, including children of the
+#: forcing QA directory. Their canonical names come from climate_figures.
 DECLARED_PLOT_OUTPUTS = (
     # No per-station FIGURE is declared: they are keyed by wflow_id, which is
     # a product of the model build and so unknowable at parse time. The

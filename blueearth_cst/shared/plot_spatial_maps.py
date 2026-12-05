@@ -652,7 +652,6 @@ def load_spatial_map_layers(spatial_dir, filename=SPATIAL_MAPS_FILENAME):
     """
     spatial_dir = Path(spatial_dir)
     maps_path = spatial_dir / filename
-    geoms_dir = spatial_dir / "geoms"
     if not maps_path.is_file():
         raise FileNotFoundError(f"no {filename} in {spatial_dir}")
 
@@ -665,6 +664,14 @@ def load_spatial_map_layers(spatial_dir, filename=SPATIAL_MAPS_FILENAME):
     with xr.open_dataset(maps_path, mask_and_scale=False) as dataset:
         maps = dataset.load()
 
+    layers = _spatial_layers(spatial_dir / "geoms")
+    missing = [name for name in ("basins", "rivers") if name not in layers]
+    if missing:
+        raise FileNotFoundError(f"{spatial_dir / 'geoms'} is missing {missing}")
+    return maps, layers
+
+
+def _spatial_layers(geoms_dir, observation_points=None):
     layers = {}
     for argument, stem in SPATIAL_MAP_LAYERS.items():
         path = geoms_dir / f"{stem}.geojson"
@@ -672,15 +679,22 @@ def load_spatial_map_layers(spatial_dir, filename=SPATIAL_MAPS_FILENAME):
             import geopandas as gpd
 
             layers[argument] = gpd.read_file(path)
-    missing = [name for name in ("basins", "rivers") if name not in layers]
-    if missing:
-        raise FileNotFoundError(f"{geoms_dir} is missing {missing}")
-    observation_path = spatial_dir / OBSERVATION_POINTS_FILE
-    if observation_path.is_file():
+    observation_path = geoms_dir.parent / OBSERVATION_POINTS_FILE
+    if observation_points is not None:
+        layers["observation_points"] = observation_points
+    elif observation_path.is_file():
         layers["observation_points"] = json.loads(
             observation_path.read_text(encoding="utf-8")
         )
-    return maps, layers
+    return layers
+
+
+def forcing_sheet_context(geoms_dir, observation_points=None):
+    """Prepare the common spatial-sheet frame, classified points and background."""
+    layers = _spatial_layers(geoms_dir, observation_points)
+    context = _spatial_context(layers, None, with_locator=False)
+    context["background"], _ = _spatial_backgrounds(geoms_dir.parent, context)
+    return context
 
 
 def _observation_points(rain_stations, discharge_series):

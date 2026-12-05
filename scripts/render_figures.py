@@ -78,7 +78,13 @@ def _wf1_forcing(args):
 
     if args.source:
         raise ValueError("--source does not apply to wf1-forcing")
-    return rerender_forcing(args.project, args.out, annotation=args.annotation)
+    return rerender_forcing(
+        args.project,
+        args.out,
+        annotation=args.annotation,
+        model_name=args.model_name,
+        forcing_id=args.forcing_id,
+    )
 
 
 def _rain_gauges(args):
@@ -214,7 +220,9 @@ def main(argv=None):
     parser.add_argument(
         "--model-name", default="wflow", help="model folder under models/hydrology/"
     )
-    parser.add_argument("--forcing-id", help="hydrograph: named historical forcing set")
+    parser.add_argument(
+        "--forcing-id", help="hydrograph or wf1-forcing: named historical forcing set"
+    )
     parser.add_argument("--traceback", action="store_true")
     args = parser.parse_args(argv)
     if args.list:
@@ -227,8 +235,8 @@ def main(argv=None):
         parser.error("--out must lie outside the run so retained figures stay intact")
     if args.scenario and args.family != "wf2":
         parser.error("--scenario applies to wf2 only")
-    if args.forcing_id is not None and args.family != "hydrograph":
-        parser.error("--forcing-id applies to hydrograph only")
+    if args.forcing_id is not None and args.family not in {"hydrograph", "wf1-forcing"}:
+        parser.error("--forcing-id applies to hydrograph and wf1-forcing")
     if args.source and args.family == "hydrograph":
         parser.error("--source does not apply to hydrograph. Use --forcing-id.")
     try:

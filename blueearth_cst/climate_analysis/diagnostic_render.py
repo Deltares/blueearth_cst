@@ -32,6 +32,7 @@ from blueearth_cst.climate_analysis.table_files import FILE_OF, relative_path, s
 from blueearth_cst.plotting.export import export_figure
 from blueearth_cst.plotting.figure_titles import write_figure_titles
 from blueearth_cst.plotting.fundamentals import new_fig
+from blueearth_cst.plotting.positron import outside_raster
 from blueearth_cst.plotting.prepared_maps import RasterMap, draw_raster_map
 from blueearth_cst.plotting.preset import use_preset
 from blueearth_cst.shared.forcing_labels import dataset_name, variable_label
@@ -118,7 +119,17 @@ def climatology_map_caption_parts(
 
 
 def prepared_map(
-    field, counts, reference, variable, overlays, *, inside=None, cell_edges=True
+    field,
+    counts,
+    reference,
+    variable,
+    overlays,
+    *,
+    inside=None,
+    cell_edges=True,
+    sheet_frame=None,
+    sheet_background=None,
+    omit_empty=False,
 ):
     """Draw basin-focused native fields with the declared historical color scale."""
     field = field.transpose("latitude", "longitude")
@@ -129,7 +140,9 @@ def prepared_map(
         mask = inside.transpose("latitude", "longitude").values
     x, y = field_edges(field)
     frame = drawing_frame(reference)
-    if overlays.get("basins"):
+    if sheet_frame is not None:
+        frame = sheet_frame
+    elif overlays.get("basins"):
         import geopandas as gpd
 
         frame = basin_frame(
@@ -158,13 +171,19 @@ def prepared_map(
         or list(drawn_scale.ticks) != list(drawn_scale.boundaries)
     ):
         raise ValueError(f"{variable}: historical reference scale breaks climate rules")
-    fig = draw_raster_map(
-        RasterMap(field.values, x, y, inside=mask, cell_edges=cell_edges),
-        frame,
-        drawn_scale,
-        overlays,
-        colorbar_title=f"{label}\n{'(°C)' if variable == 'temp' else '(mm/year)'}",
-    )
+    fig = None
+    if not omit_empty or finite.any():
+        raster = RasterMap(field.values, x, y, inside=mask, cell_edges=cell_edges)
+        fig = draw_raster_map(
+            raster,
+            frame,
+            drawn_scale,
+            overlays,
+            spatial_keys=sheet_frame is not None,
+            scale_bar_end_labels=sheet_frame is not None,
+            background=outside_raster(sheet_background, frame.extent, raster),
+            colorbar_title=f"{label}\n{'(°C)' if variable == 'temp' else '(mm/year)'}",
+        )
     info = {
         "reference_id": reference["reference_id"],
         "reference_path": "data/climate/historical/_engine/map_reference.json",

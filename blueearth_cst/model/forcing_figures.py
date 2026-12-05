@@ -13,6 +13,7 @@ from blueearth_cst.climate_analysis import diagnostics as dg
 from blueearth_cst.climate_analysis.diagnostic_render import (
     MAP_QUANTITIES,
     load_map_overlays,
+    native_spacing,
     prepared_map,
 )
 from blueearth_cst.climate_analysis.diagnostic_settings import DEFAULTS
@@ -25,6 +26,8 @@ from blueearth_cst.plotting.figure_titles import (
 )
 from blueearth_cst.plotting.fundamentals import MONTH_ABBR
 from blueearth_cst.plotting.preset import use_preset
+from blueearth_cst.shared.forcing_labels import dataset_name
+from blueearth_cst.shared.forcing_recipe import ForcingRecipe
 from blueearth_cst.shared.interval_end import described_days
 from blueearth_cst.shared.map_frames import forcing_attribution, map_caption
 from blueearth_cst.shared.plot_preset import CST_PRESET
@@ -148,8 +151,7 @@ def prepare_forcing(
             "clim": climatology,
             "trends": {"total": dg.sen_trend(yearly)},
         }
-    # Partial boundary years are unavailable summaries, but retain a useful
-    # labelled canvas when the entire input is shorter than one full year.
+    # Keep the start-year labels for the inventory even if no year is complete.
     display_years = years if years.size else np.unique(dg.reporting_year(calendar, m0))
     return output, results, display_years
 
@@ -163,11 +165,14 @@ def render_forcing_figures(
     *,
     reference: dict,
     validate_current,
+    recipe: ForcingRecipe | None = None,
+    forcing_sha256: str | None = None,
     annotation: str = "none",
+    sheet=None,
 ) -> list[Path]:
-    """Write nine canonical figures using the validated historical reference."""
+    """Write supported QA figures and record omissions using the shared map scales."""
     validate_current()
-    features = load_map_overlays(overlays)
+    features = sheet["overlay"] if sheet else load_map_overlays(overlays)
     fields, results, years = prepare_forcing(ds, inside, m0)
     map_inside = inside.rename(
         {
@@ -190,24 +195,30 @@ def render_forcing_figures(
     root = Path(plot_dir)
     root.mkdir(parents=True, exist_ok=True)
     records = {}
-    from blueearth_cst.shared.forcing_recipe import read_forcing_recipe
-
-    selected = reference["identity"]["selected"]
-    provenance = reference["identity"]["source_preparations"][selected][
-        "preparation_identity"
-    ]
-    recipe = (
-        read_forcing_recipe(provenance["forcing_recipe"])
-        if "forcing_recipe" in provenance
-        else None
-    )
     written = []
+    period = str(years[0]) if len(years) == 1 else f"{years[0]}–{years[-1]}"
     for variable in CLIMATE_VARS:
         is_temperature = variable == "temp"
         unit = artists.UNITS["degc" if is_temperature else "mm_year"]
         label = {"precip": "Precipitation", "temp": "Temperature", "pet": "PET"}[
             variable
         ]
+        quantity = label if variable == "pet" else label.lower()
+        source = None
+        source_title = "Wflow forcing"
+        credit = None
+        if recipe is not None:
+            source = (
+                recipe.precip_source if variable == "precip" else recipe.temp_pet_source
+            )
+            if variable == "pet" and recipe.pet_mode == "direct":
+                source = recipe.pet_source
+            source_title += f" from {dataset_name(source)}"
+            if source != recipe.precip_source:
+                source_title += (
+                    f" ({dataset_name(recipe.precip_source)} rainfall recipe)"
+                )
+            credit = forcing_attribution(recipe, variable)
         color, marker = artists.SOURCE_STYLE["era5"]
         yearly = results[variable]["annual"]["total"].reindex(years)
         trend = results[variable]["trends"]["total"]
@@ -227,105 +238,136 @@ def render_forcing_figures(
                 )
             )
         for kind in ("map", "annual", "monthly"):
+            fig = None
+            availability = "available"
             with use_preset(CST_PRESET):
                 if kind == "map":
                     field = fields[variable]
+                    map_features = features
+                    if sheet and variable != "precip":
+                        map_features = {
+                            **features,
+                            "locations": [
+                                point
+                                for point in features["locations"]
+                                if point["properties"].get("gauge_type") != "rain"
+                            ],
+                        }
                     fig, map_info, map_notes = prepared_map(
                         field,
                         fields[f"{variable}_valid_years"],
                         reference,
                         variable,
-                        features,
+                        map_features,
+                        sheet_frame=sheet["frame"] if sheet else None,
+                        sheet_background=sheet["background"] if sheet else None,
                         cell_edges=False,
                         inside=map_inside,
+                        omit_empty=True,
                     )
                     map_info["field_period"] = [int(years[0]), int(years[-1])]
+                    if sheet and variable == "precip" and sheet["station_note"]:
+                        map_notes.append(sheet["station_note"])
+                    spacing = native_spacing(field)
+                    if spacing:
+                        map_notes.append(f"Wflow grid spacing: {spacing}")
+                    if map_info["finite_cells"] and map_info["unavailable_cells"]:
+                        map_notes.append("Grey cells have no eligible annual values")
                     map_info["source_role"] = "model forcing"
                     map_info["field_completeness"] = {
                         "max_missing_days_month": max_month,
                         "max_missing_days_year": max_year,
                     }
                     map_text = map_caption(
-                        f"{MAP_QUANTITIES[variable]} in the Wflow model forcing, after the "
-                        f"model build's regridding and corrections, {years[0]}–{years[-1]}",
+                        f"{MAP_QUANTITIES[variable]} for {period} on the Wflow model grid",
                         notes=map_notes,
+                        recipe=recipe,
+                        variable=variable,
                     )
-                    available = bool(map_info["finite_cells"])
+                    if not map_info["displayed_cells"]:
+                        availability = (
+                            "not displayed: no model grid cells in the map frame"
+                        )
+                    elif not map_info["finite_cells"]:
+                        availability = "unavailable: no complete annual map values"
+                    elif map_info["scale_status"] == "unavailable":
+                        availability = "unscaled: historical reference unavailable"
                 elif kind == "annual":
-                    fig = pc.annual_series(
-                        years,
-                        [
-                            pc.AnnualLine(
-                                "Wflow forcing", color, marker, yearly.to_numpy()
-                            )
-                        ],
-                        ylabel=unit,
-                        trends=segments,
-                    )
-                    details = (
-                        f"Reporting-year {'means' if is_temperature else 'totals'} of the daily equal-weight basin-cell mean ({unit}). "
-                        "Invalid years remain gaps. The dashed line and slope annotation show the Theil–Sen trend "
-                        "per decade, estimated only when at least five eligible annual values are present."
-                    )
-                    available = bool(results[variable]["annual"].total.notna().any())
+                    if eligible.size:
+                        fig = pc.annual_series(
+                            years,
+                            [
+                                pc.AnnualLine(
+                                    "Wflow forcing", color, marker, yearly.to_numpy()
+                                )
+                            ],
+                            ylabel=unit,
+                            trends=segments,
+                        )
+                    else:
+                        availability = "unavailable: no eligible annual values"
+                    statistic = "means" if is_temperature else "totals"
+                    details = f"Annual {quantity} {statistic} ({unit}), {period}"
                 else:
                     climatology = results[variable]["clim"]
-                    fig = pc.monthly_cycle(
-                        [
-                            pc.MonthlyBand(
-                                "Wflow forcing",
-                                color,
-                                marker,
-                                climatology["mean"].to_numpy(),
-                                climatology["p10"].to_numpy(),
-                                climatology["p90"].to_numpy(),
-                            )
-                        ],
-                        month_labels=[MONTH_ABBR[m - 1] for m in dg.month_order(m0)],
-                        ylabel=artists.UNITS["degc" if is_temperature else "mm_month"],
-                        band_label="10–90th percentile",
-                        zero=not is_temperature,
-                    )
-                    details = (
-                        f"Mean monthly {'temperature' if is_temperature else 'total'} (line) and 10–90th percentile band "
-                        "across eligible reporting years, from the daily equal-weight basin-cell mean. "
-                        "The band describes interannual spread, not a confidence interval."
-                    )
-                    available = bool(results[variable]["clim"]["mean"].notna().any())
+                    monthly_unit = artists.UNITS[
+                        "degc" if is_temperature else "mm_month"
+                    ]
+                    if climatology["mean"].notna().any():
+                        fig = pc.monthly_cycle(
+                            [
+                                pc.MonthlyBand(
+                                    "Wflow forcing",
+                                    color,
+                                    marker,
+                                    climatology["mean"].to_numpy(),
+                                    climatology["p10"].to_numpy(),
+                                    climatology["p90"].to_numpy(),
+                                )
+                            ],
+                            month_labels=[
+                                MONTH_ABBR[m - 1] for m in dg.month_order(m0)
+                            ],
+                            ylabel=monthly_unit,
+                            band_label="10–90th percentile",
+                            zero=not is_temperature,
+                        )
+                    else:
+                        availability = "unavailable: no eligible monthly values"
+                    details = f"Mean monthly {quantity} ({monthly_unit}), {period}"
                 name = f"forcing_{variable}_{kind}.png"
                 path = root / name
             caption = (
-                map_text
-                if kind == "map"
-                else (
-                    f"{label} in Wflow forcing on the model grid, reporting years {years[0]}–{years[-1]}. {details} "
-                    f"Forcing days: {input_period[0]}–{input_period[1]}; basin support: {basin_cells} model cells. "
-                    f"Reporting years start in month {m0} and carry the start-year label. "
-                    + (
-                        f"Partial boundary reporting years {', '.join(map(str, partial_years))} are excluded. "
-                        if partial_years
-                        else ""
-                    )
-                    + f"Only full reporting years with at most {max_month} missing days in every month and {max_year} "
-                    "in total are eligible. Tolerated gaps in "
-                    "annual summaries and amount climatologies use the month's observed mean; monthly temperature "
-                    "uses observed-day means. The input forcing is unchanged. Model forcing includes the build's "
-                    "regridding, configured temperature correction and PET preparation."
-                )
+                map_text if kind == "map" else f"{details}, for the Wflow basin mean"
             )
+            if kind != "map":
+                caption += f" from {credit}." if credit else "."
+                if kind == "monthly":
+                    caption += " The line shows the mean and the band spans the 10th to 90th percentiles across years."
+                if kind == "annual" and segments:
+                    caption += " The dashed line shows the Theil–Sen trend."
+                if partial_years or eligible.size < len(years):
+                    caption += " Incomplete reporting years are excluded."
+            if recipe is None:
+                caption += " The forcing source is unavailable in the retained records."
+            diagnostic = {
+                "map": "annual climatology map",
+                "annual": "annual series",
+                "monthly": "monthly climatology",
+            }[kind]
             records[name] = {
-                "title": f"{label} {'annual climatology map' if kind == 'map' else 'annual series' if kind == 'annual' else 'monthly climatology'} — Wflow forcing; {years[0]}–{years[-1]}; model basin cells",
+                "title": f"{label} {diagnostic} — {source_title}; {period}",
                 "caption": caption,
                 "sources": ["forcing"],
+                "forcing_source": source,
                 "period": [int(years[0]), int(years[-1])],
                 "input_period": input_period,
                 "basin_cells": basin_cells,
                 "partial_years_excluded": partial_years,
+                "eligible_basin_years": [int(year) for year in eligible],
                 "support": "model basin cells",
                 "encoding": kind,
-                "availability": "available"
-                if available
-                else "unavailable: no eligible values",
+                "availability": availability,
                 "captioned_path": None,
                 "methods": {
                     "water_year_start": m0,
@@ -333,27 +375,22 @@ def render_forcing_figures(
                     "max_missing_days_month": max_month,
                     "max_missing_days_year": max_year,
                     "trend": "Theil–Sen",
+                    "trend_min_years": 5,
+                    "basin_mean": "equal-weight finite model cells per day",
+                    "amount_gap_fill": "eligible missing days get the observed monthly mean",
+                    "monthly_temperature": "means of observed days in eligible months",
                     "monthly_spread": "p10–p90",
                     "map_extent": (
                         map_info["display_frame"]["extent"] if kind == "map" else None
                     ),
                 },
             }
-            if recipe is not None:
-                records[name]["caption"] += (
-                    f" Source: {forcing_attribution(recipe, variable)}."
-                )
-                caption = records[name]["caption"]
             if kind == "map":
                 records[name]["map_reference"] = map_info
-                if not map_info["displayed_cells"]:
-                    records[name]["availability"] = (
-                        "not displayed: native support does not intersect the displayed frame"
-                    )
-                elif available and map_info["scale_status"] == "unavailable":
-                    records[name]["availability"] = (
-                        "unscaled: historical reference unavailable"
-                    )
+            if fig is None:
+                validate_current()
+                path.unlink(missing_ok=True)
+                continue
             try:
                 validate_current()
                 with use_preset(CST_PRESET):
@@ -382,7 +419,10 @@ def render_forcing_figures(
             {
                 "schema_version": 1,
                 "figures": records,
-                "produced_paths": list(records) + figure_inventory_paths(root),
+                "forcing_recipe": recipe.to_dict() if recipe is not None else None,
+                "forcing_sha256": forcing_sha256,
+                "produced_paths": [path.name for path in written]
+                + figure_inventory_paths(root),
             },
             indent=2,
             ensure_ascii=False,
@@ -393,10 +433,10 @@ def render_forcing_figures(
     (root / "figure_captions.md").write_text(
         "# Figure captions\n\n"
         + "\n\n".join(
-            f"## {name}\n\n{record['caption']}" for name, record in records.items()
+            f"## {path.name}\n\n{records[path.name]['caption']}" for path in written
         )
         + "\n",
         encoding="utf-8",
     )
-    write_figure_titles(root, records)
+    write_figure_titles(root, {path.name: records[path.name] for path in written})
     return written

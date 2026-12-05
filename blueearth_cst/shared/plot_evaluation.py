@@ -506,7 +506,9 @@ def plot_hydrograph(
         artists.inside_legend(fig, ax_daily, handles, lines=ax_daily.lines)
         # Finalize layout after the adaptive legend chooses its corner.
         fig.canvas.draw()
-        record = _hydrograph_caption(prepared, station, plot_dir, caveat)
+        record = _hydrograph_caption(
+            prepared, station, plot_dir, caveat, observed_label
+        )
         filename = _save(
             fig, plot_dir, f"hydrograph_{station.wflow_id}", annotation, record
         )
@@ -753,7 +755,7 @@ def _hydrograph_fdc(ax, prepared, log_scale):
     ax.set_xlim(0, 1)
 
 
-def _hydrograph_caption(prepared, station, plot_dir, caveat):
+def _hydrograph_caption(prepared, station, plot_dir, caveat, observed_label: str):
     """Update the station caption inventory without touching other figure types."""
     import json
     from pathlib import Path
@@ -763,55 +765,30 @@ def _hydrograph_caption(prepared, station, plot_dir, caveat):
     start, end = prepared["context_period"]
     observed = prepared["observed"]
     caption = (
-        f"Discharge at {station.caption}, {start}–{end}. "
-        "a) Daily discharge; b) annual mean; c) mean seasonal cycle; "
-        "d) simulated versus observed daily discharge with a dashed 1:1 reference; "
-        "e) flow-duration curve on a logarithmic discharge axis. "
-        "Discharge is in m³ s⁻¹. The Terracotta solid line shows simulated discharge"
-        + (
-            " and the blue dashed line shows observed discharge. "
-            if observed is not None
-            else "; observations were not supplied and daily agreement is unavailable. "
-        )
-        + "The daily panel retains each series' available context; "
-        + (
-            "panels b–e use only concurrent finite, nonnegative observed–simulated pairs. "
-            if observed is not None
-            else "panels b, c and e use finite, nonnegative simulation values. "
-        )
-        + "Omitted dates are restored as missing days on a regular daily calendar. "
-        + f"Annual means require full calendar-year boundaries, at most {prepared['methods']['max_missing_days_month']} missing days "
-        f"in every month and {prepared['methods']['max_missing_days_year']} in the year. Monthly means require full calendar-month "
-        "boundaries and the same monthly gap limit. Means use observed days without infilling. "
-        "The seasonal cycle gives each eligible monthly mean equal weight across years; a month can be eligible "
-        "even when its year is not. The FDC ranks valid days with Weibull positions r/(n+1), including zeros. "
-        "The log panel shows positive flows at those original positions, retains all positive tails down to "
-        "the minimum across both series and reports zero-flow shares separately."
-        + (f" {caveat}" if caveat else "")
+        f"Discharge (m³ s⁻¹) at {station.caption}, {start}–{end}. "
+        "The solid Terracotta line shows simulated discharge"
     )
-    details = []
-    for key, label in (("simulated", "Simulation"), ("observed", "Observations")):
-        if prepared[key] is None:
-            continue
-        record = prepared[key]["metadata"]
-        zero = (
-            f"{record['zero_percent']:.2f}%"
-            if record["zero_percent"] is not None
-            else "unavailable"
-        )
-        details.append(
-            f"{label}: {record['valid_days']} valid comparison days and {record['missing_days']} missing days; "
-            f"zero flow {record['zero_days']} days ({zero}); {record['omitted_dates']} omitted input dates; "
-            f"{record['negative_values']} negative and {record['nonfinite_values']} nonfinite input values excluded. "
-            f"Partial years excluded: {', '.join(map(str, record['annual_partial_years_excluded'])) or 'none'}; "
-            f"full years failing completeness: {', '.join(map(str, record['annual_invalid_years'])) or 'none'}. "
-            f"Eligible months: {record['monthly_valid_periods']}; excluded months: {record['monthly_excluded_periods']}."
-        )
-    if prepared["comparison_period"]:
-        caption += f" Comparison span: {'–'.join(prepared['comparison_period'])}."
+    if observed is None:
+        caption += ". Daily agreement is unavailable without observations."
     else:
-        caption += " No overlapping comparison span."
-    caption += " " + " ".join(details)
+        caption += f" and the blue dashed line shows {observed_label}."
+        if prepared["comparison_period"]:
+            caption += (
+                " The daily panel shows each series' available record. The other panels use "
+                "concurrent valid days, with a dashed 1:1 line in the agreement panel."
+            )
+        else:
+            caption += " No concurrent valid days are available."
+    summary = prepared["simulated"]["metadata"]
+    if summary["missing_days"] and summary["valid_days"]:
+        caption += " Missing days are excluded from the summaries."
+    if summary["annual_partial_years_excluded"] or summary["annual_invalid_years"]:
+        caption += " The annual panel omits incomplete years."
+    if summary["monthly_excluded_periods"]:
+        caption += " Incomplete months are excluded from the seasonal cycle."
+    caption += " The log flow-duration panel retains the ranks of omitted zero flows."
+    if caveat:
+        caption += f" {caveat}"
     engine = figure_engine_dir(root)
     engine.mkdir(parents=True, exist_ok=True)
     path = engine / "figure_captions.json"
@@ -832,6 +809,7 @@ def _hydrograph_caption(prepared, station, plot_dir, caveat):
         else "unavailable: no valid comparison discharge",
         "captioned_path": None,
         "comparison_period": prepared["comparison_period"],
+        "observations_label": observed_label if observed is not None else None,
         "calendar_days": prepared["calendar_days"],
         "methods": prepared["methods"]
         | {

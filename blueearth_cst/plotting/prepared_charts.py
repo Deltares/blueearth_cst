@@ -92,16 +92,6 @@ def series_panel(
     if ticks is not None:
         ax.set_xticks(ticks[0], ticks[1])
         ax.set_xticks([], minor=True)
-    if not any(np.isfinite(np.asanyarray(line.y)).any() for line in lines):
-        ax.set_yticks([])
-        ax.text(
-            0.5,
-            0.5,
-            "No common support",
-            transform=ax.transAxes,
-            ha="center",
-            va="center",
-        )
     f.time_series_grid(ax)
     if len(handles) > 1:
         f.inside_legend(fig, ax, handles, lines=handles)

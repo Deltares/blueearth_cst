@@ -126,15 +126,19 @@ def time_series_grid(ax: plt.Axes) -> None:
 def date_year_ticks(ax: plt.Axes) -> None:
     """Use calendar years for multi-year datetime series; retain finer short-record labels."""
     first, last = (mdates.num2date(value).year for value in ax.get_xlim())
-    span = last - first
-    if span < 2:
+    span = last - first + 1
+    if span < 3:
         return
-    step = 10 if span > 35 else 5 if span > 12 else 2 if span > 4 else 1
-    ax.xaxis.set_major_locator(mdates.YearLocator(step))
+    ax.xaxis.set_major_locator(mdates.YearLocator(_year_label_step(span)))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
     ax.xaxis.set_minor_locator(mdates.YearLocator())
     ax.tick_params(axis="x", which="minor", length=2, width=0.5)
     ax.set_xlabel("Year")
+
+
+def _year_label_step(span: int) -> int:
+    """Return the canonical label spacing for an inclusive span of years."""
+    return 1 if span <= 10 else 2 if span <= 20 else 5
 
 
 def year_ticks(ax: plt.Axes, years: np.ndarray, continuous: bool = False) -> None:
@@ -146,7 +150,7 @@ def year_ticks(ax: plt.Axes, years: np.ndarray, continuous: bool = False) -> Non
     # Canonical year-label rule: every year up to 10, every second up to 20,
     # five-year multiples beyond; very long records keep decade labels.
     span = int(years[-1] - years[0]) + 1
-    step = 1 if span <= 10 else 2 if span <= 20 else 10 if span > 35 else 5
+    step = 10 if span > 35 else _year_label_step(span)
     major = np.arange(years[0] + (-years[0]) % step, years[-1] + 1, step)
     ax.set_xticks(major)
     ticks = np.arange(years[0], years[-1] + 1)
@@ -164,7 +168,7 @@ def five_year_ticks(ax: plt.Axes, years: np.ndarray, rotation: int = 0) -> None:
     few-year display never ends up with a single labelled tick.
     """
     span = int(years[-1] - years[0]) + 1
-    step = 1 if span <= 10 else 2 if span <= 20 else 5
+    step = _year_label_step(span)
     major = np.arange(years[0] + (-years[0]) % step, years[-1] + 1, step)
     ax.set_xticks(major)
     ax.set_xticks(np.setdiff1d(years, major), minor=True)
