@@ -1409,7 +1409,10 @@ def opening_block(
     )
     if _dry_run():
         out.extend([("", "body"), ("DRY RUN — no jobs will execute", "warning")])
-    out.extend(historical_forcing_lines())
+    forcing = historical_forcing_lines()
+    forcing_after_plan = workflow == "wf1 build_model" and bool(rows)
+    if not forcing_after_plan:
+        out.extend(forcing)
     checks = _input_check_lines(counts or {})
     if checks:
         out.extend([("", "body"), *checks])
@@ -1425,6 +1428,8 @@ def opening_block(
         out.append((head, "body"))
     elif head:
         out.extend([("", "body"), (head, "body")])
+    if forcing_after_plan:
+        out.extend(forcing)
     if meta:
         out.append(("", "body"))
         out.extend(

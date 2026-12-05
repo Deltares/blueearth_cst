@@ -85,6 +85,8 @@ can finish without a forcing choice. If forcing is ambiguous or invalid, the run
 the consumer starts; completed comparison outputs remain available for review. It does not pause
 interactively or choose a dataset from the comparison results.
 
+In WF1, **Historical forcing settings** follows **Work plan** when there are jobs to plan.
+
 Experiment admission also waits until that consumer boundary, before any model or scenario producer
 writes. An indicators-only simulation needs experiment admission but no forcing selection or settings
 block. Destructive rebuilds retain their full validation before erasing outputs.
