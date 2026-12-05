@@ -59,7 +59,7 @@ every other library record, prints in the house row format, never as a raw `<dat
 record. The outermost `capture_launch`, from the launch's start (a delta capture loads the catalogs
 before the invocation record exists), `console_capture` and `snakemake_console` route library log handlers
 through `compact_library_console(records_only=True)`, which leaves the caller's own stdout untouched; the
-outermost launch also ends the declaration. The batch opening lists the complete overlay mapping in **Datasets**, including for dry runs. Standalone workflow transcripts keep the complete mapping at the end of `logs/<execution>/console.log`. Both sections define each catalog folder once as `<catalog>`, `<catalog-2>`, and so on. Each source row uses the folder token and catalog filename.
+outermost launch also ends the declaration. The batch opening lists the complete overlay mapping in **Datasets**, including for dry runs. The preceding **Paths** section defines each catalog folder once as `<catalog>`, `<catalog-2>`, and so on. Standalone workflow transcripts define the same tokens alongside their complete overlay mapping at the end of `logs/<execution>/console.log`. Each source row uses the folder token and catalog filename. WF1 displays the authored catalog filenames in its HydroMT command output and retains the executed paths in the detailed rule log.
 
 ## Planning and no-op runs
 

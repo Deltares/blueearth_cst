@@ -1187,6 +1187,11 @@ def test_run_command_keeps_raw_catalog_records_off_the_console(
             r"(?m)^<catalog>\s+" + re.escape(catalogs[1].parent.as_posix()), text
         )
         assert re.search(r"(?m)^era5\s+<catalog>/staged.yml \(overlay\)$", text)
+        assert (
+            text.index("\nPaths\n")
+            < text.index("<catalog>")
+            < text.index("\nDatasets\n")
+        )
         assert text.index("\nDatasets\n") < text.index("wf0 analyze_climate")
         assert "Catalog overlays (source:" not in text
 

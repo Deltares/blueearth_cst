@@ -306,6 +306,7 @@ def _strip_prefix(text, prefix, replacement=""):
 
 _PATH_TOKENS_ENV = "CST_PATH_TOKENS"
 _CONSOLE_PATH_TOKENS_ENV = "CST_CONSOLE_PATH_TOKENS"
+_CONSOLE_FILE_LABELS_ENV = "CST_CONSOLE_FILE_LABELS"
 
 _PROJECT_ROOT_ENV = "CST_PROJECT_ROOT"
 
@@ -351,7 +352,7 @@ def _path_tokens(environ=None):
     return tuple(sorted(pairs, key=lambda pair: len(pair[1]), reverse=True))
 
 
-def _tokenize_prefix(text, prefix, token):
+def _tokenize_prefix(text, prefix, token, *, brackets=True):
     """Replace ``prefix`` (and anything below it) with ``<token>/...``.
 
     Unlike :func:`_strip_prefix` this also matches the directory NAMED ON ITS
@@ -373,11 +374,12 @@ def _tokenize_prefix(text, prefix, token):
     tail = f"([\\\\/]{_STRIPPED_TAIL_RE})?"
     guard = r"(?![^\s\"'<>|,;)\]}])"
     canonical = os.fspath(prefix).replace("\\", "/")
+    label = f"<{token}>" if brackets else token
     for spelling in (canonical + "/", canonical.replace("/", "\\") + "\\"):
         spelling = spelling[:-1]  # match the folder named on its own too
         text = re.sub(
             re.escape(spelling) + tail + guard,
-            lambda m: f"<{token}>" + (m.group(1) or "").replace("\\", "/"),
+            lambda m: label + (m.group(1) or "").replace("\\", "/"),
             text,
         )
     return text
@@ -515,6 +517,10 @@ def _shorten_console_paths(text, project_root, tokens):
     Saved log rows retain their original catalog identities and config paths.
     Retained scenario data paths name the export tree of their original layout.
     """
+    labels = _declared_tokens(variable=_CONSOLE_FILE_LABELS_ENV)
+    for path, label in sorted(labels, key=lambda pair: len(pair[0]), reverse=True):
+        shown = _relativize_paths(path, project_root, tokens)
+        text = _tokenize_prefix(text, shown, label, brackets=False)
     aliases = _declared_tokens(variable=_CONSOLE_PATH_TOKENS_ENV)
     for token, path in sorted(aliases, key=lambda pair: len(pair[1]), reverse=True):
         shown = _relativize_paths(path, project_root, tokens)

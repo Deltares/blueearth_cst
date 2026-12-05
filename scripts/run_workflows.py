@@ -881,14 +881,14 @@ def _toolbox_label(identity: Mapping[str, Any]) -> str:
 
 def _dataset_rows(
     cfg: Mapping[str, Any], overlays: Mapping[str, str]
-) -> list[tuple[str, str]]:
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """Show configured sources and the complete authored overlay mapping."""
     from blueearth_cst.shared.forcing_recipe import resolve_climate_forcing
     from blueearth_cst.shared.named_forcings import internal_climate
 
     catalogs = _section(cfg, "project").get("catalog")
     if not catalogs and not overlays:
-        return []
+        return [], []
     names = []
     try:
         climate = internal_climate(_section(cfg, "climate"))
@@ -916,7 +916,7 @@ def _dataset_rows(
         **overlays,
     }
     legend, paths = execution_outputs.catalog_path_rows(sources)
-    return legend + [
+    return legend, [
         (
             name,
             f"{paths[name]} (overlay)"
@@ -991,7 +991,8 @@ def _opening_block(
     total = len(WORKFLOW_ORDER)
     groups: list[tuple[str, list[Any]]] = [("Run settings", rows), ("Paths", paths)]
     if enabled:
-        datasets = _dataset_rows(cfg, catalog_overlays or {})
+        catalog_paths, datasets = _dataset_rows(cfg, catalog_overlays or {})
+        paths.extend(catalog_paths)
         if datasets:
             groups.append(("Datasets", datasets))
         inside_repo = console_style.project_dir_inside_repo(
