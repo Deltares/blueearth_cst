@@ -69,7 +69,7 @@ run does not prove remote availability. A no-op prints only the workflow's openi
 and **Up to date — no jobs scheduled**, with forcing settings when this is the batch's first forcing consumer and any independently relevant warnings.
 
 The batch runner opens with the same flat sections: **Run settings** (project, cores per workflow, basin,
-experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`) and **Workflow sequence**.
+experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`), **Datasets**, **Warnings**, and **Workflow sequence**. **Datasets** lists the configured climate and basin sources against their last readable local catalog in stack order. **Warnings** appears when a batch writes inside the toolbox source tree outside the fixture directory. The batch reports this once in its opening. Standalone workflows report it during their own startup.
 The project is named by [`project_label.py`](../../blueearth_cst/shared/project_label.py), which DAG render
 filenames share: an explicit top-level `project_name`, else the case folder of a `create_case.py` trial,
 else the `project_dir` basename. Child blocks own their complete workflow identity and finalized commands.

@@ -1319,6 +1319,37 @@ def test_opening_block_states_the_project_settings_and_paths(
     assert "c.yml" in paths["config"]
 
 
+def test_batch_opening_identifies_datasets_and_owns_output_warning(
+    tmp_path, monkeypatch, capsys
+):
+    base = tmp_path / "base.yml"
+    overlay = tmp_path / "overlay.yml"
+    base.write_text("era5: {}\nchirps: {}\n", encoding="utf-8")
+    overlay.write_text("era5: {}\n", encoding="utf-8")
+    cfg = {
+        "project": {"catalog": [str(base), str(overlay)]},
+        "climate": {"forcings": {"rain": {"precip_source": "chirps"}}},
+    }
+    monkeypatch.setattr(rw, "_REPO_ROOT_PATH", tmp_path)
+    project_dir = tmp_path / "outputs"
+    opening = rw._opening_block(
+        cfg=cfg,
+        project_name="case",
+        project_dir=project_dir,
+        config_path=str(tmp_path / "project.yml"),
+        dry_run=True,
+        flags={name: True for name in rw.WORKFLOW_ORDER},
+        toolbox={},
+    )
+    assert opening.index("\nPaths\n") < opening.index("\nDatasets\n")
+    assert re.search(r"(?m)^chirps\s+base.yml$", opening)
+    assert re.search(r"(?m)^era5\s+overlay.yml$", opening)
+    assert opening.count("inside the toolbox source tree") == 1
+    monkeypatch.setenv(rw.console_style.ANNOUNCED_ENV, "1")
+    assert not rw.console_style.warn_if_project_dir_in_repo(project_dir, tmp_path)
+    assert not capsys.readouterr().err
+
+
 def test_opening_block_lists_only_the_selected_sequence(tmp_path, capture_runs, capsys):
     flags = {n: "true" for n in rw.WORKFLOW_ORDER}
     flags["analyze_projections"] = "false"

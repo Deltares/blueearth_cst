@@ -1102,19 +1102,10 @@ CATALOG_OVERLAYS_AUTHORED_ENV = "CST_CATALOG_OVERLAYS_AUTHORED"
 _CATALOG_OVERWRITE_RE = re.compile(r"^overwriting data source '([^']+)' with provider ")
 
 
-def catalog_overlays(catalogs):
-    """``{source: catalog}`` for each source a LATER local catalog redefines.
-
-    A project lists its base catalog first and overlays after it, so hydromt
-    warns ``overwriting data source '<name>'`` on every catalog load -- about
-    fifteen times in a WF0+WF1 run for one deliberate overlay. Read from the
-    YAML files' top-level keys, without hydromt; a catalog that is not a
-    readable local file (a predefined catalog name) contributes nothing, so its
-    overwrites stay visible.
-    """
+def _local_catalog_entries(catalogs):
+    """Yield the catalog paths and declared source names in stack order."""
     import yaml
 
-    seen, overlays = set(), {}
     for catalog in catalogs if isinstance(catalogs, (list, tuple)) else [catalogs]:
         try:
             with open(catalog, encoding="utf-8") as handle:
@@ -1123,12 +1114,27 @@ def catalog_overlays(catalogs):
             continue
         if not isinstance(document, dict):
             continue
-        names = {str(key) for key in document if key != "meta"}
+        yield os.fspath(catalog), {str(key) for key in document if key != "meta"}
+
+
+def local_catalog_source_files(catalogs) -> dict[str, str]:
+    """Map each declared source to the last readable local catalog defining it."""
+    return {
+        name: catalog
+        for catalog, names in _local_catalog_entries(catalogs)
+        for name in names
+    }
+
+
+def catalog_overlays(catalogs):
+    """Map sources redefined by a later readable local catalog to that catalog."""
+    seen, overlays = set(), {}
+    for catalog, names in _local_catalog_entries(catalogs):
         for name in sorted(names & seen):
             # Re-inserted, so the order follows the stack: the opening's
             # `catalog overlay` rows group sources by their effective catalog.
             overlays.pop(name, None)
-            overlays[name] = os.fspath(catalog)
+            overlays[name] = catalog
         seen |= names
     return overlays
 

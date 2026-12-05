@@ -82,45 +82,36 @@ from blueearth_cst.shared.snake_utils import (
 )
 
 
-def warn_if_project_dir_in_repo(project_dir, repo_root) -> bool:
-    """Warn when ``project_dir`` resolves inside the repository tree.
-
-    Makes the two-tier rule mechanical instead of documentary: production runs
-    write outside the toolbox source, and the one exemption is the in-repo
-    ``test_case/`` fixture. Called at parse time from all three Snakefiles with
-    ``workflow.basedir`` as ``repo_root``.
-
-    Warns; never raises. An in-repo project_dir is a smell, not an error --
-    raising would break the fixture-driven baseline gate and anyone who
-    deliberately keeps a scratch run inside a checkout.
-
-    ``repo_root`` is a parameter rather than derived from ``__file__``:
-    deriving it inside the module silently breaks if the package is ever
-    installed rather than imported from the checkout, and an absolute constant
-    is not portable across machines. The call sites already hold the value.
-
-    Returns True when a warning was emitted, so callers and tests can assert on
-    the decision rather than on captured output.
-    """
+def project_dir_inside_repo(project_dir, repo_root) -> Path | None:
+    """Return the repo-relative path for a non-fixture output inside the repo."""
     try:
         pd_resolved = Path(project_dir).expanduser().resolve()
         root_resolved = Path(repo_root).expanduser().resolve()
     except (OSError, ValueError):  # unresolvable path: nothing to warn about
-        return False
+        return None
 
     # commonpath, not startswith: "test_caseX" must not read as inside
     # "test_case", and str-prefix comparisons get that wrong.
     try:
         inside = os.path.commonpath([pd_resolved, root_resolved]) == str(root_resolved)
     except ValueError:  # different drives on Windows -> definitively outside
-        return False
+        return None
     if not inside:
-        return False
+        return None
 
     rel = pd_resolved.relative_to(root_resolved)
     if rel.parts and rel.parts[0] in _PROJECT_DIR_EXEMPT_NAMES:
-        return False
+        return None
+    return rel
 
+
+def warn_if_project_dir_in_repo(project_dir, repo_root) -> bool:
+    """Warn a standalone workflow when its output is inside the source tree."""
+    if os.environ.get(ANNOUNCED_ENV) == "1":
+        return False
+    rel = project_dir_inside_repo(project_dir, repo_root)
+    if rel is None:
+        return False
     warn_row(
         f"project_dir is inside the repo tree ({rel.as_posix()!r}); "
         f"write run artifacts outside the source",

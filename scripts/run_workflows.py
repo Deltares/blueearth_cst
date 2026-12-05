@@ -88,10 +88,13 @@ from blueearth_cst.shared.run_log_core import (  # noqa: E402
     _Heartbeat,
     _line_reset,
     compact_library_console,
+    local_catalog_source_files,
 )
 from blueearth_cst.shared.snake_utils import (  # noqa: E402
     _ANSI_FAIL,
     ADVANCED_SETTINGS,
+    DEFAULT_BASIN_INDEX,
+    DEFAULT_HYDROGRAPHY,
     _ansi,
     _console_colour,
     format_elapsed,
@@ -876,6 +879,54 @@ def _toolbox_label(identity: Mapping[str, Any]) -> str:
     return f"{release or 'development'} ({details})"
 
 
+def _dataset_rows(cfg: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """Show declared project sources and their local catalog files."""
+    from blueearth_cst.shared.forcing_recipe import resolve_climate_forcing
+    from blueearth_cst.shared.named_forcings import internal_climate
+
+    catalogs = _section(cfg, "project").get("catalog")
+    if not catalogs:
+        return []
+    names = []
+    try:
+        climate = internal_climate(_section(cfg, "climate"))
+        names.extend(climate.get("sources") or [])
+        if not climate.get("forcings"):
+            _, recipe = resolve_climate_forcing(climate, required=False, notices=False)
+            if recipe is not None:
+                names.extend((recipe.precip_source, recipe.temp_pet_source))
+    except ValueError:
+        # Workflow config validation owns errors in the forcing declaration.
+        pass
+    basin = _section(cfg, "basin")
+    if basin.get("region"):
+        names.extend(
+            {
+                "hydrography": DEFAULT_HYDROGRAPHY,
+                "basin_index": DEFAULT_BASIN_INDEX,
+                **_section(basin, "sources"),
+            }.values()
+        )
+    configured = dict.fromkeys(name for name in names if isinstance(name, str) and name)
+    source_files = local_catalog_source_files(catalogs)
+    paths = {Path(source_files[name]) for name in configured if name in source_files}
+    labels = {
+        path: path.name
+        if sum(other.name == path.name for other in paths) == 1
+        else path.as_posix()
+        for path in paths
+    }
+    return [
+        (
+            name,
+            labels[Path(source_files[name])]
+            if name in source_files
+            else "catalog unresolved",
+        )
+        for name in configured
+    ]
+
+
 def _opening_block(
     *,
     cfg: Mapping[str, Any],
@@ -910,6 +961,22 @@ def _opening_block(
     total = len(WORKFLOW_ORDER)
     groups: list[tuple[str, list[Any]]] = [("Run settings", rows), ("Paths", paths)]
     if enabled:
+        datasets = _dataset_rows(cfg)
+        if datasets:
+            groups.append(("Datasets", datasets))
+        inside_repo = console_style.project_dir_inside_repo(
+            project_dir, _REPO_ROOT_PATH
+        )
+        if inside_repo is not None:
+            groups.append(
+                (
+                    "Warnings",
+                    [
+                        f"The project output directory ({inside_repo.as_posix()}) is inside "
+                        "the toolbox source tree. Put run outputs outside the source tree."
+                    ],
+                )
+            )
         groups.append(
             (
                 "Workflow sequence",
