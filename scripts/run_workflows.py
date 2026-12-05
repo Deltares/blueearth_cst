@@ -927,6 +927,35 @@ def _dataset_rows(cfg: Mapping[str, Any]) -> list[tuple[str, str]]:
     ]
 
 
+def _planned_experiment(
+    config_path: str,
+    project_dir: Path,
+    *,
+    new_experiment: bool,
+    note: str | None,
+    recover: bool,
+) -> tuple[str, str] | None:
+    """Preview selection without advancing reservation or forcing checks."""
+    from blueearth_cst.experiment.reservation import preview_experiment
+    from blueearth_cst.experiment.simulation_runner import simulation_settings
+
+    try:
+        _, settings = simulation_settings(config_path, validate_forcing=False)
+    except (OSError, ValueError, TypeError, yaml.YAMLError):
+        return None  # The consumer boundary owns config errors.
+    selected = preview_experiment(
+        project_dir,
+        settings.get("experiment_name"),
+        new_experiment=new_experiment,
+        note=note,
+        indicators_only=settings["operation"] == "indicators-only",
+        recover=recover,
+    )
+    if not selected.name or selected.action in {"refuse", "missing"}:
+        return None
+    return selected.name, selected.action
+
+
 def _opening_block(
     *,
     cfg: Mapping[str, Any],
@@ -936,7 +965,7 @@ def _opening_block(
     dry_run: bool,
     flags: Mapping[str, bool],
     toolbox: Mapping[str, Any],
-    experiment: tuple[str, str | None] | None = None,
+    experiment: tuple[str, str] | None = None,
     include_banner: bool = True,
     cores: int | None = None,
     colour: bool = False,
@@ -948,7 +977,7 @@ def _opening_block(
     rows.extend(_settings_rows(cfg, project_dir))
     if experiment is not None:
         name, action = experiment
-        rows.append(("experiment", f"{name} ({action})" if action else name))
+        rows.append(("experiment", f"{name} (planned: {action})"))
     rows.append(("toolbox", _toolbox_label(toolbox)))
     # The same Run settings / Paths split, labels and order as every workflow's
     # own opening, so the launcher and the workflows read as one grammar.
@@ -1760,7 +1789,16 @@ def _run_owned(
     # monotonic, matching each Snakefile's own `_RUN_STARTED`: a wall clock can
     # step backwards mid-run and these are durations, never timestamps.
     started = time.monotonic()
+    planned_experiment = None
     try:
+        if flags["simulate_system"]:
+            planned_experiment = _planned_experiment(
+                config_path,
+                project_dir,
+                new_experiment=new_experiment,
+                note=note,
+                recover=recover_reservation,
+            )
         # The leading blank line parts the banner from the shell prompt above it.
         print(
             "\n"
@@ -1774,9 +1812,7 @@ def _run_owned(
                 dry_run=manifest["dry_run"],
                 flags=flags,
                 toolbox=manifest["git"],
-                experiment=(reservation_context.name, reservation_context.action)
-                if reservation_context is not None
-                else None,
+                experiment=planned_experiment,
                 include_banner=False,
                 cores=cores,
                 colour=_console_colour(sys.stdout),
@@ -1841,25 +1877,16 @@ def _run_owned(
                         preview=preview,
                         announce=False,
                     )
-                print(
-                    _console_block(
-                        "run_workflows",
-                        [
-                            (
-                                "experiment",
-                                [
-                                    ("name", reservation_context.name),
-                                    (
-                                        "action",
-                                        reservation_context.action or "continue",
-                                    ),
-                                ],
-                            )
-                        ],
-                        include_banner=False,
-                    ),
-                    flush=True,
+                confirmed = (
+                    reservation_context.name,
+                    reservation_context.action or "continue",
                 )
+                if confirmed != planned_experiment:
+                    experiment_name, action = confirmed
+                    print(
+                        f"\nExperiment selected: {experiment_name} ({action})",
+                        flush=True,
+                    )
             if reservation_context is not None:
                 reservation_context.recheck()
             if delta_operation is not None:

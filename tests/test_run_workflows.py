@@ -1100,20 +1100,19 @@ def test_runner_warning_summary_counts_only_this_invocation(
     assert stale.read_text(encoding="utf-8").count("old-warning") == 20
 
 
-def test_experiment_selection_is_reported_after_comparison_before_model(
+def test_experiment_preview_precedes_comparison_and_correction_precedes_summary(
     tmp_path, capture_runs, capsys
 ):
     _, output, _ = _run_and_capture(
         tmp_path, capsys, {name: "true" for name in rw.WORKFLOW_ORDER}
     )
-    assert "experiment" not in _group_rows(output, "settings")
-    assert _group_rows(output, "experiment")["name"] == "test"
+    assert _group_rows(output, "settings")["experiment"] == "test_01 (planned: create)"
     assert (
-        output.index("wf0 analyze_climate")
-        < output.index("\n  experiment\n")
+        output.index("test_01 (planned: create)")
+        < output.index("wf0 analyze_climate")
+        < output.index("Experiment selected: test (continue)")
         < output.index("run_workflows done in")
     )
-    assert "Selected experiment:" not in output
 
 
 def test_run_command_keeps_raw_catalog_records_off_the_console(
@@ -1348,6 +1347,24 @@ def test_batch_opening_identifies_datasets_and_owns_output_warning(
     monkeypatch.setenv(rw.console_style.ANNOUNCED_ENV, "1")
     assert not rw.console_style.warn_if_project_dir_in_repo(project_dir, tmp_path)
     assert not capsys.readouterr().err
+
+
+@pytest.mark.parametrize("planned_name", ["test", "earlier"])
+def test_experiment_selection_is_reported_in_batch_settings(
+    tmp_path, capture_runs, capsys, monkeypatch, planned_name
+):
+    monkeypatch.setattr(
+        rw, "_planned_experiment", lambda *_args, **_kwargs: (planned_name, "continue")
+    )
+    _, out, _ = _run_and_capture(
+        tmp_path, capsys, {name: "true" for name in rw.WORKFLOW_ORDER}
+    )
+    opening, _, remainder = out.partition("\nPaths\n")
+    assert f"{planned_name} (planned: continue)" in opening
+    assert "wf0 analyze_climate" in remainder
+    assert ("Experiment selected: test (continue)" in remainder) == (
+        planned_name != "test"
+    )
 
 
 def test_opening_block_lists_only_the_selected_sequence(tmp_path, capture_runs, capsys):
