@@ -602,16 +602,19 @@ LOG_PARTS_DIR, BENCH_PARTS_DIR = _paths.log_parts, _paths.benchmark_parts
 # instead of twelve path components. `data` is the external tree, read out of
 # the catalog because it is the one folder a project neither owns nor derives.
 _console_catalogs = DATA_SOURCES if isinstance(DATA_SOURCES, (list, tuple)) else [DATA_SOURCES]
+_authored_catalog_names = {
+    item["id"]: Path(item["original_path"]).name
+    for item in (CAPTURE_RECORD or {}).get("referenced_inputs", [])
+    if item["role"] == "data_catalog"
+}
 # Overlay redefinitions are stated once in the opening, not per catalog load.
 declare_catalog_overlays(DATA_SOURCES)
 declare_path_tokens(
-    console_only={
-        "model-config": f"{basin_dir}/config",
-        **{
-            # Numbered from 0, as the staged `project_catalog_<i>` files are.
-            ("project-catalog" if len(_console_catalogs) == 1 else f"project-catalog-{i}"): path
-            for i, path in enumerate(_console_catalogs)
-        },
+    console_only={"model-config": f"{basin_dir}/config"},
+    console_files={
+        path: _authored_catalog_names.get(Path(path).stem, Path(path).name)
+        for path in _console_catalogs
+        if Path(path).is_absolute()
     },
     data=catalog_root(DATA_SOURCES),
     model=basin_dir,

@@ -61,6 +61,7 @@ from blueearth_cst.shared.run_log_core import (  # noqa: F401 -- re-exported
     _ANSI_RESET,
     _ASCII_GLYPH_FALLBACK,
     _COMPONENT_PREFIX_RE,
+    _CONSOLE_FILE_LABELS_ENV,
     _CONSOLE_PATH_TOKENS_ENV,
     _DATA_SOURCE_FROM_RE,
     _DATA_SOURCE_READ_RE,
@@ -194,7 +195,7 @@ def stores_by_extraction_script(
     return groups[CLIMATE_STORE_SCRIPT], groups[EOBS_STORE_SCRIPT]
 
 
-def declare_path_tokens(*, console_only=None, **folders):
+def declare_path_tokens(*, console_only=None, console_files=None, **folders):
     """Declare a workflow's key folders once, by short name. Returns the pairs.
 
     Called at Snakefile PARSE time, before any rule runs. Two things then read
@@ -218,7 +219,8 @@ def declare_path_tokens(*, console_only=None, **folders):
 
     ``console_only`` optionally maps display aliases to paths (including files).
     These appear in the console legend and terminal rows, while saved logs keep
-    the shared folder spelling. Each declaration replaces both sets of aliases.
+    the shared folder spelling. ``console_files`` maps file paths to plain
+    filenames for console rows. Each declaration replaces all aliases.
     """
     tokens = {}
     for name, folder in folders.items():
@@ -231,6 +233,12 @@ def declare_path_tokens(*, console_only=None, **folders):
             name: os.path.normpath(os.path.abspath(os.fspath(path)))
             for name, path in (console_only or {}).items()
             if path is not None and str(path).strip()
+        }
+    )
+    os.environ[_CONSOLE_FILE_LABELS_ENV] = json.dumps(
+        {
+            os.path.normpath(os.path.abspath(os.fspath(path))): name
+            for path, name in (console_files or {}).items()
         }
     )
     return tokens

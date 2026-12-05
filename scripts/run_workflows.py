@@ -88,10 +88,13 @@ from blueearth_cst.shared.run_log_core import (  # noqa: E402
     _Heartbeat,
     _line_reset,
     compact_library_console,
+    local_catalog_source_files,
 )
 from blueearth_cst.shared.snake_utils import (  # noqa: E402
     _ANSI_FAIL,
     ADVANCED_SETTINGS,
+    DEFAULT_BASIN_INDEX,
+    DEFAULT_HYDROGRAPHY,
     _ansi,
     _console_colour,
     format_elapsed,
@@ -876,6 +879,83 @@ def _toolbox_label(identity: Mapping[str, Any]) -> str:
     return f"{release or 'development'} ({details})"
 
 
+def _dataset_rows(
+    cfg: Mapping[str, Any], overlays: Mapping[str, str]
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Show configured sources and the complete authored overlay mapping."""
+    from blueearth_cst.shared.forcing_recipe import resolve_climate_forcing
+    from blueearth_cst.shared.named_forcings import internal_climate
+
+    catalogs = _section(cfg, "project").get("catalog")
+    if not catalogs and not overlays:
+        return [], []
+    names = []
+    try:
+        climate = internal_climate(_section(cfg, "climate"))
+        names.extend(climate.get("sources") or [])
+        if not climate.get("forcings"):
+            _, recipe = resolve_climate_forcing(climate, required=False, notices=False)
+            if recipe is not None:
+                names.extend((recipe.precip_source, recipe.temp_pet_source))
+    except ValueError:
+        # Workflow config validation owns errors in the forcing declaration.
+        pass
+    basin = _section(cfg, "basin")
+    if basin.get("region"):
+        names.extend(
+            {
+                "hydrography": DEFAULT_HYDROGRAPHY,
+                "basin_index": DEFAULT_BASIN_INDEX,
+                **_section(basin, "sources"),
+            }.values()
+        )
+    configured = dict.fromkeys(name for name in names if isinstance(name, str) and name)
+    source_files = local_catalog_source_files(catalogs)
+    sources = {
+        **{name: source_files[name] for name in configured if name in source_files},
+        **overlays,
+    }
+    legend, paths = execution_outputs.catalog_path_rows(sources)
+    return legend, [
+        (
+            name,
+            f"{paths[name]} (overlay)"
+            if name in overlays
+            else paths.get(name, "catalog unresolved"),
+        )
+        for name in dict.fromkeys((*configured, *overlays))
+    ]
+
+
+def _planned_experiment(
+    config_path: str,
+    project_dir: Path,
+    *,
+    new_experiment: bool,
+    note: str | None,
+    recover: bool,
+) -> tuple[str, str] | None:
+    """Preview selection without advancing reservation or forcing checks."""
+    from blueearth_cst.experiment.reservation import preview_experiment
+    from blueearth_cst.experiment.simulation_runner import simulation_settings
+
+    try:
+        _, settings = simulation_settings(config_path, validate_forcing=False)
+    except (OSError, ValueError, TypeError, yaml.YAMLError):
+        return None  # The consumer boundary owns config errors.
+    selected = preview_experiment(
+        project_dir,
+        settings.get("experiment_name"),
+        new_experiment=new_experiment,
+        note=note,
+        indicators_only=settings["operation"] == "indicators-only",
+        recover=recover,
+    )
+    if not selected.name or selected.action in {"refuse", "missing"}:
+        return None
+    return selected.name, selected.action
+
+
 def _opening_block(
     *,
     cfg: Mapping[str, Any],
@@ -885,7 +965,8 @@ def _opening_block(
     dry_run: bool,
     flags: Mapping[str, bool],
     toolbox: Mapping[str, Any],
-    experiment: tuple[str, str | None] | None = None,
+    experiment: tuple[str, str] | None = None,
+    catalog_overlays: Mapping[str, str] | None = None,
     include_banner: bool = True,
     cores: int | None = None,
     colour: bool = False,
@@ -897,7 +978,7 @@ def _opening_block(
     rows.extend(_settings_rows(cfg, project_dir))
     if experiment is not None:
         name, action = experiment
-        rows.append(("experiment", f"{name} ({action})" if action else name))
+        rows.append(("experiment", f"{name} (planned: {action})"))
     rows.append(("toolbox", _toolbox_label(toolbox)))
     # The same Run settings / Paths split, labels and order as every workflow's
     # own opening, so the launcher and the workflows read as one grammar.
@@ -910,10 +991,27 @@ def _opening_block(
     total = len(WORKFLOW_ORDER)
     groups: list[tuple[str, list[Any]]] = [("Run settings", rows), ("Paths", paths)]
     if enabled:
+        catalog_paths, datasets = _dataset_rows(cfg, catalog_overlays or {})
+        paths.extend(catalog_paths)
+        if datasets:
+            groups.append(("Datasets", datasets))
+        inside_repo = console_style.project_dir_inside_repo(
+            project_dir, _REPO_ROOT_PATH
+        )
+        if inside_repo is not None:
+            groups.append(
+                (
+                    "Warnings",
+                    [
+                        f"Set project_dir outside the repo (now {inside_repo.as_posix()})."
+                    ],
+                )
+            )
+        sequence = [_label(name) for name in WORKFLOW_ORDER if flags[name]]
         groups.append(
             (
                 "Workflow sequence",
-                [" → ".join(_label(name) for name in WORKFLOW_ORDER if flags[name])],
+                [f"  {sequence[0]}", *(f"↓ {label}" for label in sequence[1:])],
             )
         )
     else:
@@ -1562,7 +1660,7 @@ def _run_owned(
     # Before the first catalog load: a delta capture, admission, rechecks and
     # every child Snakefile load the stack, and the opening's `catalog overlay`
     # rows state its overlays.
-    declare_authored_catalog_overlays(config_path)
+    authored_overlays = declare_authored_catalog_overlays(config_path)
     delta_operation = None
     if (
         flags["generate_scenarios"]
@@ -1693,7 +1791,16 @@ def _run_owned(
     # monotonic, matching each Snakefile's own `_RUN_STARTED`: a wall clock can
     # step backwards mid-run and these are durations, never timestamps.
     started = time.monotonic()
+    planned_experiment = None
     try:
+        if flags["simulate_system"]:
+            planned_experiment = _planned_experiment(
+                config_path,
+                project_dir,
+                new_experiment=new_experiment,
+                note=note,
+                recover=recover_reservation,
+            )
         # The leading blank line parts the banner from the shell prompt above it.
         print(
             "\n"
@@ -1707,9 +1814,8 @@ def _run_owned(
                 dry_run=manifest["dry_run"],
                 flags=flags,
                 toolbox=manifest["git"],
-                experiment=(reservation_context.name, reservation_context.action)
-                if reservation_context is not None
-                else None,
+                experiment=planned_experiment,
+                catalog_overlays=authored_overlays,
                 include_banner=False,
                 cores=cores,
                 colour=_console_colour(sys.stdout),
@@ -1774,25 +1880,16 @@ def _run_owned(
                         preview=preview,
                         announce=False,
                     )
-                print(
-                    _console_block(
-                        "run_workflows",
-                        [
-                            (
-                                "experiment",
-                                [
-                                    ("name", reservation_context.name),
-                                    (
-                                        "action",
-                                        reservation_context.action or "continue",
-                                    ),
-                                ],
-                            )
-                        ],
-                        include_banner=False,
-                    ),
-                    flush=True,
+                confirmed = (
+                    reservation_context.name,
+                    reservation_context.action or "continue",
                 )
+                if confirmed != planned_experiment:
+                    experiment_name, action = confirmed
+                    print(
+                        f"\nExperiment selected: {experiment_name} ({action})",
+                        flush=True,
+                    )
             if reservation_context is not None:
                 reservation_context.recheck()
             if delta_operation is not None:

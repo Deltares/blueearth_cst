@@ -1100,20 +1100,19 @@ def test_runner_warning_summary_counts_only_this_invocation(
     assert stale.read_text(encoding="utf-8").count("old-warning") == 20
 
 
-def test_experiment_selection_is_reported_after_comparison_before_model(
+def test_experiment_preview_precedes_comparison_and_correction_precedes_summary(
     tmp_path, capture_runs, capsys
 ):
     _, output, _ = _run_and_capture(
         tmp_path, capsys, {name: "true" for name in rw.WORKFLOW_ORDER}
     )
-    assert "experiment" not in _group_rows(output, "settings")
-    assert _group_rows(output, "experiment")["name"] == "test"
+    assert _group_rows(output, "settings")["experiment"] == "test_01 (planned: create)"
     assert (
-        output.index("wf0 analyze_climate")
-        < output.index("\n  experiment\n")
+        output.index("test_01 (planned: create)")
+        < output.index("wf0 analyze_climate")
+        < output.index("Experiment selected: test (continue)")
         < output.index("run_workflows done in")
     )
-    assert "Selected experiment:" not in output
 
 
 def test_run_command_keeps_raw_catalog_records_off_the_console(
@@ -1180,11 +1179,21 @@ def test_run_command_keeps_raw_catalog_records_off_the_console(
     )
     # The declaration ends with the invocation.
     assert CATALOG_OVERLAYS_ENV not in os.environ
-    # The complete mapping is kept in the launch transcript, file only.
+    # The batch opening keeps the complete mapping in both console and transcript.
     (transcript,) = (tmp_path / "project" / "logs").glob("*/console.log")
-    staged = catalogs[1].as_posix()
-    assert f"  era5: {staged}" in transcript.read_text(encoding="utf-8")
-    assert "Catalog overlays (source:" not in output
+    saved = transcript.read_text(encoding="utf-8")
+    for text in (output, saved):
+        assert re.search(
+            r"(?m)^<catalog>\s+" + re.escape(catalogs[1].parent.as_posix()), text
+        )
+        assert re.search(r"(?m)^era5\s+<catalog>/staged.yml \(overlay\)$", text)
+        assert (
+            text.index("\nPaths\n")
+            < text.index("<catalog>")
+            < text.index("\nDatasets\n")
+        )
+        assert text.index("\nDatasets\n") < text.index("wf0 analyze_climate")
+        assert "Catalog overlays (source:" not in text
 
 
 def test_region_description_keeps_unhandled_configuration():
@@ -1318,24 +1327,73 @@ def test_opening_block_states_the_project_settings_and_paths(
     assert "c.yml" in paths["config"]
 
 
+def test_batch_opening_identifies_datasets_and_owns_output_warning(
+    tmp_path, monkeypatch, capsys
+):
+    base = tmp_path / "base.yml"
+    overlay = tmp_path / "overlay.yml"
+    base.write_text("era5: {}\nchirps: {}\n", encoding="utf-8")
+    overlay.write_text("era5: {}\n", encoding="utf-8")
+    cfg = {
+        "project": {"catalog": [str(base), str(overlay)]},
+        "climate": {"forcings": {"rain": {"precip_source": "chirps"}}},
+    }
+    monkeypatch.setattr(rw, "_REPO_ROOT_PATH", tmp_path)
+    project_dir = tmp_path / "outputs"
+    opening = rw._opening_block(
+        cfg=cfg,
+        project_name="case",
+        project_dir=project_dir,
+        config_path=str(tmp_path / "project.yml"),
+        dry_run=True,
+        flags={name: True for name in rw.WORKFLOW_ORDER},
+        toolbox={},
+    )
+    assert opening.index("\nPaths\n") < opening.index("\nDatasets\n")
+    assert re.search(r"(?m)^chirps\s+<catalog>/base.yml$", opening)
+    assert re.search(r"(?m)^era5\s+<catalog>/overlay.yml$", opening)
+    assert opening.count("Set project_dir outside the repo (now outputs).") == 1
+    monkeypatch.setenv(rw.console_style.ANNOUNCED_ENV, "1")
+    assert not rw.console_style.warn_if_project_dir_in_repo(project_dir, tmp_path)
+    assert not capsys.readouterr().err
+
+
+@pytest.mark.parametrize("planned_name", ["test", "earlier"])
+def test_experiment_selection_is_reported_in_batch_settings(
+    tmp_path, capture_runs, capsys, monkeypatch, planned_name
+):
+    monkeypatch.setattr(
+        rw, "_planned_experiment", lambda *_args, **_kwargs: (planned_name, "continue")
+    )
+    _, out, _ = _run_and_capture(
+        tmp_path, capsys, {name: "true" for name in rw.WORKFLOW_ORDER}
+    )
+    opening, _, remainder = out.partition("\nPaths\n")
+    assert f"{planned_name} (planned: continue)" in opening
+    assert "wf0 analyze_climate" in remainder
+    assert ("Experiment selected: test (continue)" in remainder) == (
+        planned_name != "test"
+    )
+
+
 def test_opening_block_lists_only_the_selected_sequence(tmp_path, capture_runs, capsys):
     flags = {n: "true" for n in rw.WORKFLOW_ORDER}
     flags["analyze_projections"] = "false"
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
-    assert (
-        "wf0 analyze_climate → wf1 build_model → wf3 generate_scenarios → wf4 simulate_system"
-        in out
-    )
+    assert _group_raw_lines(out, "sequence") == [
+        "  wf0 analyze_climate",
+        "↓ wf1 build_model",
+        "↓ wf3 generate_scenarios",
+        "↓ wf4 simulate_system",
+    ]
     assert "wf2 analyze_projections" not in out
 
 
-def test_selected_sequence_is_one_copyable_line(tmp_path, capture_runs, capsys):
-    flags = {n: "true" for n in rw.WORKFLOW_ORDER}
-    flags["analyze_projections"] = "false"
+def test_single_workflow_sequence_has_no_connector(tmp_path, capture_runs, capsys):
+    flags = {name: "false" for name in rw.WORKFLOW_ORDER}
+    flags["analyze_climate"] = "true"
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
-    sequence = next(line for line in out.splitlines() if "→" in line)
-    assert sequence.count("→") == 3
-    assert "wf2" not in sequence
+    assert _group_lines(out, "sequence") == ["wf0 analyze_climate"]
 
 
 def test_the_opening_block_states_the_basin_settings(tmp_path, capture_runs, capsys):
@@ -1668,7 +1726,7 @@ def test_console_unicode_is_limited_to_selected_sequence_arrow(
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
     out.encode("utf-8")
     # The light rule is the closing band's, with an ASCII fallback (`_rule`).
-    assert set(out) - set(map(chr, range(128))) == {"→", "·", "─"}
+    assert set(out) - set(map(chr, range(128))) == {"↓", "·", "─"}
 
 
 def test_the_runner_tells_its_children_the_workflow_is_already_named(

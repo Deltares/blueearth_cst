@@ -285,9 +285,15 @@ def test_forcing_settings_belong_to_consumer_header(
         emit(handler, "Job stats:\nanalysis 1\nall 1\ntotal 2", "run_info")
     output = sink.getvalue()
     title = "Historical forcing settings"
-    end = "Up to date" if noop else "Work plan"
+    end = "Up to date" if noop else "Paths"
     assert output.index("wf1 build_model") < output.index("Snakemake command")
     assert output.index("Snakemake command") < output.index(title) < output.index(end)
+    if not noop:
+        assert (
+            output.index("Snakemake command")
+            < output.index("Work plan")
+            < output.index(title)
+        )
     assert output.count(title) == 1
     section = output[output.index(title) : output.index(end)]
     assert not any(line.startswith(">") for line in section.splitlines())

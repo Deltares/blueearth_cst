@@ -59,9 +59,7 @@ every other library record, prints in the house row format, never as a raw `<dat
 record. The outermost `capture_launch`, from the launch's start (a delta capture loads the catalogs
 before the invocation record exists), `console_capture` and `snakemake_console` route library log handlers
 through `compact_library_console(records_only=True)`, which leaves the caller's own stdout untouched; the
-outermost launch also ends the declaration. The complete source-to-catalog mapping, in stack order, is
-written once per launch to the end of its transcript, `logs/<execution>/console.log`, and not to the
-console, so dry runs keep it too.
+outermost launch also ends the declaration. The batch opening lists the complete overlay mapping in **Datasets**, including for dry runs. The preceding **Paths** section defines each catalog folder once as `<catalog>`, `<catalog-2>`, and so on. Standalone workflow transcripts define the same tokens alongside their complete overlay mapping at the end of `logs/<execution>/console.log`. Each source row uses the folder token and catalog filename. WF1 displays the authored catalog filenames in its HydroMT command output and retains the executed paths in the detailed rule log.
 
 ## Planning and no-op runs
 
@@ -71,7 +69,8 @@ run does not prove remote availability. A no-op prints only the workflow's openi
 and **Up to date — no jobs scheduled**, with forcing settings when this is the batch's first forcing consumer and any independently relevant warnings.
 
 The batch runner opens with the same flat sections: **Run settings** (project, cores per workflow, basin,
-experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`) and **Workflow sequence**.
+experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`), **Datasets**, **Warnings**, and **Workflow sequence**. The experiment row shows the planned name and action from a read-only selection. The runner checks the selection at the first workflow that needs it and reports it there if the opening could not show it or the selection changed. **Datasets** lists the configured climate and basin sources and all declared overlay sources, with each source shown once against its effective local catalog. **Warnings** appears when a batch writes inside the toolbox source tree outside the fixture directory. The batch reports this once in its opening. Standalone workflows report it during their own startup.
+**Workflow sequence** lists enabled workflows vertically, with a down arrow on each row after the first.
 The project is named by [`project_label.py`](../../blueearth_cst/shared/project_label.py), which DAG render
 filenames share: an explicit top-level `project_name`, else the case folder of a `create_case.py` trial,
 else the `project_dir` basename. Child blocks own their complete workflow identity and finalized commands.
@@ -86,6 +85,8 @@ model building, scenario generation, or simulation. Historical comparisons and p
 can finish without a forcing choice. If forcing is ambiguous or invalid, the runner stops before
 the consumer starts; completed comparison outputs remain available for review. It does not pause
 interactively or choose a dataset from the comparison results.
+
+In WF1, **Historical forcing settings** follows **Work plan** when there are jobs to plan.
 
 Experiment admission also waits until that consumer boundary, before any model or scenario producer
 writes. An indicators-only simulation needs experiment admission but no forcing selection or settings

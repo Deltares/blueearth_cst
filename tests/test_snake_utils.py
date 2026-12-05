@@ -717,6 +717,8 @@ def declare_folders(monkeypatch):
     follows (three run-header tests, measured).
     """
     monkeypatch.setenv(su._PATH_TOKENS_ENV, "")
+    monkeypatch.setenv(su._CONSOLE_PATH_TOKENS_ENV, "")
+    monkeypatch.setenv(su._CONSOLE_FILE_LABELS_ENV, "")
     return su.declare_path_tokens
 
 
@@ -733,7 +735,8 @@ def test_console_aliases_preserve_saved_commands(
     )
     declare_folders(
         model=model,
-        console_only={"model-config": model / "config", "project-catalog": catalog},
+        console_only={"model-config": model / "config"},
+        console_files={catalog: "deltares_data_staged.yml"},
     )
     monkeypatch.setenv(su._PROJECT_ROOT_ENV, project)
     recipe = str(model / "config/build_historical_forcing.yml").replace("\\", "/")
@@ -753,7 +756,7 @@ def test_console_aliases_preserve_saved_commands(
         logged = log.read_text(encoding="utf-8")
     assert shown == (
         "$ hydromt update wflow_sbm <model> "
-        "-i <model-config>/build_historical_forcing.yml -d <project-catalog> -vv\n"
+        "-i <model-config>/build_historical_forcing.yml -d deltares_data_staged.yml -vv\n"
     )
     assert "<model>/config/build_historical_forcing.yml" in logged
     assert (
@@ -761,13 +764,15 @@ def test_console_aliases_preserve_saved_commands(
         in logged
     )
     assert "<model-config>" not in logged
-    assert "<project-catalog>" not in logged
+    assert "deltares_data_staged.yml" not in logged
     rows = dict(cs.run_meta_rows(project))
     assert rows["<model-config>"] == "<project>/models/hydrology/wflow/config"
-    assert rows["<project-catalog>"].endswith("459d6135261e/project_catalog_0.yml")
+    assert "<project-catalog>" not in rows
+    assert "deltares_data_staged.yml" not in rows.values()
     # A subsequent workflow must not inherit these run-specific aliases.
     declare_folders(climate=tmp_path / "climate")
     assert "<model-config>" not in dict(cs.run_meta_rows(project))
+    assert os.environ[su._CONSOLE_FILE_LABELS_ENV] == "{}"
 
 
 @pytest.mark.parametrize("backend", ["tee", "child"])
