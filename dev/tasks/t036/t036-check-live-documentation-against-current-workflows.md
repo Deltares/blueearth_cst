@@ -19,10 +19,10 @@ updated: 2026-12-04
 
 Next: Put decisions D1–D5 to the owner and record each answer under Scope and acceptance (S5).
 
-- [x] S1 Inventory the README and published workflow pages. — 81 pages cross-checked on 2026-12-04; findings in [documentation-review.md](documentation-review.md).
-- [x] S2 Fix the confirmed defects F1–F4: quick-start result path, rule reference, E-OBS on the dataset pages, chapter count. — `2cd5e5ca`, `7731ca30`.
-- [x] S3 Replace workflow shorthand and superseded terms in published prose (F5, F6). — `2030e165`; printed viewer and map tags go to D5.
-- [x] S4 Run the rapid example and settle V1–V4: model-building target names, output paths, quick-start details, results-viewer description. — `d7f71d79`, `e204a597`; preview defect moved to t068.
+- [x] S1 Inventory the README and published workflow pages. — [documentation-review.md](documentation-review.md).
+- [x] S2 Fix the confirmed defects F1–F4. — `2cd5e5ca`, `7731ca30`.
+- [x] S3 Replace workflow shorthand and superseded terms in prose (F5, F6). — `2030e165`; printed tags go to D5.
+- [x] S4 Run the rapid example and settle V1–V4. — `d7f71d79`, `e204a597`; preview defect moved to t068.
 - [ ] S5 Record owner decisions D1–D5: advanced settings, notebooks, platform statement, README repository sentence, printed workflow tags.
 - [ ] S6 Read the method and reference pages the scripted checks cannot judge, starting with those whose workflows changed since v0.5.0.
 - [ ] S7 Rebuild the site and manuals, inspect the changed pages, and confirm the deployed site after the next push.
