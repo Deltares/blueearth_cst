@@ -41,6 +41,22 @@ These cannot be settled by reading. One run of the rapid example (`test_case/pro
 
 F1 to F6 are fixed on `main` (`2cd5e5ca`, `2030e165`, `7731ca30`). Three points differ from the findings as first written. `catalog-deltares.md` named no meteorological dataset at all, so it gained one sentence listing the historical entries, E-OBS among them. `export_climate_index_table` carries a `_<source>` suffix and runs only with `diagnostics.climate_indices.enabled: true`. `configuration.md` also said precipitation must be ERA5 or CHIRPS, against its own key table; that sentence now agrees with the table. The same pass replaced bare "collection" with "scenario set" in seven further sentences.
 
+## Status after the rapid-example run, 2026-12-05
+
+One complete run of the rapid example settled V1 to V4; corrections are on `main` (`d7f71d79`, `e204a597`).
+
+- V1: with two or more forcing sets declared, which the rapid example and the starter template both do, the per-set model-building rules carry the set name. `--target plot_model_evaluation` fails and `--target plot_model_evaluation_era5` works. The figure-target table and the rule reference now show `_<forcing-set>` and state the single-set form.
+- V2: the historical run folder is `historical/<forcing-set>/` (`era5` in the example, `default` with one set), and model-grid forcing sits in its `forcing/` subfolder. Four pages gave `historical/default/` or `models/hydrology/wflow/forcing/` and are corrected. The other documented paths exist in the run or are conditional outputs.
+- V3: the six top-level folders, `experiment_rapid_01`, the indicator table names and columns, the opening and closing console text and a catchment area of 219.5 km² match the quick start. `group_metadata.csv` holds `st_id` and `is_reference`, not perturbation values; the quick start and the results page are corrected. On a new output directory the preview ends with a failure at hydrological simulation because no model exists yet; both guide pages now say so.
+- V4: the results viewer builds for the finished project and shows every label `docs/guide/outputs.md` names.
+
+Found by the run and tracked elsewhere:
+
+- After a completed run, a preview lists jobs that a real rerun does not execute (a full model rebuild among them). `docs/guide/advanced-tasks.md` tells readers to check the preview, so that advice holds only once the preview is fixed (task t068).
+- The run command printed raw catalog warnings between workflows (task t067). The `catalog overlay` console row is not explained in the User Guide; describe it once t067 has settled its format.
+
+Left open for step S6: `docs/technical-manual/configuration.md` does not mention that a registered model with one forcing set uses `wflow_sbm_default.toml`, and the rule reference lists `extract_climate_datasets` without a suffix although extra forcing stores add per-store jobs.
+
 ## Checked and consistent
 
 - Every relative link and heading anchor in the 81 files resolves. The seven links in `docs/site/index.qmd` and `404.qmd` point at guide copies the site build stages.

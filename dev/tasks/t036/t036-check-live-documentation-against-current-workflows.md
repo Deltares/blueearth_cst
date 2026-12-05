@@ -17,19 +17,19 @@ updated: 2026-12-04
 
 ## Progress
 
-Next: Dry-run model building for the rapid example and compare the planned rule names with the targets listed in `docs/guide/advanced-tasks.md` (S4, V1).
+Next: Put decisions D1–D5 to the owner and record each answer under Scope and acceptance (S5).
 
 - [x] S1 Inventory the README and published workflow pages. — 81 pages cross-checked on 2026-12-04; findings in [documentation-review.md](documentation-review.md).
 - [x] S2 Fix the confirmed defects F1–F4: quick-start result path, rule reference, E-OBS on the dataset pages, chapter count. — `2cd5e5ca`, `7731ca30`.
 - [x] S3 Replace workflow shorthand and superseded terms in published prose (F5, F6). — `2030e165`; printed viewer and map tags go to D5.
-- [ ] S4 Run the rapid example and settle V1–V4: model-building target names, output paths, quick-start details, results-viewer description.
+- [x] S4 Run the rapid example and settle V1–V4: model-building target names, output paths, quick-start details, results-viewer description. — `d7f71d79`, `e204a597`; preview defect moved to t068.
 - [ ] S5 Record owner decisions D1–D5: advanced settings, notebooks, platform statement, README repository sentence, printed workflow tags.
 - [ ] S6 Read the method and reference pages the scripted checks cannot judge, starting with those whose workflows changed since v0.5.0.
 - [ ] S7 Rebuild the site and manuals, inspect the changed pages, and confirm the deployed site after the next push.
 
 ## Work location
 
-Current: primary checkout, `main`. Implementation: session-1, `chore/t036`, landed at `487caf62`.
+Current: primary checkout, `main`. Implementation: session-1, `chore/t036` landed at `487caf62` and `docs/t036` at `75a6fde2`.
 
 ## Scope and acceptance
 
@@ -47,6 +47,8 @@ Done when: every F and V item in the review is fixed or shown correct, D1–D5 a
 - 70 of 84 documented output paths match the tracked rapid-run tree `tests/data/layout5-project-tree.txt` (2026-11-13); eight need a current run (V2).
 
 - 2026-12-04 landing of S2 and S3 (`487caf62`): `python -m pytest tests/test_publications.py tests/test_site_guides.py` passed (18 tests) on the landed candidate; links and anchors in the changed pages resolve. The site build was not run (S7).
+
+- 2026-12-05 rapid-example run for S4 on `cbd78f32`: all five workflows completed (exit 0), and a rerun of the unchanged command reported every workflow up to date. Landing of the resulting corrections (`75a6fde2`) passed the same two test files (18 tests).
 
 ## Refs
 

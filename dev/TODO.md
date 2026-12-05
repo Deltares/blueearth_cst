@@ -9,7 +9,7 @@ cssclasses: [todo-board]
 | ------ | ------------------------ | ------------------------------------------------------- | -------- | ------------- |
 |        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3) |
 |        | [t067][]                 | Keep raw HydroMT catalog warnings off the run console   | pipeline | active (0/4)  |
-|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (3/7)  |
+|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)  |
 |        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1) |
 |        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1) |
 |        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1) |
