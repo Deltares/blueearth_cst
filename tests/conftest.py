@@ -109,6 +109,59 @@ def _hand_built_trees_are_current_layout(request, monkeypatch):
     monkeypatch.setattr(layout_stamp, "UNSTAMPED_VERSION", layout_paths.LAYOUT_VERSION)
 
 
+@pytest.fixture
+def hydromt_import(monkeypatch):
+    """Meet hydromt's import-time logging set-up as a fresh launcher does.
+
+    Returns a context manager. Inside it no handler applies to the ``hydromt``
+    logger (pytest's root capture handler, added for the call phase, is set
+    aside), and the yielded function runs ``initialize_logging``, the step
+    ``import hydromt`` takes: it adds hydromt's raw stdout handler only when the
+    logger has none.
+    """
+    import contextlib
+    import logging
+    import warnings
+
+    log = pytest.importorskip("hydromt._utils.log")
+    # `initialize_logging` also routes warnings into logging; undo that after.
+    monkeypatch.setattr(warnings, "showwarning", warnings.showwarning)
+    monkeypatch.setattr(logging, "_warnings_showwarning", logging._warnings_showwarning)
+
+    @contextlib.contextmanager
+    def fresh():
+        root, hydromt = logging.getLogger(), logging.getLogger("hydromt")
+        saved = (root.handlers, hydromt.handlers, hydromt.level)
+        root.handlers, hydromt.handlers = [], []
+        try:
+            yield log.initialize_logging
+        finally:
+            root.handlers, hydromt.handlers = saved[:2]
+            hydromt.setLevel(saved[2])
+
+    return fresh
+
+
+def overwrite_record(name):
+    """hydromt's per-load overwrite warning for source ``name``, as it logs it."""
+    import logging
+
+    logger = logging.getLogger("hydromt.data_catalog.data_catalog")
+    return logger.makeRecord(
+        logger.name,
+        logging.WARNING,
+        "data_catalog.py",
+        449,
+        f"overwriting data source '{name}' with provider file and version 2.0.",
+        None,
+        None,
+    )
+
+
+#: A raw library record: ``<date> <time>,<ms> - <logger> - <module> - <LEVEL> - ``.
+RAW_RECORD = r"(?m)^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} - \S+ - \S+ - [A-Z]+ - "
+
+
 #: Screen resolution, for tests that SAVE a figure to assert something about it.
 #: Low enough to be cheap, high enough that a render still exercises the same
 #: draw path; nothing here asserts on pixel counts.

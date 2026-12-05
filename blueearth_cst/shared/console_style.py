@@ -75,6 +75,7 @@ from blueearth_cst.shared.snake_utils import (
     _relativize_paths,
     _tokenize_prefix,
     format_elapsed,
+    listed,
     note_warning,
     plural,
     rule_id,
@@ -2647,17 +2648,18 @@ def run_meta_rows(project_dir, config_path=None, details=None):
         )
     rows.append(("<project>", display_root(project_dir)))
     rows.extend((key, str(value)) for key, value in (details or {}).items())
-    overlays = declared_catalog_overlays()
-    if overlays:
-        # Once here, so the per-load `overwriting data source` warnings these
-        # redefinitions cause can leave the console (see `_muted_on_console`).
+    # Once here, so the per-load `overwriting data source` warnings these
+    # redefinitions cause can leave the console (see `_muted_on_console`). One
+    # row per overlay catalog in stack order, its sources capped by `listed`;
+    # every load's warnings in the rule log parts name each source.
+    by_catalog = {}
+    for name, catalog in declared_catalog_overlays().items():
+        by_catalog.setdefault(catalog, []).append(name)
+    for index, (catalog, names) in enumerate(by_catalog.items()):
         rows.append(
             (
-                "catalog overlay",
-                ", ".join(
-                    f"{name} ({Path(catalog).name})"
-                    for name, catalog in sorted(overlays.items())
-                ),
+                "catalog overlay" if index == 0 else "",
+                f"{Path(catalog).name}: {listed(sorted(names), limit=3)}",
             )
         )
     rows.extend(_folder_rows(project_dir))

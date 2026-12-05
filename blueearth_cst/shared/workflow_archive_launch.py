@@ -48,6 +48,11 @@ from blueearth_cst.shared.provenance import (
     short_digest,
     toolbox_identity,
 )
+from blueearth_cst.shared.run_log_core import (
+    CATALOG_OVERLAYS_AUTHORED_ENV,
+    CATALOG_OVERLAYS_ENV,
+    catalog_overlays,
+)
 from blueearth_cst.shared.wf3_science import ADVANCED_SETTINGS
 from blueearth_cst.shared.workflow_config_snapshot import (
     CapturedSource,
@@ -69,6 +74,25 @@ CONTEXT_ENV = "BLUEEARTH_WF012_CAPTURE_CONTEXT"
 # captured sources can remain byte-identical. Including this in the bundle
 # digest retains older immutable execution views instead of overwriting them.
 EXECUTION_CONFIG_SCHEMA_VERSION = "5"
+
+
+def declare_authored_catalog_overlays(
+    project_config: str | os.PathLike,
+) -> dict[str, str]:
+    """Declare the project's catalog overlays before the invocation's first load.
+
+    Read from the authored project config, so the console names the user's own
+    catalog files, and inherited by every child through the environment. An
+    unreadable config declares nothing, so its overwrites still print; the
+    launch reports that config's error itself.
+    """
+    try:
+        composed = load_composed_config(project_config, validate_forcing=False)
+    except (OSError, ValueError, yaml.YAMLError):
+        return {}
+    overlays = catalog_overlays((composed.get("project") or {}).get("catalog") or [])
+    os.environ[CATALOG_OVERLAYS_ENV] = json.dumps(overlays)
+    return overlays
 
 
 def split_config_overrides(extra: Sequence[str]) -> tuple[dict[str, Any], list[str]]:
@@ -745,6 +769,7 @@ def _run_workflow_started(
     record: dict[str, Any],
 ) -> int:
     config_path = Path(project_config).resolve()
+    overlays = declare_authored_catalog_overlays(config_path)
     project = normalize_project_workflows(
         yaml.safe_load(config_path.read_text(encoding="utf-8")), config_path
     )
@@ -817,6 +842,8 @@ def _run_workflow_started(
             environment = os.environ.copy()
             environment.update(execution_outputs.environment(path, record))
             environment[CONTEXT_ENV] = str(context)
+            # The child reads staged catalog copies; the row names the authored ones.
+            environment[CATALOG_OVERLAYS_AUTHORED_ENV] = json.dumps(overlays)
             from blueearth_cst.shared.windows_job import run_project_child
 
             observation = product_record.observe(workflow, Path(project_root))

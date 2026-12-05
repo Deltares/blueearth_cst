@@ -1,8 +1,10 @@
 """Launch Snakemake with routine startup chatter removed from terminal streams.
 
 The owned runners use this entry point before Snakefile hooks are available.
-Snakemake's file handlers keep their complete records. Verbose invocations
-retain native startup output, and unrecognized lines always pass through.
+Snakemake's file handlers keep their complete records. Library log records,
+such as hydromt's catalog warnings at Snakefile parse, print as house rows.
+Verbose invocations retain native startup output, and unrecognized lines
+always pass through.
 """
 
 import logging
@@ -109,8 +111,13 @@ def _main() -> None:
             return handler
 
         logger_manager._default_streamhandler = filtered_handler
+    from blueearth_cst.shared.run_log_core import compact_library_console
+
     try:
-        with redirect_stderr(stderr):
+        # Catalog loads at Snakefile parse precede the console style; their
+        # library records print as house rows, and a rule's tee still takes
+        # them into its log part.
+        with redirect_stderr(stderr), compact_library_console(records_only=True):
             snakemake_main()
     finally:
         stderr.flush()

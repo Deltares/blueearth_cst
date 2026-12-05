@@ -6,6 +6,7 @@ monkeypatches subprocess.run to capture the argv list -- no real snakemake runs.
 
 import io
 import json
+import logging
 import os
 import re
 import subprocess
@@ -1113,6 +1114,77 @@ def test_experiment_selection_is_reported_after_comparison_before_model(
         < output.index("run_workflows done in")
     )
     assert "Selected experiment:" not in output
+
+
+def test_run_command_keeps_raw_catalog_records_off_the_console(
+    tmp_path, monkeypatch, capture_runs, capsys, hydromt_import
+):
+    """The runner's own steps load the stacked catalogs: admission and rechecks.
+
+    hydromt is imported by the first of them, after the run began; its records
+    printed in full between the runner's regions, every overwrite included.
+    """
+    from types import SimpleNamespace
+
+    import yaml
+
+    from blueearth_cst.experiment import reservation_context
+    from blueearth_cst.shared import workflow_archive_launch
+    from blueearth_cst.shared.run_log_core import CATALOG_OVERLAYS_ENV
+    from tests.conftest import RAW_RECORD, overwrite_record
+
+    monkeypatch.delenv(CATALOG_OVERLAYS_ENV, raising=False)
+    cfg = tmp_path / "c.yml"
+    _write_cfg(cfg, {name: "true" for name in rw.WORKFLOW_ORDER})
+    catalogs = []
+    for name in ("base", "staged"):
+        catalogs.append(tmp_path / f"{name}.yml")
+        catalogs[-1].write_text("era5:\n  data_type: RasterDataset\n", encoding="utf-8")
+    document = yaml.safe_load(cfg.read_text(encoding="utf-8"))
+    document["project"]["catalog"] = [str(path) for path in catalogs]
+    cfg.write_text(yaml.safe_dump(document), encoding="utf-8")
+    # This minimal wrapper config predates composition's schema; read it as is.
+    monkeypatch.setattr(
+        workflow_archive_launch,
+        "load_composed_config",
+        lambda path, **_kwargs: yaml.safe_load(Path(path).read_text(encoding="utf-8")),
+    )
+    logger = logging.getLogger("hydromt.data_catalog.data_catalog")
+
+    def load_catalogs():
+        logger.handle(overwrite_record("era5"))
+        # Not in the authored stack: news, so it still prints.
+        logger.handle(overwrite_record("chirps"))
+
+    def admit(*_args, **_kwargs):
+        import_hydromt()
+        load_catalogs()
+        return SimpleNamespace(
+            name="test",
+            action="continue",
+            reservation_id=None,
+            recheck=load_catalogs,
+            bind_selection=lambda: None,
+            environment=lambda: {},
+        )
+
+    monkeypatch.setattr(reservation_context, "admit_context_owned", admit)
+    with hydromt_import() as import_hydromt:
+        assert rw.run(str(cfg), cores=3, extra=[]) == 0
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert not re.search(RAW_RECORD, output)
+    assert "'era5'" not in output
+    assert re.search(
+        r"(?m)^\d{2}:\d{2}:\d{2} - data_catalog - WARNING - .*'chirps'", output
+    )
+    # The declaration ends with the invocation.
+    assert CATALOG_OVERLAYS_ENV not in os.environ
+    # The complete mapping is kept in the launch transcript, file only.
+    (transcript,) = (tmp_path / "project" / "logs").glob("*/console.log")
+    staged = catalogs[1].as_posix()
+    assert f"  era5: {staged}" in transcript.read_text(encoding="utf-8")
+    assert "Catalog overlays (source:" not in output
 
 
 def test_region_description_keeps_unhandled_configuration():

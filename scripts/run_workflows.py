@@ -84,11 +84,9 @@ from blueearth_cst.shared.provenance import (  # noqa: E402
 )
 from blueearth_cst.shared.run_log_core import (  # noqa: E402
     CATALOG_OVERLAYS_AUTHORED_ENV,
-    CATALOG_OVERLAYS_ENV,
     RUN_WARNING_TALLY_ENV,
     _Heartbeat,
     _line_reset,
-    catalog_overlays,
     compact_library_console,
 )
 from blueearth_cst.shared.snake_utils import (  # noqa: E402
@@ -935,18 +933,6 @@ def _opening_block(
     return ("DRY RUN — no jobs will execute\n\n" if dry_run else "") + block
 
 
-def _authored_catalog_overlays(config_path: str, workflow_name: str) -> dict[str, str]:
-    """``{source: catalog}`` the project's own catalog list redefines, by authored path."""
-    from blueearth_cst.shared.config_composition import load_composed_config
-
-    try:
-        composed = load_composed_config(config_path, entry=workflow_name)
-    except (OSError, ValueError):
-        # The capture that follows reports a broken config with its own error.
-        return {}
-    return catalog_overlays((composed.get("project") or {}).get("catalog") or [])
-
-
 def _consumer_forcing_rows(config_path: str, workflow_name: str) -> tuple[str, ...]:
     """Validate forcing only when an enabled forcing consumer is reached."""
     from blueearth_cst.shared.forcing_recipe import climate_forcing_summary
@@ -1569,7 +1555,14 @@ def _run_owned(
     # mint an invocation record, which exists to describe runs that did.
     from blueearth_cst.shared.config_composition import load_composed_config
     from blueearth_cst.shared.generation_config import generation_method
+    from blueearth_cst.shared.workflow_archive_launch import (
+        declare_authored_catalog_overlays,
+    )
 
+    # Before the first catalog load: a delta capture, admission, rechecks and
+    # every child Snakefile load the stack, and the opening's `catalog overlay`
+    # rows state its overlays.
+    declare_authored_catalog_overlays(config_path)
     delta_operation = None
     if (
         flags["generate_scenarios"]
@@ -2064,8 +2057,7 @@ def _run_owned(
                         # Capture loads the data catalogs in THIS process, where
                         # hydromt's handler printed raw records between regions.
                         with compact_library_console(os.fspath(project_dir)):
-                            overlays = _authored_catalog_overlays(config_path, name)
-                            os.environ[CATALOG_OVERLAYS_ENV] = json.dumps(overlays)
+                            overlays = declare_authored_catalog_overlays(config_path)
                             execution_config, capture_context = prepare_workflow(
                                 name,
                                 Path(config_path),

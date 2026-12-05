@@ -140,12 +140,32 @@ def capture_launch(function):
 
     @wraps(function)
     def wrapped(*args, **kwargs):
-        with contextlib.ExitStack() as stack:
-            token = _CAPTURE_STACK.set(stack)
-            try:
-                return function(*args, **kwargs)
-            finally:
-                _CAPTURE_STACK.reset(token)
+        from blueearth_cst.shared.run_log_core import (
+            CATALOG_OVERLAYS_ENV,
+            compact_library_console,
+        )
+
+        # The outermost launch owns the invocation: its catalog-overlay
+        # declaration ends with it, and library records print as house rows
+        # from its start, before any console capture (a delta capture loads
+        # the catalogs before the invocation record exists).
+        outermost = _CAPTURE_STACK.get() is None
+        overlays = os.environ.get(CATALOG_OVERLAYS_ENV)
+        try:
+            with contextlib.ExitStack() as stack:
+                if outermost:
+                    stack.enter_context(compact_library_console(records_only=True))
+                token = _CAPTURE_STACK.set(stack)
+                try:
+                    return function(*args, **kwargs)
+                finally:
+                    _CAPTURE_STACK.reset(token)
+        finally:
+            if outermost:
+                if overlays is None:
+                    os.environ.pop(CATALOG_OVERLAYS_ENV, None)
+                else:
+                    os.environ[CATALOG_OVERLAYS_ENV] = overlays
 
     return wrapped
 
@@ -281,6 +301,16 @@ class _ConsoleStream:
         self.stream.flush()
 
 
+def _catalog_overlay_lines(overlays: dict[str, str]) -> str:
+    """The launch's complete catalog-overlay mapping, for its transcript only."""
+    if not overlays:
+        return ""
+    rows = "".join(
+        f"  {name}: {Path(catalog).as_posix()}\n" for name, catalog in overlays.items()
+    )
+    return f"\nCatalog overlays (source: effective catalog, stack order)\n{rows}"
+
+
 @contextlib.contextmanager
 def console_capture(pair):
     """Mirror a root launcher; nested same-process workflow calls share it."""
@@ -304,18 +334,29 @@ def console_capture(pair):
     sys.stdout = _ConsoleStream(stdout, transcript)
     sys.stderr = _ConsoleStream(stderr, transcript)
     from blueearth_cst.shared.output_capture import _console_log_handlers
+    from blueearth_cst.shared.run_log_core import (
+        compact_library_console,
+        declared_catalog_overlays,
+    )
 
     handlers = _console_log_handlers(stdout, stderr)
     for handler, stream in handlers.items():
         handler.stream = sys.stdout if stream is stdout else sys.stderr
     try:
-        yield
+        # Library records, such as hydromt's per-load catalog warnings, print
+        # as house rows for the whole invocation, not only inside rules.
+        with compact_library_console(os.fspath(path.parents[3]), records_only=True):
+            yield
     except BaseException as error:
         # The caller may finish its record before an outer CLI prints the error.
         with contextlib.suppress(OSError):
             transcript.write("".join(traceback.format_exception(error)))
         raise
     finally:
+        # The console row caps each catalog's sources and a preview runs no
+        # rule whose log would name them: the complete list is kept here.
+        with contextlib.suppress(OSError):
+            transcript.write(_catalog_overlay_lines(declared_catalog_overlays()))
         for handler, stream in handlers.items():
             handler.stream = stream
         sys.stdout, sys.stderr = stdout, stderr

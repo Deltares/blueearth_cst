@@ -1125,6 +1125,9 @@ def catalog_overlays(catalogs):
             continue
         names = {str(key) for key in document if key != "meta"}
         for name in sorted(names & seen):
+            # Re-inserted, so the order follows the stack: the opening's
+            # `catalog overlay` rows group sources by their effective catalog.
+            overlays.pop(name, None)
             overlays[name] = os.fspath(catalog)
         seen |= names
     return overlays
@@ -1149,8 +1152,13 @@ def declare_catalog_overlays(catalogs):
     return overlays
 
 
+_LIBRARY_LOG_FORMAT = (
+    "%(asctime)s - %(name)s - %(module)s - %(levelname)s - %(message)s"
+)
+
+
 @contextlib.contextmanager
-def compact_library_console(project_root="", tokens=()):
+def compact_library_console(project_root="", tokens=(), *, records_only=False):
     """Print library log records in the house row format while the block runs.
 
     For in-process work OUTSIDE a rule -- the batch runner's configuration
@@ -1158,28 +1166,78 @@ def compact_library_console(project_root="", tokens=()):
     its full ``<date> - <name> - <module> - <LEVEL>`` records between the
     runner's regions. Rows are compacted as a rule's tee compacts them, and a
     declared overlay's overwrite warning is dropped (`_muted_on_console`).
+
+    ``records_only`` covers a whole process phase instead: ``sys.stdout`` is
+    left alone, so the caller's own output keeps its colour and paths, and only
+    logging handlers are rerouted, through sinks that write to whichever
+    stream is current. hydromt adds its console handler at import only when its
+    logger has none, so one is seeded here before that import. If hydromt was
+    imported during the block, the seeded handler stays, standing in for the
+    one hydromt did not add; otherwise it is removed.
     """
     real_out, real_err = sys.stdout, sys.stderr
-    sink = _CompactConsole(real_out, project_root, tokens)
-    saved = _redirect_console_log_handlers(real_out, real_err, sink, sink)
-    sys.stdout = sink
+    if records_only:
+        sink, err_sink = (
+            _CompactConsole(name, project_root, tokens) for name in ("stdout", "stderr")
+        )
+    else:
+        sink = err_sink = _CompactConsole(real_out, project_root, tokens)
+    saved = _redirect_console_log_handlers(real_out, real_err, sink, err_sink)
+    imported = "hydromt" in sys.modules
+    seeded = _seed_library_handler(sink) if records_only else None
+    if not records_only:
+        sys.stdout = sink
     try:
         yield
     finally:
-        sys.stdout = real_out
+        if not records_only:
+            sys.stdout = real_out
         sink.flush()
+        err_sink.flush()
         _restore_log_handlers(saved)
-        _detach_handlers_bound_to([sink, sink], real_out, real_err)
+        if records_only:
+            if seeded is not None and (imported or "hydromt" not in sys.modules):
+                logging.getLogger("hydromt").removeHandler(seeded)
+        else:
+            _detach_handlers_bound_to([sink, sink], real_out, real_err)
+
+
+def _seed_library_handler(sink):
+    """Give hydromt's logger a handler on ``sink``; None if one already applies.
+
+    ``hydromt._utils.log.initialize_logging``, run by ``import hydromt``, adds
+    its raw stdout handler only when the logger has none (its documented
+    behaviour), so this one takes its place in the same record format.
+    """
+    logger = logging.getLogger("hydromt")
+    if logger.hasHandlers():
+        return None
+    handler = logging.StreamHandler(sink)
+    handler.setLevel(logging.INFO)
+    handler.setFormatter(logging.Formatter(_LIBRARY_LOG_FORMAT))
+    logger.addHandler(handler)
+    return handler
 
 
 class _CompactConsole:
-    """Line-buffered writer: compact, relativize and filter, then print."""
+    """Line-buffered writer: compact, relativize and filter, then print.
+
+    ``live`` is a stream, or the name of the ``sys`` stream to follow.
+    """
 
     def __init__(self, live, project_root, tokens):
         self._live = live
         self._project_root = project_root
         self._tokens = tuple(tokens)
         self._pending = ""
+
+    @property
+    def follows(self):
+        """The followed ``sys`` stream's name, or None for a fixed stream."""
+        return self._live if isinstance(self._live, str) else None
+
+    def _stream(self):
+        return getattr(sys, self._live) if self.follows else self._live
 
     def write(self, text):
         self._pending += text
@@ -1192,7 +1250,7 @@ class _CompactConsole:
         if self._pending:
             self._emit(self._pending)
             self._pending = ""
-        flush = getattr(self._live, "flush", None)
+        flush = getattr(self._stream(), "flush", None)
         if flush is not None:
             flush()
 
@@ -1204,7 +1262,8 @@ class _CompactConsole:
             _compact_log_line(line), self._project_root, self._tokens
         )
         if not _muted_on_console(row):
-            _write_console(self._live, _paint_body(row, _console_colour(self._live)))
+            live = self._stream()
+            _write_console(live, _paint_body(row, _console_colour(live)))
 
 
 def declared_catalog_overlays():
@@ -1892,9 +1951,12 @@ def _redirect_console_log_handlers(orig_out, orig_err, stdout_tee, stderr_tee):
     for lg in loggers:
         for handler in getattr(lg, "handlers", []):
             stream = getattr(handler, "stream", None)
-            if stream is orig_out:
+            # A sink that follows the console stands for it: a records-only
+            # `compact_library_console` seeds hydromt's handler on one.
+            follows = getattr(stream, "follows", None)
+            if stream is orig_out or follows == "stdout":
                 target = stdout_tee
-            elif stream is orig_err:
+            elif stream is orig_err or follows == "stderr":
                 target = stderr_tee
             else:
                 continue
