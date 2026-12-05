@@ -1380,20 +1380,20 @@ def test_opening_block_lists_only_the_selected_sequence(tmp_path, capture_runs, 
     flags = {n: "true" for n in rw.WORKFLOW_ORDER}
     flags["analyze_projections"] = "false"
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
-    assert (
-        "wf0 analyze_climate → wf1 build_model → wf3 generate_scenarios → wf4 simulate_system"
-        in out
-    )
+    assert _group_raw_lines(out, "sequence") == [
+        "  wf0 analyze_climate",
+        "↓ wf1 build_model",
+        "↓ wf3 generate_scenarios",
+        "↓ wf4 simulate_system",
+    ]
     assert "wf2 analyze_projections" not in out
 
 
-def test_selected_sequence_is_one_copyable_line(tmp_path, capture_runs, capsys):
-    flags = {n: "true" for n in rw.WORKFLOW_ORDER}
-    flags["analyze_projections"] = "false"
+def test_single_workflow_sequence_has_no_connector(tmp_path, capture_runs, capsys):
+    flags = {name: "false" for name in rw.WORKFLOW_ORDER}
+    flags["analyze_climate"] = "true"
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
-    sequence = next(line for line in out.splitlines() if "→" in line)
-    assert sequence.count("→") == 3
-    assert "wf2" not in sequence
+    assert _group_lines(out, "sequence") == ["wf0 analyze_climate"]
 
 
 def test_the_opening_block_states_the_basin_settings(tmp_path, capture_runs, capsys):
@@ -1726,7 +1726,7 @@ def test_console_unicode_is_limited_to_selected_sequence_arrow(
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
     out.encode("utf-8")
     # The light rule is the closing band's, with an ASCII fallback (`_rule`).
-    assert set(out) - set(map(chr, range(128))) == {"→", "·", "─"}
+    assert set(out) - set(map(chr, range(128))) == {"↓", "·", "─"}
 
 
 def test_the_runner_tells_its_children_the_workflow_is_already_named(

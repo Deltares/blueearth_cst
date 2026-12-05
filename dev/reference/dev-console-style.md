@@ -70,6 +70,7 @@ and **Up to date — no jobs scheduled**, with forcing settings when this is the
 
 The batch runner opens with the same flat sections: **Run settings** (project, cores per workflow, basin,
 experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`), **Datasets**, **Warnings**, and **Workflow sequence**. The experiment row shows the planned name and action from a read-only selection. The runner checks the selection at the first workflow that needs it and reports it there if the opening could not show it or the selection changed. **Datasets** lists the configured climate and basin sources and all declared overlay sources, with each source shown once against its effective local catalog. **Warnings** appears when a batch writes inside the toolbox source tree outside the fixture directory. The batch reports this once in its opening. Standalone workflows report it during their own startup.
+**Workflow sequence** lists enabled workflows vertically, with a down arrow on each row after the first.
 The project is named by [`project_label.py`](../../blueearth_cst/shared/project_label.py), which DAG render
 filenames share: an explicit top-level `project_name`, else the case folder of a `create_case.py` trial,
 else the `project_dir` basename. Child blocks own their complete workflow identity and finalized commands.

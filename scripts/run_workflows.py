@@ -1007,10 +1007,11 @@ def _opening_block(
                     ],
                 )
             )
+        sequence = [_label(name) for name in WORKFLOW_ORDER if flags[name]]
         groups.append(
             (
                 "Workflow sequence",
-                [" → ".join(_label(name) for name in WORKFLOW_ORDER if flags[name])],
+                [f"  {sequence[0]}", *(f"↓ {label}" for label in sequence[1:])],
             )
         )
     else:
