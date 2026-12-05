@@ -1,6 +1,6 @@
 # Workflow console style
 
-Last updated: 2026-11-17
+Last updated: 2026-12-05
 
 Use this reference when changing workflow orientation, planning, launcher output or rule logs. The shared
 [`console_style.py`](../../blueearth_cst/shared/console_style.py) owns the layout for all five workflows;
@@ -48,9 +48,16 @@ The summary line counts jobs, then rules by status, naming the rule unit (`12 jo
 silently counted as reused.
 
 A project catalog that redefines a source of an earlier catalog (an overlay) is stated once, as the
-**catalog overlay** Run settings row (`era5 (era5_staged_overlay.yml)`). HydroMT's per-load `overwriting data
-source` warnings for those declared names stay in the log parts and leave the console; an overwrite of
-any other source still prints. The runner prints its configuration-capture records in the same row format.
+**catalog overlay** Run settings rows: one row per overlay catalog in stack order, under the authored
+file name, its sources capped by `listed` (`deltares_data_staged.yml: chirps, chirps_global,
+era5_orography (+9 more)`, then `deltares_era5_daily_zarr.yml: era5` in the value column). Each owned
+launcher declares the overlays from the authored project config before its first catalog load, and its
+children inherit them. For the whole run command, including the runner's admission and rechecks and each
+Snakefile's parse, HydroMT's per-load `overwriting data source` warnings for declared names leave the
+console; the rule log parts keep every one, naming each source. An overwrite of any other source, and
+every other library record, prints in the house row format, never as a raw `<date> - <logger> - ...`
+record. `console_capture` and `snakemake_console` route library log handlers through
+`compact_library_console(records_only=True)`, which leaves the caller's own stdout untouched.
 
 ## Planning and no-op runs
 
