@@ -59,7 +59,7 @@ every other library record, prints in the house row format, never as a raw `<dat
 record. The outermost `capture_launch`, from the launch's start (a delta capture loads the catalogs
 before the invocation record exists), `console_capture` and `snakemake_console` route library log handlers
 through `compact_library_console(records_only=True)`, which leaves the caller's own stdout untouched; the
-outermost launch also ends the declaration. Each run transcript at `logs/<execution>/console.log` ends with the complete source-to-catalog mapping in stack order, including for dry runs. The section defines each catalog folder once as `<catalog>`, `<catalog-2>`, and so on. Each source row uses the folder token and catalog filename.
+outermost launch also ends the declaration. The batch opening lists the complete overlay mapping in **Datasets**, including for dry runs. Standalone workflow transcripts keep the complete mapping at the end of `logs/<execution>/console.log`. Both sections define each catalog folder once as `<catalog>`, `<catalog-2>`, and so on. Each source row uses the folder token and catalog filename.
 
 ## Planning and no-op runs
 
@@ -69,7 +69,7 @@ run does not prove remote availability. A no-op prints only the workflow's openi
 and **Up to date — no jobs scheduled**, with forcing settings when this is the batch's first forcing consumer and any independently relevant warnings.
 
 The batch runner opens with the same flat sections: **Run settings** (project, cores per workflow, basin,
-experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`), **Datasets**, **Warnings**, and **Workflow sequence**. The experiment row shows the planned name and action from a read-only selection. The runner checks the selection at the first workflow that needs it and reports it there if the opening could not show it or the selection changed. **Datasets** lists the configured climate and basin sources against their last readable local catalog in stack order. **Warnings** appears when a batch writes inside the toolbox source tree outside the fixture directory. The batch reports this once in its opening. Standalone workflows report it during their own startup.
+experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`), **Datasets**, **Warnings**, and **Workflow sequence**. The experiment row shows the planned name and action from a read-only selection. The runner checks the selection at the first workflow that needs it and reports it there if the opening could not show it or the selection changed. **Datasets** lists the configured climate and basin sources and all declared overlay sources, with each source shown once against its effective local catalog. **Warnings** appears when a batch writes inside the toolbox source tree outside the fixture directory. The batch reports this once in its opening. Standalone workflows report it during their own startup.
 The project is named by [`project_label.py`](../../blueearth_cst/shared/project_label.py), which DAG render
 filenames share: an explicit top-level `project_name`, else the case folder of a `create_case.py` trial,
 else the `project_dir` basename. Child blocks own their complete workflow identity and finalized commands.

@@ -1179,12 +1179,16 @@ def test_run_command_keeps_raw_catalog_records_off_the_console(
     )
     # The declaration ends with the invocation.
     assert CATALOG_OVERLAYS_ENV not in os.environ
-    # The complete mapping is kept in the launch transcript, file only.
+    # The batch opening keeps the complete mapping in both console and transcript.
     (transcript,) = (tmp_path / "project" / "logs").glob("*/console.log")
     saved = transcript.read_text(encoding="utf-8")
-    assert f"  <catalog>  {catalogs[1].parent.as_posix()}\n" in saved
-    assert f"  era5: <catalog>/{catalogs[1].name}\n" in saved
-    assert "Catalog overlays (source:" not in output
+    for text in (output, saved):
+        assert re.search(
+            r"(?m)^<catalog>\s+" + re.escape(catalogs[1].parent.as_posix()), text
+        )
+        assert re.search(r"(?m)^era5\s+<catalog>/staged.yml \(overlay\)$", text)
+        assert text.index("\nDatasets\n") < text.index("wf0 analyze_climate")
+        assert "Catalog overlays (source:" not in text
 
 
 def test_region_description_keeps_unhandled_configuration():
@@ -1341,8 +1345,8 @@ def test_batch_opening_identifies_datasets_and_owns_output_warning(
         toolbox={},
     )
     assert opening.index("\nPaths\n") < opening.index("\nDatasets\n")
-    assert re.search(r"(?m)^chirps\s+base.yml$", opening)
-    assert re.search(r"(?m)^era5\s+overlay.yml$", opening)
+    assert re.search(r"(?m)^chirps\s+<catalog>/base.yml$", opening)
+    assert re.search(r"(?m)^era5\s+<catalog>/overlay.yml$", opening)
     assert opening.count("inside the toolbox source tree") == 1
     monkeypatch.setenv(rw.console_style.ANNOUNCED_ENV, "1")
     assert not rw.console_style.warn_if_project_dir_in_repo(project_dir, tmp_path)

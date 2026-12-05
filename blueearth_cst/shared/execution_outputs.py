@@ -301,19 +301,28 @@ class _ConsoleStream:
         self.stream.flush()
 
 
-def _catalog_overlay_lines(overlays: dict[str, str]) -> str:
-    """The launch's complete catalog-overlay mapping, for its transcript only."""
-    if not overlays:
-        return ""
+def catalog_path_rows(
+    catalogs: dict[str, str],
+) -> tuple[list[tuple[str, str]], dict[str, str]]:
+    """Return a folder legend and shortened catalog paths keyed by source."""
     folders: dict[Path, str] = {}
-    rows = []
-    for name, catalog in overlays.items():
+    paths = {}
+    for name, catalog in catalogs.items():
         path = Path(catalog)
         if path.parent not in folders:
             index = len(folders) + 1
             folders[path.parent] = "<catalog>" if index == 1 else f"<catalog-{index}>"
-        rows.append(f"  {name}: {folders[path.parent]}/{path.name}\n")
-    legend = [f"  {token}  {folder.as_posix()}\n" for folder, token in folders.items()]
+        paths[name] = f"{folders[path.parent]}/{path.name}"
+    return [(token, folder.as_posix()) for folder, token in folders.items()], paths
+
+
+def _catalog_overlay_lines(overlays: dict[str, str]) -> str:
+    """The standalone launch's complete overlay mapping for its transcript."""
+    if not overlays:
+        return ""
+    folders, paths = catalog_path_rows(overlays)
+    legend = [f"  {token}  {folder}\n" for token, folder in folders]
+    rows = [f"  {name}: {path}\n" for name, path in paths.items()]
     return "\nCatalog overlays (source: effective catalog, stack order)\n" + "".join(
         [*legend, "\n", *rows]
     )
@@ -361,10 +370,10 @@ def console_capture(pair):
             transcript.write("".join(traceback.format_exception(error)))
         raise
     finally:
-        # The console row caps each catalog's sources and a preview runs no
-        # rule whose log would name them: the complete list is kept here.
-        with contextlib.suppress(OSError):
-            transcript.write(_catalog_overlay_lines(declared_catalog_overlays()))
+        # Batch runners include the complete overlay list in their opening.
+        if record.get("entry_point") != "scripts/run_workflows.py":
+            with contextlib.suppress(OSError):
+                transcript.write(_catalog_overlay_lines(declared_catalog_overlays()))
         for handler, stream in handlers.items():
             handler.stream = stream
         sys.stdout, sys.stderr = stdout, stderr

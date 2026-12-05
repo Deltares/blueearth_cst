@@ -879,13 +879,15 @@ def _toolbox_label(identity: Mapping[str, Any]) -> str:
     return f"{release or 'development'} ({details})"
 
 
-def _dataset_rows(cfg: Mapping[str, Any]) -> list[tuple[str, str]]:
-    """Show declared project sources and their local catalog files."""
+def _dataset_rows(
+    cfg: Mapping[str, Any], overlays: Mapping[str, str]
+) -> list[tuple[str, str]]:
+    """Show configured sources and the complete authored overlay mapping."""
     from blueearth_cst.shared.forcing_recipe import resolve_climate_forcing
     from blueearth_cst.shared.named_forcings import internal_climate
 
     catalogs = _section(cfg, "project").get("catalog")
-    if not catalogs:
+    if not catalogs and not overlays:
         return []
     names = []
     try:
@@ -909,21 +911,19 @@ def _dataset_rows(cfg: Mapping[str, Any]) -> list[tuple[str, str]]:
         )
     configured = dict.fromkeys(name for name in names if isinstance(name, str) and name)
     source_files = local_catalog_source_files(catalogs)
-    paths = {Path(source_files[name]) for name in configured if name in source_files}
-    labels = {
-        path: path.name
-        if sum(other.name == path.name for other in paths) == 1
-        else path.as_posix()
-        for path in paths
+    sources = {
+        **{name: source_files[name] for name in configured if name in source_files},
+        **overlays,
     }
-    return [
+    legend, paths = execution_outputs.catalog_path_rows(sources)
+    return legend + [
         (
             name,
-            labels[Path(source_files[name])]
-            if name in source_files
-            else "catalog unresolved",
+            f"{paths[name]} (overlay)"
+            if name in overlays
+            else paths.get(name, "catalog unresolved"),
         )
-        for name in configured
+        for name in dict.fromkeys((*configured, *overlays))
     ]
 
 
@@ -966,6 +966,7 @@ def _opening_block(
     flags: Mapping[str, bool],
     toolbox: Mapping[str, Any],
     experiment: tuple[str, str] | None = None,
+    catalog_overlays: Mapping[str, str] | None = None,
     include_banner: bool = True,
     cores: int | None = None,
     colour: bool = False,
@@ -990,7 +991,7 @@ def _opening_block(
     total = len(WORKFLOW_ORDER)
     groups: list[tuple[str, list[Any]]] = [("Run settings", rows), ("Paths", paths)]
     if enabled:
-        datasets = _dataset_rows(cfg)
+        datasets = _dataset_rows(cfg, catalog_overlays or {})
         if datasets:
             groups.append(("Datasets", datasets))
         inside_repo = console_style.project_dir_inside_repo(
@@ -1658,7 +1659,7 @@ def _run_owned(
     # Before the first catalog load: a delta capture, admission, rechecks and
     # every child Snakefile load the stack, and the opening's `catalog overlay`
     # rows state its overlays.
-    declare_authored_catalog_overlays(config_path)
+    authored_overlays = declare_authored_catalog_overlays(config_path)
     delta_operation = None
     if (
         flags["generate_scenarios"]
@@ -1813,6 +1814,7 @@ def _run_owned(
                 flags=flags,
                 toolbox=manifest["git"],
                 experiment=planned_experiment,
+                catalog_overlays=authored_overlays,
                 include_banner=False,
                 cores=cores,
                 colour=_console_colour(sys.stdout),
