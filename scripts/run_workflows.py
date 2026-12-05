@@ -1003,8 +1003,7 @@ def _opening_block(
                 (
                     "Warnings",
                     [
-                        f"The project output directory ({inside_repo.as_posix()}) is inside "
-                        "the toolbox source tree. Put run outputs outside the source tree."
+                        f"Set project_dir outside the repo (now {inside_repo.as_posix()})."
                     ],
                 )
             )

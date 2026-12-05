@@ -1352,7 +1352,7 @@ def test_batch_opening_identifies_datasets_and_owns_output_warning(
     assert opening.index("\nPaths\n") < opening.index("\nDatasets\n")
     assert re.search(r"(?m)^chirps\s+<catalog>/base.yml$", opening)
     assert re.search(r"(?m)^era5\s+<catalog>/overlay.yml$", opening)
-    assert opening.count("inside the toolbox source tree") == 1
+    assert opening.count("Set project_dir outside the repo (now outputs).") == 1
     monkeypatch.setenv(rw.console_style.ANNOUNCED_ENV, "1")
     assert not rw.console_style.warn_if_project_dir_in_repo(project_dir, tmp_path)
     assert not capsys.readouterr().err
