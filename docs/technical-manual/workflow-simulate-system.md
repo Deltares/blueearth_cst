@@ -10,9 +10,10 @@ Compatible indicator calculations can also use saved simulations without rerunni
 ## Inputs {#inputs}
 
 - **Prepared basin model.** Completed Wflow-SBM model and the information needed to prepare its forcing.
-- **Historical end state.** Model building's `historical/default/run/outstate/outstates.nc`
-  (`historical/<id>/run/` for a named forcing set), the default initial state for every run unless the model
-  TOML configures its own warm state.
+- **Historical end state.** Model building's `historical/<forcing-set>/run/outstate/outstates.nc`, the default
+  initial state for every run unless the model TOML configures its own warm state. `<forcing-set>` is the set
+  selected by `simulate_system.historical_forcing`, such as `era5`, when `climate.forcings` declares two or
+  more sets, and `default` when it declares one.
 - **Generated weather.** Climate NetCDFs for selected runs, including pressure and radiation alongside
   perturbed rainfall and temperature.
 - **Saved responses for indicators-only calculations.** Rounded per-variable CSVs and records of available

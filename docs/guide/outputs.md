@@ -98,8 +98,9 @@ record past runs.
 
 Opt into [native grid output](../technical-manual/configuration.md#netcdf-grid) separately in the
 model-building and simulation [workflow files](glossary.md#workflow-file). Historical grids are saved at
-`models/hydrology/wflow/historical/default/run/output_grid.nc`; selected scenario runs each produce
-`experiments/<name>/simulations/<run_id>/output_grid.nc`.
+`models/hydrology/wflow/historical/<forcing-set>/run/output_grid.nc`; selected scenario runs each produce
+`experiments/<name>/simulations/<run_id>/output_grid.nc`. `<forcing-set>` is the name of the simulated forcing
+set, such as `era5`, when `climate.forcings` declares two or more sets, and `default` when it declares one.
 
 ## Check whether a run finished
 

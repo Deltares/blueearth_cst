@@ -32,7 +32,10 @@ simulations and indicators.
 The command uses up to three CPU cores; increasing `--cores` can also increase memory use.
 
 Append `-- --dry-run` for a preview (dry run) of the planned tasks without executing them. On a first run,
-some later tasks cannot be fully planned until earlier workflows have produced their inputs.
+some later tasks cannot be fully planned until earlier workflows have produced their inputs. With
+hydrological simulation enabled and no model yet in the output directory, the preview plans the earlier
+workflows and then stops with `run_workflows FAILED` and `simulate_system requires build_model artifacts`.
+This is expected: the model does not exist until model building has run.
 
 Run only the workflows you need; the [quick start](quick-start.md#understand-what-the-example-runs) lists
 what each workflow needs. A disabled workflow keeps its existing results; check that they still match your

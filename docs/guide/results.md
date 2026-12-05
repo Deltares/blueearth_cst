@@ -19,7 +19,7 @@ selects others. For example, a `default` set with river discharge indicators con
 experiments/stress_test_01/results/indicator_sets/default/
 ├── indicators.csv          # Indicator definitions, units and coverage
 ├── group_members.csv       # Runs included in each group
-├── group_metadata.csv      # Climate perturbation and reference status of each group
+├── group_metadata.csv      # Perturbation ID (st_id) and reference status of each group
 ├── q_run_indicators.csv    # Indicator values for each run and location
 └── q_group_indicators.csv  # Indicator values for each group and location
 ```
@@ -33,8 +33,8 @@ Here, `q` means river discharge. Other selected variables have their own run and
 - **`q_run_indicators.csv`** gives one value per [run](glossary.md#run) and reporting location.
 - **`q_group_indicators.csv`** gives one value per [group](glossary.md#group): the runs that share one climate
   perturbation across realizations.
-- **`group_metadata.csv`** gives each group's climate perturbation and whether it is the unperturbed
-  reference; **`group_members.csv`** lists the runs in each group.
+- **`group_metadata.csv`** gives each group's perturbation ID (`st_id`) and whether it is the unperturbed
+  reference (`is_reference`); **`group_members.csv`** lists the runs in each group.
 
 For annual totals such as precipitation or evapotranspiration, check `block_coverage` for missing days and
 incomplete years. With the default set, totals in mm represent mean annual depth in mm/yr only when all

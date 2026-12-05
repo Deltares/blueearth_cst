@@ -42,6 +42,10 @@ See [historical climate analysis](workflow-analyze-climate.md) for inputs, setti
 
 See [hydrological model building](workflow-build-model.md) for inputs, settings and outputs.
 
+Rules shown with `_<forcing-set>` run once per simulated forcing set. When `climate.forcings` declares two or
+more sets, each name ends with the set's name, such as `plot_model_evaluation_era5`; with one set the suffix
+is omitted, and a [registered model](../guide/glossary.md#registered-model) with one set uses `_default`.
+
 | Rule | Operation |
 |---|---|
 | `delineate_region` | Define the shared basin region. |
@@ -58,19 +62,19 @@ See [hydrological model building](workflow-build-model.md) for inputs, settings 
 | `finalize_model_root` | With named forcing sets, mark the built model ready for them. |
 | `publish_registered_model` | Registered model: check it is unchanged, mark it ready (no build rules). |
 | `identify_historical_forcing` | Check the completed climate store for changes that affect historical forcing. |
-| `add_climate_forcing` | Add model forcing and complete the model. |
+| `add_climate_forcing_<forcing-set>` | Add model forcing and complete the model. |
 | `write_model_record` | Record a built model's origin and static-input record in `_engine/model.json`. |
 | `write_gauge_index` | Map Wflow IDs to named stations. |
 | `plot_basin_map` | Render the shared elevation and subbasin overview maps. |
 | `plot_thematic_maps` | Render land-cover, leaf-area and soil maps. |
 | `write_spatial_figure_index` | Publish titles and captions for available spatial map figures. |
-| `plot_model_forcing` | Optionally plot the model forcing grid (`plotting.forcing_figures: true`). |
-| `evaluate_budyko` | Optional observed upstream water balance against prepared forcing, without simulated Q. |
-| `run_historical_simulation` | Run Wflow on the historical window. |
+| `plot_model_forcing_<forcing-set>` | Optionally plot the model forcing grid (`plotting.forcing_figures: true`). |
+| `evaluate_budyko_<forcing-set>` | Optional observed upstream water balance against prepared forcing, without simulated Q. |
+| `run_historical_simulation_<forcing-set>` | Run Wflow on the historical window. |
 | `compare_historical_forcings` | With two or more named forcing sets, compare their historical runs. |
-| `export_simulation_tables` | Export per-variable response tables. |
-| `calculate_historical_indicators` | Calculate baseline response indicators from the saved tables for each forcing set. |
-| `plot_model_evaluation` | Compute scores and basin figures; optionally render station/subbasin figures. |
+| `export_simulation_tables_<forcing-set>` | Export per-variable response tables. |
+| `calculate_historical_indicators_<forcing-set>` | Calculate baseline response indicators from the saved tables for each forcing set. |
+| `plot_model_evaluation_<forcing-set>` | Compute scores and basin figures; optionally render station/subbasin figures. |
 | `write_run_metadata` | Record the run's inputs and staleness metadata. |
 
 ## Climate-projection analysis {#analyze-projections}
