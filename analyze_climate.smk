@@ -586,6 +586,9 @@ for _source in CANDIDATE_SOURCES:
         "map_reference": MAP_REFERENCE.outputs["reference"],
         **MAP_REFERENCE.inputs,
         **{key: SPATIAL_UNITS.outputs[key] for key in ("basins", "subbasins", "rivers", "locations")}}
+    _source_maps = any(form.startswith("map-") for form in _diag["figures"])
+    if _source_maps:
+        _render_inputs["observation_points"] = BASIN_OBSERVATION_POINTS
     if DIAGNOSTIC_SETTINGS["annual_spatial_anomalies"]:
         _render_inputs["annual_spatial"] = [p for spec in SOURCE_DIAGNOSTICS.values() for p in spec["annual_spatial"].values()]
     if DIAGNOSTIC_SETTINGS["subbasin_figures"]:
@@ -601,6 +604,11 @@ for _source in CANDIDATE_SOURCES:
             annotation=plot_annotation,
             plot_setup_digest=plot_setup_digest,
             diagnostic_figure_code_digest=diagnostic_figure_code_digest,
+            climatology_render_digest={
+                path: text_sha256(Path(workflow.basedir) / "blueearth_cst" / path)
+                for path in ("climate_analysis/diagnostic_render.py", "plotting/prepared_maps.py",
+                             "plotting/positron.py", "shared/plot_spatial_maps.py", "shared/map_frames.py")
+            } if _source_maps else {},
             climate_indices_render_digest=text_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis/climate_index_figures.py") if DIAGNOSTIC_SETTINGS["climate_indices"]["enabled"] else None,
             settings=SOURCE_RENDER_SETTINGS, source=_source, store_dir=_spec.store_dir,
             comparison_sources=CANDIDATE_SOURCES,

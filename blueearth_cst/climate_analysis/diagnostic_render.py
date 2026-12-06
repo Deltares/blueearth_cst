@@ -76,6 +76,14 @@ MAP_QUANTITIES = {
 FEW_CELLS_NOTE_MAX = 12
 
 
+def source_sheet_context(geoms_dir, observations=None):
+    """Prepare the basin frame, gauge layers and cached background for source maps."""
+    from blueearth_cst.shared.plot_spatial_maps import forcing_sheet_context
+
+    with use_preset(CST_PRESET):
+        return forcing_sheet_context(geoms_dir, observations)
+
+
 def native_spacing(field) -> str | None:
     """The field's native grid spacing as caption text, or None when unstated."""
     steps = []
@@ -130,6 +138,7 @@ def prepared_map(
     sheet_frame=None,
     sheet_background=None,
     omit_empty=False,
+    basin_geometry=None,
 ):
     """Draw basin-focused native fields with the declared historical color scale."""
     field = field.transpose("latitude", "longitude")
@@ -152,8 +161,34 @@ def prepared_map(
             within=(x.min(), x.max(), y.min(), y.max()) if mask is None else None,
         )
     support = frame_intersection(field, frame.extent)
+    clip_path = None
+    if basin_geometry is not None:
+        import shapely
+        from matplotlib.path import Path as PlotPath
+        from shapely.geometry.polygon import orient
+        from shapely.plotting import patch_from_polygon
+
+        # Count native cells with positive area inside the basin.
+        rows, columns = np.nonzero(support)
+        cells = shapely.box(
+            x[columns],
+            np.minimum(y[rows], y[rows + 1]),
+            x[columns + 1],
+            np.maximum(y[rows], y[rows + 1]),
+        )
+        support[rows, columns] = shapely.intersects(
+            basin_geometry, cells
+        ) & ~shapely.touches(basin_geometry, cells)
+        clip_path = PlotPath.make_compound_path(
+            *(
+                patch_from_polygon(orient(part)).get_path()
+                for part in shapely.get_parts(basin_geometry)
+            )
+        )
     if mask is not None:
         support &= mask
+    if clip_path is not None:
+        mask = support
     finite = support & np.isfinite(field.values)
     scale = reference["variables"][variable]
     boundaries = scale["boundaries"]
@@ -181,7 +216,12 @@ def prepared_map(
             overlays,
             spatial_keys=sheet_frame is not None,
             scale_bar_end_labels=sheet_frame is not None,
-            background=outside_raster(sheet_background, frame.extent, raster),
+            background=(
+                sheet_background
+                if clip_path is not None
+                else outside_raster(sheet_background, frame.extent, raster)
+            ),
+            raster_clip=clip_path,
             colorbar_title=f"{label}\n{'(°C)' if variable == 'temp' else '(mm/year)'}",
         )
     info = {
@@ -396,6 +436,7 @@ def render(
     map_reference_params=None,
     annotation="none",
     reference_record=None,
+    sheet=None,
 ):
     """Export selected PNG annotations and independent JSON/Markdown inventories.
 
@@ -442,7 +483,21 @@ def render(
             source=source,
             target=paths["compute"]["maps"],
         )
-    features = load_map_overlays(overlays) if has_maps else {}
+    features = (
+        sheet["overlay"] if sheet else load_map_overlays(overlays) if has_maps else {}
+    )
+    reporting_features = features
+    basin_geometry = None
+    if sheet:
+        basin_geometry = sheet["outline"].to_crs(4326).geometry.iloc[0]
+        reporting_features = {
+            **features,
+            "locations": [
+                point
+                for point in features["locations"]
+                if point["properties"].get("gauge_type") != "rain"
+            ],
+        }
     metadata = json.loads(
         Path(paths["compute"]["metadata"]).read_text(encoding="utf-8")
     )
@@ -509,8 +564,17 @@ def render(
                 field = retained[variable]
                 counts = retained[f"{variable}_valid_years"]
                 fig, map_info, notes = prepared_map(
-                    field, counts, reference, variable, features
+                    field,
+                    counts,
+                    reference,
+                    variable,
+                    features if variable == "precip" else reporting_features,
+                    sheet_frame=sheet["frame"] if sheet else None,
+                    sheet_background=sheet["background"] if sheet else None,
+                    basin_geometry=basin_geometry,
                 )
+                if sheet and variable == "precip" and sheet["station_note"]:
+                    notes.append(sheet["station_note"])
                 map_info["preparation_id"] = retained.attrs["map_preparation_id"]
                 map_info["fields_digest"] = retained.attrs["map_fields_digest"]
                 map_info["field_completeness"] = arguments["completeness"]

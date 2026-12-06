@@ -6,6 +6,7 @@ from pathlib import Path
 from blueearth_cst.climate_analysis.diagnostic_outputs import diagnostic_source_outputs
 from blueearth_cst.climate_analysis.diagnostic_render import (
     render,
+    source_sheet_context,
     temperature_labels,
 )
 
@@ -18,6 +19,13 @@ def run(sm):
         settings,
         getattr(sm.params, "comparison_sources", ()),
     )
+    sheet = None
+    if "observation_points" in sm.input.keys():
+        observations = json.loads(
+            Path(sm.input.observation_points).read_text(encoding="utf-8")
+        )
+        sheet = source_sheet_context(Path(sm.input.basins).parent, observations)
+
     render(
         paths,
         settings,
@@ -28,6 +36,7 @@ def run(sm):
         map_reference=sm.input.map_reference,
         map_reference_params=dict(sm.params.map_reference_params),
         annotation=getattr(sm.params, "annotation", "none"),
+        sheet=sheet,
     )
     if settings["subbasin_figures"]:
         from blueearth_cst.climate_analysis.diagnostic_subbasins import render_subbasins

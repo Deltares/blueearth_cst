@@ -25,6 +25,7 @@ from blueearth_cst.climate_analysis.diagnostic_outputs import (
 )
 from blueearth_cst.climate_analysis.diagnostic_render import (
     render,
+    source_sheet_context,
     temperature_labels,
 )
 from blueearth_cst.shared.retained_reference import load_retained_reference
@@ -85,6 +86,9 @@ def rerender_sources(
         )
     pooled_roots = [str(store) for store in stores.values()]
     written = {}
+    overlays = overlay_paths(project_dir)
+    basins = Path(overlays["basins"])
+    sheet = None
     for source in sources or list(stores):
         store = stores[source]
         metadata = json.loads(
@@ -119,15 +123,19 @@ def rerender_sources(
                     for key, path in paths["render"].items()
                     if not key.startswith("figure_") or key[7:] in selected
                 }
+        has_maps = any(form.startswith("map-") for form in paths["figures"])
+        if has_maps and sheet is None and basins.is_file():
+            sheet = source_sheet_context(basins.parent)
         render(
             paths,
             settings,
             int(metadata["water_year_start"]),
             [source],
             pooled_roots,
-            overlay_paths(project_dir),
+            overlays,
             annotation=annotation,
             reference_record=reference,
+            sheet=sheet if has_maps else None,
         )
         if settings.get("subbasin_figures", False):
             from blueearth_cst.climate_analysis.diagnostic_subbasins import (
