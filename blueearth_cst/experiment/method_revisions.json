@@ -399,7 +399,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "1e1a8f2e5602c2247bc5e48fd45abb9da94719e7f389fcd4b857d350b6f57195",
+      "closure_sha256": "ad5da4d5120196d87ef40ce1662164053fdfa7d5787554971b4cca4e3054b9dd",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -431,7 +431,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "acbcd38cd24f4d98a465c71784fd66b8ccc8c38e8b55f2df22a4aa0147f9b021"
+          "sha256": "6cc07e643b4d2414a0121e90a58efea2423b56633fa77087a3cf41a8dbdec3dd"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -508,7 +508,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "layout_paths: tree-contract entry for the model validation folder (t062)"
+        "reason": "Stage relative-URI project catalogs anchored at their authored folder; generated values unchanged"
       },
       "revision": 2
     },

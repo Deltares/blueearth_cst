@@ -24,7 +24,9 @@ For catalog structure, dataset readers and data adapters, refer to the
 
 Keep a project-owned catalog beside your case and select it through `project.catalog`. With schema 3,
 project paths resolve beside the YAML that declares them; `toolbox:` refers to this toolbox checkout.
-Dataset paths inside a catalog follow HydroMT's catalog-root rules.
+Dataset paths inside a catalog follow HydroMT's catalog-root rules. Without `meta.root` or `meta.roots`,
+relative `uri`s resolve beside the catalog file, and the copy a run records keeps that anchor. Give
+`meta.root` or `meta.roots` as absolute paths; a relative root is refused.
 
 Check source names, coverage, units and time conventions before substituting data. Raw provider files
 may differ from the prepared daily archives expected by the toolbox. Historical forcing checks stop with an

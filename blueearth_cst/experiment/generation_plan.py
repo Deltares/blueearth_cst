@@ -200,6 +200,7 @@ def generation_configuration(config, repository, *, stage=True):
             Path(project["project_dir"]),
             f"project_catalog_{index}",
             Path(catalog),
+            catalog=True,
         )
         if stage
         else Path(catalog)

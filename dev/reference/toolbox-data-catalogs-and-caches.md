@@ -1,6 +1,6 @@
 # Data catalogs, staging and caches
 
-Last updated: 2026-11-30
+Last updated: 2026-12-07
 
 Use this reference when changing a tracked data catalog, the tools that generate or stage catalog data, or
 the project caches that hold extracted historical climate and CMIP6 series. The
@@ -54,6 +54,8 @@ Staging tools are developer commands under `dev/scripts/staging/`. Use them to p
   directory, or in a reuse source, they serve every region whose native cells lie inside the staged ones.
 
 ## Catalog stacking
+
+Launches stage each project catalog as a content-addressed copy under `config/_engine/execution_configs/_shared/` (`workflow_archive_launch.stage_shared_dependency`, also used by WF3's generation plan). A catalog with relative `uri`s and no root is staged with `meta.root` set to its authored folder (`anchored_catalog_bytes`), so its locators and recorded bindings equal the authored file's. Catalogs that already resolve stage byte-identically, so their execution paths do not change, and a relative root is refused.
 
 Each catalog entry resolves relative `uri`s against its own catalog's root, whatever the catalog order. `_align_chunks_to_store` in [`extract_historical_climate.py`](../../blueearth_cst/climate_analysis/extract_historical_climate.py) sets encoded-chunk reads on per-source copies, so it keeps those roots. Avoid `DataCatalog.to_dict()`/`from_dict()` for rebuilding a stack: the round trip resolves every relative `uri` against the last catalog's root.
 
