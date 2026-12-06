@@ -1326,6 +1326,7 @@ def draw_raster_map(
     key_missing: bool = False,
     key_rasters: Sequence[RasterMap] | None = None,
     scale_bar_end_labels: bool = False,
+    raster_clip: Path | None = None,
 ) -> Figure:
     """Draw supplied classes or honest unscaled hatching; never change input arrays.
 
@@ -1343,6 +1344,8 @@ def draw_raster_map(
     ``key_rasters`` (default: this raster), so a key shared by several maps
     reflects all of them. The map frame fits within 150 × 95 mm at its geographic aspect;
     labels, keys and external locators extend the canvas without shrinking it.
+    ``raster_clip`` clips the raster artists to a geographic path and places
+    the background below them.
     With ``ax``, draw into the caller's figure without resizing its canvas.
     ``compact`` retains spatial layers and location markers but omits coordinate
     labels/ticks, point labels, scale bar and key; the caller owns panel headings
@@ -1398,10 +1401,12 @@ def draw_raster_map(
         linewidth=0.25 if raster.cell_edges else 0,
         alpha=classes.alpha if classes is not None else None,
     )
+    if raster_clip is not None:
+        mesh.set_clip_path(raster_clip, ax.transData)
     if raster.rgba is not None:
         x, y = np.asarray(raster.longitude_edges), np.asarray(raster.latitude_edges)
         north_first = y[0] > y[-1]
-        ax.imshow(
+        relief = ax.imshow(
             raster.rgba,
             extent=(x[0], x[-1], y[-1], y[0])
             if north_first
@@ -1411,10 +1416,12 @@ def draw_raster_map(
             aspect="auto",
             zorder=1,
         )
+        if raster_clip is not None:
+            relief.set_clip_path(raster_clip, ax.transData)
     if classes is None and scale.status == "unavailable":
         xedges, yedges = raster.longitude_edges, raster.latitude_edges
         for i, j in np.argwhere(inside & ~np.ma.getmaskarray(values)):
-            ax.add_patch(
+            hatch = ax.add_patch(
                 Rectangle(
                     (min(xedges[j : j + 2]), min(yedges[i : i + 2])),
                     abs(xedges[j + 1] - xedges[j]),
@@ -1425,8 +1432,10 @@ def draw_raster_map(
                     hatch="///",
                 )
             )
+            if raster_clip is not None:
+                hatch.set_clip_path(raster_clip, ax.transData)
     if raster.inside is not None:
-        ax.pcolormesh(
+        outside = ax.pcolormesh(
             raster.longitude_edges,
             raster.latitude_edges,
             np.ma.masked_where(inside, np.zeros(values.shape)),
@@ -1435,6 +1444,8 @@ def draw_raster_map(
             edgecolors="none",
             linewidth=0,
         )
+        if raster_clip is not None:
+            outside.set_clip_path(raster_clip, ax.transData)
     west, east, south, north = frame.extent
     ax.set_xlim(west, east)
     ax.set_ylim(south, north)
@@ -1462,7 +1473,7 @@ def draw_raster_map(
             aspect=frame.aspect,
             origin="upper",
             interpolation="nearest",
-            zorder=1.1,
+            zorder=0 if raster_clip is not None else 1.1,
         )
     point_handles = {} if spatial_keys else None
     labels = _draw_overlays(ax, overlays, overlay_scale, point_handles)

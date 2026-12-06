@@ -29,6 +29,10 @@ def test_enabled_climate_indices_wire_compute_pointer_and_render_outputs(
     workflow = _parse_workflow("analyze_climate.smk", write_config(tmp_path, cfg))
     compute = workflow.get_rule("compute_climate_diagnostics_era5")
     render = workflow.get_rule("plot_climate_diagnostics_era5")
+    assert (
+        render.input.observation_points
+        == workflow.get_rule("plot_basin_map").output.observation_points
+    )
     exporter = workflow.get_rule("export_climate_index_table_era5")
     assert "climate_indices" not in compute.output.keys()
     assert exporter.output.record in render.input

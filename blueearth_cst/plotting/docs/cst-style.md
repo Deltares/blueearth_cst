@@ -408,9 +408,9 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
   `data/climate/historical/_engine/map_reference.json`. The selected source's outer cell edges define
   the reference frame; historical candidate cells intersecting it define pooled classes. Borrowed
   CHIRPS temperature/PET do not contribute.
-- Display native sources at basin bounds with spatial-map padding, clipped to native outer cell edges
-  to avoid blank space. Model-grid maps share the spatial-sheet frame and adapted Positron background outside the model footprint. Show reporting points on all three sheets and rain gauges on precipitation only, using the spatial-sheet point symbols and key. Label both ends of the scale bar. Compute ticks and midpoint-latitude
-  aspect from that viewport; without basin geometry, use the reference frame. Colours do not imply
+- Native-grid climatology and model-grid forcing maps share the spatial-sheet frame, point key and adapted Positron background. Clip displayed native cells to the basin boundary and draw the background around them. Draw the background outside the model footprint on model-grid forcing maps. Show reporting points and discharge gauges on all three maps and rain gauges on precipitation only.
+- Label both ends of the scale bar. Compute ticks and midpoint-latitude aspect from the map viewport. Use the reference frame when basin geometry is unavailable.
+  Colours do not imply
   equal periods, eligibility or PET methods: state those differences in captions.
 - Reference scales permit both extensions; keys show them per the spatial-map extension rule.
   Report strict under/over counts in captions only when nonzero, but always in map metadata. Include the upper boundary in the
