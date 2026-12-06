@@ -5,20 +5,22 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #      | ID                       | Item                                                    | Area     | Status        |
-| ------ | ------------------------ | ------------------------------------------------------- | -------- | ------------- |
-|        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3) |
-|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)  |
-|        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1) |
-|        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1) |
-|        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1) |
-|        | [t026][]                 | Verify WF4 member log attribution                       | pipeline | blocked (0/1) |
-|        | [t035][]                 | Evaluate extracting shared plotting code                | code     | someday       |
-|        | [t032][]                 | Clarify names for generation input snapshots            | pipeline | someday       |
-|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup             | code     | someday       |
-|        | [t034][]                 | Review scientific explanations and contributor guidance | docs     | someday       |
-|        | [t030][]                 | Recheck example notebooks before publication            | docs     | someday       |
+| #      | ID                       | Item                                                          | Area     | Status        |
+| ------ | ------------------------ | ------------------------------------------------------------- | -------- | ------------- |
+|        | [t069][]                 | Separate historical climate extracts from forcing preparation | pipeline | backlog (0/3) |
+|        | [t068][]                 | Make a preview plan the same work as a real run               | pipeline | backlog (0/3) |
+|        | [t036][]                 | Check live documentation against current workflows            | docs     | active (4/7)  |
+|        | [t001][]                 | Align workflow and processing-step names                      | pipeline | backlog (0/1) |
+|        | [t029][]                 | Provide a sample dataset bundle                               | data     | backlog (0/1) |
+|        | [t028][]                 | Validate waterbody overlays on basin maps                     | figures  | blocked (0/1) |
+|        | [t026][]                 | Verify WF4 member log attribution                             | pipeline | blocked (0/1) |
+|        | [t035][]                 | Evaluate extracting shared plotting code                      | code     | someday       |
+|        | [t032][]                 | Clarify names for generation input snapshots                  | pipeline | someday       |
+|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                   | code     | someday       |
+|        | [t034][]                 | Review scientific explanations and contributor guidance       | docs     | someday       |
+|        | [t030][]                 | Recheck example notebooks before publication                  | docs     | someday       |
 
+[t069]: tasks/t069/t069-separate-climate-extracts-from-forcing.md
 [t068]: tasks/t068/t068-make-a-preview-plan-the-same-work-as-a.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
 [t001]: tasks/t001/t001-align-workflow-and-processing-step-names.md
