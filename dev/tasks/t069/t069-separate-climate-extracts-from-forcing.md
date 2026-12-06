@@ -18,7 +18,7 @@ updated: 2026-12-06
 
 ## Progress
 
-Next: Read the implementation brief and trace WF0 and WF1 store declarations against the prepared Gabon-Ntoum inputs.
+Next: Use the reviewed brief to pin the Gabon-Ntoum baseline and inventory the required source inputs before changing store declarations.
 
 - [ ] S1 Define source extract coverage and cache identity and establish the Gabon-Ntoum baseline.
 - [ ] S2 Decouple historical analysis from forcing assembly and reuse staged source extracts in downstream preparation.
