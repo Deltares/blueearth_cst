@@ -49,6 +49,10 @@ Staging tools are developer commands under `dev/scripts/staging/`. Use them to p
   each variable's staged span, the staged grid's outer cell edges, the upstream time extent when staging read it, and
   missing glob years. Staging marks the record `in_progress` before it changes the dataset and writes it complete
   last. `--record-only` writes records for data staged earlier from the staged files alone, without the source root.
+  Every source read in source extraction checks the record of the dataset it opens: a dataset still `in_progress` is
+  refused, and so is a request a restage would serve better (a variable, dates or cells upstream holds but staging
+  left out), naming each deficit. Dates count only where the record knows the upstream extent, so a source that holds
+  less than the window upstream is still narrowed with a warning. A dataset without a record reads as before.
 - [`write_staged_catalog.py`](../../dev/scripts/staging/write_staged_catalog.py) regenerates
   `deltares_data_staged.yml` from the vendored catalog and `stage_data.yml`: staged entries, with the local
   mirror as the first root and the P drive as fallback. Run it after changing either input;

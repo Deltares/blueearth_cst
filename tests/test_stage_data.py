@@ -640,3 +640,61 @@ def test_records_are_written_for_staged_data_without_the_source_root(tmp_path):
     record = stage_coverage.read_record(dst, "netcdf_glob")
     assert record["upstream"] == {"time": ["1981-01-01", "2023-12-31"]}
     assert record["requested"]["bbox"] == [9.0, 0.0, 9.2, 0.2]
+
+
+def _record(**staged):
+    return {
+        "schema": "stage-coverage/1",
+        "state": "complete",
+        "requested": {
+            "bbox": [8.5, -0.5, 11.0, 1.5],
+            "time_range": None,
+            "variables": None,
+        },
+        "staged": {
+            "cell_edges": [8.5, -0.5, 11.0, 1.5],
+            "variables": {"precipitation": ["1981-01-01", "2023-12-31"]},
+            **staged,
+        },
+        "upstream": {"time": ["1981-01-01", "2024-06-30"]},
+        "gaps": [],
+    }
+
+
+def test_a_source_shorter_upstream_than_the_window_is_no_deficit():
+    from blueearth_cst.shared.stage_coverage import coverage_deficits
+
+    record = _record()
+    assert coverage_deficits(record, window=["1950-01-01", "2021-12-31"]) == []
+    record["upstream"] = None
+    assert coverage_deficits(record, window=["1950-01-01", "2024-03-31"]) == []
+
+
+def test_deficits_name_dates_years_variables_and_cells_upstream_holds():
+    from blueearth_cst.shared.stage_coverage import coverage_deficits
+
+    record = _record()
+    record["gaps"] = [
+        {"start": "1990-01-01", "end": "1990-12-31", "reason": "no staged file"}
+    ]
+    deficits = coverage_deficits(
+        record,
+        window=["1950-01-01", "2024-03-31"],
+        variables=["precipitation", "t2m"],
+        bounds=[8.0, 0.0, 10.0, 1.0],
+    )
+    assert deficits == [
+        "variable 't2m' is not staged",
+        "precipitation is staged 1981-01-01..2023-12-31, upstream holds "
+        "2024-01-01..2024-03-31 of the window",
+        "1990-01-01..1990-12-31: no staged file",
+        "cells: the request needs [8.0, 0.0, 10.0, 1.0], staged for [8.5, -0.5, 11.0, 1.5]",
+    ]
+
+
+def test_a_templated_uri_names_its_glob_folder():
+    from blueearth_cst.shared.stage_coverage import dataset_root
+
+    root, kind = dataset_root("C:/s/chirps_africa_daily_v2.0/CHIRPS_rainfall_{year}.nc")
+    assert (root.as_posix(), kind) == ("C:/s/chirps_africa_daily_v2.0", "netcdf_glob")
+    assert dataset_root("C:/s/era5_daily.zarr")[1] is None

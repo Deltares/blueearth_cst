@@ -179,3 +179,89 @@ def read_record(dst: str | os.PathLike, kind: str | None = None) -> dict | None:
     except (OSError, ValueError):
         return None
     return record if record.get("schema") == SCHEMA else None
+
+
+def dataset_root(uri: str | os.PathLike) -> tuple[Path, str | None]:
+    """The staged dataset a resolved catalog ``uri`` reads, and its kind.
+
+    A templated uri (``CHIRPS_rainfall_{year}.nc``) reads a glob folder.
+    """
+    parts = Path(uri).parts
+    templated = next((i for i, part in enumerate(parts) if "{" in part), None)
+    if templated is not None:
+        return Path(*parts[:templated]), "netcdf_glob"
+    return Path(uri), None
+
+
+def _shortfall(want: list[str], have: list[str] | None) -> list[list[str]]:
+    """Day ranges of ``want`` that ``have`` lacks, as ``[start, end]`` pairs."""
+    import pandas as pd
+
+    if have is None:
+        return [want]
+    day = pd.Timedelta(days=1)
+    start, end = pd.Timestamp(want[0]), pd.Timestamp(want[1])
+    lo, hi = pd.Timestamp(have[0]), pd.Timestamp(have[1])
+    gaps = []
+    if start < lo:
+        gaps.append([start, min(end, lo - day)])
+    if end > hi:
+        gaps.append([max(start, hi + day), end])
+    return [[_day(a), _day(b)] for a, b in gaps if a <= b]
+
+
+def _overlap(a: list[str], b: list[str]) -> list[str] | None:
+    lo, hi = max(a[0], b[0]), min(a[1], b[1])
+    return [lo, hi] if lo <= hi else None
+
+
+def coverage_deficits(
+    record: dict,
+    *,
+    window: list[str],
+    variables: list[str] = (),
+    bounds: list[float] | None = None,
+) -> list[str]:
+    """What a restage would add for this request, named; empty when nothing.
+
+    ``window`` is in the staged files' own day labels and ``variables`` are
+    native names. A source that holds less upstream than requested is not a
+    deficit: the request is narrowed as before. Dates count only where the
+    record knows the upstream extent; cells only outside both the staged grid
+    and the bbox staging asked for.
+    """
+    deficits = []
+    staged = record["staged"]
+    for name in variables:
+        if staged["variables"] and name not in staged["variables"]:
+            deficits.append(f"variable {name!r} is not staged")
+    upstream = (record.get("upstream") or {}).get("time")
+    reachable = _overlap(window, upstream) if upstream else None
+    if reachable is not None:
+        for name, span in staged["variables"].items():
+            if variables and name not in variables:
+                continue
+            for start, end in _shortfall(reachable, span):
+                deficits.append(
+                    f"{name} is staged {span[0]}..{span[1]}, upstream holds "
+                    f"{start}..{end} of the window"
+                )
+        for gap in record.get("gaps", []):
+            missing = _overlap(reachable, [gap["start"], gap["end"]])
+            if missing:
+                deficits.append(f"{missing[0]}..{missing[1]}: {gap['reason']}")
+    edges, asked = staged.get("cell_edges"), record["requested"]["bbox"]
+    if bounds is not None and edges is not None:
+        tol = 1e-6
+        outside = (
+            bounds[0] < edges[0] - tol and bounds[0] < asked[0] - tol,
+            bounds[1] < edges[1] - tol and bounds[1] < asked[1] - tol,
+            bounds[2] > edges[2] + tol and bounds[2] > asked[2] + tol,
+            bounds[3] > edges[3] + tol and bounds[3] > asked[3] + tol,
+        )
+        if any(outside):
+            deficits.append(
+                f"cells: the request needs {[round(v, 4) for v in bounds]}, "
+                f"staged for {asked}"
+            )
+    return list(dict.fromkeys(deficits))

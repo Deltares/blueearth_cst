@@ -59,7 +59,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "c5d1837454b7e9d654786b0d370ffc7b26f258f83a28de7c5727b73fa02af104",
+      "closure_sha256": "e059b3feb5c844a81f7ac8a1b3b9f09bda20bf4c6906cbd02a0ad748143b739e",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -75,7 +75,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "4446213c523eefe0a9d61674d71560465c1c772e8792c677dd7e98ddc1b5cbd9"
+          "sha256": "02d19470ca59f66339c4b950d583f49fbc9946ce26ea099749db2d86afa7d2db"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -126,6 +126,10 @@
           "sha256": "b19d5f52f18c1121afc1ce09633f431f5e11c56aff4fb0ee692ab895192804be"
         },
         {
+          "path": "blueearth_cst/shared/stage_coverage.py",
+          "sha256": "20c9bf64e58f9a75ae6d5a138d6b9166e0116e9b7216ea78a0a4a54ba3b6e57b"
+        },
+        {
           "path": "blueearth_cst/spatial/__init__.py",
           "sha256": "4ac3287de55e9a8cbf05b19bb1d0ae40951f2f0be2b0b485b43528496beccaaa"
         },
@@ -136,7 +140,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Forcing stores read source extracts (t069 4b); extracts keep native coordinate precision; cells selected on the float32 grid, values unchanged"
+        "reason": "Source reads refuse a staged copy short of what upstream holds or still being staged (t069 5b); produced values unchanged"
       },
       "revision": 3
     },

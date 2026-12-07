@@ -35,6 +35,7 @@ import xarray as xr
 from hydromt.error import NoDataException
 from hydromt.model.processes.meteo import temp
 
+from blueearth_cst.shared import stage_coverage
 from blueearth_cst.shared.climate_window import (
     intersect_bounds,
     report_coverage,
@@ -321,6 +322,9 @@ def _read_source(data_catalog, source, *, requested, **kwargs):
     further. HydroMT returns their overlap; ``NoDataException`` means no usable
     data, whose native message names neither the source nor the requested dates.
     """
+    _require_staged_coverage(
+        data_catalog, source, requested, kwargs.get("bbox"), kwargs.get("variables")
+    )
     kwargs["time_range"] = _resolve_source_window(
         data_catalog, source, *kwargs.get("time_range", requested)
     )
@@ -339,6 +343,50 @@ def _read_source(data_catalog, source, *, requested, **kwargs):
             f"extract. Check that the source is staged for this basin, and that "
             f"shared.historical_window names years it covers. ({exc})"
         ) from exc
+
+
+def _require_staged_coverage(data_catalog, source, requested, bbox, variables):
+    """Refuse a read the staged copy of ``source`` cannot serve, naming why.
+
+    Reads the coverage record ``stage_data.py`` writes beside a staged dataset
+    (t069). A dataset under change is refused; so is a request a restage would
+    serve better: a variable, dates or cells upstream holds but staging left
+    out. A source without a record, such as a remote root or an extract, is
+    read as before, and one that merely holds less than requested upstream is
+    narrowed as before.
+    """
+    if not data_catalog.contains_source(source):
+        return
+    entry = data_catalog.get_source(source)
+    uri = getattr(entry, "full_uri", None)
+    if not uri:
+        return
+    root, kind = stage_coverage.dataset_root(uri)
+    record = stage_coverage.read_record(root, kind)
+    if record is None:
+        return
+    if record.get("state") != "complete":
+        raise ValueError(
+            f"{source!r}: the staged copy at {root} is being staged "
+            f"(coverage record in_progress since {record.get('started')}). "
+            "Rerun once staging completes."
+        )
+    adapter = entry.data_adapter
+    native = {cst: name for name, cst in (adapter.rename or {}).items()}
+    shift = pd.Timedelta(seconds=float((adapter.unit_add or {}).get("time", 0)))
+    window = [str((pd.Timestamp(day) - shift).date()) for day in requested]
+    deficits = stage_coverage.coverage_deficits(
+        record,
+        window=window,
+        variables=[native.get(name, name) for name in variables or ()],
+        bounds=list(bbox) if bbox is not None else None,
+    )
+    if deficits:
+        raise ValueError(
+            f"{source!r}: the staged copy at {root} lacks what this request "
+            f"needs and upstream holds: {'; '.join(deficits)}. Restage it with "
+            "dev/scripts/staging/stage_data.py."
+        )
 
 
 #: Days per dask time chunk for a source stored one day per chunk (t069).

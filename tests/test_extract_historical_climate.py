@@ -1415,3 +1415,59 @@ def test_region_source_is_stamped_relative_to_the_output(
         region_source=region,
     )
     assert written[-1]["region_source"] == "../../../spatial/geoms/region.geojson"
+
+
+def _staged_catalog(tmp_path, record):
+    """A catalog stub whose `chirps` entry reads a staged glob with ``record``."""
+    import json
+    from types import SimpleNamespace
+
+    folder = tmp_path / "chirps"
+    folder.mkdir()
+    (folder / "_coverage.json").write_text(json.dumps(record), encoding="utf-8")
+    entry = SimpleNamespace(
+        full_uri=str(folder / "CHIRPS_rainfall_{year}.nc"),
+        data_adapter=SimpleNamespace(
+            rename={"precipitation": "precip"}, unit_add={"time": 86400}
+        ),
+    )
+    return SimpleNamespace(
+        contains_source=lambda name: name == "chirps", get_source=lambda name: entry
+    )
+
+
+def _chirps_record(**changes):
+    record = {
+        "schema": "stage-coverage/1",
+        "state": "complete",
+        "requested": {"bbox": [8.5, -0.5, 11.0, 1.5]},
+        "staged": {
+            "cell_edges": [8.5, -0.5, 11.0, 1.5],
+            "variables": {"precipitation": ["1981-01-01", "2020-12-31"]},
+        },
+        "upstream": {"time": ["1981-01-01", "2023-12-31"]},
+        "gaps": [],
+    }
+    record.update(changes)
+    return record
+
+
+def test_a_staged_copy_short_of_what_upstream_holds_is_refused_by_name(tmp_path):
+    catalog = _staged_catalog(tmp_path, _chirps_record())
+    with pytest.raises(ValueError, match=r"'chirps'.*2021-01-01\.\.2021-12-31"):
+        ehc._require_staged_coverage(
+            catalog, "chirps", ("2000-01-02", "2022-01-01"), (9, 0, 10, 1), ["precip"]
+        )
+    # Interval-end stamps: the window's last day is the staged file's 2020-12-31.
+    ehc._require_staged_coverage(
+        catalog, "chirps", ("1950-01-02", "2021-01-01"), (9, 0, 10, 1), ["precip"]
+    )
+
+
+def test_a_dataset_being_staged_is_refused(tmp_path):
+    record = {"schema": "stage-coverage/1", "state": "in_progress", "started": "t"}
+    catalog = _staged_catalog(tmp_path, record)
+    with pytest.raises(ValueError, match="being staged"):
+        ehc._require_staged_coverage(
+            catalog, "chirps", ("2000-01-02", "2001-01-01"), None, ["precip"]
+        )
