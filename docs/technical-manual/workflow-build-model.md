@@ -71,7 +71,10 @@ simulations; logs, benchmarks and configuration archives are described in [run r
   the spatial catalog.
 - **Forcing stores (`models/hydrology/source_forcing/`).** One folder per forcing set's recipe:
   historical climate on the source grid over the climate window, read by forcing preparation,
-  scenario generation and simulation. The Wflow forcing built from it, on the model grid over the
+  scenario generation and simulation. It is assembled from the per-source extracts (for CHIRPS, the
+  CHIRPS and ERA5 extracts), so a dataset extracted for climate analysis is not read again; a
+  forcing set with changed extraction settings or a prepared store still reads its own data. The
+  Wflow forcing built from it, on the model grid over the
   simulation window, is in each model's `historical/<forcing set>/forcing/`. The shared map reference
   and the per-source extracts are under `data/climate/analysis/`, shared with historical climate
   analysis. Before this layout, forcing stores were kept under `data/climate/historical/`. A project

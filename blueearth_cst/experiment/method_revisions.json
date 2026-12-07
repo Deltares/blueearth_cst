@@ -59,7 +59,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "7d6a0eba5a12c0c7fb443ecd56e461b5bba61b533f0f58090599a3f8d1c2269f",
+      "closure_sha256": "c5d1837454b7e9d654786b0d370ffc7b26f258f83a28de7c5727b73fa02af104",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -75,7 +75,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "36786fe582e0732b9ff2414ec893b0dfacc11105747191d924d8645fd5970a21"
+          "sha256": "4446213c523eefe0a9d61674d71560465c1c772e8792c677dd7e98ddc1b5cbd9"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "e3748cb455b03a43ecf35def8d689766b0436aa1cee36e4420e0a759d4cce3ef"
+          "sha256": "d1c96741f1eeb45617174db20b456fa7eb082c51992103ce4989e89edf2b0b68"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -112,6 +112,10 @@
         {
           "path": "blueearth_cst/shared/forcing_sources.py",
           "sha256": "7746fd87d3c2cbacda071582c487ce20897c195b7c745d2b51ef0945d5414660"
+        },
+        {
+          "path": "blueearth_cst/shared/grid_cells.py",
+          "sha256": "1aab3b3910f5bc053ace8846248363f645d4776d4570f04f4a6818340576a00d"
         },
         {
           "path": "blueearth_cst/shared/interval_end.py",
@@ -132,7 +136,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths and comments only, values unchanged"
+        "reason": "Forcing stores read source extracts (t069 4b); extracts keep native coordinate precision; cells selected on the float32 grid, values unchanged"
       },
       "revision": 3
     },
@@ -403,7 +407,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "7e47c92d3efcbbf8fcdbd8ad38f4c16281962f76c10479774fbe9e2667b386be",
+      "closure_sha256": "3d7ee686f48e83243ff276402182edf4c7caee00d25cfb70b39629d6818b884b",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -435,7 +439,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "6cc07e643b4d2414a0121e90a58efea2423b56633fa77087a3cf41a8dbdec3dd"
+          "sha256": "8835c4d1e8627ea292abf4818a293447d9d5acfd67202c2e4e78005606f97f2e"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -487,7 +491,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "f9332ba82690e9fb46d14060f1fddec7169c6e5bbc18e25a3eb55671e9c4814d"
+          "sha256": "03bfecd766a19c26efa1fefc55cbdb0bbe6940fe69b768c20b4ae95e94e8c3dd"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -512,7 +516,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
+        "reason": "WF3 declares the source extracts its store is prepared from (t069 4b)"
       },
       "revision": 2
     },

@@ -254,6 +254,32 @@ def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
     ]
 
 
+def test_a_float32_extract_never_serves_a_native_precision_one(tmp_path):
+    """Source extracts keep the source's coordinate precision (t069).
+
+    An extract written before records no ``coordinates``, so it is extracted
+    again rather than sliced; forcing stores record none and keep matching.
+    """
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    native = data_reuse.store_record(
+        catalogs=str(catalog),
+        clim_source="era5",
+        forcing_required=True,
+        recipe=normalize_forcing_recipe("era5"),
+        hydrography="merit_hydro_ihu",
+        region=REGION,
+        starttime="1995-01-01T00:00:00",
+        endtime="2014-12-31T00:00:00",
+        method=METHOD,
+        native_coordinates=True,
+    )
+    old = _record(catalog)
+    assert native["coordinates"] == "native"
+    assert "coordinates" not in old
+    differing = [f for f in data_reuse.MATCH_FIELDS if old.get(f) != native.get(f)]
+    assert differing == ["coordinates"]
+
+
 def test_a_store_for_another_region_serves_when_it_holds_the_cells(
     tmp_path, region_file
 ):
@@ -540,7 +566,8 @@ def test_record_round_trips(tmp_path):
     record = _record(catalog)
     path = data_reuse.write_store_record(tmp_path / "store", record)
     assert json.loads(path.read_text(encoding="utf-8")) == record
-    assert set(data_reuse.MATCH_FIELDS) <= set(record)
+    # `coordinates` is recorded by source extracts only (t069).
+    assert set(data_reuse.MATCH_FIELDS) - {"coordinates"} <= set(record)
 
 
 def test_project_label_names_trial_and_project_dir(tmp_path):

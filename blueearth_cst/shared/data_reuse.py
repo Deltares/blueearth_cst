@@ -71,6 +71,7 @@ MATCH_FIELDS = (
     "forcing_required",
     "extraction_fingerprint",
     "bindings",
+    "coordinates",
 )
 
 #: Below a project directory: forcing stores and source extracts are kept, and
@@ -277,6 +278,7 @@ def store_record(
     starttime: str,
     endtime: str,
     method: Mapping[str, Any],
+    native_coordinates: bool = False,
 ) -> dict[str, Any] | None:
     """The extraction record of one historical store, or None if unrecordable.
 
@@ -285,8 +287,10 @@ def store_record(
     locators (``catalog_identity.bindings_from_catalog_files``), so a changed
     companion, orography or PET entry, or the same YAML under another root,
     prevents reuse. ``method`` is the ``historical-extraction`` method
-    revision; code bytes are not recorded. Returns None when a catalog is not
-    a readable YAML file, such as a predefined catalog name.
+    revision; code bytes are not recorded. A source extract that keeps the
+    source's coordinate precision records ``coordinates: native`` (t069), so an
+    earlier ``float32`` extract never serves it. Returns None when a catalog is
+    not a readable YAML file, such as a predefined catalog name.
     """
     from blueearth_cst.experiment.catalog_identity import bindings_from_catalog_files
     from blueearth_cst.shared.forcing_sources import is_catalog_source
@@ -309,6 +313,7 @@ def store_record(
     )
     return {
         **external,
+        **({"coordinates": "native"} if native_coordinates else {}),
         "schema": RECORD_SCHEMA,
         "method": dict(method),
         "clim_source": clim_source,

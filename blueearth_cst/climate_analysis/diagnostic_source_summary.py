@@ -120,7 +120,11 @@ def summarize_sources(stores: Mapping) -> "pd.DataFrame":
     rows = []
     for source, path in stores.items():
         with xr.open_dataset(path) as ds:
-            diffs = validate_wg1(ds)
+            # A source extract keeps the source's coordinate precision; the
+            # forcing store built from it casts them to float32 (t069).
+            diffs = [
+                d for d in validate_wg1(ds) if "dtype" not in d or "coord" not in d
+            ]
             rows.append(
                 {
                     "source": source,

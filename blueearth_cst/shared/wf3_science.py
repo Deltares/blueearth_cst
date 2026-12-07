@@ -622,6 +622,20 @@ def climate_store_rule(
         params["forcing"] = extraction_settings
     if prepared_store_dir is not None:
         params["prepared_store_dir"] = prepared_store_dir
+    # Source extracts keep the source's coordinate precision: a CHIRPS cell
+    # centre can lie on an ERA5 cell edge, and forcing prepared from a float32
+    # copy of the grid would pick the other ERA5 cell there (t069).
+    if namespace == "analysis":
+        params["native_coordinates"] = True
+    extract_inputs = (
+        source_extract_inputs(project_dir, clim_source, starttime, endtime)
+        if namespace == "source_forcing"
+        and forcing_required
+        and not changed_extraction
+        and prepared_store_dir is None
+        and not recipe.uses_eobs
+        else {}
+    )
 
     catalog_inputs, catalog_params = _catalog_freshness(
         data_sources,
@@ -635,11 +649,41 @@ def climate_store_rule(
         script=EOBS_STORE_SCRIPT if recipe.uses_eobs else CLIMATE_STORE_SCRIPT,
         inputs={
             **catalog_inputs,
+            **extract_inputs,
             "region_geojson": region_geojson_path(project_dir),
         },
         outputs=outputs,
         params=params,
     )
+
+
+def forcing_extract_sources(clim_source) -> list[str]:
+    """The sources whose extracts a default-route forcing store is built from.
+
+    The source itself, and ERA5 for the other variables of a
+    precipitation-only source (``prep_historical_climate``).
+    """
+    from blueearth_cst.shared.forcing_sources import is_precip_only
+
+    return [clim_source, *(["era5"] if is_precip_only(clim_source) else [])]
+
+
+def source_extract_inputs(project_dir, clim_source, starttime, endtime) -> dict:
+    """``extract_<source>`` inputs of a default-route forcing store (t069).
+
+    Forcing preparation reads these source extracts, which WF0, WF1 and WF3
+    each declare through ``analysis_store_rule``, instead of the datasets.
+    """
+    from blueearth_cst.shared.layout_paths import ANALYSIS_DIR
+
+    window = slugify_window(starttime, endtime)
+    return {
+        f"extract_{name}": (
+            f"{project_dir}/{ANALYSIS_DIR}/"
+            f"{historical_store_key(name, window)}/extract_historical.nc"
+        )
+        for name in forcing_extract_sources(clim_source)
+    }
 
 
 def analysis_store_rule(

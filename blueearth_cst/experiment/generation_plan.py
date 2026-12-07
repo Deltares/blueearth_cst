@@ -45,6 +45,7 @@ from blueearth_cst.shared.wf3_science import (
     DEFAULT_BASIN_INDEX,
     DEFAULT_HYDROGRAPHY,
     DEFAULT_SEED,
+    analysis_store_rule,
     climate_store_rule,
     region_rule,
     resolve_seed,
@@ -225,6 +226,17 @@ def generation_configuration(config, repository, *, stage=True):
         prepared_store_dir=climate.get("prepared_store_dir"),
         forcing_name=active_forcing_name(climate),
     )
+    # The source extracts the store is prepared from, declared as in WF0 and
+    # WF1 so WF3 extracts them when it runs first (t069).
+    source_extracts = {
+        key[len("extract_") :]: analysis_store_rule(
+            **shared,
+            source=key[len("extract_") :],
+            historical_window=climate["window"],
+        )
+        for key in store.inputs
+        if key.startswith("extract_")
+    }
     _, historical_end = window_year_pair(climate["window"], "climate.window")
     region = region_rule(**shared)
     start, end = window_year_pair(
@@ -290,6 +302,7 @@ def generation_configuration(config, repository, *, stage=True):
         config=cfg,
         project_dir=project["project_dir"],
         store=store,
+        source_extracts=source_extracts,
         region=region,
         start=start,
         end=end,

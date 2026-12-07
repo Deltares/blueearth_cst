@@ -24,7 +24,7 @@ WF0–WF4 order and checks a consumer after preceding producers.
 
 Historical climate passes through two shared producers.
 - **Source extracts** (`data/climate/analysis/<source>_<window>/`) hold each source's native variables on its native grid. WF0 analyzes them.
-- **Forcing stores** (`models/hydrology/source_forcing/<key>/`) hold one forcing recipe on the source grid over the climate window. WF1 prepares Wflow forcing from them, WF3 fits and perturbs scenarios on them, and WF4 downscales perturbed climate with their orography.
+- **Forcing stores** (`models/hydrology/source_forcing/<key>/`) hold one forcing recipe on the source grid over the climate window, prepared from the source extracts on the default extraction route. WF1 prepares Wflow forcing from them, WF3 fits and perturbs scenarios on them, and WF4 downscales perturbed climate with their orography.
 The forcing stores sit beside the models rather than inside one, so WF3 runs without WF1 and several models share a store; `source_forcing` is therefore a reserved model name. Each model keeps only its own model-grid forcing under `historical/<forcing set>/forcing/`.
 
 WF3 collections do not depend on an experiment name. WF4 selects explicit run identities and checks

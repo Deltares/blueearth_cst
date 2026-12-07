@@ -59,6 +59,12 @@ def staged_store(tmp_path):
     store.mkdir(parents=True)
     for path in spec.outputs.values():
         Path(path).write_bytes(b"")
+    # The source extracts the store is prepared from (t069), with their mask.
+    for key, path in spec.inputs.items():
+        if key.startswith("extract_"):
+            Path(path).parent.mkdir(parents=True)
+            Path(path).write_bytes(b"")
+            (Path(path).parent / "basin_cells.csv").write_bytes(b"")
     return cfg_path, catalog, Path(spec.outputs["climate_nc"])
 
 
@@ -180,10 +186,17 @@ def test_selected_catalog_changes_invalidate_the_shared_store(staged_store):
             f"{snakefile} scheduled {count} extract_climate_datasets job(s) after a "
             f"selected reader change; expected exactly 1\n{out}"
         )
+        # The store reruns on its own changed params or, since t069, because the
+        # source extract it is prepared from reruns on the changed reader.
+        store = [i for i in reasons if i["rule"] == "extract_climate_datasets"]
+        assert store and (
+            "Params have changed" in store[0]["reason"]
+            or "/data/climate/analysis/" in store[0]["reason"].replace("\\", "/")
+        ), reasons
         assert any(
-            item["rule"] == "extract_climate_datasets"
-            and "Params have changed" in item["reason"]
+            "Params have changed" in item["reason"]
             for item in reasons
+            if item["rule"] != "delineate_region"
         ), reasons
 
     # Store re-made -> both DAGs clean again. No alternation re-fires it.

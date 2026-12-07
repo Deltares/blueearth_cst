@@ -52,6 +52,7 @@ from blueearth_cst.shared.forcing_recipe import (
     normalize_forcing_recipe,
 )
 from blueearth_cst.shared.forcing_sources import is_catalog_source, is_precip_only
+from blueearth_cst.shared.grid_cells import cells_touching
 from blueearth_cst.shared.interval_end import described_days, window_stamps
 from blueearth_cst.shared.progress import DaskProgress
 from blueearth_cst.shared.provenance import file_sha256
@@ -148,7 +149,6 @@ def write_basin_cell_mask(climate_nc, region_gdf, out_csv):
     broken by a change in how either side enumerates the grid.
     """
     import xarray as xr
-    from shapely.geometry import box
 
     with xr.open_dataset(climate_nc) as ds:
         lats = [float(v) for v in ds["latitude"].values]
@@ -159,17 +159,9 @@ def write_basin_cell_mask(climate_nc, region_gdf, out_csv):
         if hasattr(region_gdf, "union_all")
         else region_gdf.unary_union
     )
-    half_lat = abs(lats[1] - lats[0]) / 2 if len(lats) > 1 else 0.0
-    half_lon = abs(lons[1] - lons[0]) / 2 if len(lons) > 1 else 0.0
-
-    kept = [
-        (la, lo)
-        for la in lats
-        for lo in lons
-        if geom.intersects(
-            box(lo - half_lon, la - half_lat, lo + half_lon, la + half_lat)
-        )
-    ]
+    # Selected on the float32 grid, written with the native centres, so a
+    # source extract's mask equals its forcing store's (`cells_touching`).
+    kept = cells_touching(geom, lats, lons)
     if not kept:
         # Unreachable for a region inside its own bbox read, but a store whose
         # grid degenerated to a single cell has zero half-width above and the
@@ -441,6 +433,54 @@ def _align_chunks_to_store(data_catalog, sources):
     return data_catalog
 
 
+def _read_from_extracts(data_catalog, extracts):
+    """Point each named source at its source extract instead of the dataset.
+
+    Forcing preparation reads the project's source extracts
+    (``data/climate/analysis/<source>_<window>/``) rather than opening the
+    dataset a second time (t069). An extract already holds the adapter's
+    renames, unit conversions and time shift, so its entry keeps the source's
+    ``metadata`` (stamped on the store and read for its time range) and drops
+    every transform. The caller's catalog is modified and returned.
+    """
+    for name, path in extracts.items():
+        source = data_catalog.get_source(name)
+        replaced = source.model_copy(
+            deep=True,
+            update={
+                "uri": Path(path).resolve().as_posix(),
+                "data_adapter": type(source.data_adapter)(),
+            },
+        )
+        replaced.driver.options.chunks = {}
+        data_catalog.add_source(name, replaced)
+    return data_catalog
+
+
+def _require_extract_covers(extract, cell_bounds, source, target):
+    """Refuse an extract that does not hold the cells ``target`` regrids from.
+
+    The companion is read over the precipitation grid's cells; an extract cut
+    around the region must contain them, or the regridded fields would miss
+    edge cells that a dataset read would have supplied.
+    """
+    xmin, ymin, xmax, ymax = extract.raster.bounds
+    left, bottom, right, top = cell_bounds
+    tolerance = 1e-6
+    if (
+        xmin > left + tolerance
+        or ymin > bottom + tolerance
+        or xmax < right - tolerance
+        or ymax < top - tolerance
+    ):
+        raise ValueError(
+            f"{source} extract covers {xmin:.4f}..{xmax:.4f} E, "
+            f"{ymin:.4f}..{ymax:.4f} N, short of the {target} cells "
+            f"{left:.4f}..{right:.4f} E, {bottom:.4f}..{top:.4f} N it must "
+            f"regrid onto; extract {source} over a wider region"
+        )
+
+
 #: Bytes of HDF5 chunk cache each netCDF variable this extraction opens may keep.
 #:
 #: netcdf-c gives EVERY VARIABLE of EVERY open file a 64 MiB chunk cache
@@ -569,8 +609,11 @@ def _normalize_precip_units(ds, source):
     return ds
 
 
-def _coerce_store_dtypes(ds):
+def _coerce_store_dtypes(ds, coordinates=True):
     """Cast the WG-1 coordinates and variables to ``float32``.
+
+    ``coordinates=False`` leaves latitude and longitude at the source's
+    precision, for source extracts (t069).
 
     The contract pins ``float32`` for the lat/lon coordinates and all seven
     variables. era5 arrives that way from hydromt's read; a hand-assembled
@@ -584,7 +627,7 @@ def _coerce_store_dtypes(ds):
     ``temp``, and inventing one is the failure mode
     ``skip-outputs-for-missing-variables`` exists to prevent.
     """
-    for coord in _WG1_FLOAT32_COORDS:
+    for coord in _WG1_FLOAT32_COORDS if coordinates else ():
         if coord in ds.coords and str(ds[coord].dtype) != "float32":
             ds = ds.assign_coords({coord: ds[coord].astype("float32")})
     for var in _WG1_FLOAT32_VARS:
@@ -775,6 +818,8 @@ def prep_historical_climate(
     forcing_required: bool = True,
     forcing=None,
     required_domain=None,
+    source_extracts=None,
+    native_coordinates=False,
 ):
     """
     Extract historical climate data for a given region and time period.
@@ -838,6 +883,15 @@ def prep_historical_climate(
     forcing_required : bool, optional
         Whether a precipitation-only source must be enriched with ERA5 and
         orography for WF1/WF3. ``False`` for wf0-only comparison candidates.
+    source_extracts : mapping of str to path, optional
+        Source extract (``extract_historical.nc``) to read for each named
+        source instead of its dataset (t069). Supplied by a forcing store job
+        on the default extraction route; static fields are still read from
+        the catalog.
+    native_coordinates : bool, optional
+        Keep the source's coordinate precision instead of casting latitude and
+        longitude to ``float32``. True for source extracts (t069), so forcing
+        prepared from them sees the source's own grid.
     """
     if (region_fn is None) == (bbox is None):
         raise ValueError(
@@ -879,6 +933,13 @@ def prep_historical_climate(
     if changed_extraction:
         sources.extend([recipe.temp_pet_source, recipe.pet_source])
     data_catalog = _align_chunks_to_store(data_catalog, sources)
+    if source_extracts:
+        if changed_extraction:
+            raise ValueError(
+                "source extracts serve the default extraction only; "
+                f"{clim_source} uses a changed forcing recipe"
+            )
+        data_catalog = _read_from_extracts(data_catalog, source_extracts)
     # Extract climate data
     log_row(f"Extracting historical climate grid for {clim_source}", module="extract")
     if changed_extraction:
@@ -937,6 +998,8 @@ def prep_historical_climate(
                     "press_msl",
                 ],
             )
+            if source_extracts and "era5" in source_extracts:
+                _require_extract_covers(ds_clim, ds.raster.bounds, "era5", clim_source)
             # THE STORE'S WINDOW IS WHAT BOTH SOURCES COVER, and clipping to it
             # here is load-bearing rather than tidy. The six era5-derived
             # variables are assigned into `ds` below, and `ds[var] = da`
@@ -1062,7 +1125,7 @@ def prep_historical_climate(
     # how `chirps_global` came to carry the identical defect behind a second
     # name. These operations are idempotent, so the era5 path is unaffected.
     ds = _stamp_catalog_metadata(ds, data_catalog, clim_source)
-    ds = _coerce_store_dtypes(ds)
+    ds = _coerce_store_dtypes(ds, coordinates=not native_coordinates)
     ds = _normalize_precip_units(ds, clim_source)
 
     ds.attrs["region_bbox"] = [float(value) for value in bbox]
@@ -1295,6 +1358,7 @@ def historical_store_record(sm, region):
         starttime=sm.params.starttime,
         endtime=sm.params.endtime,
         method=method_revision(HISTORICAL),
+        native_coordinates=getattr(sm.params, "native_coordinates", False),
     )
 
 
@@ -1614,6 +1678,18 @@ def _extract_from_sources(sm, region, climate_nc, oro_nc) -> None:
         forcing_required=getattr(sm.params, "forcing_required", True),
         forcing=getattr(sm.params, "forcing", None),
         required_domain=region,
+        # A default-route forcing store reads the source extracts it declares
+        # as inputs instead of the datasets (t069).
+        source_extracts={
+            name[len("extract_") :]: path
+            for name, path in (
+                sm.input.items()
+                if hasattr(sm.input, "items")
+                else vars(sm.input).items()
+            )
+            if name.startswith("extract_")
+        },
+        native_coordinates=getattr(sm.params, "native_coordinates", False),
     )
 
 

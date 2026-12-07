@@ -314,7 +314,10 @@ def test_region_is_the_shared_extraction_input(declarations):
     """Local catalog freshness is keyed by the selected reader parameters."""
     for label in ("wf1", "wf3"):
         _workflow, rule = declarations[label]
-        assert list(rule.input.keys()) == ["region_geojson"], label
+        # Plus the source extracts a default-route store is prepared from (t069).
+        assert [key for key in rule.input.keys() if not key.startswith("extract_")] == [
+            "region_geojson"
+        ], label
         assert "era5" in rule.params.catalog_bindings
 
 
@@ -519,6 +522,56 @@ def test_wf0_and_wf1_declare_each_analysis_extract_identically(tmp_path, execute
         assert _iofile_signature(generated.input) == _iofile_signature(shared.input)
         assert _iofile_signature(generated.output) == _iofile_signature(shared.output)
         assert _params_signature(generated.params) == _params_signature(shared.params)
+
+
+@pytest.mark.workflow_contract
+def test_forcing_stores_are_prepared_from_extracts_every_workflow_declares(tmp_path):
+    """A CHIRPS forcing store reads the CHIRPS and ERA5 source extracts (t069).
+
+    WF1 and WF3 each declare those extracts exactly as WF0 does, so forcing
+    preparation never reads a dataset that another workflow already extracted,
+    and WF3 still runs without WF0 or WF1.
+    """
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["chirps", "era5"])
+    cfg["workflows"]["build_model"]["historical_forcings"] = ["chirps"]
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_extract_inputs")
+    workflows = {
+        name: _parse_workflow(snakefile, cfg_path)
+        for name, snakefile in (
+            ("wf0", "analyze_climate.smk"),
+            ("wf1", "build_model.smk"),
+            ("wf3", "generate_scenarios.smk"),
+        )
+    }
+    for name in ("wf1", "wf3"):
+        store = next(
+            rule
+            for rule in workflows[name].rules
+            if any(
+                "/models/hydrology/source_forcing/chirps_" in str(p)
+                for p in rule.output
+            )
+        )
+        extracts = {
+            key: str(path).replace("\\", "/")
+            for key, path in store.input.items()
+            if key.startswith("extract_")
+        }
+        assert sorted(extracts) == ["extract_chirps", "extract_era5"], name
+        for source in ("chirps", "era5"):
+            assert f"/data/climate/analysis/{source}_" in extracts[f"extract_{source}"]
+            generated = _wf0_rule(workflows["wf0"], source)
+            producer = _store_producer(workflows[name], extracts[f"extract_{source}"])
+            assert _iofile_signature(generated.input) == _iofile_signature(
+                producer.input
+            ), (name, source)
+            assert _iofile_signature(generated.output) == _iofile_signature(
+                producer.output
+            ), (name, source)
+            assert _params_signature(generated.params) == _params_signature(
+                producer.params
+            ), (name, source)
+            assert generated.params.native_coordinates is True
 
 
 @pytest.mark.workflow_contract

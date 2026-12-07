@@ -143,8 +143,9 @@ Rules:
 WF0 and WF1 include the same
 [`source_map_preparation.smk`](../../blueearth_cst/climate_analysis/rules/source_map_preparation.smk)
 definition for native-grid map fields, read from the per-source analysis extracts under
-`data/climate/analysis/` that WF0 (0.03) and WF1 (1.03b) declare identically. Forcing stores under
-`models/hydrology/source_forcing/` are declared by WF1 and WF3 only. Its `tables/annual_climatology.nc` is a numerical product
+`data/climate/analysis/` that WF0 (0.03), WF1 (1.03b) and WF3 (3.01b) declare identically. Forcing stores under
+`models/hydrology/source_forcing/` are declared by WF1 and WF3 only, and a default-route forcing store takes
+its source extracts as inputs (WF1 1.03, WF3 3.02), so it never reads a dataset a second time. Its `tables/annual_climatology.nc` is a numerical product
 separate from diagnostic tables and display-reference preparation. A display-only change should not
 rerun that numerical producer. WF1 retains `historical/default/run/output.csv` so export and evaluation can
 consume the historical simulation without rerunning it.

@@ -323,7 +323,12 @@ def test_store_params_and_path_exclude_preparation_only_changes():
     assert makkink.store_dir.endswith("/era5_20000101_20161231_makkink")
     with pytest.raises(ValueError, match="forcing_name"):
         climate_store_rule(*args, forcing={"pet": {"method": "makkink"}})
-    assert original.inputs == makkink.inputs
+    # The default route reads the source extract (t069); a changed recipe
+    # still reads the dataset, so only that input differs.
+    assert {
+        k: v for k, v in original.inputs.items() if not k.startswith("extract_")
+    } == makkink.inputs
+    assert "extract_era5" in original.inputs
     assert "press_correction" not in makkink.params["forcing"]
 
 

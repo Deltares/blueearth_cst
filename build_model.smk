@@ -516,6 +516,15 @@ MAP_CANDIDATE_STORES = {
     )
     for spec in MAP_REFERENCE.source_specs
 }
+# Forcing preparation reads the source extracts its store declares (t069); any
+# the map reference does not already need are extracted by the same rules.
+for _spec in RECIPE_STORES.values():
+    for _key in _spec.inputs:
+        if _key.startswith("extract_") and _key[len("extract_"):] not in MAP_CANDIDATE_STORES:
+            MAP_CANDIDATE_STORES[_key[len("extract_"):]] = analysis_store_rule(
+                project_dir, model_region, _key[len("extract_"):], historical_window,
+                DATA_SOURCES, hydrography=basin_hydrography, basin_index=basin_index,
+            )
 
 # Rule numbering (comment headers + log/benchmark filenames) uses `W.NN` = the
 # rule's position in this workflow's LOGICAL order — data, then model build,
@@ -622,7 +631,7 @@ if display_river_hydrography is not None:
 DELINEATE_SUBBASINS_AND_RIVERS = RULES.logged("1.02", "delineate_subbasins_and_rivers", summary="derive subbasins, rivers, and output locations")
 EXTRACT_CLIMATE_DATASETS = RULES.logged("1.03", "extract_climate_datasets", summary="extract a basin climate grid")
 if MAP_CANDIDATE_STORES:
-    EXTRACT_MAP_CANDIDATES = RULES.logged("1.03b", "extract_map_candidates", summary="extract native candidate climate for the shared map reference")
+    EXTRACT_MAP_CANDIDATES = RULES.logged("1.03b", "extract_map_candidates", summary="extract native source climate for map scales and forcing")
 PRODUCE_MAP_REFERENCE = RULES.logged("1.03c", "produce_historical_map_reference", summary="prepare shared historical map display classes")
 PREPARE_SOURCE_MAPS = RULES.logged("1.03d", "prepare_historical_map_fields", summary="prepare shared native-grid map fields")
 PREPARE_LAND_AND_SOIL_MAPS = RULES.logged("1.05", "prepare_land_and_soil_maps", summary="prepare shared terrain, land-cover, and soil layers")
@@ -1593,7 +1602,8 @@ rule plot_thematic_maps:
         PLOT_THEMATIC_MAPS.benchmark(),
     script: "blueearth_cst/shared/plot_spatial_maps.py"
 
-# 1.03b  extract_map_candidates — native candidates for shared map scales.
+# 1.03b  extract_map_candidates — native source extracts for shared map scales
+# and for forcing preparation (t069).
 # One loop per extractor keeps `script:` constant (stores_by_extraction_script).
 _DEFAULT_SCRIPT_CANDIDATES, _EOBS_SCRIPT_CANDIDATES = stores_by_extraction_script(
     MAP_CANDIDATE_STORES
