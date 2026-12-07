@@ -2325,10 +2325,14 @@ def test_climate_store_rule_inputs_are_the_catalog_and_the_region():
     The region is the only file input. Local-catalog freshness follows the
     resolved readers in ``catalog_bindings``, so unused entries and archive
     paths do not reschedule extraction; ext2-01 forbids a workflow-LOCAL input.
+    Since t069 a default-route store also reads its source extract, which every
+    workflow declares identically.
     """
     spec = _spec()
     assert spec.inputs == {
         "region_geojson": "/proj/data/spatial/geoms/region.geojson",
+        "extract_era5": "/proj/data/climate/analysis/era5_20000101_20201231/"
+        "extract_historical.nc",
     }
 
 
