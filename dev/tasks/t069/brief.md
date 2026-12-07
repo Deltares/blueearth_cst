@@ -29,6 +29,12 @@ Stage a wider or revised extract in a working location and verify it before publ
 
 In the staged-source configuration, WF0, WF1 and WF3 can each start with the published case catalog and its local files even when neither of the other workflows has run. The staging owner handles acquisition and expansion. An unmet staged-source requirement names the source, variable, time, or spatial deficit. Keep the existing catalog-only path available for projects that use it today.
 
+## Owner rulings (2026-12-07)
+
+- **Case catalog anchoring.** Fix the archive launcher so a captured catalog with relative `uri`s and no absolute `meta.roots` resolves them against the catalog's own directory. Keep case catalogs unchanged.
+- **WF0 inputs.** WF0 reads every source, ERA5 included, from its own analysis extract under `data/climate/analysis/<source>_<window>/`. WF0 no longer reads forcing stores or `prepared_store_dir`.
+- **Staging scope.** Staging writes one source-level coverage record per staged source: requested and verified coverage per variable, plus known upstream gaps. Readers report a named source, variable, date or cell deficit from it. Staging writes to a working location and renames into place. Versioned generations with a reader-visible switch and previous-generation retention go to a follow-up task.
+
 ## Work
 
 1. **Establish a pinned baseline and check source requirements.** Record the baseline toolbox commit, effective configuration, catalog, source and geometry hashes or version records, periods and runtime. Capture both Wflow forcing sets, including their fields actually passed to the model and the CHIRPS orography. Derive required source, variables, dates and static fields from each enabled workflow and recipe. Include acquisition halo, interval-end edge stamps and any applicable warm-up window. Use the [staging YAML](../../../dev/scripts/staging/stage_data.yml), [catalog and cache conventions](../../reference/toolbox-data-catalogs-and-caches.md) and [toolbox architecture](../../reference/toolbox-architecture.md).
