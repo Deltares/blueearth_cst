@@ -172,7 +172,7 @@ def slugify_window(start, end) -> str:
 
     Builds the dataset-store key component for the wf3 historical-climate store
     (dev/records/milestones/p31/experiment-structure-design.md §4/§4c/§4d). The store dir is
-    ``data/climate/historical/<clim_source>_<start>_<end>/`` where
+    ``models/hydrology/source_forcing/<clim_source>_<start>_<end>/`` where
     ``<start>``/``<end>`` are this function's output. The window endpoints are ISO
     ``YYYY-MM-DDTHH:MM:SS``; ``:`` is illegal in Windows paths, so time-of-day and
     separators are stripped to ``YYYYMMDD``.
@@ -416,9 +416,10 @@ def climate_store_rule(
     forcing=None,
     prepared_store_dir=None,
     forcing_name=None,
-    namespace="historical",
+    namespace="source_forcing",
 ) -> ClimateStoreRule:
-    """Build the one producer contract for ``data/climate/historical/<key>/``
+    """Build the one producer contract for a forcing store,
+    ``models/hydrology/source_forcing/<key>/``
     (R07 B1), or for a WF0 analysis extract (``analysis_store_rule``).
 
     ONE rule definition, declared in ``build_model.smk`` (rule 1.03) and
@@ -444,7 +445,7 @@ def climate_store_rule(
     ----------
     project_dir : str
         ``project.project_dir``; the store lands under
-        ``<project_dir>/data/climate/historical/``.
+        ``<project_dir>/models/hydrology/source_forcing/``.
     model_region : str | Mapping
         ``shared.basin.region`` — the hydromt region specification (usually a
         Python-dict-literal string). Carried in ``params``, never resolved here.
@@ -492,9 +493,10 @@ def climate_store_rule(
         changes the source's extraction: the store folder is then
         ``<source>_<window>_<name>`` (``layout_paths.historical_store_key``),
         readable and digest-free. Never in params, so it decides no rerun.
-    namespace : {"historical", "analysis"}, optional
-        The folder under ``data/climate/``: ``historical`` for forcing stores,
-        ``analysis`` for WF0's source-specific extracts. Only the output paths
+    namespace : {"source_forcing", "analysis"}, optional
+        ``source_forcing`` for forcing stores under
+        ``models/hydrology/source_forcing/``, ``analysis`` for the source
+        extracts under ``data/climate/analysis/`` (``layout_paths``). Only the output paths
         change; the job, its record and its params are the same.
 
     Returns
@@ -558,15 +560,18 @@ def climate_store_rule(
         forcing_name=forcing_name if changed_extraction else None,
         external=prepared_store_dir is not None,
     )
-    # R9 P2 commit 2: the store moves under `data/climate/`, and the KEY IS
+    # R9 P2 commit 2 moved the store under `data/climate/`, and t069 moved
+    # forcing stores to `models/hydrology/source_forcing/`; the KEY IS
     # RETAINED. `<clim_source>_<window>` is a cache key, not multi-window
     # support (R9 design Finding 3): two experiments sharing a source and a
     # window must still resolve to the same directory and reuse the extraction,
     # so the path stays EXPERIMENT-INVARIANT across the move. That invariant is
     # this commit's, and it is why the key survives the relocation unchanged.
-    if namespace not in CLIMATE_STORE_NAMESPACES:
+    from blueearth_cst.shared.layout_paths import CLIMATE_STORE_DIRS
+
+    if namespace not in CLIMATE_STORE_DIRS:
         raise ValueError(f"climate_store_rule: unknown namespace {namespace!r}")
-    store_dir = f"{project_dir}/data/climate/{namespace}/{store_key}"
+    store_dir = f"{project_dir}/{CLIMATE_STORE_DIRS[namespace]}/{store_key}"
 
     outputs = {
         "climate_nc": f"{store_dir}/extract_historical.nc",
@@ -635,11 +640,6 @@ def climate_store_rule(
         outputs=outputs,
         params=params,
     )
-
-
-#: Folders under ``data/climate/`` holding store-job extracts: prepared forcing
-#: and WF0's analysis extracts. Reuse never crosses them (``data_reuse``).
-CLIMATE_STORE_NAMESPACES = ("historical", "analysis")
 
 
 def analysis_store_rule(

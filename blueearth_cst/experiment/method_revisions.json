@@ -59,7 +59,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "f1c411bfd977ea18095356fd5126d6ce9982461f7c39cc51fa615464341bb6dd",
+      "closure_sha256": "7d6a0eba5a12c0c7fb443ecd56e461b5bba61b533f0f58090599a3f8d1c2269f",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -75,7 +75,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "0cef4618319bd5ac1e7935d60a60f06da59ff84195c59d535e00fb720027845e"
+          "sha256": "36786fe582e0732b9ff2414ec893b0dfacc11105747191d924d8645fd5970a21"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -91,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/climate_window.py",
-          "sha256": "20d29224c36859e3ce372d2a37127d2c274fb94effc75edd08deee032775c16f"
+          "sha256": "108351d2dc4cb69bab98d148701210fa8cb6c8769ea6d38758011d82b02f8fee"
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "62d932fab00054009fb367f67b20bdf934a6d932c1449843dcdf52ccac802319"
+          "sha256": "e3748cb455b03a43ecf35def8d689766b0436aa1cee36e4420e0a759d4cce3ef"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -118,6 +118,10 @@
           "sha256": "aebf0b5ecc4063cf0c2b1ab294aa323b6bf3920ee770798bff80c16297ab833f"
         },
         {
+          "path": "blueearth_cst/shared/layout_paths.py",
+          "sha256": "b19d5f52f18c1121afc1ce09633f431f5e11c56aff4fb0ee692ab895192804be"
+        },
+        {
           "path": "blueearth_cst/spatial/__init__.py",
           "sha256": "4ac3287de55e9a8cbf05b19bb1d0ae40951f2f0be2b0b485b43528496beccaaa"
         },
@@ -128,12 +132,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Read day-chunked sources in 365-day time chunks (t069 S3); decoded output identical, measured on Gabon-Ntoum CHIRPS"
+        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths and comments only, values unchanged"
       },
       "revision": 3
     },
     "indicator-set": {
-      "closure_sha256": "9573663099e7d21abe4af6897b490d7e87e15a3b4c5fad0c57366934a2ab47fd",
+      "closure_sha256": "b28cfa732819176da777fb35ce0bf915143c46a1bba59e49887561a911eaf41b",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -357,7 +361,7 @@
         },
         {
           "path": "blueearth_cst/shared/model_registry.py",
-          "sha256": "e44ea7fa8b023410c61587274c6721fe81203284f04986c779b70973e3e00a91"
+          "sha256": "fdc77f6d511355de870d1dc54fe1cfed32cc59cb91f2ac0ba6bccff6224f45ca"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -394,12 +398,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Delta date correction changes producer inputs without changing indicator computation"
+        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "b4bf988888df9b69d51cbe290f4bbded1a2a6bc1a7f5fe5cc6b1196c300b240a",
+      "closure_sha256": "7e47c92d3efcbbf8fcdbd8ad38f4c16281962f76c10479774fbe9e2667b386be",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -475,7 +479,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "219996abad0500e96f31139d9c1a005516cebf133cf3cadd9cea6ad3b956fbd0"
+          "sha256": "b19d5f52f18c1121afc1ce09633f431f5e11c56aff4fb0ee692ab895192804be"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -483,7 +487,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "215bed338631ed1bc0f90069df611c4ee66d92f3b179a1bb69c922d0660dc4ad"
+          "sha256": "f9332ba82690e9fb46d14060f1fddec7169c6e5bbc18e25a3eb55671e9c4814d"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -508,12 +512,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Separate WF0 analysis extracts from forcing stores (t069): output namespace, reuse roots and layout paths; extracted values unchanged"
+        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "5cf56f820d37794e36577ff463e60312d4dd74a7005294be03c49644eba26329",
+      "closure_sha256": "5b90a7536c626c2e736970d3cadda5333c641530039d77b629cc7e9958b8fb01",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -641,7 +645,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "219996abad0500e96f31139d9c1a005516cebf133cf3cadd9cea6ad3b956fbd0"
+          "sha256": "b19d5f52f18c1121afc1ce09633f431f5e11c56aff4fb0ee692ab895192804be"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -678,7 +682,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Separate WF0 analysis extracts from forcing stores (t069): output namespace, reuse roots and layout paths; extracted values unchanged"
+        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
       },
       "revision": 1
     }

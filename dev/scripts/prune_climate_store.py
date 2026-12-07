@@ -7,14 +7,17 @@ different artifact class in a different tree with a different key, so it gets
 its own script rather than a second mode in that one.
 
 **Why orphans happen here.**
-``data/climate/historical/<source>_<start>_<end>[_<forcing set>][_external]/``
+``models/hydrology/source_forcing/<source>_<start>_<end>[_<forcing set>][_external]/``
 (forcing stores) and ``data/climate/analysis/<source>_<start>_<end>/`` (WF0's
 analysis extracts) are readable cache keys, not multi-window support (R09 design
 Finding 3, `dev/records/milestones/r09/migration_project-tree.md`): every forcing
 set sharing a source's default extraction and the window reuses one store.
 Changing ``climate.window``, dropping a forcing set or a dataset mints no key for
 the old folder and strands it, as does the t069 move of WF0's extracts and
-products out of ``historical/``. A store job replaces a changed store at the same
+products out of ``data/climate/historical/`` and of forcing stores to
+``models/hydrology/source_forcing/``: every store left in the old folder is
+reported. A store job slices a retained store from the old folder before
+reading the source again, so prune it after the workflows have run once. A store job replaces a changed store at the same
 name and removes its forcing set's pre-t055 digest-named folder itself; Snakemake
 cannot clean a directory it no longer declares.
 
@@ -50,7 +53,12 @@ from blueearth_cst.shared.config_composition import (  # noqa: E402
     load_composed_config,
 )
 from blueearth_cst.shared.data_reuse import RECORD_RELPATH  # noqa: E402
-from blueearth_cst.shared.layout_paths import historical_store_key  # noqa: E402
+from blueearth_cst.shared.layout_paths import (  # noqa: E402
+    ANALYSIS_DIR,
+    LEGACY_SOURCE_FORCING_DIR,
+    SOURCE_FORCING_DIR,
+    historical_store_key,
+)
 from blueearth_cst.shared.named_forcing_producers import (  # noqa: E402
     store_key_owners,
 )
@@ -59,9 +67,11 @@ from blueearth_cst.shared.snake_utils import (  # noqa: E402
     slugify_window,
 )
 
-#: The forcing-store and analysis-extract roots, project-root-relative.
-STORE_ROOT = "data/climate/historical"
-ANALYSIS_ROOT = "data/climate/analysis"
+#: The forcing-store and analysis-extract roots, project-root-relative. Forcing
+#: stores left in the pre-t069 folder are never active.
+STORE_ROOT = SOURCE_FORCING_DIR
+ANALYSIS_ROOT = ANALYSIS_DIR
+LEGACY_ROOT = LEGACY_SOURCE_FORCING_DIR
 
 
 def active_store_keys(config: dict) -> dict[str, set[str]]:
@@ -85,6 +95,7 @@ def active_store_keys(config: dict) -> dict[str, set[str]]:
             historical_store_key(source, window)
             for source in climate.get("sources") or ()
         },
+        LEGACY_ROOT: set(),
     }
 
 

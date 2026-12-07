@@ -38,8 +38,8 @@ def _config(project_dir, source="era5", start=2000, end=2020):
     }
 
 
-def _store(project_dir, key, payload=b"x" * 32):
-    d = project_dir / pcs.STORE_ROOT / key
+def _store(project_dir, key, payload=b"x" * 32, root=pcs.STORE_ROOT):
+    d = project_dir / root / key
     d.mkdir(parents=True, exist_ok=True)
     (d / "extract_historical.nc").write_bytes(payload)
     return d
@@ -54,7 +54,11 @@ def _write_config(tmp_path, cfg, monkeypatch):
 
 
 def _active(keys=(ACTIVE,), analysis=()):
-    return {pcs.STORE_ROOT: set(keys), pcs.ANALYSIS_ROOT: set(analysis)}
+    return {
+        pcs.STORE_ROOT: set(keys),
+        pcs.ANALYSIS_ROOT: set(analysis),
+        pcs.LEGACY_ROOT: set(),
+    }
 
 
 def test_active_store_keys_match_the_workflow_keys():
@@ -73,8 +77,8 @@ def test_active_store_keys_match_the_workflow_keys():
 def test_every_dataset_has_one_analysis_key_and_no_forcing_key(tmp_path):
     """WF0 extracts each declared dataset under `analysis/` (t069).
 
-    A dataset no forcing set selects has no forcing store, so its pre-t069
-    `historical/` folder, products included, is an orphan.
+    A dataset no forcing set selects has no forcing store, so a forcing-store
+    folder for it is an orphan.
     """
     cfg = _config(tmp_path / "proj")
     cfg["climate"]["sources"] = ["era5", "chirps"]
@@ -122,6 +126,19 @@ def test_the_active_store_is_never_an_orphan(tmp_path):
     assert pcs.find_orphans(proj, _active()) == []
 
 
+def test_every_store_left_in_the_pre_t069_folder_is_an_orphan(tmp_path):
+    """Forcing stores moved to models/hydrology/source_forcing/ (t069).
+
+    A store job slices a retained store from the old folder, after which the
+    old copy serves nothing, whatever its key.
+    """
+    proj = tmp_path / "proj"
+    _store(proj, ACTIVE)
+    old = _store(proj, ACTIVE, root=pcs.LEGACY_ROOT)
+    (proj / pcs.LEGACY_ROOT / "_engine").mkdir()
+    assert pcs.find_orphans(proj, _active()) == [old]
+
+
 def test_missing_store_root_is_not_an_error(tmp_path, capsys, monkeypatch):
     cfg = _write_config(tmp_path, _config(tmp_path / "proj"), monkeypatch)
     assert pcs.main(["--config", str(cfg)]) == 0
@@ -137,7 +154,7 @@ def test_dry_run_is_the_default_and_deletes_nothing(tmp_path, capsys, monkeypatc
 
     assert pcs.main(["--config", str(cfg)]) == 0
     out = capsys.readouterr().out
-    assert "ORPHAN   historical/era5_19900101_20101231/" in out
+    assert "ORPHAN   source_forcing/era5_19900101_20101231/" in out
     assert "DRY RUN" in out
     assert stale.is_dir(), "dry run must not delete"
     assert (stale / "extract_historical.nc").exists()

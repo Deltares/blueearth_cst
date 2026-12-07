@@ -69,9 +69,18 @@ simulations; logs, benchmarks and configuration archives are described in [run r
 
 - **Spatial data (`data/spatial/`).** Basin vectors, reporting-location registry, thematic maps and
   the spatial catalog.
-- **Historical climate (`data/climate/historical/`).** The forcing stores of the selected forcing sets.
-  The shared map reference and its per-source extracts are under `data/climate/analysis/`, shared with
-  historical climate analysis.
+- **Forcing stores (`models/hydrology/source_forcing/`).** One folder per forcing set's recipe:
+  historical climate on the source grid over the climate window, read by forcing preparation,
+  scenario generation and simulation. The Wflow forcing built from it, on the model grid over the
+  simulation window, is in each model's `historical/<forcing set>/forcing/`. The shared map reference
+  and the per-source extracts are under `data/climate/analysis/`, shared with historical climate
+  analysis. Before this layout, forcing stores were kept under `data/climate/historical/`. A project
+  from before the change slices its stores into the new folder on the next run, without reading the
+  datasets again, and then rebuilds its Wflow forcing and reruns its historical simulation once,
+  because the forcing's input moved; the forcing and its results are unchanged. Scenario sets
+  created since 2026-11-29 keep being reused. An older scenario set is generated again, because its
+  identity includes the store's folder. Run `dev/scripts/prune_climate_store.py` afterwards to list
+  the old folders.
 - **Basin model (`models/hydrology/wflow/`; the folder is `model.name`, see
   [one model per folder](#model-versions)).** Model maps in `staticmaps.nc`, settings in
   `wflow_sbm.toml`, geometries and the HydroMT build configuration files used to build the model.

@@ -152,7 +152,7 @@ def test_v3_capture_derives_baseline_pending_and_indexes(tmp_path, monkeypatch):
     from tests.test_delta_wf2 import era5_historical
 
     path, root = v3_project(tmp_path, monkeypatch)
-    store = root / "data/climate/historical/era5_19800101_20101231"
+    store = root / "models/hydrology/source_forcing/era5_19800101_20101231"
     extract = store / "extract_historical.nc"
     with pytest.raises(
         ValueError, match="historical record missing.*extract_historical"
@@ -199,7 +199,7 @@ def test_wf4_default_selects_the_delta_set_of_the_current_settings(
     from tests.test_delta_wf2 import era5_historical
 
     path, root = v3_project(tmp_path, monkeypatch)
-    store = root / "data/climate/historical/era5_19800101_20101231"
+    store = root / "models/hydrology/source_forcing/era5_19800101_20101231"
     store.mkdir(parents=True)
     with pytest.raises(
         GeneratedCollectionUnavailable, match="historical record missing"
@@ -237,7 +237,7 @@ def test_pending_delta_request_is_stable_and_seedless(tmp_path, monkeypatch):
     config = load_composed_config(path, entry="generate_scenarios")
     before = delta_request(config, root)
     assert before["historical"] == {
-        "path": "data/climate/historical/era5_19800101_20101231/extract_historical.nc",
+        "path": "models/hydrology/source_forcing/era5_19800101_20101231/extract_historical.nc",
         "source": "era5",
         "recipe": None,
     }
@@ -313,7 +313,7 @@ def ready_v3(tmp_path, monkeypatch, **kwargs):
     from tests.test_delta_wf2 import era5_historical
 
     path, root = v3_project(tmp_path, monkeypatch, **kwargs)
-    store = root / "data/climate/historical/era5_19800101_20101231"
+    store = root / "models/hydrology/source_forcing/era5_19800101_20101231"
     store.mkdir(parents=True)
     era5_historical().to_netcdf(store / "extract_historical.nc")
     return path, root, store / "extract_historical.nc"

@@ -448,6 +448,32 @@ def validate_request(request: dict, project_root: Path | str) -> dict:
     return request
 
 
+def _relocated_delta_store(request: Any) -> Any:
+    """``request`` with a pre-t069 delta forcing-store path moved to its folder.
+
+    t069 moved forcing stores from ``data/climate/historical/`` to
+    ``models/hydrology/source_forcing/`` under the same key. A retained delta
+    selection names the old folder; the store it binds is the same one.
+    """
+    from blueearth_cst.shared.layout_paths import (
+        LEGACY_SOURCE_FORCING_DIR,
+        SOURCE_FORCING_DIR,
+    )
+
+    try:
+        path = request["selection"]["delta"]["historical"]["path"]
+    except (KeyError, TypeError):
+        return request
+    legacy = f"{LEGACY_SOURCE_FORCING_DIR}/"
+    if not isinstance(path, str) or not path.startswith(legacy):
+        return request
+    moved = copy.deepcopy(request)
+    moved["selection"]["delta"]["historical"]["path"] = (
+        f"{SOURCE_FORCING_DIR}/{path[len(legacy) :]}"
+    )
+    return moved
+
+
 def compare_request(retained: Any, requested: Any) -> None:
     """Refuse the first changed scientific field, preserving JSON types."""
 
@@ -509,6 +535,8 @@ def compare_request(retained: Any, requested: Any) -> None:
             }
 
         retained, requested = current_view(retained), current_view(requested)
+
+    retained = _relocated_delta_store(retained)
 
     def compare(old: Any, new: Any, path: str) -> None:
         if canonical_json_bytes(old) == canonical_json_bytes(new):

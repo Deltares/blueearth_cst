@@ -405,7 +405,7 @@ y axis reads `Exceedance Pr.`. The wet-spell title gives the analysed years.
 - Omit a forcing PNG when it has no eligible values. The workflow owns the plot directory and records omissions in the figure caption inventory. A map with finite cells and an unavailable historical scale still shows those cells with neutral hatching.
 - Model-grid maps retain their footprint and basin mask, coordinate labels, palettes, overlays and
   gauge labels. WF0 source and WF1 forcing maps share
-  `data/climate/historical/_engine/map_reference.json`. The selected source's outer cell edges define
+  `data/climate/analysis/_engine/map_reference.json`. The selected source's outer cell edges define
   the reference frame; historical candidate cells intersecting it define pooled classes. Borrowed
   CHIRPS temperature/PET do not contribute.
 - Native-grid climatology and model-grid forcing maps share the spatial-sheet frame, point key and adapted Positron background. Clip displayed native cells to the basin boundary and draw the background around them. Draw the background outside the model footprint on model-grid forcing maps. Show reporting points and discharge gauges on all three maps and rain gauges on precipitation only.

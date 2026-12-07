@@ -1,7 +1,9 @@
 # Current guidance: dev/reference/toolbox-spatial-foundation.md
 """Extract historical climate data for a given region and time period.
 
-The SINGLE producer of the shared ``data/climate/historical/<key>/`` store.
+The SINGLE producer of the shared forcing stores,
+``models/hydrology/source_forcing/<key>/``, and of the source extracts under
+``data/climate/analysis/<key>/``.
 Declared identically as ``extract_historical_climate`` in ``build_model.smk``
 (1.04) and ``generate_scenarios.smk`` (3.08), and generated per candidate source
 as ``extract_historical_climate_<source>`` by ``analyze_climate.smk`` (0.04) —

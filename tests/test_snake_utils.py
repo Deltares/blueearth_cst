@@ -2308,7 +2308,9 @@ def test_climate_store_rule_key_matches_the_pre_r07_wf3_construction():
     accordingly -- the root moved, the key did not.
     """
     spec = _spec()
-    assert spec.store_dir == "/proj/data/climate/historical/era5_20000101_20201231"
+    assert (
+        spec.store_dir == "/proj/models/hydrology/source_forcing/era5_20000101_20201231"
+    )
     assert spec.store_dir.endswith("/era5_20000101_20201231")
     assert spec.outputs["climate_nc"] == f"{spec.store_dir}/extract_historical.nc"
     # ADR 0003: the polygon is no longer a per-store-key output. It is the one
@@ -5032,16 +5034,16 @@ def test_path_legend_makes_the_project_base_explicit(declare_folders, tmp_path):
     external = tmp_path / "data"
     declare_folders(
         data=external,
-        climate=project / "data" / "climate" / "historical",
+        climate=project / "models" / "hydrology" / "source_forcing",
     )
     rows = dict(cs.run_meta_rows(project, project / "project_config.yml"))
     assert rows["<project>"] == cs.display_root(project)
     assert "config" in rows and "<config>" not in rows
     assert rows["<data>"] == external.as_posix()
-    assert rows["<climate>"] == "<project>/data/climate/historical"
+    assert rows["<climate>"] == "<project>/models/hydrology/source_forcing"
     header = su._log_header_lines(str(project / "logs" / "extract.log"))
     assert f"# <project>: {project.as_posix()}" in header
-    assert "# <climate>: <project>/data/climate/historical" in header
+    assert "# <climate>: <project>/models/hydrology/source_forcing" in header
 
 
 def test_console_target_jobs_are_not_counted_as_work(monkeypatch):

@@ -45,6 +45,11 @@ import pandas as pd
 import yaml
 
 from blueearth_cst.shared.interval_end import window_stamps
+from blueearth_cst.shared.layout_paths import (
+    ANALYSIS_DIR,
+    LEGACY_SOURCE_FORCING_DIR,
+    SOURCE_FORCING_DIR,
+)
 
 #: Environment variable the all-workflow runner sets for ``--reuse-data-from``;
 #: ``os.pathsep``-separated project directories.
@@ -68,10 +73,17 @@ MATCH_FIELDS = (
     "bindings",
 )
 
-#: Below a project directory: forcing stores (``historical``) and WF0's
-#: analysis extracts (``analysis``) are kept, and reused, apart.
-CLIMATE_STORE_DIR = Path("data") / "climate"
-HISTORICAL_STORE_DIR = CLIMATE_STORE_DIR / "historical"
+#: Below a project directory: forcing stores and source extracts are kept, and
+#: reused, apart. A forcing store also searches its pre-t069 folder.
+SOURCE_FORCING_STORE_DIR = Path(SOURCE_FORCING_DIR)
+ANALYSIS_STORE_DIR = Path(ANALYSIS_DIR)
+_SEARCHED_DIRS = {
+    SOURCE_FORCING_STORE_DIR: (
+        SOURCE_FORCING_STORE_DIR,
+        Path(LEGACY_SOURCE_FORCING_DIR),
+    ),
+    ANALYSIS_STORE_DIR: (ANALYSIS_STORE_DIR,),
+}
 
 LEGACY_RECORD_SCHEMA = "climate-store-record/2"
 
@@ -608,9 +620,11 @@ def candidate_stores(
     The job's own store first (Snakemake keeps it, as its outputs are flagged
     ``update()``), then this project's other stores of the source (other
     windows or forcing sets), then those of each reuse source. Only the job's
-    own namespace is searched (``historical`` or ``analysis``), here and in the
+    own kind is searched (forcing store or source extract), here and in the
     reuse sources, so an analysis extract never slices a forcing store and the
-    reverse. Stores are recognized by their record's ``clim_source``, never by
+    reverse. A forcing store also searches the pre-t069 folder
+    ``data/climate/historical/``, so a retained project's store is sliced into
+    the new folder rather than read from source again. Stores are recognized by their record's ``clim_source``, never by
     folder name;
     ``_engine/`` and other folders without a store record are skipped. Called
     at the job's start, it first keeps the own store recoverable
@@ -620,8 +634,24 @@ def candidate_stores(
     _SERVED.clear()
     retain_previous_store(own)
     found = [own] if (own / "extract_historical.nc").is_file() else []
-    namespace = CLIMATE_STORE_DIR / own.parent.name
-    for root in (own.parent, *(Path(s) / namespace for s in sources)):
+    kind = next(
+        (
+            rel
+            for rel in _SEARCHED_DIRS
+            if own.parent.as_posix().endswith(rel.as_posix())
+        ),
+        None,
+    )
+    if kind is None:
+        searched = (own.parent,)
+    else:
+        project = own.parents[len(kind.parts)]
+        searched = (
+            own.parent,
+            *(project / rel for rel in _SEARCHED_DIRS[kind][1:]),
+            *(Path(s) / rel for s in sources for rel in _SEARCHED_DIRS[kind]),
+        )
+    for root in searched:
         if not root.is_dir():
             continue
         for path in sorted(root.iterdir()):
@@ -745,10 +775,17 @@ def covering_stores(
 
 
 def project_label(path: str | os.PathLike) -> str:
-    """``<trial>/<project_dir>`` for a path under a project's ``data/climate``."""
+    """``<trial>/<project_dir>`` for a path under a project's store folders.
+
+    Stores lie under ``data/climate/`` or, for forcing stores since t069,
+    ``models/hydrology/``.
+    """
     parts = Path(path).parts
     for index in range(len(parts) - 2, 0, -1):
-        if parts[index] == "data" and parts[index + 1] == "climate":
+        if (parts[index], parts[index + 1]) in (
+            ("data", "climate"),
+            ("models", "hydrology"),
+        ):
             return "/".join(parts[max(index - 2, 0) : index])
     return Path(path).name
 

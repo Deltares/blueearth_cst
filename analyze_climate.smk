@@ -194,8 +194,8 @@ SPATIAL_UNITS = spatial_units_rule(
 # WF0 analyzes each source from its own extract under
 # `data/climate/analysis/<source>_<window>/` (`analysis_store_rule`, t069): the
 # source's own variables on its native grid, with no forcing recipe, companion
-# source or prepared store. Forcing stores under `data/climate/historical/` are
-# WF1's and WF3's, so this workflow never schedules or reads one, and a CHIRPS
+# source or prepared store. Forcing stores under
+# `models/hydrology/source_forcing/` are WF1's and WF3's, so this workflow never schedules or reads one, and a CHIRPS
 # analysis reads no ERA5. WF1 declares the same extracts for the shared map
 # reference, so whichever workflow runs first extracts.
 #

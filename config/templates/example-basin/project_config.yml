@@ -103,12 +103,12 @@ climate:
     #   orography_source: regional_orography
     #   pet: {mode: direct, source: regional_pet}
 
-    # A store prepared elsewhere (another trial's data/climate/historical/<store>/)
+    # A store prepared elsewhere (another trial's models/hydrology/source_forcing/<store>/)
     # can supply a set's data instead of the catalog; it is checked, not trusted.
     # t043_store:
     #   precip_source: era5
     #   # Use an existing store directory. Input: folder holding extract_historical.nc.
-    #   prepared_store_dir: ../t043/outputs/data/climate/historical/era5_20000101_20161231
+    #   prepared_store_dir: ../t043/outputs/models/hydrology/source_forcing/era5_20000101_20161231
 
   # Drives scenario generation; default for build_model and simulate_system. Choose it
   # after reviewing analyze_climate, which (like analyze_projections) runs without it.

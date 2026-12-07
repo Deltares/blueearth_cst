@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, text_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
 from blueearth_cst.shared.snake_utils import declare_catalog_overlays, ADVANCED_SETTINGS, DEFAULT_JULIA_THREADS, DEFAULT_WFLOW_OUTVARS, catalog_root, checkout_relative_catalogs, checkout_relative_path, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, historical_window_bounds, julia_prefix, listed, patch_psutil_windows_benchmark, region_rule, resolve_simulation_window, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count, warning_modules
+from blueearth_cst.shared.layout_paths import SOURCE_FORCING_DIR
 from blueearth_cst.shared.console_style import defer_warning, install_console_style, open_run_header, RuleRegistry, rule_banner, run_header, run_summary, target_banner, warn_if_project_dir_in_repo
 from blueearth_cst.shared.console_style import format_resolution, header_config_path
 from blueearth_cst.plotting.figure_titles import figure_engine_dir
@@ -409,7 +410,7 @@ if MODEL_ORIGIN == "user_managed":
         RECIPES = {"default": RECIPES[None]}
         RECIPE_STORES = {"default": RECIPE_STORES[None]}
 
-FORCING_CONTENT_RECORD = f"{project_dir}/data/climate/historical/{{store_key}}/_engine/wf1_forcing_content.json"
+FORCING_CONTENT_RECORD = f"{project_dir}/{SOURCE_FORCING_DIR}/{{store_key}}/_engine/wf1_forcing_content.json"
 FORCING_CONTENT_STORES = {
     Path(spec.store_dir).name: spec for spec in RECIPE_STORES.values()
 }
@@ -610,7 +611,7 @@ declare_path_tokens(
     model=basin_dir,
     # The forcing-store ROOT: WF1 builds several forcing sets, and a token
     # naming one store left every other store's paths at full length.
-    climate=f"{project_dir}/data/climate/historical",
+    climate=f"{project_dir}/{SOURCE_FORCING_DIR}",
 )
 declare_project_root(project_dir)
 RULES = RuleRegistry(LOG_PARTS_DIR, BENCH_PARTS_DIR)

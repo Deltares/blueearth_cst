@@ -444,7 +444,8 @@ def test_wf0_writes_only_analysis_extracts(tmp_path):
 
     With CHIRPS as a named forcing set, WF0 used to extract the mixed
     CHIRPS + ERA5 forcing store, as WF1 declared that folder (t014). Since
-    t069 no WF0 rule writes or reads under ``data/climate/historical/``.
+    t069 no WF0 rule writes or reads a forcing store, which now lives under
+    ``models/hydrology/source_forcing/``.
     """
     cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "chirps"])
     cfg["workflows"]["build_model"]["historical_forcings"] = ["era5", "chirps"]
@@ -454,7 +455,9 @@ def test_wf0_writes_only_analysis_extracts(tmp_path):
 
     for rule in wf0.rules:
         for path in (*rule.output, *rule.input):
-            assert "/data/climate/historical/" not in str(path).replace("\\", "/"), (
+            assert "/models/hydrology/source_forcing/" not in str(path).replace(
+                "\\", "/"
+            ), (
                 rule.name,
                 path,
             )
@@ -462,7 +465,7 @@ def test_wf0_writes_only_analysis_extracts(tmp_path):
         extract = str(_wf0_rule(wf0, source).output.climate_nc).replace("\\", "/")
         assert f"/data/climate/analysis/{source}_" in extract
     forcing = str(wf1.get_rule(f"{RULE_NAME}_chirps").output.climate_nc)
-    assert "/data/climate/historical/chirps_" in forcing.replace("\\", "/")
+    assert "/models/hydrology/source_forcing/chirps_" in forcing.replace("\\", "/")
 
 
 @pytest.mark.workflow_contract
@@ -768,7 +771,7 @@ def test_only_a_relaxed_store_carries_the_flag():
     )
     assert spec.params["enforce_min_years"] is False
     # Everything else is unchanged -- the flag is not a second store key.
-    assert "/data/climate/historical/chirps_20000101_20201231" in spec.store_dir
+    assert "/models/hydrology/source_forcing/chirps_20000101_20201231" in spec.store_dir
 
 
 @pytest.mark.workflow_contract
