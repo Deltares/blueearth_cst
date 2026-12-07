@@ -146,12 +146,18 @@ def _write_once(path: Path, data: bytes) -> None:
 
 
 def stage_shared_dependency(
-    project_root: Path, dependency_id: str, source: Path, *, catalog: bool = False
+    project_root: Path,
+    dependency_id: str,
+    source: Path,
+    *,
+    catalog: bool = False,
+    write: bool = True,
 ) -> Path:
     """Stage one immutable dependency at its cross-workflow canonical path.
 
     A ``catalog`` is staged through ``anchored_catalog_bytes``, so its relative
-    locators keep resolving against the authored file's directory.
+    locators keep resolving against the authored file's directory. Without
+    ``write`` only the path is returned.
     """
     source = Path(source).resolve(strict=True)
     data = source.read_bytes()
@@ -171,7 +177,8 @@ def stage_shared_dependency(
         / digest
         / f"{dependency_id}{suffix}"
     )
-    _write_once(destination, data)
+    if write:
+        _write_once(destination, data)
     return destination
 
 
@@ -381,11 +388,17 @@ def prepare_workflow(
     overrides: Mapping[str, Any] | None = None,
     entry_point: str = "scripts/run_workflow.py",
     invocation_id: str | None = None,
-) -> tuple[Path, Path]:
+    plan_only: bool = False,
+) -> tuple[Path, Path] | Path | None:
     """Capture, stage, and publish one exact WF0--WF2 archive.
 
     Returns the generated execution project config and launch context path.
     P3 can call this with its child command/id without changing capture logic.
+
+    ``plan_only`` writes nothing: it returns the execution project config a
+    real launch would use when an earlier launch already staged it, else
+    ``None``. A dry run plans against that config, so its catalog paths and
+    params are the ones a real run passes and its rerun verdicts agree (t069).
     """
     if workflow not in WORKFLOWS:
         raise ValueError(f"unsupported capture workflow: {workflow}")
@@ -393,7 +406,7 @@ def prepare_workflow(
     project_root = Path(project_root).resolve()
     existing = project_root / "config" / workflow
     previous = None
-    if existing.exists():
+    if existing.exists() and not plan_only:
         try:
             previous = read_archive(project_root, workflow, f"config/{workflow}")
             retain_archive(project_root, existing)
@@ -467,6 +480,7 @@ def prepare_workflow(
                 dependency_dir,
                 source.original_path,
                 catalog="catalog" in source.role,
+                write=not plan_only,
             )
         else:
             destination = (
@@ -479,7 +493,8 @@ def prepare_workflow(
                     else "projection_catalog.yml"
                 )
             )
-            _write_once(destination, pair_data[source.id])
+            if not plan_only:
+                _write_once(destination, pair_data[source.id])
         generated_paths.append((f"execution_{source.id}", destination))
         replacements[source.original_path] = destination
     workflow_source = next(
@@ -563,6 +578,10 @@ def prepare_workflow(
     stage = (
         project_root / "config" / "_engine" / "execution_configs" / workflow / digest
     )
+    if plan_only:
+        # Content-addressed: an existing file at this path holds these bytes.
+        staged = stage / "project.yml"
+        return staged if staged.is_file() else None
     if workflow_source is not None:
         execution_workflow = stage / "workflow.yml"
         _write_once(
@@ -650,6 +669,27 @@ def prepare_workflow(
         ).encode("utf-8"),
     )
     return execution_project, context
+
+
+def dry_run_execution_config(
+    workflow: str, project_config: Path, project_root: Path
+) -> Path | None:
+    """The staged config a real launch would execute, or ``None``; writes nothing.
+
+    Capture failures leave the dry run on the authored config, as before.
+    """
+    try:
+        staged = prepare_workflow(
+            workflow,
+            project_config,
+            project_root,
+            command=(),
+            targets=(),
+            plan_only=True,
+        )
+    except Exception:  # noqa: BLE001 -- a dry run never fails over its plan
+        return None
+    return staged if isinstance(staged, Path) else None
 
 
 #: Snakemake options under which no rule body runs and nothing scientific is
@@ -836,15 +876,18 @@ def _run_workflow_started(
     command.extend(forwarded)
     with archive_lock(Path(project_root).resolve(), "project-execution"):
         if dry_run:
-            # Dry-runs do not publish creator archives. They may parse the raw
-            # config for diagnostics, and do not claim exact source capture.
+            # Dry-runs do not publish creator archives. They plan against the
+            # config a real run would execute when one staged it already, so
+            # catalog paths and params match; otherwise against the authored one.
             from blueearth_cst.shared.windows_job import run_project_child
 
+            environment = {**os.environ, **execution_outputs.environment(path, record)}
+            staged = dry_run_execution_config(workflow, project_config, project_root)
+            if staged is not None:
+                command[command.index("--configfile") + 1] = str(staged)
+                environment[CATALOG_OVERLAYS_AUTHORED_ENV] = json.dumps(overlays)
             result = run_project_child(
-                command,
-                cwd=runtime_dir,
-                env={**os.environ, **execution_outputs.environment(path, record)},
-                writing=False,
+                command, cwd=runtime_dir, env=environment, writing=False
             )
             invocation_history.finish(path, record, exit_code=result)
             return result

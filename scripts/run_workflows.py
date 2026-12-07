@@ -2172,6 +2172,28 @@ def _run_owned(
                             CATALOG_OVERLAYS_AUTHORED_ENV: json.dumps(overlays),
                         }
                         workflow["command"] = sanitize_argv(cmd)
+                    elif manifest["dry_run"] and name in {
+                        "analyze_climate",
+                        "build_model",
+                        "analyze_projections",
+                    }:
+                        # A dry run plans against the config a real run would
+                        # execute when one staged it already (t069).
+                        from blueearth_cst.shared.workflow_archive_launch import (
+                            dry_run_execution_config,
+                        )
+
+                        staged = dry_run_execution_config(
+                            name, Path(config_path), project_dir
+                        )
+                        if staged is not None:
+                            cmd[cmd.index("--configfile") + 1] = str(staged)
+                            env_for_child = {
+                                **env_for_child,
+                                CATALOG_OVERLAYS_AUTHORED_ENV: json.dumps(
+                                    declare_authored_catalog_overlays(config_path)
+                                ),
+                            }
                     child_path, child_record = invocation_history.start(
                         project_dir,
                         workflow=name,

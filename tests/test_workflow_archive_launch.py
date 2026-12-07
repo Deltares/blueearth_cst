@@ -669,3 +669,39 @@ def test_a_relative_catalog_root_is_refused(tmp_path):
         launch.stage_shared_dependency(
             tmp_path / "project", "project_catalog_0", catalog, catalog=True
         )
+
+
+def test_a_dry_run_plans_against_the_config_a_real_launch_staged(tmp_path):
+    """Dry runs and real runs pass the same configfile and catalog paths (t069).
+
+    Planned against the authored config, a dry run saw other catalog paths in
+    the rule params than the real run recorded, and reported reruns that a
+    real run would not do. The plan writes nothing.
+    """
+    root = tmp_path / "output"
+    catalog = tmp_path / "catalog.yml"
+    catalog.write_text("meta:\n  version: v1\n", encoding="utf-8")
+    project = {
+        "schema_version": 3,
+        "project": {"project_dir": str(root), "catalog": [str(catalog)]},
+        "basin": {"region": "{'subbasin': [1, 2]}"},
+        "climate": {"forcings": {"era5": {"precip_source": "era5"}}},
+        "model": {"outvars": ["river discharge"]},
+        "workflows": {"build_model": {"enabled": True, "config_path": "workflow.yml"}},
+    }
+    (tmp_path / "workflow.yml").write_text("{}\n", encoding="utf-8")
+    source = tmp_path / "project.yml"
+    source.write_text(yaml.safe_dump(project), encoding="utf-8")
+
+    assert launch.dry_run_execution_config("build_model", source, root) is None
+    assert not (root / "config").exists()
+
+    execution, _ = prepare_workflow(
+        "build_model", source, root, command=["snakemake", "all"], targets=["all"]
+    )
+    before = sorted(p for p in (root / "config").rglob("*"))
+    assert launch.dry_run_execution_config("build_model", source, root) == execution
+    assert sorted(p for p in (root / "config").rglob("*")) == before
+
+    catalog.write_text("meta:\n  version: v2\n", encoding="utf-8")
+    assert launch.dry_run_execution_config("build_model", source, root) is None
