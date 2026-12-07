@@ -331,7 +331,10 @@ def _read_source(data_catalog, source, *, requested, **kwargs):
         data_catalog, source, *kwargs.get("time_range", requested)
     )
     try:
-        return data_catalog.get_rasterdataset(source, **kwargs)
+        data = data_catalog.get_rasterdataset(source, **kwargs)
+        if _group_day_chunks(data_catalog, source, data):
+            data = data_catalog.get_rasterdataset(source, **kwargs)
+        return data
     except NoDataException as exc:
         raise ValueError(
             f"{source!r} has no data at all inside "
@@ -342,6 +345,33 @@ def _read_source(data_catalog, source, *, requested, **kwargs):
             f"extract. Check that the source is staged for this basin, and that "
             f"shared.historical_window names years it covers. ({exc})"
         ) from exc
+
+
+#: Days per dask time chunk for a source stored one day per chunk (t069).
+_DAY_CHUNK_GROUP = 365
+
+
+def _group_day_chunks(data_catalog, source, data) -> bool:
+    """Regroup a day-chunked ``source`` to ``_DAY_CHUNK_GROUP`` days; True if done.
+
+    ``_align_chunks_to_store`` makes the dask chunk the disk chunk. CHIRPS
+    stores one day per chunk, so 41 years became about 15 000 dask chunks, each
+    carried through HydroMT's adapter and clip on the synchronous scheduler.
+    Measured 2026-12-07 on the staged Gabon-Ntoum files, 1981–2021, three
+    alternating runs each: 315–331 s with day chunks, 3.6–3.9 s with 365-day
+    chunks, identical decoded output, peak memory 620 -> 418 MB
+    (``dev/tasks/t069``). Only the time axis is grouped: dimensions the chunk
+    mapping leaves out keep their encoded size, so no extra disk chunk is read,
+    local or remote. A source with longer time chunks, such as the ERA5 zarr,
+    keeps its read.
+    """
+    sizes = (getattr(data, "chunksizes", None) or {}).get("time", ())
+    if len(sizes) < 2 or max(sizes) != 1 or not data_catalog.contains_source(source):
+        return False
+    grouped = data_catalog.get_source(source).model_copy(deep=True)
+    grouped.driver.options.chunks = {"time": _DAY_CHUNK_GROUP}
+    data_catalog.add_source(source, grouped)
+    return True
 
 
 def _align_chunks_to_store(data_catalog, sources):

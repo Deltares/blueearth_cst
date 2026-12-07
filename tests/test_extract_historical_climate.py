@@ -524,6 +524,57 @@ def test_aligning_chunks_keeps_each_catalogs_root(tmp_path):
     assert not aligned.contains_source("absent")
 
 
+@pytest.mark.parametrize("time_chunk, grouped", [(1, True), (30, False)])
+def test_day_chunked_sources_are_read_in_365_day_chunks(tmp_path, time_chunk, grouped):
+    """Only a one-day time chunk is regrouped; spatial chunks stay encoded (t069).
+
+    Real hydromt over two yearly netCDFs stored at ``(time_chunk, 4, 5)``.
+    """
+    import hydromt as real_hydromt
+    import pandas as pd
+    import xarray as xr
+
+    for year in (2001, 2002):
+        time = pd.date_range(f"{year}-01-01", f"{year}-12-31")
+        xr.Dataset(
+            {"precip": (("time", "lat", "lon"), np.ones((time.size, 8, 10), "f4"))},
+            coords={
+                "time": time,
+                "lat": np.linspace(0.0, 0.35, 8),
+                "lon": np.linspace(9.0, 9.45, 10),
+            },
+        ).to_netcdf(
+            tmp_path / f"p_{year}.nc",
+            encoding={"precip": {"chunksizes": (time_chunk, 4, 5)}},
+        )
+    catalog_path = tmp_path / "catalog.yml"
+    catalog_path.write_text(
+        "src:\n  data_type: RasterDataset\n  uri: p_{year}.nc\n"
+        "  driver:\n    name: raster_xarray\n"
+        "    options:\n      combine: by_coords\n"
+        "  metadata:\n    crs: 4326\n",
+        encoding="utf-8",
+    )
+    catalog = ehc._align_chunks_to_store(
+        real_hydromt.DataCatalog(data_libs=[str(catalog_path)]), ["src"]
+    )
+
+    data = ehc._read_source(
+        catalog,
+        "src",
+        requested=("2001-01-01", "2002-12-31"),
+        time_range=("2001-01-01", "2002-12-31"),
+    )
+
+    sizes = data.chunksizes
+    if grouped:
+        assert max(sizes["time"]) == 365
+        assert catalog.get_source("src").driver.options.chunks == {"time": 365}
+    else:
+        assert max(sizes["time"]) == time_chunk
+    assert set(sizes["lat"]) == {4} and set(sizes["lon"]) == {5}
+
+
 def test_chirps_global_branch_requests_precip_only_from_chirps(
     tmp_path, fake_chirps_catalog
 ):
