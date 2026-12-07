@@ -210,7 +210,9 @@ def test_raster_glob_workers_are_bounded_and_configurable() -> None:
     assert stage_data._raster_glob_workers({}, file_count=2) == 1
 
 
-def test_netcdf_glob_type_dispatches_to_netcdf_glob_stager(monkeypatch) -> None:
+def test_netcdf_glob_type_dispatches_to_netcdf_glob_stager(
+    monkeypatch, tmp_path
+) -> None:
     # A `netcdf_glob` entry must route to `_stage_netcdf_glob` (the per-file
     # xarray path) and NOT fall through to the SUBSETTERS unknown-type failure.
     calls = []
@@ -227,7 +229,9 @@ def test_netcdf_glob_type_dispatches_to_netcdf_glob_stager(monkeypatch) -> None:
         "type": "netcdf_glob",
         "path": "meteo/chirps_africa_daily_v2.0",
     }
-    stage_data._stage_dataset(entry, Path("/src"), Path("/dst"), (0, 0, 1, 1), report)
+    stage_data._stage_dataset(
+        entry, tmp_path / "src", tmp_path / "dst", (0, 0, 1, 1), report
+    )
 
     assert len(calls) == 1
     name, src, dst = calls[0]
@@ -520,3 +524,119 @@ def test_netcdf_glob_units_never_overlap(tmp_path, monkeypatch):
         )
     assert [status for status, _ in results] == [stage_data.WRITTEN] * 8
     assert peak[0] == 1
+
+
+# --- t069: coverage records ----------------------------------------------------
+
+
+def _chirps_year(
+    path: Path, year: int, lats=(0.025, 0.075), lons=(9.025, 9.075, 9.125)
+):
+    import pandas as pd
+    import xarray as xr
+
+    time = pd.date_range(f"{year}-01-01", f"{year}-12-31")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    xr.Dataset(
+        {
+            "precipitation": (
+                ("time", "lat", "lon"),
+                np.ones((time.size, len(lats), len(lons)), "f4"),
+            )
+        },
+        coords={"time": time, "lat": list(lats), "lon": list(lons)},
+    ).to_netcdf(path)
+
+
+def test_a_coverage_record_describes_what_a_glob_holds(tmp_path):
+    from blueearth_cst.shared import stage_coverage
+
+    dst = tmp_path / "chirps"
+    for year in (2001, 2003):
+        _chirps_year(dst / f"CHIRPS_rainfall_{year}.nc", year)
+    entry = {
+        "name": "chirps",
+        "type": "netcdf_glob",
+        "path": "chirps",
+        "time_range": ["2001-01-01", "2003-12-31"],
+    }
+
+    record = stage_coverage.write_record(entry, dst, (9.0, 0.0, 9.2, 0.2))
+
+    assert stage_coverage.read_record(dst, "netcdf_glob") == record
+    assert record["state"] == "complete"
+    assert record["staged"]["variables"] == {
+        "precipitation": ["2001-01-01", "2003-12-31"]
+    }
+    assert record["staged"]["cell_edges"] == pytest.approx([9.0, 0.0, 9.15, 0.1])
+    assert record["gaps"] == [
+        {"start": "2002-01-01", "end": "2002-12-31", "reason": "no staged file"}
+    ]
+    assert record["requested"]["time_range"] == ["2001-01-01", "2003-12-31"]
+    assert record["upstream"] is None
+
+
+def test_staging_publishes_the_record_last_and_with_the_upstream_extent(tmp_path):
+    from blueearth_cst.shared import stage_coverage
+
+    src_root, dst_root = tmp_path / "src", tmp_path / "dst"
+    for year in (2000, 2001, 2002):
+        _chirps_year(src_root / "chirps" / f"CHIRPS_rainfall_{year}.nc", year)
+    entry = {
+        "name": "chirps",
+        "type": "netcdf_glob",
+        "path": "chirps",
+        "time_range": ["2001-01-01", "2002-12-31"],
+    }
+    report = stage_data.RunReport()
+
+    stage_data._stage_dataset(entry, src_root, dst_root, (9.0, 0.0, 9.2, 0.2), report)
+
+    record = stage_coverage.read_record(dst_root / "chirps", "netcdf_glob")
+    assert record["state"] == "complete"
+    assert record["staged"]["variables"]["precipitation"] == [
+        "2001-01-01",
+        "2002-12-31",
+    ]
+    assert record["upstream"] == {"time": ["2000-01-01", "2002-12-31"]}
+    assert not list((dst_root / "chirps").glob("*.tmp"))
+
+
+def test_a_failed_entry_leaves_its_dataset_marked_in_progress(tmp_path, monkeypatch):
+    from blueearth_cst.shared import stage_coverage
+
+    def fail(entry, name, src, dst, bbox, report):
+        dst.mkdir(parents=True, exist_ok=True)
+        report.record(stage_data.FAILED, name, "boom", 0)
+
+    monkeypatch.setattr(stage_data, "_stage_netcdf_glob", fail)
+    entry = {"name": "chirps", "type": "netcdf_glob", "path": "chirps"}
+    stage_data._stage_dataset(
+        entry, tmp_path / "src", tmp_path / "dst", (0, 0, 1, 1), stage_data.RunReport()
+    )
+
+    record = stage_coverage.read_record(tmp_path / "dst" / "chirps", "netcdf_glob")
+    assert record["state"] == "in_progress"
+
+
+def test_records_are_written_for_staged_data_without_the_source_root(tmp_path):
+    """`--record-only` reads the staged files only; a known upstream extent stays."""
+    from blueearth_cst.shared import stage_coverage
+
+    dst = tmp_path / "dst" / "chirps"
+    _chirps_year(dst / "CHIRPS_rainfall_2001.nc", 2001)
+    entry = {"name": "chirps", "type": "netcdf_glob", "path": "chirps"}
+    stage_coverage.write_record(
+        entry, dst, (0, 0, 1, 1), {"time": ["1981-01-01", "2023-12-31"]}
+    )
+    cfg = {
+        "source_root": str(tmp_path / "offline"),
+        "target_root": str(tmp_path / "dst"),
+        "bbox": [9.0, 0.0, 9.2, 0.2],
+        "datasets": [entry, {"name": "dem", "type": "raster", "path": "dem.tif"}],
+    }
+
+    assert stage_data.record_only(cfg) == 1
+    record = stage_coverage.read_record(dst, "netcdf_glob")
+    assert record["upstream"] == {"time": ["1981-01-01", "2023-12-31"]}
+    assert record["requested"]["bbox"] == [9.0, 0.0, 9.2, 0.2]

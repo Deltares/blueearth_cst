@@ -94,7 +94,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from dev.scripts.console import (
+from blueearth_cst.shared import stage_coverage  # noqa: E402
+from dev.scripts.console import (  # noqa: E402
     banner,
     bold,
     cyan,
@@ -1717,12 +1718,20 @@ def _stage_dataset(
     src, dst = source_root / rel, target_root / rel
     print(f"  {cyan(glyph('▸'))} {bold(name)}")
 
-    if kind == "raster_glob":
-        _stage_raster_glob(entry, name, src, dst, bbox, report)
+    if kind in stage_coverage.TIME_TYPES:
+        # The dataset's coverage record says what readers may rely on. It is
+        # marked in progress before staging changes anything and written
+        # complete last, only when every output of the entry staged (t069).
+        failed_before = sum(1 for status, *_ in report.results if status == FAILED)
+        stage_coverage.mark_in_progress(entry, dst)
+        upstream = _stage_time_dataset(entry, name, kind, src, dst, bbox, report)
+        failed = sum(1 for status, *_ in report.results if status == FAILED)
+        if failed == failed_before and dst.exists():
+            stage_coverage.write_record(entry, dst, bbox, upstream)
         return
 
-    if kind == "netcdf_glob":
-        _stage_netcdf_glob(entry, name, src, dst, bbox, report)
+    if kind == "raster_glob":
+        _stage_raster_glob(entry, name, src, dst, bbox, report)
         return
 
     fn = SUBSETTERS.get(kind)
@@ -1731,32 +1740,80 @@ def _stage_dataset(
         return
     extra = {k: entry[k] for k in EXTRA_KEYS.get(kind, ()) if k in entry}
 
-    # zarr/netcdf: open the source once, reuse it for the describe block and
-    # the subset, then close it.  An open failure is fatal for this dataset
-    # (the subset can't run either), so record a FAILED entry and return; a
-    # describe-only error is swallowed inside `_describe_xarray` and must not
-    # abort staging.
-    if kind in ("zarr", "netcdf"):
-        try:
-            ds = _open_xarray(kind, src)
-        except Exception as exc:
-            report.print_entry(
-                FAILED, name, f"could not open {kind}: {str(exc).splitlines()[0][:80]}"
-            )
-            return
-        try:
-            _print_metadata(DESCRIBERS[kind](ds))
-            _print_filters(extra.get("time_range"), extra.get("variables"))
-            _run_worker(report, rel.name, fn, src, dst, bbox, ds=ds, **extra)
-        finally:
-            ds.close()
-        return
-
     # raster/vector: describe reads the source path directly (cheap).
     describe = DESCRIBERS.get(kind)
     if describe is not None:
         _print_metadata(describe(src))
     _run_worker(report, rel.name, fn, src, dst, bbox, **extra)
+
+
+def _stage_time_dataset(entry, name, kind, src, dst, bbox, report) -> dict | None:
+    """Stage a zarr, netcdf or netcdf_glob entry; return the upstream time extent.
+
+    The extent is read off the source staging opens anyway (one extra open of
+    the first and last file for a glob), ``None`` when it has no time axis.
+    """
+    if kind == "netcdf_glob":
+        _stage_netcdf_glob(entry, name, src, dst, bbox, report)
+        files = sorted(src.glob(entry.get("pattern", "*.nc"))) if src.exists() else []
+        spans = []
+        for path in files[:1] + files[-1:]:
+            try:
+                with _open_xarray("netcdf", path) as ds:
+                    spans.append(_natural_time(ds))
+            except Exception:  # noqa: BLE001 -- the extent is advisory
+                return None
+        if not spans or None in spans:
+            return None
+        return {"time": [spans[0][0], spans[-1][1]]}
+
+    fn = SUBSETTERS[kind]
+    extra = {k: entry[k] for k in EXTRA_KEYS.get(kind, ()) if k in entry}
+    # Open the source once, reuse it for the describe block and the subset,
+    # then close it.  An open failure is fatal for this dataset (the subset
+    # can't run either), so record a FAILED entry and return; a describe-only
+    # error is swallowed inside `_describe_xarray` and must not abort staging.
+    try:
+        ds = _open_xarray(kind, src)
+    except Exception as exc:
+        report.print_entry(
+            FAILED, name, f"could not open {kind}: {str(exc).splitlines()[0][:80]}"
+        )
+        return None
+    try:
+        _print_metadata(DESCRIBERS[kind](ds))
+        _print_filters(extra.get("time_range"), extra.get("variables"))
+        _run_worker(
+            report, Path(entry["path"]).name, fn, src, dst, bbox, ds=ds, **extra
+        )
+        natural = _natural_time(ds)
+    finally:
+        ds.close()
+    return None if natural is None else {"time": natural}
+
+
+def record_only(cfg: dict) -> int:
+    """Write coverage records for already-staged time datasets; return the count.
+
+    Reads only the staged files, so it runs with the source root unavailable.
+    An upstream extent a previous record holds is kept.
+    """
+    target_root = Path(cfg["target_root"])
+    written = 0
+    for entry in cfg.get("datasets", []):
+        if entry.get("type") not in stage_coverage.TIME_TYPES:
+            continue
+        dst = target_root / entry["path"]
+        if not dst.exists():
+            print(f"  {yellow('-')} {entry['name']}  {dim('not staged')}")
+            continue
+        previous = stage_coverage.read_record(dst, entry["type"]) or {}
+        stage_coverage.write_record(entry, dst, cfg["bbox"], previous.get("upstream"))
+        print(
+            f"  {green(glyph('✓'))} {entry['name']}  {dim('coverage record written')}"
+        )
+        written += 1
+    return written
 
 
 def stage(cfg: dict, report: RunReport | None = None) -> RunReport:
@@ -1901,6 +1958,12 @@ def main() -> None:
         metavar=("W", "S", "E", "N"),
         help="override bbox from the config",
     )
+    p.add_argument(
+        "--record-only",
+        action="store_true",
+        help="write coverage records for already-staged climate datasets, "
+        "without reading the source root",
+    )
     args = p.parse_args()
 
     cfg = load_config(args.config)
@@ -1913,6 +1976,10 @@ def main() -> None:
 
     _print_description()
     _print_parameters(cfg, args.config)
+    if args.record_only:
+        print(banner("Coverage records"))
+        record_only(cfg)
+        return
     stage(cfg, report)
     _print_total(report)
 

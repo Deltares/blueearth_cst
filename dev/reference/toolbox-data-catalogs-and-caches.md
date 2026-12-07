@@ -44,7 +44,11 @@ Staging tools are developer commands under `dev/scripts/staging/`. Use them to p
 
 - [`stage_data.py`](../../dev/scripts/staging/stage_data.py) mirrors a bounding-box subset of a remote HydroMT root
   to a local root with the same relative paths, configured by `stage_data.yml`. It skips files already
-  present and removes a failed partial output.
+  present and removes a failed partial output. Each staged climate dataset (`zarr`, `netcdf`, `netcdf_glob`)
+  carries a coverage record ([`stage_coverage.py`](../../blueearth_cst/shared/stage_coverage.py)): what was requested,
+  each variable's staged span, the staged grid's outer cell edges, the upstream time extent when staging read it, and
+  missing glob years. Staging marks the record `in_progress` before it changes the dataset and writes it complete
+  last. `--record-only` writes records for data staged earlier from the staged files alone, without the source root.
 - [`write_staged_catalog.py`](../../dev/scripts/staging/write_staged_catalog.py) regenerates
   `deltares_data_staged.yml` from the vendored catalog and `stage_data.yml`: staged entries, with the local
   mirror as the first root and the P drive as fallback. Run it after changing either input;
