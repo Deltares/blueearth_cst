@@ -254,6 +254,38 @@ def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
     ]
 
 
+def test_a_store_the_source_cut_short_serves_requests_starting_by_its_data(
+    tmp_path, region_file
+):
+    """A source that begins after a store's window serves later windows from its data (t069).
+
+    Same bindings, same files: a fresh 1960 extraction also starts at the
+    store's first stamp. A request starting inside the data is still refused,
+    since the store's labels need not be the ones that request would read.
+    """
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    source = tmp_path / "v2" / "outputs"
+    _store(
+        source,
+        "chirps_19800101_20141231",
+        _dataset("1991-01-02", "2015-01-01"),
+        _record(catalog, "1980", "2014"),
+        region_file,
+    )
+
+    found, slice_start, reasons = _find(
+        [source], _record(catalog, "1985", "2014"), start="1985"
+    )
+    assert (
+        found == source / "models/hydrology/source_forcing/chirps_19800101_20141231"
+    ), reasons
+    assert slice_start == pd.Timestamp("1991-01-02")
+
+    found, _, reasons = _find([source], _record(catalog, "1995", "2014"), start="1995")
+    assert found is None
+    assert reasons == ["v2/outputs/chirps_19800101_20141231: source starts 1991-01-02"]
+
+
 def test_a_float32_extract_never_serves_a_native_precision_one(tmp_path):
     """Source extracts keep the source's coordinate precision (t069).
 

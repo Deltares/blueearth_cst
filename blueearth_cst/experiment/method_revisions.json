@@ -59,7 +59,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "e059b3feb5c844a81f7ac8a1b3b9f09bda20bf4c6906cbd02a0ad748143b739e",
+      "closure_sha256": "9539c497a7705736afa4b14b10862e0d302fd61b527f891374e0cfd6a6163374",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "d1c96741f1eeb45617174db20b456fa7eb082c51992103ce4989e89edf2b0b68"
+          "sha256": "d50439eb222a68e7451a563cbf3bf48a529c84f8adca481b62fd8b8fcf739076"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -140,7 +140,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Source reads refuse a staged copy short of what upstream holds or still being staged (t069 5b); produced values unchanged"
+        "reason": "A store the source cut short at its start serves requests starting by its data, equal to a fresh extraction (t069)"
       },
       "revision": 3
     },

@@ -700,8 +700,10 @@ def covering_stores(
     its time axis covers the window. Windows are calendar days and stores hold
     ``interval_end`` stamps, so the slice runs from the stamp of the request's
     first day to the stamp of its last (``interval_end.window_stamps``), as a
-    fresh extraction reads it; a store whose first stamp is not that of its own
-    window's first day was clipped by its source and is not used. One short
+    fresh extraction reads it. A store whose first stamp is not that of its own
+    window's first day was clipped by its source: it serves a request that
+    starts by that stamp, from that stamp, as a fresh extraction would read
+    it, and no other. One short
     reason per rejected candidate is appended to ``reasons``.
 
     A store stamped with the request's own region box holds exactly the
@@ -767,14 +769,20 @@ def covering_stores(
         own_start, _ = window_stamps(
             candidate["window"]["start"], candidate["window"]["end"]
         )
+        start = slice_start
         if have_start != own_start:
-            reasons.append(f"{label}: source starts {have_start.date()}")
-            continue
-        if have_start > slice_start or have_end < slice_end:
+            # The source began after the store's own window did. With the same
+            # bindings, the same files hold no earlier day, so a request that
+            # also starts by then is read from that first stamp (t069).
+            if not own_start < have_start or slice_start > have_start:
+                reasons.append(f"{label}: source starts {have_start.date()}")
+                continue
+            start = have_start
+        if have_start > start or have_end < slice_end:
             reasons.append(f"{label}: holds {have_start.date()}..{have_end.date()}")
             continue
         _SERVED[:] = [(store, text)]
-        yield store, slice_start, (rows, columns), slice_end
+        yield store, start, (rows, columns), slice_end
     # Exhausted: no candidate served, so the job extracts.
     _SERVED.clear()
 
