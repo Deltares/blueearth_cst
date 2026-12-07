@@ -17,7 +17,8 @@ The [workflow implementation map](toolbox-workflow-map.md) locates rules and the
 | WF4 | Simulate the system and publish indicators from retained responses | `scripts/simulate_system.py` |
 
 WF1 and WF3 provide independent prerequisites for WF4. WF2 does not choose or drive the scenario-neutral
-stress-test grid. WF0 shares region and climate producers with other workflows; it can run first or be
+stress-test grid. WF0 shares region and spatial producers with other workflows, and its per-source
+analysis extracts with WF1's map reference; it never reads forcing stores, and it can run first or be
 omitted. [`scripts/run_workflows.py`](../../scripts/run_workflows.py) selects enabled workflows in
 WF0–WF4 order and checks a consumer after preceding producers.
 

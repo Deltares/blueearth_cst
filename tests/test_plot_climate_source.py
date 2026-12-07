@@ -173,7 +173,7 @@ def modelfree_project(tmp_path):
 
     Returns ``(config_path, project_dir, store_dir, absent_template)``.
     """
-    from blueearth_cst.shared.snake_utils import climate_store_rule
+    from blueearth_cst.shared.wf3_science import analysis_store_rule
 
     project_dir = tmp_path / "proj"
     project_dir.mkdir()
@@ -221,12 +221,13 @@ def modelfree_project(tmp_path):
     ).as_posix()
     cfg_path = write_config(tmp_path, cfg, stem="project_config_modelfree")
 
-    spec = climate_store_rule(
-        project_dir=project_dir.as_posix(),
-        model_region=cfg["basin"]["region"],
-        clim_source=cfg["climate"]["selected"],
-        historical_window=cfg["climate"]["window"],
-        data_sources=catalog.as_posix(),
+    # WF0 reads its own analysis extract (t069).
+    spec = analysis_store_rule(
+        project_dir.as_posix(),
+        cfg["basin"]["region"],
+        cfg["climate"]["selected"],
+        cfg["climate"]["window"],
+        catalog.as_posix(),
     )
     store = Path(spec.store_dir)
     return cfg_path, project_dir, store, absent_template
