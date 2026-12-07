@@ -187,7 +187,7 @@ and set `climate.default_forcing` to that set. You can stop here for a climate-o
 The forcing you choose drives the historical model run and conditions the weather generator, so its biases
 carry into both; see [Limitations](../technical-manual/limitations.md). Compare the candidates on each point
 below, using each source's figures (examples in [Reading outputs](outputs.md#historical-climate)) and the
-side-by-side comparison in `data/climate/historical/source_comparison/` in the output directory.
+side-by-side comparison in `data/climate/analysis/source_comparison/` in the output directory.
 
 - **Coverage:** every source covers the climate window with at least 16 complete years. CHIRPS covers land
   between 50°S and 50°N only.

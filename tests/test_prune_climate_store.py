@@ -53,17 +53,40 @@ def _write_config(tmp_path, cfg, monkeypatch):
     return p
 
 
+def _active(keys=(ACTIVE,), analysis=()):
+    return {pcs.STORE_ROOT: set(keys), pcs.ANALYSIS_ROOT: set(analysis)}
+
+
 def test_active_store_keys_match_the_workflow_keys():
     """Derived the same way `wf3_science.climate_store_rule` derives them."""
-    assert pcs.active_store_keys(_config("proj")) == {ACTIVE}
+    assert pcs.active_store_keys(_config("proj")) == _active()
     assert pcs.active_store_keys(
         _config("proj", source="chirps", start=1990, end=2010)
-    ) == {"chirps_19900101_20101231"}
+    ) == _active({"chirps_19900101_20101231"})
     named = _config("proj")
     named["climate"].update(
         forcing={"pet": {"method": "makkink"}}, forcing_name="dry", sources=["era5"]
     )
-    assert pcs.active_store_keys(named) == {f"{ACTIVE}_dry"}
+    assert pcs.active_store_keys(named) == _active({f"{ACTIVE}_dry"}, {ACTIVE})
+
+
+def test_every_dataset_has_one_analysis_key_and_no_forcing_key(tmp_path):
+    """WF0 extracts each declared dataset under `analysis/` (t069).
+
+    A dataset no forcing set selects has no forcing store, so its pre-t069
+    `historical/` folder, products included, is an orphan.
+    """
+    cfg = _config(tmp_path / "proj")
+    cfg["climate"]["sources"] = ["era5", "chirps"]
+    active = pcs.active_store_keys(cfg)
+    assert active == _active(analysis={ACTIVE, "chirps_20000101_20201231"})
+    proj = tmp_path / "proj"
+    _store(proj, ACTIVE)
+    old = _store(proj, "chirps_20000101_20201231")
+    analysis = proj / pcs.ANALYSIS_ROOT / "chirps_20000101_20201231"
+    analysis.mkdir(parents=True)
+    (analysis / "extract_historical.nc").write_bytes(b"x")
+    assert pcs.find_orphans(proj, active) == [old]
 
 
 def test_a_changed_window_strands_its_predecessor(tmp_path):
@@ -71,7 +94,7 @@ def test_a_changed_window_strands_its_predecessor(tmp_path):
     proj = tmp_path / "proj"
     _store(proj, ACTIVE)
     _store(proj, "era5_19900101_20101231")  # the previous window
-    orphans = pcs.find_orphans(proj, {ACTIVE})
+    orphans = pcs.find_orphans(proj, _active())
     assert [p.name for p in orphans] == ["era5_19900101_20101231"]
 
 
@@ -79,7 +102,7 @@ def test_a_changed_source_strands_its_predecessor(tmp_path):
     proj = tmp_path / "proj"
     _store(proj, ACTIVE)
     _store(proj, "chirps_20000101_20201231")
-    assert [p.name for p in pcs.find_orphans(proj, {ACTIVE})] == [
+    assert [p.name for p in pcs.find_orphans(proj, _active())] == [
         "chirps_20000101_20201231"
     ]
 
@@ -90,13 +113,13 @@ def test_engine_and_comparison_folders_are_never_stores(tmp_path):
     _store(proj, ACTIVE)
     _store(proj, f"_engine/previous/{ACTIVE}")
     (proj / pcs.STORE_ROOT / "source_comparison" / "plots").mkdir(parents=True)
-    assert pcs.find_orphans(proj, {ACTIVE}) == []
+    assert pcs.find_orphans(proj, _active()) == []
 
 
 def test_the_active_store_is_never_an_orphan(tmp_path):
     proj = tmp_path / "proj"
     _store(proj, ACTIVE)
-    assert pcs.find_orphans(proj, {ACTIVE}) == []
+    assert pcs.find_orphans(proj, _active()) == []
 
 
 def test_missing_store_root_is_not_an_error(tmp_path, capsys, monkeypatch):
@@ -114,7 +137,7 @@ def test_dry_run_is_the_default_and_deletes_nothing(tmp_path, capsys, monkeypatc
 
     assert pcs.main(["--config", str(cfg)]) == 0
     out = capsys.readouterr().out
-    assert "ORPHAN   era5_19900101_20101231/" in out
+    assert "ORPHAN   historical/era5_19900101_20101231/" in out
     assert "DRY RUN" in out
     assert stale.is_dir(), "dry run must not delete"
     assert (stale / "extract_historical.nc").exists()

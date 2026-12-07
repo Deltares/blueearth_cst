@@ -23,7 +23,7 @@ def test_rerender_station_comparison_location(tmp_path, monkeypatch, new_locatio
     historical = tmp_path / "data/climate/historical"
     legacy = historical / "rain_gauges"
     legacy.mkdir(parents=True)
-    current = historical / "comparison/stations"
+    current = tmp_path / "data/climate/analysis/comparison/stations"
     if new_location:
         current.mkdir(parents=True)
     calls = []

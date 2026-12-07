@@ -59,7 +59,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "bcbc462d6d4646532302c1978b2d302a7ff09de88444bf018db029a53eebdc55",
+      "closure_sha256": "29b87af896b2dc370891682e99760fec0dfbf2fc6f3cb4992f4c5e1dd4e81d28",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "8c8106673a9d1f572a54e16e6ca69abbcac1029d243609425891823a565f5a23"
+          "sha256": "62d932fab00054009fb367f67b20bdf934a6d932c1449843dcdf52ccac802319"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -128,7 +128,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Admit comparison-only catalog rainfall and record external weather-role file identities without changing existing extraction arithmetic"
+        "reason": "Separate WF0 analysis extracts from forcing stores (t069): output namespace, reuse roots and layout paths; extracted values unchanged"
       },
       "revision": 3
     },
@@ -399,7 +399,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "ad5da4d5120196d87ef40ce1662164053fdfa7d5787554971b4cca4e3054b9dd",
+      "closure_sha256": "b4bf988888df9b69d51cbe290f4bbded1a2a6bc1a7f5fe5cc6b1196c300b240a",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -475,7 +475,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "0b8f26de92b8cfbb5bbd7af5dd41158f2db3d14ea4db14a8c27f7a837340e3a4"
+          "sha256": "219996abad0500e96f31139d9c1a005516cebf133cf3cadd9cea6ad3b956fbd0"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -483,7 +483,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "1491ed621a06b46c7211a875dbb425bb0bee4036a8f9729d97fcbbfff2ed5da9"
+          "sha256": "215bed338631ed1bc0f90069df611c4ee66d92f3b179a1bb69c922d0660dc4ad"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -508,12 +508,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Stage relative-URI project catalogs anchored at their authored folder; generated values unchanged"
+        "reason": "Separate WF0 analysis extracts from forcing stores (t069): output namespace, reuse roots and layout paths; extracted values unchanged"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "e0c53acf50a794b75c83ca77ccf40588e37a2a28fa5a9fce77f3265cde3d8d42",
+      "closure_sha256": "5cf56f820d37794e36577ff463e60312d4dd74a7005294be03c49644eba26329",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -641,7 +641,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "0b8f26de92b8cfbb5bbd7af5dd41158f2db3d14ea4db14a8c27f7a837340e3a4"
+          "sha256": "219996abad0500e96f31139d9c1a005516cebf133cf3cadd9cea6ad3b956fbd0"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -678,7 +678,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Delta producer changes are keyed separately by the input collection"
+        "reason": "Separate WF0 analysis extracts from forcing stores (t069): output namespace, reuse roots and layout paths; extracted values unchanged"
       },
       "revision": 1
     }

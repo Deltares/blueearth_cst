@@ -69,8 +69,9 @@ simulations; logs, benchmarks and configuration archives are described in [run r
 
 - **Spatial data (`data/spatial/`).** Basin vectors, reporting-location registry, thematic maps and
   the spatial catalog.
-- **Historical climate (`data/climate/historical/`).** The selected climate dataset and shared map
-  reference, with additional map candidates where needed.
+- **Historical climate (`data/climate/historical/`).** The forcing stores of the selected forcing sets.
+  The shared map reference and its per-source extracts are under `data/climate/analysis/`, shared with
+  historical climate analysis.
 - **Basin model (`models/hydrology/wflow/`; the folder is `model.name`, see
   [one model per folder](#model-versions)).** Model maps in `staticmaps.nc`, settings in
   `wflow_sbm.toml`, geometries and the HydroMT build configuration files used to build the model.

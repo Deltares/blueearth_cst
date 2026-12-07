@@ -24,6 +24,7 @@ from blueearth_cst.plotting.viewer_io import (
 )
 from blueearth_cst.projections.change_factor_table import TABLE_COLUMNS_ANNUAL
 from blueearth_cst.shared import product_record
+from blueearth_cst.shared.layout_paths import ANALYSIS_DIR
 from blueearth_cst.shared.provenance import file_sha256
 from blueearth_cst.shared.response_tables import read_table_record, table_root
 from blueearth_cst.shared.workflow_config_snapshot import resolve_file_reference
@@ -323,7 +324,7 @@ def _diagnostics(
 
 def historical(project: Path, output: Path) -> list[dict]:
     """Browse WF0 diagnostics without treating shared forcing as evidence."""
-    units = folders(project / "data/climate/historical", project)
+    units = folders(project / ANALYSIS_DIR, project)
     groups = []
     for unit in sorted(
         units, key=lambda path: (not path.name.startswith("era5_"), path.name)

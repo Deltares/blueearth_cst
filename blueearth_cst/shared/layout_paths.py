@@ -146,6 +146,13 @@ def require_readable_name(path: str, what: str) -> str:
     return path
 
 
+#: WF0's analysis extracts, their products and the source comparison (t069),
+#: project-relative; forcing stores stay under ``data/climate/historical/``.
+ANALYSIS_DIR = "data/climate/analysis"
+#: The shared historical map reference, built from the analysis extracts.
+MAP_REFERENCE_PATH = f"{ANALYSIS_DIR}/_engine/map_reference.json"
+
+
 def historical_store_key(
     source: str,
     window: str,
@@ -314,18 +321,27 @@ def declarations() -> tuple[Declaration, ...]:
         "data/spatial/_engine/plots/",
     )
 
-    # -- WF0: historical climate stores and their comparison ------------------
-    d += _declare("wf0", "record", "data/climate/historical/{store}/_engine/{rest}")
-    d += _declare("wf0", "product", "data/climate/historical/{store}/{rest}")
+    # -- Climate stores: forcing (historical/) and WF0 analysis (analysis/) ---
+    # The analysis extracts carry WF0's products and its source comparison; the
+    # map reference is built from them (t069).
+    for namespace in ("historical", "analysis"):
+        d += _declare(
+            "wf0", "record", f"data/climate/{namespace}/{{store}}/_engine/{{rest}}"
+        )
+        d += _declare("wf0", "product", f"data/climate/{namespace}/{{store}}/{{rest}}")
+        # Hard links of a store its job may replace, kept until the new record
+        # is written or restored after a failed job (`retain_previous_store`).
+        d += _declare(
+            "wf0",
+            "pin",
+            f"data/climate/{namespace}/_engine/previous/{{store}}/{{rest}}",
+        )
     d += _declare(
         "wf0",
         "record",
+        "data/climate/analysis/_engine/map_reference.json",
+        # Retained projects from before t069.
         "data/climate/historical/_engine/map_reference.json",
-    )
-    # Hard links of a store its job may replace, kept until the new record is
-    # written or restored after a failed job (`data_reuse.retain_previous_store`).
-    d += _declare(
-        "wf0", "pin", "data/climate/historical/_engine/previous/{store}/{rest}"
     )
     # WF4's content-addressed orography copies (`shared_orography`); the
     # pre-t055 folder outside `_engine/` is read for retained experiments.

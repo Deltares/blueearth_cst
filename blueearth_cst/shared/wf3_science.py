@@ -416,9 +416,10 @@ def climate_store_rule(
     forcing=None,
     prepared_store_dir=None,
     forcing_name=None,
+    namespace="historical",
 ) -> ClimateStoreRule:
     """Build the one producer contract for ``data/climate/historical/<key>/``
-    (R07 B1).
+    (R07 B1), or for a WF0 analysis extract (``analysis_store_rule``).
 
     ONE rule definition, declared in ``build_model.smk`` (rule 1.03) and
     ``generate_scenarios.smk`` (rule 3.02) as ``extract_climate_datasets``, and
@@ -491,6 +492,10 @@ def climate_store_rule(
         changes the source's extraction: the store folder is then
         ``<source>_<window>_<name>`` (``layout_paths.historical_store_key``),
         readable and digest-free. Never in params, so it decides no rerun.
+    namespace : {"historical", "analysis"}, optional
+        The folder under ``data/climate/``: ``historical`` for forcing stores,
+        ``analysis`` for WF0's source-specific extracts. Only the output paths
+        change; the job, its record and its params are the same.
 
     Returns
     -------
@@ -559,7 +564,9 @@ def climate_store_rule(
     # window must still resolve to the same directory and reuse the extraction,
     # so the path stays EXPERIMENT-INVARIANT across the move. That invariant is
     # this commit's, and it is why the key survives the relocation unchanged.
-    store_dir = f"{project_dir}/data/climate/historical/{store_key}"
+    if namespace not in CLIMATE_STORE_NAMESPACES:
+        raise ValueError(f"climate_store_rule: unknown namespace {namespace!r}")
+    store_dir = f"{project_dir}/data/climate/{namespace}/{store_key}"
 
     outputs = {
         "climate_nc": f"{store_dir}/extract_historical.nc",
@@ -627,6 +634,46 @@ def climate_store_rule(
         },
         outputs=outputs,
         params=params,
+    )
+
+
+#: Folders under ``data/climate/`` holding store-job extracts: prepared forcing
+#: and WF0's analysis extracts. Reuse never crosses them (``data_reuse``).
+CLIMATE_STORE_NAMESPACES = ("historical", "analysis")
+
+
+def analysis_store_rule(
+    project_dir,
+    model_region,
+    source,
+    historical_window: Mapping,
+    data_sources,
+    hydrography=DEFAULT_HYDROGRAPHY,
+    basin_index=DEFAULT_BASIN_INDEX,
+) -> ClimateStoreRule:
+    """The extract WF0 analyzes for ``source``, apart from any forcing store.
+
+    ``data/climate/analysis/<source>_<window>/`` holds the source's own
+    variables at its native grid: precipitation alone for a precipitation-only
+    source, and no forcing recipe, prepared store or companion source. The
+    window is a ceiling narrowed to the source's record without the
+    ``MIN_HISTORICAL_YEARS`` floor, which binds forcing stores. WF0 diagnostics,
+    the shared map reference and WF1's forcing figures read these extracts, so
+    WF0 never schedules or reads a forcing store.
+    """
+    from blueearth_cst.shared.forcing_sources import is_precip_only
+
+    return climate_store_rule(
+        project_dir=project_dir,
+        model_region=model_region,
+        clim_source=source,
+        historical_window=historical_window,
+        data_sources=data_sources,
+        hydrography=hydrography,
+        basin_index=basin_index,
+        enforce_min_years=False,
+        forcing_required=not is_precip_only(source),
+        namespace="analysis",
     )
 
 

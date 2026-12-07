@@ -68,7 +68,10 @@ MATCH_FIELDS = (
     "bindings",
 )
 
-HISTORICAL_STORE_DIR = Path("data") / "climate" / "historical"
+#: Below a project directory: forcing stores (``historical``) and WF0's
+#: analysis extracts (``analysis``) are kept, and reused, apart.
+CLIMATE_STORE_DIR = Path("data") / "climate"
+HISTORICAL_STORE_DIR = CLIMATE_STORE_DIR / "historical"
 
 LEGACY_RECORD_SCHEMA = "climate-store-record/2"
 
@@ -604,8 +607,11 @@ def candidate_stores(
 
     The job's own store first (Snakemake keeps it, as its outputs are flagged
     ``update()``), then this project's other stores of the source (other
-    windows or forcing sets), then those of each reuse source. Stores are
-    recognized by their record's ``clim_source``, never by folder name;
+    windows or forcing sets), then those of each reuse source. Only the job's
+    own namespace is searched (``historical`` or ``analysis``), here and in the
+    reuse sources, so an analysis extract never slices a forcing store and the
+    reverse. Stores are recognized by their record's ``clim_source``, never by
+    folder name;
     ``_engine/`` and other folders without a store record are skipped. Called
     at the job's start, it first keeps the own store recoverable
     (``retain_previous_store``).
@@ -614,7 +620,8 @@ def candidate_stores(
     _SERVED.clear()
     retain_previous_store(own)
     found = [own] if (own / "extract_historical.nc").is_file() else []
-    for root in (own.parent, *(Path(s) / HISTORICAL_STORE_DIR for s in sources)):
+    namespace = CLIMATE_STORE_DIR / own.parent.name
+    for root in (own.parent, *(Path(s) / namespace for s in sources)):
         if not root.is_dir():
             continue
         for path in sorted(root.iterdir()):

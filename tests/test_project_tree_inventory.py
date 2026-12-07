@@ -146,6 +146,8 @@ COVERED: dict[str, list[str]] = {
         # with an era5 and a chirps store holds both.
         "data/climate/historical/chirps_19900101_20101231/extract_historical.nc",
         "data/climate/historical/_engine/map_reference.json",
+        "data/climate/analysis/_engine/map_reference.json",
+        f"data/climate/analysis/{KEY}/plots/era5_precip_annual_clim_map_basin_ext.png",
         f"data/climate/projections/{CP}/raw/cmip6_INM_INM-CM4-8_ssp245_r1i1p1f1.nc",
         f"data/climate/projections/{CP}/scalar/cmip6_INM_INM-CM4-8_ssp245_r1i1p1f1.nc",
         f"data/climate/projections/{CP}/summary/cmip6_change_factors_annual.csv",

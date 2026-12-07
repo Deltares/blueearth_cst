@@ -5,13 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from blueearth_cst.shared.layout_paths import MAP_REFERENCE_PATH
 from blueearth_cst.shared.map_preparation import json_digest
 from blueearth_cst.shared.map_reference import SCHEMA_VERSION
 
 #: Where every run publishes the shared reference, relative to ``project_dir``.
-REFERENCE_PATH = (
-    Path("data") / "climate" / "historical" / "_engine" / "map_reference.json"
-)
+REFERENCE_PATH = Path(MAP_REFERENCE_PATH)
 
 
 def load_retained_reference(project_dir: str | Path) -> dict:

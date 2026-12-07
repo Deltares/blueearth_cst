@@ -93,9 +93,9 @@ def _rain_gauges(args):
     if args.source:
         raise ValueError("--source does not apply to rain-gauges (common source mask)")
     from blueearth_cst.climate_analysis.diagnostic_outputs import comparison_root
+    from blueearth_cst.shared.layout_paths import ANALYSIS_DIR
 
-    historical = args.project / "data/climate/historical"
-    comparison = comparison_root(historical)
+    comparison = comparison_root(args.project / ANALYSIS_DIR)
     if (comparison / "locations.csv").is_file():
         from blueearth_cst.climate_analysis.plot_location_comparison import (
             render as render_locations,
@@ -106,7 +106,7 @@ def _rain_gauges(args):
     root = comparison / "stations"
     if not root.exists():
         # Retained runs created before station comparisons joined comparison/.
-        root = historical / "rain_gauges"
+        root = args.project / "data/climate/historical/rain_gauges"
     render(root, args.out, args.annotation)
     return {"rain_gauges": args.out / "plots"}
 

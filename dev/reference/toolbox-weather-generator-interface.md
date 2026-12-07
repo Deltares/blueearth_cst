@@ -35,7 +35,7 @@ matching native labels does not establish effective physical units. The validato
 cadence, value magnitudes, or scientific suitability.
 [Forcing-unit admission](toolbox-forcing-units.md) owns conversion and interpretation. Store stamps are `interval_end`; the generator resamples the days they describe ([time labels](toolbox-forcing-units.md#time-labels)).
 
-Selected CHIRPS includes ERA5 companion variables. A precipitation-only CHIRPS store used for WF0 comparison
+Selected CHIRPS includes ERA5 companion variables. A precipitation-only CHIRPS analysis extract used for WF0
 can report WG-1 differences without being unusable for that comparison; selecting it as generator forcing
 requires the full input. The orography sidecar is outside `validate_wg1`.
 

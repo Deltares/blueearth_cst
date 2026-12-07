@@ -392,7 +392,7 @@ def test_comparison_rerender_reads_legacy_table_layout(
 ):
     from blueearth_cst.climate_analysis import diagnostic_rerender as retained
 
-    root = tmp_path / "data/climate/historical/comparison"
+    root = tmp_path / "data/climate/analysis/comparison"
     sources = ["era5", "chirps"]
     settings = parse_settings(None, {"start": 2000, "end": 2002}, sources)
     metadata = root / "_engine/diagnostics.json"

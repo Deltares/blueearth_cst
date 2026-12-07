@@ -325,7 +325,6 @@ spatial_dir = f"{project_dir}/data/spatial"
 
 # Rule 1.12 draws the model forcing; source diagnostics belong to WF0.
 # One key per executed recipe: `None` is the single-recipe layout (t014).
-from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
 from blueearth_cst.shared.named_forcings import HistoricalLayout, active_forcing_name, composed_forcing_ids
 from blueearth_cst.shared.forcing_labels import forcing_label
 FORCING_IDS = composed_forcing_ids(climate_cfg, my_cfg)
@@ -501,29 +500,20 @@ MAP_REFERENCE = historical_map_reference_rule(
     m0=water_year_start_number(WATER_YEAR_START),
     hydrography=basin_hydrography, basin_index=basin_index,
 )
-# A source that a named recipe extracts into the candidate's folder keeps the
-# full forcing contract, matching WF0's declaration of the same folder (t014).
-from blueearth_cst.shared.forcing_sources import is_precip_only
+# The analysis extracts behind the shared map reference: the same declarations
+# as WF0's rule 0.03, so whichever workflow runs first extracts (t069).
 from blueearth_cst.shared.snake_utils import stores_by_extraction_script
-from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT, EOBS_STORE_SCRIPT
-_FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg)
+from blueearth_cst.shared.wf3_science import (
+    CLIMATE_STORE_SCRIPT,
+    EOBS_STORE_SCRIPT,
+    analysis_store_rule,
+)
 MAP_CANDIDATE_STORES = {
-    source: climate_store_rule(
-        project_dir=project_dir, model_region=model_region, clim_source=source,
-        historical_window=historical_window, data_sources=DATA_SOURCES,
+    spec.source: analysis_store_rule(
+        project_dir, model_region, spec.source, historical_window, DATA_SOURCES,
         hydrography=basin_hydrography, basin_index=basin_index,
-        enforce_min_years=source in _FORCING_STORE_SOURCES,
-        forcing_required=(
-            source in _FORCING_STORE_SOURCES or not is_precip_only(source)
-        ),
     )
-    for source in dict.fromkeys(climate_cfg["sources"]) if source != clim_source
-}
-# A recipe forcing store in the same folder is a superset of the candidate and
-# serves the map reference; two producers of one folder would be ambiguous.
-MAP_CANDIDATE_STORES = {
-    source: spec for source, spec in MAP_CANDIDATE_STORES.items()
-    if spec.store_dir not in EXTRA_RECIPE_STORES
+    for spec in MAP_REFERENCE.source_specs
 }
 
 # Rule numbering (comment headers + log/benchmark filenames) uses `W.NN` = the
@@ -618,8 +608,8 @@ declare_path_tokens(
     },
     data=catalog_root(DATA_SOURCES),
     model=basin_dir,
-    # The historical ROOT, as in WF0: WF1 builds several forcing sets, and a
-    # token naming one store left every other store's paths at full length.
+    # The forcing-store ROOT: WF1 builds several forcing sets, and a token
+    # naming one store left every other store's paths at full length.
     climate=f"{project_dir}/data/climate/historical",
 )
 declare_project_root(project_dir)

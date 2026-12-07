@@ -94,8 +94,10 @@ def _write_fresh(ds, path: Path, region_file: Path, *, time_units=None) -> Path:
     return path
 
 
-def _store(project: Path, name: str, ds, record, region_file) -> Path:
-    store = project / "data" / "climate" / "historical" / name
+def _store(
+    project: Path, name: str, ds, record, region_file, namespace="historical"
+) -> Path:
+    store = project / "data" / "climate" / namespace / name
     _write_fresh(ds, store / "extract_historical.nc", region_file)
     if record is not None:
         data_reuse.write_store_record(store, record)
@@ -296,6 +298,36 @@ def test_candidates_are_own_store_then_project_then_sources(tmp_path, region_fil
     ]
     absent = project / data_reuse.HISTORICAL_STORE_DIR / "era5_new"
     assert data_reuse.candidate_stores(absent, [], "era5")[0] == other.resolve()
+
+
+def test_analysis_extracts_and_forcing_stores_never_serve_each_other(
+    tmp_path, region_file
+):
+    """Reuse stays inside the job's namespace, here and in reuse sources (t069).
+
+    A WF0 analysis extract slicing a forcing store would couple WF0 to WF1's
+    stores again; the reverse would feed a relaxed extract to the model.
+    """
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    record = _record(catalog)
+    project, sibling = tmp_path / "trial" / "outputs", tmp_path / "v2" / "outputs"
+    data = _dataset("1995-01-02", "2014-12-31")
+    forcing = _store(project, "era5_19950101_20141231", data, record, region_file)
+    remote_forcing = _store(
+        sibling, "era5_19950101_20141231", data, record, region_file
+    )
+    analysis = project / data_reuse.CLIMATE_STORE_DIR / "analysis" / "era5_new"
+    remote = _store(
+        sibling, "era5_19950101_20141231", data, record, region_file, "analysis"
+    )
+
+    assert data_reuse.candidate_stores(analysis, [sibling], "era5") == [
+        remote.resolve()
+    ]
+    assert data_reuse.candidate_stores(forcing, [sibling], "era5") == [
+        forcing.resolve(),
+        remote_forcing.resolve(),
+    ]
 
 
 @pytest.mark.parametrize("time_units", [None, "days since 1950-01-02"])

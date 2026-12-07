@@ -190,81 +190,35 @@ SPATIAL_UNITS = spatial_units_rule(
     data_sources=DATA_SOURCES,
 )
 
-# --- One climate store per candidate source -----------------------------------
-# Built from the SAME factory the other three workflows splat, once per source.
-# For `shared.clim_historical` the resulting spec is identical to the one WF1's
-# rule 1.03 declares -- same script, inputs, params and outputs -- so the store
-# this workflow writes is the store WF1 and WF3 read, at the same path, and
-# whichever workflow runs first builds it.
+# --- One analysis extract per candidate source --------------------------------
+# WF0 analyzes each source from its own extract under
+# `data/climate/analysis/<source>_<window>/` (`analysis_store_rule`, t069): the
+# source's own variables on its native grid, with no forcing recipe, companion
+# source or prepared store. Forcing stores under `data/climate/historical/` are
+# WF1's and WF3's, so this workflow never schedules or reads one, and a CHIRPS
+# analysis reads no ERA5. WF1 declares the same extracts for the shared map
+# reference, so whichever workflow runs first extracts.
 #
-# THE PATH CONVENTION IS DELIBERATE AND LOAD-BEARING. Candidate stores land in
-# `data/climate/historical/<source>_<window>/` beside the project's own, not in
-# a separate evaluation bin, so a candidate that WINS the comparison is already
-# extracted: switching `shared.clim_historical` to it costs nothing and re-runs
-# no extraction. `dev/scripts/prune_climate_store.py` already reports on exactly
-# this directory family.
-#
-# `historical_window` IS A CEILING FOR A CANDIDATE, NOT A DEMAND. CHIRPS begins
-# in 1981, a locally staged subset begins wherever the staging did, and a window
-# one candidate cannot fill is the ordinary case of two datasets with different
-# records -- not a misconfigured project. Each source is extracted over the
-# widest span it holds inside the window, and the narrowing is logged
-# (`shared/climate_window.py`).
-#
-# The MIN_HISTORICAL_YEARS floor splits with it, because its reason does:
-# weathergenr's wavelet minimum binds the source that FEEDS the pipeline, and an
-# extra candidate ends at a comparison figure. So the primary keeps the floor --
-# its spec stays byte-identical to WF1's and WF3's, which is what
-# tests/test_climate_store_contract.py pins -- and the extras relax it to a
-# logged warning. A relaxed store cannot be promoted silently: WF1 and WF3
-# declare the store WITHOUT the flag, so switching `shared.clim_historical` onto
-# a candidate changes the params, re-extracts, and meets the floor there.
-#
-# A source that a named forcing recipe extracts into this same folder is a
-# forcing store, not a comparison extra: WF1 declares it with the full
-# contract, so WF0 must too (t014).
-#
-# A source that only external forcing sets supply (prepared_store_dir) is not
-# extracted: its `<source>_<window>[_<set>]_external` store is compared instead,
-# declared with WF1's recipe and full contract.
-from blueearth_cst.shared.named_forcing_producers import (
-    external_store_supply,
-    forcing_store_sources,
-)
-from blueearth_cst.shared.named_forcings import active_forcing_name
-from blueearth_cst.shared.forcing_sources import is_precip_only
+# `historical_window` IS A CEILING, NOT A DEMAND. CHIRPS begins in 1981, a
+# locally staged subset begins wherever the staging did, and a window one source
+# cannot fill is the ordinary case of two datasets with different records. Each
+# source is extracted over the widest span it holds inside the window, and the
+# narrowing is logged (`shared/climate_window.py`). The MIN_HISTORICAL_YEARS
+# floor binds the forcing stores that feed the weather generator, not these.
 from blueearth_cst.shared.snake_utils import stores_by_extraction_script
-from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT, EOBS_STORE_SCRIPT
-_FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg) | {clim_source}
+from blueearth_cst.shared.wf3_science import (
+    CLIMATE_STORE_SCRIPT,
+    EOBS_STORE_SCRIPT,
+    analysis_store_rule,
+)
 
-
-def _candidate_store(source):
-    supply = None if source == clim_source else external_store_supply(climate_cfg, source)
-    if supply is not None:
-        name, forcing, prepared = supply
-        full = True
-    else:
-        name = active_forcing_name(climate_cfg) if source == clim_source else None
-        forcing = climate_cfg.get("forcing") if source == clim_source else None
-        prepared = climate_cfg.get("prepared_store_dir") if source == clim_source else None
-        full = source in _FORCING_STORE_SOURCES
-    return climate_store_rule(
-        project_dir=project_dir,
-        model_region=model_region,
-        clim_source=source,
-        historical_window=historical_window,
-        data_sources=DATA_SOURCES,
-        hydrography=basin_hydrography,
-        basin_index=basin_index,
-        enforce_min_years=full,
-        forcing=forcing,
-        prepared_store_dir=prepared,
-        forcing_required=full or not is_precip_only(source),
-        forcing_name=name,
+CLIMATE_STORES = {
+    source: analysis_store_rule(
+        project_dir, model_region, source, historical_window, DATA_SOURCES,
+        hydrography=basin_hydrography, basin_index=basin_index,
     )
-
-
-CLIMATE_STORES = {source: _candidate_store(source) for source in CANDIDATE_SOURCES}
+    for source in CANDIDATE_SOURCES
+}
 _DEFAULT_SCRIPT_STORES, _EOBS_SCRIPT_STORES = stores_by_extraction_script(CLIMATE_STORES)
 
 # --- rule numbering -----------------------------------------------------------
@@ -316,14 +270,10 @@ LOG_PARTS_DIR, BENCH_PARTS_DIR = _paths.log_parts, _paths.benchmark_parts
 declare_catalog_overlays(DATA_SOURCES)
 declare_path_tokens(
     data=catalog_root(DATA_SOURCES),
-    # The historical ROOT, not one store — wf0 is the workflow that reads several.
-    # WF1 and WF3 declare their single store, so `<climate>/extract_historical.nc`
-    # is the whole path there. Here that would tokenize the PRIMARY source and
-    # leave every candidate at full length, so a comparison run prints its two
-    # sources in two different shapes — the one thing this workflow exists to put
-    # side by side. Rooted one level up, both read `<climate>/<key>/...` and the
-    # store key stays visible, which is the part a reader is comparing.
-    climate=os.path.join(project_dir, "data", "climate", "historical"),
+    # The analysis ROOT, not one extract — wf0 is the workflow that reads several.
+    # Rooted one level up, every source reads `<climate>/<key>/...` and the
+    # extract key stays visible, which is the part a reader is comparing.
+    climate=os.path.join(project_dir, "data", "climate", "analysis"),
 )
 declare_project_root(project_dir)
 RULES = RuleRegistry(LOG_PARTS_DIR, BENCH_PARTS_DIR)
@@ -381,7 +331,7 @@ SOURCE_DIAGNOSTICS = {s: diagnostic_source_outputs(CLIMATE_STORES[s].store_dir, 
 from blueearth_cst.climate_analysis.climate_indices import implementation_digest as climate_indices_digest
 CLIMATE_INDICES_DIGEST = climate_indices_digest() if DIAGNOSTIC_SETTINGS["climate_indices"]["enabled"] else None
 POOLED_ROOTS = [SOURCE_DIAGNOSTICS[s]["root"] for s in CANDIDATE_SOURCES]
-COMPARISON_DIR = f"{project_dir}/data/climate/historical/source_comparison"
+COMPARISON_DIR = f"{project_dir}/data/climate/analysis/source_comparison"
 COMPARISON_DIAGNOSTICS = diagnostic_comparison_outputs(COMPARISON_DIR, CANDIDATE_SOURCES, COMPARISON_RENDER_SETTINGS) if len(CANDIDATE_SOURCES) > 1 else None
 WF0_TERMINALS = [p for spec in SOURCE_DIAGNOSTICS.values() for p in spec["render"].values()]
 if DIAGNOSTIC_SETTINGS["climate_indices"]["enabled"]:
@@ -457,20 +407,18 @@ include: "blueearth_cst/spatial/rules/basin_overview.smk"
 # 0.03  extract_climate_datasets — ONE rule per candidate source.
 # 0.04 / 0.04b — compute and render source-owned diagnostics.
 #
-# GENERATED IN A LOOP RATHER THAN WILDCARDED, and the reason is the store's
-# output SET, not style: `climate_store_rule` returns `oro_nc` for a selected
-# CHIRPS forcing store, but not for ERA5 or a comparison-only CHIRPS candidate.
-# A Snakemake rule has a fixed output set, so one wildcard rule cannot cover
-# these roles. Generating a concrete rule per source takes the shape from the
-# spec instead.
+# GENERATED IN A LOOP RATHER THAN WILDCARDED: each source's extract has its own
+# script (`stores_by_extraction_script`) and catalog inputs, and a Snakemake rule
+# has a fixed input and output set. Generating a concrete rule per source takes
+# the shape from the spec instead.
 #
 # Not a new mechanism: WF4 declares its batch fan-out the same way
 # (`simulate_and_indicators.smk`, `run_wflow_simulations_batch_<b>`).
 #
-# Each generated 0.03 is the producer contract WF1 and WF3 declare for the same
-# store, with a different rule NAME -- same script, inputs, params, outputs.
-# tests/test_climate_store_contract.py pins that equivalence rather than
-# byte-identity of the declaration, which is the honest form of the claim.
+# Each generated 0.03 is the analysis-extract contract WF1's rule 1.03b declares
+# for the shared map reference, with a different rule NAME -- same script,
+# inputs, params, outputs. tests/test_climate_store_contract.py pins that
+# equivalence.
 # One loop per extractor keeps `script:` constant (stores_by_extraction_script).
 
 
@@ -531,7 +479,6 @@ for _source in CANDIDATE_SOURCES:
         params:
             settings=BASE_DIAGNOSTIC_SETTINGS | {"subbasin_figures": True}, source=_source, store_dir=_spec.store_dir,
             m0=DIAGNOSTIC_M0, data_sources=DATA_SOURCES,
-            forcing=climate_cfg.get("forcing") if _source == clim_source else None,
             preparation_code_digest=MAP_REFERENCE.params["preparation_code_digest"],
             map_environment=MAP_REFERENCE.params["environment"],
         log: COMPUTE_DIAGNOSTICS.log(_source),
@@ -570,7 +517,6 @@ for _source in CANDIDATE_SOURCES:
             params:
                 source=_source, m0=DIAGNOSTIC_M0, data_sources=DATA_SOURCES,
                 settings={k: DIAGNOSTIC_SETTINGS[k] for k in ("reference_period", "comparison_period", "max_missing_days_month", "max_missing_days_year")},
-                forcing=climate_cfg.get("forcing") if _source == clim_source else None,
                 code_digest={path: text_sha256(path) for path in ("blueearth_cst/climate_analysis/annual_spatial_anomalies.py", "blueearth_cst/climate_analysis/diagnostics.py", "blueearth_cst/climate_analysis/diagnostic_tables.py", "blueearth_cst/climate_analysis/figure_naming.py")},
                 environment=MAP_REFERENCE.params["environment"],
             log: PREPARE_ANNUAL_ANOMALIES.log(_source),
@@ -635,7 +581,7 @@ if COMPARE_LOCATIONS:
         params:
             gauges=rain_gauge_settings, root=COMPARISON_DIR, sources=CANDIDATE_SOURCES,
             data_sources=DATA_SOURCES,
-            forcing={source: climate_cfg.get("forcing") if source == clim_source else None for source in CANDIDATE_SOURCES},
+            forcing=dict.fromkeys(CANDIDATE_SOURCES),
             window=historical_window, comparison=DIAGNOSTIC_SETTINGS["comparison_period"], m0=DIAGNOSTIC_M0,
             code_digest={name: text_sha256(Path(workflow.basedir) / "blueearth_cst/climate_analysis" / name) for name in ("rain_gauges.py", "location_comparison.py", "diagnostic_outputs.py", "diagnostic_tables.py")},
             input_digest={key: text_sha256(rain_gauge_settings[key]) for key in ("stations_path", "precip_path", "temp_path") if rain_gauge_settings and key in rain_gauge_settings},

@@ -16,7 +16,7 @@ directory, `project.project_dir`; each workflow page describes the files and whe
 
 | Analysis | Main folder | Outputs |
 |---|---|---|
-| Historical climate | `data/climate/historical/` | [Coverage, diagnostics and comparisons](workflow-analyze-climate.md#outputs) |
+| Historical climate | `data/climate/analysis/` | [Coverage, diagnostics and comparisons](workflow-analyze-climate.md#outputs) |
 | Model and historical run | `models/hydrology/wflow/` | [Model, forcing, responses and evaluation](workflow-build-model.md#outputs) |
 | Climate projections | `data/climate/projections/<ensemble>/` | [Changes, coverage and figures](workflow-analyze-projections.md#outputs) |
 | Generated weather | `scenarios/` | [Weather series and scenario lookups](workflow-generate-scenarios.md#outputs) |
