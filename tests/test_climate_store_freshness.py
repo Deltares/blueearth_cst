@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -38,7 +37,10 @@ def staged_store(tmp_path):
     project_dir = tmp_path / "proj"
     project_dir.mkdir()
     catalog = tmp_path / "catalog.yml"
-    shutil.copy(CATALOG_FN, catalog)
+    # The copy keeps reading the fixture data, which sits beside the original.
+    document = yaml.safe_load(CATALOG_FN.read_bytes())
+    document["meta"]["root"] = CATALOG_FN.parent.as_posix()
+    catalog.write_text(yaml.safe_dump(document), encoding="utf-8")
 
     cfg["project"]["project_dir"] = project_dir.as_posix()
     cfg["project"]["catalog"] = catalog.as_posix()
