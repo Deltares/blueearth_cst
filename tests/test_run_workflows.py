@@ -1079,6 +1079,11 @@ def test_runner_warning_summary_counts_only_this_invocation(
         return 1 if fails and count == 2 else result
 
     monkeypatch.setattr(rw, "run_project_child", emit_warnings)
+    # Pytest's scratch folder may sit inside the checkout; the opening's own
+    # project_dir warning is another group than this closing summary.
+    monkeypatch.setattr(
+        rw.console_style, "project_dir_inside_repo", lambda *_args: None
+    )
     for _ in range(2):
         assert rw.run(str(config), 3, []) == int(fails)
         output = capsys.readouterr().out
@@ -1491,11 +1496,17 @@ def test_the_basin_rows_are_omitted_when_the_config_declares_no_basin(
     tmp_path, capture_runs, capsys
 ):
     """The wrapper validates `workflows:` and nothing else, so both basin rows
-    are optional -- but project, toolbox and the three paths always answer."""
+    are optional -- but project, toolbox and the three paths always answer.
+    WF4 is enabled here, so the planned experiment has its row too."""
     _, out, _ = _run_and_capture(
         tmp_path, capsys, {n: "true" for n in rw.WORKFLOW_ORDER}
     )
-    assert set(_group_rows(out, "settings")) == {"project", "toolbox", "cores"}
+    assert set(_group_rows(out, "settings")) == {
+        "project",
+        "toolbox",
+        "cores",
+        "experiment",
+    }
     assert set(_group_rows(out, "paths")) == {"config", "<project>", "repository"}
     # No orphaned continuation either: with no region asked for, there is
     # nothing whose absence is worth a line.

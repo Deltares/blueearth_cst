@@ -377,6 +377,8 @@ CLASSIFIED = {
     "blueearth_cst/model/historical_runs.py:read_recipe_run": (2, OUTPUT),
     "blueearth_cst/model/historical_runs.py:visit": (1, DATA),
     "blueearth_cst/model/historical_runs.py:write_forcing_record": (1, OUTPUT),
+    # The model's forcing netCDF, checked against its retained recipe record.
+    "blueearth_cst/model/plot_map_forcing.py:plot_forcing": (1, OUTPUT),
     "blueearth_cst/plotting/viewer_products.py:verify_projection": (1, OUTPUT),
     "blueearth_cst/projections/gcm_diagnostic_figures.py:_spatial_maps": (1, OUTPUT),
     "blueearth_cst/projections/series_identity.py:module_hash": (1, UNUSED),
