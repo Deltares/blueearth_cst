@@ -443,10 +443,12 @@ def netcdf_content_sha256(path: Path, scheme: str = NETCDF_CONTENT_SCHEME) -> st
     """
     import netCDF4
 
+    from blueearth_cst.shared.netcdf_lock import netcdf4_lock
+
     if scheme not in _EXCLUDED_GLOBAL_ATTRIBUTES:
         raise ValueError(f"unsupported netCDF content scheme: {scheme}")
     excluded = _EXCLUDED_GLOBAL_ATTRIBUTES[scheme]
-    with netCDF4.Dataset(path) as dataset:
+    with netcdf4_lock(), netCDF4.Dataset(path) as dataset:
         dataset.set_auto_maskandscale(False)
         variables = []
         for name in sorted(dataset.variables):

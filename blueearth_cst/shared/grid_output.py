@@ -122,7 +122,9 @@ def validate_grid(
             != {name: standard for standard, name in request["variables"].items()}
         ):
             raise ValueError("Grid contract differs from native TOML/request")
-    with netCDF4.Dataset(path) as ds:
+    from blueearth_cst.shared.netcdf_lock import netcdf4_lock
+
+    with netcdf4_lock(), netCDF4.Dataset(path) as ds:
         variables = request["variables"]
         coordinates = {"x", "y", "lon", "lat", "time", "layer", "spatial_ref"}
         if set(ds.variables) - coordinates != set(variables.values()):

@@ -1,7 +1,7 @@
 {
   "producers": {
     "delta-collection": {
-      "closure_sha256": "6f9fe937f3f14a85db476433556d3ceffea860d5bd74d01ed983736a983767cf",
+      "closure_sha256": "dd6f280a401d0dc7a33d4571490c99b23b5994ea4159fb69ad67d6c60f0f6b12",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -21,7 +21,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
+          "sha256": "4feb3b9507aa7c70196972f3570ee1a9c7f194c4874e03807bdda210a93862ac"
         },
         {
           "path": "blueearth_cst/experiment/delta_factors.py",
@@ -48,13 +48,17 @@
           "sha256": "aebf0b5ecc4063cf0c2b1ab294aa323b6bf3920ee770798bff80c16297ab833f"
         },
         {
+          "path": "blueearth_cst/shared/netcdf_lock.py",
+          "sha256": "0b70b525f1c974711de36018440843fac96834de07ac184eb187324bed4cd0c7"
+        },
+        {
           "path": "blueearth_cst/shared/variable_registry.py",
           "sha256": "8d5221e9d420760d3e5ada6a5ac9ddc8941948d33a6adaaa88e7a60fbed08a76"
         }
       ],
       "last_record": {
-        "kind": "bump",
-        "reason": "Use described calendar days for daily historical coverage, selection and monthly factors"
+        "kind": "no-numerical-change",
+        "reason": "Direct netCDF4 reads take xarray's netCDF4/HDF5 lock so in-process run: threads cannot corrupt each other (2026-12-08); values unchanged"
       },
       "revision": 2
     },
@@ -145,7 +149,7 @@
       "revision": 3
     },
     "indicator-set": {
-      "closure_sha256": "b28cfa732819176da777fb35ce0bf915143c46a1bba59e49887561a911eaf41b",
+      "closure_sha256": "14c4c2d0d1158efe4924d6ef36639005071651834a4d5ebab4351e32353b9a48",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -169,7 +173,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
+          "sha256": "4feb3b9507aa7c70196972f3570ee1a9c7f194c4874e03807bdda210a93862ac"
         },
         {
           "path": "blueearth_cst/experiment/delta_factors.py",
@@ -349,7 +353,7 @@
         },
         {
           "path": "blueearth_cst/shared/grid_output.py",
-          "sha256": "542b601b441ef19d5645f322b1ea5db4178a255c71aa610631c59a95b83749b0"
+          "sha256": "fd5a6f83e09ae21dda80abfc5866e3177a684afa18557c756e7803b88bc700d2"
         },
         {
           "path": "blueearth_cst/shared/indicator_tables.py",
@@ -380,6 +384,10 @@
           "sha256": "b9487e3e9fafdeea02f0872f20b48d4ccf14a5a0a29fc1e1d80eb3f84a7c4136"
         },
         {
+          "path": "blueearth_cst/shared/netcdf_lock.py",
+          "sha256": "0b70b525f1c974711de36018440843fac96834de07ac184eb187324bed4cd0c7"
+        },
+        {
           "path": "blueearth_cst/shared/project_workflows.py",
           "sha256": "cb2438fc39992b3a3a7a14c47d59391f30132859980c39ae8bd140cb1ca7dcca"
         },
@@ -406,12 +414,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
+        "reason": "Direct netCDF4 reads take xarray's netCDF4/HDF5 lock so in-process run: threads cannot corrupt each other (2026-12-08); values unchanged"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "3d7ee686f48e83243ff276402182edf4c7caee00d25cfb70b39629d6818b884b",
+      "closure_sha256": "12f164abf2f4ad5e6f0351564d4a1ed1460e5cbaf82802da9b3010046e51c215",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -435,7 +443,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
+          "sha256": "4feb3b9507aa7c70196972f3570ee1a9c7f194c4874e03807bdda210a93862ac"
         },
         {
           "path": "blueearth_cst/experiment/forcing_descriptor.py",
@@ -494,6 +502,10 @@
           "sha256": "6076d2b383e98cda1a331acefddb2bed99a1fb7cbf914cc33568d1a23544f3d4"
         },
         {
+          "path": "blueearth_cst/shared/netcdf_lock.py",
+          "sha256": "0b70b525f1c974711de36018440843fac96834de07ac184eb187324bed4cd0c7"
+        },
+        {
           "path": "blueearth_cst/shared/wf3_science.py",
           "sha256": "03bfecd766a19c26efa1fefc55cbdb0bbe6940fe69b768c20b4ae95e94e8c3dd"
         },
@@ -520,12 +532,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "WF3 declares the source extracts its store is prepared from (t069 4b)"
+        "reason": "Direct netCDF4 reads take xarray's netCDF4/HDF5 lock so in-process run: threads cannot corrupt each other (2026-12-08); values unchanged"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "5b90a7536c626c2e736970d3cadda5333c641530039d77b629cc7e9958b8fb01",
+      "closure_sha256": "a99e0cc26fc0d3a0989a9a81af02db6641605ed4ed562176ff2245a0c493abd9",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -545,7 +557,7 @@
         },
         {
           "path": "blueearth_cst/experiment/batch_sizing.py",
-          "sha256": "83d93eb5ea5037c698903c9822c75700f5cf9de606abad7daa1c2ec094f36d78"
+          "sha256": "46d91245d392ba9ddb2beb4dfae6af501fe9a2bbe993a6499161f994ce3ab9f8"
         },
         {
           "path": "blueearth_cst/experiment/collection_index.py",
@@ -557,7 +569,7 @@
         },
         {
           "path": "blueearth_cst/experiment/content_identity.py",
-          "sha256": "75b278b865a60ebf444f1ff8eb396fc84c75caa85e4c5427dd018e3414ad465b"
+          "sha256": "4feb3b9507aa7c70196972f3570ee1a9c7f194c4874e03807bdda210a93862ac"
         },
         {
           "path": "blueearth_cst/experiment/delta_factors.py",
@@ -645,7 +657,7 @@
         },
         {
           "path": "blueearth_cst/shared/grid_output.py",
-          "sha256": "542b601b441ef19d5645f322b1ea5db4178a255c71aa610631c59a95b83749b0"
+          "sha256": "fd5a6f83e09ae21dda80abfc5866e3177a684afa18557c756e7803b88bc700d2"
         },
         {
           "path": "blueearth_cst/shared/interval_end.py",
@@ -658,6 +670,10 @@
         {
           "path": "blueearth_cst/shared/native_locations.py",
           "sha256": "b9487e3e9fafdeea02f0872f20b48d4ccf14a5a0a29fc1e1d80eb3f84a7c4136"
+        },
+        {
+          "path": "blueearth_cst/shared/netcdf_lock.py",
+          "sha256": "0b70b525f1c974711de36018440843fac96834de07ac184eb187324bed4cd0c7"
         },
         {
           "path": "blueearth_cst/shared/provenance.py",
@@ -690,7 +706,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
+        "reason": "Direct netCDF4 reads take xarray's netCDF4/HDF5 lock so in-process run: threads cannot corrupt each other (2026-12-08); values unchanged"
       },
       "revision": 1
     }
