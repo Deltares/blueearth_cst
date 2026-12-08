@@ -21,6 +21,7 @@ from blueearth_cst.climate_analysis.source_map_fields import (
     SourceMapSpec,
 )
 from blueearth_cst.plotting.prepared_maps import MapFrame, MapScale
+from blueearth_cst.shared.layout_paths import MAP_REFERENCE_PATH
 from blueearth_cst.shared.map_preparation import (  # noqa: F401 -- compatible import surface
     LOCK_FILES,
     PREPARATION_FILES,
@@ -56,7 +57,7 @@ from blueearth_cst.shared.plot_colors import HISTORICAL_MAP_COLORS, MAP_FEATURE_
 from blueearth_cst.shared.wf3_science import (
     DEFAULT_BASIN_INDEX,
     DEFAULT_HYDROGRAPHY,
-    climate_store_rule,
+    analysis_store_rule,
 )
 
 SCHEMA_VERSION = 1
@@ -140,29 +141,14 @@ def historical_map_reference_rule(
     )
     completeness = resolve_map_completeness(climate.get("map_reference"))
     from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
-    from blueearth_cst.shared.forcing_sources import (
-        is_catalog_source,
-        is_precip_only,
-    )
-    from blueearth_cst.shared.named_forcing_producers import external_store_supply
-    from blueearth_cst.shared.named_forcings import active_forcing_name
+    from blueearth_cst.shared.forcing_sources import is_catalog_source
 
     specs = []
     for name in names:
         source_role(name)
-        # The store WF0 compares for this source: an external one when only
-        # external forcing sets supply it (analyze_climate.smk).
-        supply = None if name == selected else external_store_supply(climate, name)
-        if supply is not None:
-            forcing_name, forcing, prepared = supply
-            full = True
-        else:
-            forcing_name = active_forcing_name(climate) if name == selected else None
-            forcing = climate.get("forcing") if name == selected else None
-            prepared = climate.get("prepared_store_dir") if name == selected else None
-            full = name == selected
-        recipe = normalize_forcing_recipe(name, forcing)
-        store = climate_store_rule(
+        # The extract WF0 analyzes for this source (analyze_climate.smk).
+        recipe = normalize_forcing_recipe(name)
+        store = analysis_store_rule(
             project_dir,
             model_region,
             name,
@@ -170,11 +156,6 @@ def historical_map_reference_rule(
             [str(path) for path in catalogs],
             hydrography=hydrography,
             basin_index=basin_index,
-            enforce_min_years=full,
-            forcing_required=full or not is_precip_only(name),
-            forcing=recipe.settings(),
-            prepared_store_dir=prepared,
-            forcing_name=forcing_name,
         )
         specs.append(
             SourceMapSpec(
@@ -189,11 +170,7 @@ def historical_map_reference_rule(
                 and "oro_nc" not in store.outputs
                 and recipe.pet_mode == "computed"
                 else (),
-                recipe
-                if recipe.uses_eobs
-                or is_catalog_source(name)
-                or recipe != normalize_forcing_recipe(name)
-                else None,
+                recipe if recipe.uses_eobs or is_catalog_source(name) else None,
             )
         )
     shared = {
@@ -233,11 +210,7 @@ def historical_map_reference_rule(
     return HistoricalMapReferenceRule(
         "blueearth_cst/shared/produce_map_reference.py",
         inputs,
-        {
-            "reference": (
-                Path(project_dir) / "data/climate/historical/_engine/map_reference.json"
-            ).as_posix()
-        },
+        {"reference": (Path(project_dir) / MAP_REFERENCE_PATH).as_posix()},
         params,
         tuple(specs),
     )

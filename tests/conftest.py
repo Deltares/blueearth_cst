@@ -95,6 +95,31 @@ def _no_ambient_path_tokens(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _console_state_is_per_test():
+    """Restore ``console_style``'s module state after every test.
+
+    Parsing a Snakefile in-process declares the run header and arms the
+    console style (`open_run_header`, `install_console_style`). Left behind,
+    a WF4 header held by one test was printed by the next test's console
+    handler, and two dozen console-line tests failed depending on the order
+    xdist gave them (t069).
+    """
+    from blueearth_cst.shared import console_style
+
+    saved = {
+        name: deepcopy(value)
+        for name, value in vars(console_style).items()
+        if name.startswith("_")
+        and name[1:2].isupper()
+        and name.upper() == name
+        and isinstance(value, (bool, int, str, list, dict, tuple, type(None)))
+    }
+    yield
+    for name, value in saved.items():
+        setattr(console_style, name, value)
+
+
+@pytest.fixture(autouse=True)
 def _hand_built_trees_are_current_layout(request, monkeypatch):
     """Admit unstamped trees a test builds by hand as the current layout.
 

@@ -154,15 +154,14 @@ def check_store_window(climate_nc, starttime, endtime, clim_source):
     source (2026-08-16, ``shared/climate_window.py``):
 
     * **Below ``MIN_HISTORICAL_YEARS``** (``require_min_years``). The extraction
-      enforces this floor for ``shared.clim_historical`` and relaxes it for wf0's
-      extra ``candidate_sources``. Unreachable for a store WF1 itself extracted —
-      the producer applies the same arithmetic to the same bounds and fails
-      first. It fires on the one case the relaxation opens: a candidate store
-      promoted to primary without re-extraction, which wf0 writes into the same
-      ``data/climate/historical/<source>_<window>/`` family deliberately, so a
-      winning candidate costs no re-extraction. That reuse is the point; an
-      unchecked reuse is the R3 defect (a short record failing twenty rules
-      later, inside weathergenr).
+      enforces this floor for every forcing store and relaxes it only for WF0's
+      source extracts under ``data/climate/analysis/``, which never serve
+      forcing (t069). Unreachable for a store WF1 itself extracted — the
+      producer applies the same arithmetic to the same bounds and fails first.
+      It guards a store the producer did not check: a prepared store, or one
+      another checkout left in ``models/hydrology/source_forcing/``. An
+      unchecked short record is the R3 defect (failing twenty rules later,
+      inside weathergenr).
     * **The simulation window sits outside the delivered record.**
       ``resolve_simulation_window`` can only compare it against the CONFIGURED
       ``historical_window``. If the source fell short, wflow would otherwise be

@@ -17,9 +17,15 @@ The [workflow implementation map](toolbox-workflow-map.md) locates rules and the
 | WF4 | Simulate the system and publish indicators from retained responses | `scripts/simulate_system.py` |
 
 WF1 and WF3 provide independent prerequisites for WF4. WF2 does not choose or drive the scenario-neutral
-stress-test grid. WF0 shares region and climate producers with other workflows; it can run first or be
+stress-test grid. WF0 shares region and spatial producers with other workflows, and its per-source
+analysis extracts with WF1's map reference; it never reads forcing stores, and it can run first or be
 omitted. [`scripts/run_workflows.py`](../../scripts/run_workflows.py) selects enabled workflows in
 WF0–WF4 order and checks a consumer after preceding producers.
+
+Historical climate passes through two shared producers.
+- **Source extracts** (`data/climate/analysis/<source>_<window>/`) hold each source's native variables on its native grid. WF0 analyzes them.
+- **Forcing stores** (`models/hydrology/source_forcing/<key>/`) hold one forcing recipe on the source grid over the climate window, prepared from the source extracts on the default extraction route. WF1 prepares Wflow forcing from them, WF3 fits and perturbs scenarios on them, and WF4 downscales perturbed climate with their orography.
+The forcing stores sit beside the models rather than inside one, so WF3 runs without WF1 and several models share a store; `source_forcing` is therefore a reserved model name. Each model keeps only its own model-grid forcing under `historical/<forcing set>/forcing/`.
 
 WF3 collections do not depend on an experiment name. WF4 selects explicit run identities and checks
 retained inputs before reuse. An indicators-only operation uses complete retained simulation responses;

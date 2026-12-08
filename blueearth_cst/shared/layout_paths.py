@@ -146,6 +146,21 @@ def require_readable_name(path: str, what: str) -> str:
     return path
 
 
+#: Source extracts: one per source and window, native variables on the native
+#: grid, with WF0's products and the source comparison (t069). Project-relative.
+ANALYSIS_DIR = "data/climate/analysis"
+#: Forcing stores: each recipe's prepared historical forcing on the source grid,
+#: shared by WF1, WF3 and WF4 and kept beside the models, outside any one model
+#: (t069). Project-relative.
+SOURCE_FORCING_DIR = "models/hydrology/source_forcing"
+#: Where forcing stores lived before t069; still read for reuse and pruning.
+LEGACY_SOURCE_FORCING_DIR = "data/climate/historical"
+#: The folder of each store-job namespace (``climate_store_rule``).
+CLIMATE_STORE_DIRS = {"source_forcing": SOURCE_FORCING_DIR, "analysis": ANALYSIS_DIR}
+#: The shared historical map reference, built from the analysis extracts.
+MAP_REFERENCE_PATH = f"{ANALYSIS_DIR}/_engine/map_reference.json"
+
+
 def historical_store_key(
     source: str,
     window: str,
@@ -153,7 +168,7 @@ def historical_store_key(
     forcing_name: str | None = None,
     external: bool = False,
 ) -> str:
-    """The folder name of one historical store under ``data/climate/historical/``.
+    """The folder name of one store under ``models/hydrology/source_forcing/``.
 
     ``<source>_<window>`` for the source's default extraction, shared by every
     forcing set and comparison candidate that uses it. A changed extraction
@@ -314,18 +329,23 @@ def declarations() -> tuple[Declaration, ...]:
         "data/spatial/_engine/plots/",
     )
 
-    # -- WF0: historical climate stores and their comparison ------------------
-    d += _declare("wf0", "record", "data/climate/historical/{store}/_engine/{rest}")
-    d += _declare("wf0", "product", "data/climate/historical/{store}/{rest}")
+    # -- Store jobs: source extracts (analysis/) and forcing stores -----------
+    # The analysis extracts carry WF0's products and its source comparison; the
+    # map reference is built from them (t069). Forcing stores moved from
+    # data/climate/historical/ to models/hydrology/source_forcing/ (t069); the
+    # old folder is still declared for retained projects.
+    for root in (ANALYSIS_DIR, SOURCE_FORCING_DIR, LEGACY_SOURCE_FORCING_DIR):
+        d += _declare("wf0", "record", f"{root}/{{store}}/_engine/{{rest}}")
+        d += _declare("wf0", "product", f"{root}/{{store}}/{{rest}}")
+        # Hard links of a store its job may replace, kept until the new record
+        # is written or restored after a failed job (`retain_previous_store`).
+        d += _declare("wf0", "pin", f"{root}/_engine/previous/{{store}}/{{rest}}")
     d += _declare(
         "wf0",
         "record",
+        "data/climate/analysis/_engine/map_reference.json",
+        # Retained projects from before t069.
         "data/climate/historical/_engine/map_reference.json",
-    )
-    # Hard links of a store its job may replace, kept until the new record is
-    # written or restored after a failed job (`data_reuse.retain_previous_store`).
-    d += _declare(
-        "wf0", "pin", "data/climate/historical/_engine/previous/{store}/{rest}"
     )
     # WF4's content-addressed orography copies (`shared_orography`); the
     # pre-t055 folder outside `_engine/` is read for retained experiments.

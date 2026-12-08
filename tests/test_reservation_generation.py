@@ -198,12 +198,14 @@ def test_relocated_request_reuses_only_exact_ready_bound_collection(
     requested["template"] = "new/template.yml"
     requested["settings"]["weathergen_config"] = "new/template.yml"
     requested["source"]["catalogs"] = ["new/catalog.yml"]
+    # The forcing-store folder is a locator too (t069 moved it).
+    requested["source"]["store"] = "moved/store"
     if state == "changed candidate":
         candidate["identity_digests"]["source_inventory"] = "different"
     elif state == "changed seed":
         candidate["documents"]["generation_config"]["seed_resolution"]["resolved"] = 456
     elif state == "changed request":
-        requested["source"]["store"] = "different/store"
+        requested["source"]["climate"] = "chirps"
     marker_path = root / "records/collection/collection.json"
     if state != "unready":
         marker_path.parent.mkdir(parents=True)

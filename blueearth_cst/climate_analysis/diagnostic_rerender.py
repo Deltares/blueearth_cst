@@ -28,6 +28,7 @@ from blueearth_cst.climate_analysis.diagnostic_render import (
     source_sheet_context,
     temperature_labels,
 )
+from blueearth_cst.shared.layout_paths import ANALYSIS_DIR
 from blueearth_cst.shared.retained_reference import load_retained_reference
 
 #: Overlay layers the climate map rules read from the spatial units.
@@ -47,7 +48,7 @@ def source_stores(project_dir: str | Path, reference: dict) -> dict[str, Path]:
     orphaned store from an earlier period would otherwise join the pooled
     anomaly bounds silently. Two stores claiming one source is an error.
     """
-    historical = Path(project_dir) / "data" / "climate" / "historical"
+    historical = Path(project_dir) / ANALYSIS_DIR
     candidates = [entry["source"] for entry in reference["identity"]["sources"]]
     stores = {}
     for metadata in sorted(historical.glob("*/_engine/diagnostics.json")):
@@ -175,7 +176,7 @@ def rerender_comparisons(
 ) -> dict[str, Path]:
     """Render both comparison views; older basin tables remain readable in place."""
     project_dir, out_dir = Path(project_dir), Path(out_dir)
-    root = comparison_root(project_dir / "data/climate/historical")
+    root = comparison_root(project_dir / ANALYSIS_DIR)
     written = {}
     metadata_path = root / "_engine/diagnostics.json"
     if metadata_path.is_file():

@@ -8,7 +8,8 @@ sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.config_composition import compose_config
 from blueearth_cst.shared.workflow_archive_launch import non_producing_invocation
 from blueearth_cst.shared.snake_utils import declare_catalog_overlays, catalog_root, declare_path_tokens, declare_project_root, declare_warning_tally, patch_psutil_windows_benchmark, warning_count, warning_modules
-from blueearth_cst.shared.wf3_science import index_width
+from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT, EOBS_STORE_SCRIPT, index_width
+from blueearth_cst.shared.snake_utils import stores_by_extraction_script
 from blueearth_cst.shared.console_style import declared_step
 from blueearth_cst.shared.console_style import install_console_style, open_run_header, pre_dag_step, RuleRegistry, rule_banner, run_summary, target_banner
 from blueearth_cst.experiment.generation_plan import generation_configuration
@@ -74,6 +75,9 @@ LOG_PARTS_DIR, BENCH_PARTS_DIR = _paths.log_parts, _paths.benchmark_parts
 RULES = RuleRegistry(LOG_PARTS_DIR, BENCH_PARTS_DIR)
 LOG_RULES = RULES.log_rules
 DELINEATE_REGION = RULES.logged("3.01", "delineate_region", summary="delineate the basin boundary")
+SOURCE_EXTRACTS = GENERATION["source_extracts"]
+if SOURCE_EXTRACTS:
+    EXTRACT_SOURCE_CLIMATE = RULES.logged("3.01b", "extract_source_climate", summary="extract native source climate for forcing preparation")
 EXTRACT_CLIMATE_DATASETS = RULES.logged("3.02", "extract_climate_datasets", summary="extract a basin climate grid")
 PREPARE_PERTURBATION_GRID = RULES.logged("3.03", "prepare_perturbation_grid", summary="prepare monthly climate perturbation settings")
 if V2_MODE:
@@ -152,6 +156,33 @@ rule delineate_region:
     benchmark:
         DELINEATE_REGION.benchmark(),
     script: REGION.script
+
+
+# 3.01b  extract_source_climate — the source extracts the store is prepared
+# from, declared as in WF0 and WF1 (t069). One loop per extractor keeps
+# `script:` constant (stores_by_extraction_script).
+_DEFAULT_SCRIPT_EXTRACTS, _EOBS_SCRIPT_EXTRACTS = stores_by_extraction_script(SOURCE_EXTRACTS)
+for _source, _spec in _DEFAULT_SCRIPT_EXTRACTS.items():
+    rule:
+        name: EXTRACT_SOURCE_CLIMATE.job_name(_source)
+        message: EXTRACT_SOURCE_CLIMATE.banner(part=_source)
+        input: **_spec.inputs,
+        output: **_spec.rule_outputs,
+        params: **_spec.params,
+        log: EXTRACT_SOURCE_CLIMATE.log(_source),
+        benchmark: EXTRACT_SOURCE_CLIMATE.benchmark(_source),
+        script: CLIMATE_STORE_SCRIPT
+
+for _source, _spec in _EOBS_SCRIPT_EXTRACTS.items():
+    rule:
+        name: EXTRACT_SOURCE_CLIMATE.job_name(_source)
+        message: EXTRACT_SOURCE_CLIMATE.banner(part=_source)
+        input: **_spec.inputs,
+        output: **_spec.rule_outputs,
+        params: **_spec.params,
+        log: EXTRACT_SOURCE_CLIMATE.log(_source),
+        benchmark: EXTRACT_SOURCE_CLIMATE.benchmark(_source),
+        script: EOBS_STORE_SCRIPT
 
 
 # 3.02  extract_climate_datasets

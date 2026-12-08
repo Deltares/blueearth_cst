@@ -610,3 +610,98 @@ def test_non_producing_invocations_need_no_capture(
     else:
         with pytest.raises(ValueError, match="requires scripts/run_workflow.py"):
             require_capture(workflow_name, "project.yml")
+
+
+def test_a_relative_uri_catalog_stages_anchored_at_its_authored_folder(tmp_path):
+    """A case catalog with relative locators runs from its staged copy.
+
+    The copy lives under the project's ``_engine/``; without an anchor HydroMT
+    would resolve each relative ``uri`` beside the copy and find nothing.
+    """
+    import hydromt
+
+    data = tmp_path / "case" / "sources"
+    (data / "climate").mkdir(parents=True)
+    catalog = data / "local-catalog.yml"
+    catalog.write_text(
+        "meta:\n  version: 2022.7\n"
+        "chirps:\n  data_type: RasterDataset\n"
+        "  uri: climate/CHIRPS_{year}.nc\n  driver:\n    name: raster_xarray\n",
+        encoding="utf-8",
+    )
+    staged = launch.stage_shared_dependency(
+        tmp_path / "project", "project_catalog_0", catalog, catalog=True
+    )
+
+    assert yaml.safe_load(staged.read_text())["meta"]["root"] == data.as_posix()
+    source = hydromt.DataCatalog(data_libs=[str(staged)]).get_source("chirps")
+    assert Path(str(source.full_uri)) == data / "climate" / "CHIRPS_{year}.nc"
+
+
+@pytest.mark.parametrize(
+    "meta",
+    ["meta:\n  roots: [C:/data, /mnt/data]\n", "meta:\n  root: C:/data\n", ""],
+)
+def test_an_already_resolvable_catalog_stages_byte_identically(tmp_path, meta):
+    """Absolute roots, or no relative locator at all, keep the authored bytes.
+
+    The staged path is content-addressed, so changing these bytes would reschedule
+    every rule that declares an existing project's catalog.
+    """
+    catalog = tmp_path / "catalog.yml"
+    uri = "meteo/era5.zarr" if meta else "C:/data/meteo/era5.zarr"
+    catalog.write_text(f"{meta}era5:\n  uri: {uri}\n", encoding="utf-8")
+
+    staged = launch.stage_shared_dependency(
+        tmp_path / "project", "project_catalog_0", catalog, catalog=True
+    )
+
+    assert staged.read_bytes() == catalog.read_bytes()
+
+
+def test_a_relative_catalog_root_is_refused(tmp_path):
+    catalog = tmp_path / "catalog.yml"
+    catalog.write_text(
+        "meta:\n  roots: [data]\nera5:\n  uri: era5.zarr\n", encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="relative root"):
+        launch.stage_shared_dependency(
+            tmp_path / "project", "project_catalog_0", catalog, catalog=True
+        )
+
+
+def test_a_dry_run_plans_against_the_config_a_real_launch_staged(tmp_path):
+    """Dry runs and real runs pass the same configfile and catalog paths (t069).
+
+    Planned against the authored config, a dry run saw other catalog paths in
+    the rule params than the real run recorded, and reported reruns that a
+    real run would not do. The plan writes nothing.
+    """
+    root = tmp_path / "output"
+    catalog = tmp_path / "catalog.yml"
+    catalog.write_text("meta:\n  version: v1\n", encoding="utf-8")
+    project = {
+        "schema_version": 3,
+        "project": {"project_dir": str(root), "catalog": [str(catalog)]},
+        "basin": {"region": "{'subbasin': [1, 2]}"},
+        "climate": {"forcings": {"era5": {"precip_source": "era5"}}},
+        "model": {"outvars": ["river discharge"]},
+        "workflows": {"build_model": {"enabled": True, "config_path": "workflow.yml"}},
+    }
+    (tmp_path / "workflow.yml").write_text("{}\n", encoding="utf-8")
+    source = tmp_path / "project.yml"
+    source.write_text(yaml.safe_dump(project), encoding="utf-8")
+
+    assert launch.dry_run_execution_config("build_model", source, root) is None
+    assert not (root / "config").exists()
+
+    execution, _ = prepare_workflow(
+        "build_model", source, root, command=["snakemake", "all"], targets=["all"]
+    )
+    before = sorted(p for p in (root / "config").rglob("*"))
+    assert launch.dry_run_execution_config("build_model", source, root) == execution
+    assert sorted(p for p in (root / "config").rglob("*")) == before
+
+    catalog.write_text("meta:\n  version: v2\n", encoding="utf-8")
+    assert launch.dry_run_execution_config("build_model", source, root) is None

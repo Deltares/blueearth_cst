@@ -184,7 +184,9 @@ available period; subbasin results follow the same processing steps when enabled
 
 ## Outputs {#outputs}
 
-Results are saved under `data/climate/historical/` in the output directory, with a separate folder for each source. Shared spatial outputs are under `data/spatial/`.
+Results are saved under `data/climate/analysis/` in the output directory, with a separate folder for each source. Each folder holds the source's own extract: CHIRPS contributes precipitation only and reads no ERA5. Forcing sets that pair sources are prepared by model building under `data/climate/historical/`. Shared spatial outputs are under `data/spatial/`.
+
+Before this layout, results were kept beside the forcing stores under `data/climate/historical/`. Run the workflow again to write them under `data/climate/analysis/`. `dev/scripts/prune_climate_store.py` reports the old folders.
 
 ### Main outputs
 
@@ -205,7 +207,7 @@ Results are saved under `data/climate/historical/` in the output directory, with
 
 - **Basin geometry (`data/spatial/`).** GeoJSON basin, subbasin, river and location vectors.
 - **Basin overview (`data/spatial/plots/`).** Elevation and subbasin maps show rivers and named reporting locations. Elevation also includes a regional locator. Both maps use a cached Positron background when available and support offline rendering. See the [basemap and cache reference](../../config/basemap/README.md).
-- **Map reference (`data/climate/historical/_engine/map_reference.json`).** Shared display extent and
+- **Map reference (`data/climate/analysis/_engine/map_reference.json`).** Shared display extent and
   color classes, also used by model building.
 
 ### Map display and file names

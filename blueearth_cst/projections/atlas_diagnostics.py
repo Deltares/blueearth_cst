@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from blueearth_cst.shared.layout_paths import ANALYSIS_DIR
+
 ATLAS = Path(__file__).with_name("CMIP6_Atlas_WarmingLevels.csv")
 LEVELS = (1.5, 2, 3, 4)
 
@@ -44,9 +46,7 @@ def warming_levels(annual, atlas_path=ATLAS):
 
 
 def observation_paths(project_dir):
-    return sorted(
-        (Path(project_dir) / "data/climate/historical").glob("eobs*/tables/monthly.csv")
-    )
+    return sorted((Path(project_dir) / ANALYSIS_DIR).glob("eobs*/tables/monthly.csv"))
 
 
 def historical_months(dataset, model, member):

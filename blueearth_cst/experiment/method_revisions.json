@@ -59,7 +59,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "bcbc462d6d4646532302c1978b2d302a7ff09de88444bf018db029a53eebdc55",
+      "closure_sha256": "9539c497a7705736afa4b14b10862e0d302fd61b527f891374e0cfd6a6163374",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -75,7 +75,7 @@
         },
         {
           "path": "blueearth_cst/climate_analysis/extract_historical_climate.py",
-          "sha256": "252b19a0dd8488416d3bf983c68dce67628f7f6d7654629b2aadaac537a76968"
+          "sha256": "02d19470ca59f66339c4b950d583f49fbc9946ce26ea099749db2d86afa7d2db"
         },
         {
           "path": "blueearth_cst/experiment/__init__.py",
@@ -91,7 +91,7 @@
         },
         {
           "path": "blueearth_cst/shared/climate_window.py",
-          "sha256": "20d29224c36859e3ce372d2a37127d2c274fb94effc75edd08deee032775c16f"
+          "sha256": "108351d2dc4cb69bab98d148701210fa8cb6c8769ea6d38758011d82b02f8fee"
         },
         {
           "path": "blueearth_cst/shared/data_admission.py",
@@ -99,7 +99,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "8c8106673a9d1f572a54e16e6ca69abbcac1029d243609425891823a565f5a23"
+          "sha256": "d50439eb222a68e7451a563cbf3bf48a529c84f8adca481b62fd8b8fcf739076"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -114,8 +114,20 @@
           "sha256": "7746fd87d3c2cbacda071582c487ce20897c195b7c745d2b51ef0945d5414660"
         },
         {
+          "path": "blueearth_cst/shared/grid_cells.py",
+          "sha256": "1aab3b3910f5bc053ace8846248363f645d4776d4570f04f4a6818340576a00d"
+        },
+        {
           "path": "blueearth_cst/shared/interval_end.py",
           "sha256": "aebf0b5ecc4063cf0c2b1ab294aa323b6bf3920ee770798bff80c16297ab833f"
+        },
+        {
+          "path": "blueearth_cst/shared/layout_paths.py",
+          "sha256": "b19d5f52f18c1121afc1ce09633f431f5e11c56aff4fb0ee692ab895192804be"
+        },
+        {
+          "path": "blueearth_cst/shared/stage_coverage.py",
+          "sha256": "20c9bf64e58f9a75ae6d5a138d6b9166e0116e9b7216ea78a0a4a54ba3b6e57b"
         },
         {
           "path": "blueearth_cst/spatial/__init__.py",
@@ -128,12 +140,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Admit comparison-only catalog rainfall and record external weather-role file identities without changing existing extraction arithmetic"
+        "reason": "A store the source cut short at its start serves requests starting by its data, equal to a fresh extraction (t069)"
       },
       "revision": 3
     },
     "indicator-set": {
-      "closure_sha256": "9573663099e7d21abe4af6897b490d7e87e15a3b4c5fad0c57366934a2ab47fd",
+      "closure_sha256": "b28cfa732819176da777fb35ce0bf915143c46a1bba59e49887561a911eaf41b",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -357,7 +369,7 @@
         },
         {
           "path": "blueearth_cst/shared/model_registry.py",
-          "sha256": "e44ea7fa8b023410c61587274c6721fe81203284f04986c779b70973e3e00a91"
+          "sha256": "fdc77f6d511355de870d1dc54fe1cfed32cc59cb91f2ac0ba6bccff6224f45ca"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -394,12 +406,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Delta date correction changes producer inputs without changing indicator computation"
+        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
       },
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "1e1a8f2e5602c2247bc5e48fd45abb9da94719e7f389fcd4b857d350b6f57195",
+      "closure_sha256": "3d7ee686f48e83243ff276402182edf4c7caee00d25cfb70b39629d6818b884b",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -431,7 +443,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "acbcd38cd24f4d98a465c71784fd66b8ccc8c38e8b55f2df22a4aa0147f9b021"
+          "sha256": "8835c4d1e8627ea292abf4818a293447d9d5acfd67202c2e4e78005606f97f2e"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -475,7 +487,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "0b8f26de92b8cfbb5bbd7af5dd41158f2db3d14ea4db14a8c27f7a837340e3a4"
+          "sha256": "b19d5f52f18c1121afc1ce09633f431f5e11c56aff4fb0ee692ab895192804be"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -483,7 +495,7 @@
         },
         {
           "path": "blueearth_cst/shared/wf3_science.py",
-          "sha256": "1491ed621a06b46c7211a875dbb425bb0bee4036a8f9729d97fcbbfff2ed5da9"
+          "sha256": "03bfecd766a19c26efa1fefc55cbdb0bbe6940fe69b768c20b4ae95e94e8c3dd"
         },
         {
           "path": "blueearth_cst/weathergen/generate_weather.R",
@@ -508,12 +520,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "layout_paths: tree-contract entry for the model validation folder (t062)"
+        "reason": "WF3 declares the source extracts its store is prepared from (t069 4b)"
       },
       "revision": 2
     },
     "wf4-simulation": {
-      "closure_sha256": "e0c53acf50a794b75c83ca77ccf40588e37a2a28fa5a9fce77f3265cde3d8d42",
+      "closure_sha256": "5b90a7536c626c2e736970d3cadda5333c641530039d77b629cc7e9958b8fb01",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -641,7 +653,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "0b8f26de92b8cfbb5bbd7af5dd41158f2db3d14ea4db14a8c27f7a837340e3a4"
+          "sha256": "b19d5f52f18c1121afc1ce09633f431f5e11c56aff4fb0ee692ab895192804be"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -678,7 +690,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Delta producer changes are keyed separately by the input collection"
+        "reason": "Forcing stores move to models/hydrology/source_forcing (t069); paths only, values unchanged"
       },
       "revision": 1
     }

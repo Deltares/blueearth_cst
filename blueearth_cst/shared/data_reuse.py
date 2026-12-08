@@ -45,6 +45,11 @@ import pandas as pd
 import yaml
 
 from blueearth_cst.shared.interval_end import window_stamps
+from blueearth_cst.shared.layout_paths import (
+    ANALYSIS_DIR,
+    LEGACY_SOURCE_FORCING_DIR,
+    SOURCE_FORCING_DIR,
+)
 
 #: Environment variable the all-workflow runner sets for ``--reuse-data-from``;
 #: ``os.pathsep``-separated project directories.
@@ -66,9 +71,20 @@ MATCH_FIELDS = (
     "forcing_required",
     "extraction_fingerprint",
     "bindings",
+    "coordinates",
 )
 
-HISTORICAL_STORE_DIR = Path("data") / "climate" / "historical"
+#: Below a project directory: forcing stores and source extracts are kept, and
+#: reused, apart. A forcing store also searches its pre-t069 folder.
+SOURCE_FORCING_STORE_DIR = Path(SOURCE_FORCING_DIR)
+ANALYSIS_STORE_DIR = Path(ANALYSIS_DIR)
+_SEARCHED_DIRS = {
+    SOURCE_FORCING_STORE_DIR: (
+        SOURCE_FORCING_STORE_DIR,
+        Path(LEGACY_SOURCE_FORCING_DIR),
+    ),
+    ANALYSIS_STORE_DIR: (ANALYSIS_STORE_DIR,),
+}
 
 LEGACY_RECORD_SCHEMA = "climate-store-record/2"
 
@@ -262,6 +278,7 @@ def store_record(
     starttime: str,
     endtime: str,
     method: Mapping[str, Any],
+    native_coordinates: bool = False,
 ) -> dict[str, Any] | None:
     """The extraction record of one historical store, or None if unrecordable.
 
@@ -270,8 +287,10 @@ def store_record(
     locators (``catalog_identity.bindings_from_catalog_files``), so a changed
     companion, orography or PET entry, or the same YAML under another root,
     prevents reuse. ``method`` is the ``historical-extraction`` method
-    revision; code bytes are not recorded. Returns None when a catalog is not
-    a readable YAML file, such as a predefined catalog name.
+    revision; code bytes are not recorded. A source extract that keeps the
+    source's coordinate precision records ``coordinates: native`` (t069), so an
+    earlier ``float32`` extract never serves it. Returns None when a catalog is
+    not a readable YAML file, such as a predefined catalog name.
     """
     from blueearth_cst.experiment.catalog_identity import bindings_from_catalog_files
     from blueearth_cst.shared.forcing_sources import is_catalog_source
@@ -294,6 +313,7 @@ def store_record(
     )
     return {
         **external,
+        **({"coordinates": "native"} if native_coordinates else {}),
         "schema": RECORD_SCHEMA,
         "method": dict(method),
         "clim_source": clim_source,
@@ -604,8 +624,13 @@ def candidate_stores(
 
     The job's own store first (Snakemake keeps it, as its outputs are flagged
     ``update()``), then this project's other stores of the source (other
-    windows or forcing sets), then those of each reuse source. Stores are
-    recognized by their record's ``clim_source``, never by folder name;
+    windows or forcing sets), then those of each reuse source. Only the job's
+    own kind is searched (forcing store or source extract), here and in the
+    reuse sources, so an analysis extract never slices a forcing store and the
+    reverse. A forcing store also searches the pre-t069 folder
+    ``data/climate/historical/``, so a retained project's store is sliced into
+    the new folder rather than read from source again. Stores are recognized by their record's ``clim_source``, never by
+    folder name;
     ``_engine/`` and other folders without a store record are skipped. Called
     at the job's start, it first keeps the own store recoverable
     (``retain_previous_store``).
@@ -614,7 +639,24 @@ def candidate_stores(
     _SERVED.clear()
     retain_previous_store(own)
     found = [own] if (own / "extract_historical.nc").is_file() else []
-    for root in (own.parent, *(Path(s) / HISTORICAL_STORE_DIR for s in sources)):
+    kind = next(
+        (
+            rel
+            for rel in _SEARCHED_DIRS
+            if own.parent.as_posix().endswith(rel.as_posix())
+        ),
+        None,
+    )
+    if kind is None:
+        searched = (own.parent,)
+    else:
+        project = own.parents[len(kind.parts)]
+        searched = (
+            own.parent,
+            *(project / rel for rel in _SEARCHED_DIRS[kind][1:]),
+            *(Path(s) / rel for s in sources for rel in _SEARCHED_DIRS[kind]),
+        )
+    for root in searched:
         if not root.is_dir():
             continue
         for path in sorted(root.iterdir()):
@@ -658,8 +700,10 @@ def covering_stores(
     its time axis covers the window. Windows are calendar days and stores hold
     ``interval_end`` stamps, so the slice runs from the stamp of the request's
     first day to the stamp of its last (``interval_end.window_stamps``), as a
-    fresh extraction reads it; a store whose first stamp is not that of its own
-    window's first day was clipped by its source and is not used. One short
+    fresh extraction reads it. A store whose first stamp is not that of its own
+    window's first day was clipped by its source: it serves a request that
+    starts by that stamp, from that stamp, as a fresh extraction would read
+    it, and no other. One short
     reason per rejected candidate is appended to ``reasons``.
 
     A store stamped with the request's own region box holds exactly the
@@ -725,23 +769,36 @@ def covering_stores(
         own_start, _ = window_stamps(
             candidate["window"]["start"], candidate["window"]["end"]
         )
+        start = slice_start
         if have_start != own_start:
-            reasons.append(f"{label}: source starts {have_start.date()}")
-            continue
-        if have_start > slice_start or have_end < slice_end:
+            # The source began after the store's own window did. With the same
+            # bindings, the same files hold no earlier day, so a request that
+            # also starts by then is read from that first stamp (t069).
+            if not own_start < have_start or slice_start > have_start:
+                reasons.append(f"{label}: source starts {have_start.date()}")
+                continue
+            start = have_start
+        if have_start > start or have_end < slice_end:
             reasons.append(f"{label}: holds {have_start.date()}..{have_end.date()}")
             continue
         _SERVED[:] = [(store, text)]
-        yield store, slice_start, (rows, columns), slice_end
+        yield store, start, (rows, columns), slice_end
     # Exhausted: no candidate served, so the job extracts.
     _SERVED.clear()
 
 
 def project_label(path: str | os.PathLike) -> str:
-    """``<trial>/<project_dir>`` for a path under a project's ``data/climate``."""
+    """``<trial>/<project_dir>`` for a path under a project's store folders.
+
+    Stores lie under ``data/climate/`` or, for forcing stores since t069,
+    ``models/hydrology/``.
+    """
     parts = Path(path).parts
     for index in range(len(parts) - 2, 0, -1):
-        if parts[index] == "data" and parts[index + 1] == "climate":
+        if (parts[index], parts[index + 1]) in (
+            ("data", "climate"),
+            ("models", "hydrology"),
+        ):
             return "/".join(parts[max(index - 2, 0) : index])
     return Path(path).name
 

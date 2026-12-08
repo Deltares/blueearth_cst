@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.provenance import append_journal_line, configuration_inputs_digest, effective_config_digest, environment_file_hashes, text_sha256, journal_event, referenced_inputs_for_digest, toolbox_identity
 from blueearth_cst.shared.snake_utils import declare_catalog_overlays, ADVANCED_SETTINGS, DEFAULT_JULIA_THREADS, DEFAULT_WFLOW_OUTVARS, catalog_root, checkout_relative_catalogs, checkout_relative_path, climate_store_rule, declare_path_tokens, declare_project_root, declare_warning_tally, get_config, historical_window_bounds, julia_prefix, listed, patch_psutil_windows_benchmark, region_rule, resolve_simulation_window, resolve_water_year_start, spatial_units_rule, validate_historical_window, warning_count, warning_modules
+from blueearth_cst.shared.layout_paths import SOURCE_FORCING_DIR
 from blueearth_cst.shared.console_style import defer_warning, install_console_style, open_run_header, RuleRegistry, rule_banner, run_header, run_summary, target_banner, warn_if_project_dir_in_repo
 from blueearth_cst.shared.console_style import format_resolution, header_config_path
 from blueearth_cst.plotting.figure_titles import figure_engine_dir
@@ -325,7 +326,6 @@ spatial_dir = f"{project_dir}/data/spatial"
 
 # Rule 1.12 draws the model forcing; source diagnostics belong to WF0.
 # One key per executed recipe: `None` is the single-recipe layout (t014).
-from blueearth_cst.shared.named_forcing_producers import forcing_store_sources
 from blueearth_cst.shared.named_forcings import HistoricalLayout, active_forcing_name, composed_forcing_ids
 from blueearth_cst.shared.forcing_labels import forcing_label
 FORCING_IDS = composed_forcing_ids(climate_cfg, my_cfg)
@@ -410,7 +410,7 @@ if MODEL_ORIGIN == "user_managed":
         RECIPES = {"default": RECIPES[None]}
         RECIPE_STORES = {"default": RECIPE_STORES[None]}
 
-FORCING_CONTENT_RECORD = f"{project_dir}/data/climate/historical/{{store_key}}/_engine/wf1_forcing_content.json"
+FORCING_CONTENT_RECORD = f"{project_dir}/{SOURCE_FORCING_DIR}/{{store_key}}/_engine/wf1_forcing_content.json"
 FORCING_CONTENT_STORES = {
     Path(spec.store_dir).name: spec for spec in RECIPE_STORES.values()
 }
@@ -501,30 +501,30 @@ MAP_REFERENCE = historical_map_reference_rule(
     m0=water_year_start_number(WATER_YEAR_START),
     hydrography=basin_hydrography, basin_index=basin_index,
 )
-# A source that a named recipe extracts into the candidate's folder keeps the
-# full forcing contract, matching WF0's declaration of the same folder (t014).
-from blueearth_cst.shared.forcing_sources import is_precip_only
+# The analysis extracts behind the shared map reference: the same declarations
+# as WF0's rule 0.03, so whichever workflow runs first extracts (t069).
 from blueearth_cst.shared.snake_utils import stores_by_extraction_script
-from blueearth_cst.shared.wf3_science import CLIMATE_STORE_SCRIPT, EOBS_STORE_SCRIPT
-_FORCING_STORE_SOURCES = forcing_store_sources(climate_cfg)
+from blueearth_cst.shared.wf3_science import (
+    CLIMATE_STORE_SCRIPT,
+    EOBS_STORE_SCRIPT,
+    analysis_store_rule,
+)
 MAP_CANDIDATE_STORES = {
-    source: climate_store_rule(
-        project_dir=project_dir, model_region=model_region, clim_source=source,
-        historical_window=historical_window, data_sources=DATA_SOURCES,
+    spec.source: analysis_store_rule(
+        project_dir, model_region, spec.source, historical_window, DATA_SOURCES,
         hydrography=basin_hydrography, basin_index=basin_index,
-        enforce_min_years=source in _FORCING_STORE_SOURCES,
-        forcing_required=(
-            source in _FORCING_STORE_SOURCES or not is_precip_only(source)
-        ),
     )
-    for source in dict.fromkeys(climate_cfg["sources"]) if source != clim_source
+    for spec in MAP_REFERENCE.source_specs
 }
-# A recipe forcing store in the same folder is a superset of the candidate and
-# serves the map reference; two producers of one folder would be ambiguous.
-MAP_CANDIDATE_STORES = {
-    source: spec for source, spec in MAP_CANDIDATE_STORES.items()
-    if spec.store_dir not in EXTRA_RECIPE_STORES
-}
+# Forcing preparation reads the source extracts its store declares (t069); any
+# the map reference does not already need are extracted by the same rules.
+for _spec in RECIPE_STORES.values():
+    for _key in _spec.inputs:
+        if _key.startswith("extract_") and _key[len("extract_"):] not in MAP_CANDIDATE_STORES:
+            MAP_CANDIDATE_STORES[_key[len("extract_"):]] = analysis_store_rule(
+                project_dir, model_region, _key[len("extract_"):], historical_window,
+                DATA_SOURCES, hydrography=basin_hydrography, basin_index=basin_index,
+            )
 
 # Rule numbering (comment headers + log/benchmark filenames) uses `W.NN` = the
 # rule's position in this workflow's LOGICAL order — data, then model build,
@@ -618,9 +618,9 @@ declare_path_tokens(
     },
     data=catalog_root(DATA_SOURCES),
     model=basin_dir,
-    # The historical ROOT, as in WF0: WF1 builds several forcing sets, and a
-    # token naming one store left every other store's paths at full length.
-    climate=f"{project_dir}/data/climate/historical",
+    # The forcing-store ROOT: WF1 builds several forcing sets, and a token
+    # naming one store left every other store's paths at full length.
+    climate=f"{project_dir}/{SOURCE_FORCING_DIR}",
 )
 declare_project_root(project_dir)
 RULES = RuleRegistry(LOG_PARTS_DIR, BENCH_PARTS_DIR)
@@ -631,7 +631,7 @@ if display_river_hydrography is not None:
 DELINEATE_SUBBASINS_AND_RIVERS = RULES.logged("1.02", "delineate_subbasins_and_rivers", summary="derive subbasins, rivers, and output locations")
 EXTRACT_CLIMATE_DATASETS = RULES.logged("1.03", "extract_climate_datasets", summary="extract a basin climate grid")
 if MAP_CANDIDATE_STORES:
-    EXTRACT_MAP_CANDIDATES = RULES.logged("1.03b", "extract_map_candidates", summary="extract native candidate climate for the shared map reference")
+    EXTRACT_MAP_CANDIDATES = RULES.logged("1.03b", "extract_map_candidates", summary="extract native source climate for map scales and forcing")
 PRODUCE_MAP_REFERENCE = RULES.logged("1.03c", "produce_historical_map_reference", summary="prepare shared historical map display classes")
 PREPARE_SOURCE_MAPS = RULES.logged("1.03d", "prepare_historical_map_fields", summary="prepare shared native-grid map fields")
 PREPARE_LAND_AND_SOIL_MAPS = RULES.logged("1.05", "prepare_land_and_soil_maps", summary="prepare shared terrain, land-cover, and soil layers")
@@ -1602,7 +1602,8 @@ rule plot_thematic_maps:
         PLOT_THEMATIC_MAPS.benchmark(),
     script: "blueearth_cst/shared/plot_spatial_maps.py"
 
-# 1.03b  extract_map_candidates — native candidates for shared map scales.
+# 1.03b  extract_map_candidates — native source extracts for shared map scales
+# and for forcing preparation (t069).
 # One loop per extractor keeps `script:` constant (stores_by_extraction_script).
 _DEFAULT_SCRIPT_CANDIDATES, _EOBS_SCRIPT_CANDIDATES = stores_by_extraction_script(
     MAP_CANDIDATE_STORES

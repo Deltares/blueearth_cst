@@ -50,7 +50,7 @@ HydroMT's PET preparation can replace missing values with zero. The extraction f
 travel in the netCDF; preparation-only settings remain outside those bytes and the generator seed inputs.
 See [configuration](../../docs/technical-manual/configuration.md) for the public recipe keys.
 
-A project-catalog precipitation source used for forcing takes the recipe route even with default settings. A comparison-only WF0 store reads its native precipitation. The same canonical daily profile admits declared alternative precipitation, temperature and supplied PET inputs by the variables their role consumes. Reviewed companion profiles such as ERA5 retain their existing conversions. Composition checks comparison candidate declarations, and extraction checks the data and the active readers for all roles.
+A project-catalog precipitation source used for forcing takes the recipe route even with default settings. A WF0 analysis extract reads its native precipitation. The same canonical daily profile admits declared alternative precipitation, temperature and supplied PET inputs by the variables their role consumes. Reviewed companion profiles such as ERA5 retain their existing conversions. Composition checks comparison candidate declarations, and extraction checks the data and the active readers for all roles.
 
 ## Time labels
 

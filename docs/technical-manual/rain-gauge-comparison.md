@@ -68,7 +68,7 @@ precipitation and use means rather than totals.
 Run the usual historical analysis entry point. The comparison area has two views:
 
 ```text
-data/climate/historical/source_comparison/
+data/climate/analysis/source_comparison/
   locations.csv
   plots/basin_average/
   plots/locations/<id>/

@@ -5,10 +5,9 @@ The store producer is declared as ``extract_climate_datasets`` in
 from the same ``snake_utils.climate_store_rule`` object.
 ``analyze_projections.smk`` declares it NOT AT ALL — ADR 0003 removed it, and
 ``test_wf2_declares_no_store_and_no_extraction`` is what keeps it removed.
-``analyze_climate.smk`` is the third declarer but generates one rule per
-candidate source rather than copying the shared one; see the block above
-``_wf0_rule`` for why, and the two ``test_wf0_*`` cases for the weaker
-invariant that replaces byte-identity there.
+``analyze_climate.smk`` declares no forcing store: it generates one analysis
+extract per candidate source, shared with WF1's map candidates; see the block
+above ``_wf0_rule`` and the ``test_wf0_*`` cases.
 
 Nothing in the rule grammar enforces that the two byte-identical declarations
 stay identical, and a per-workflow difference re-creates the wf1<->wf3
@@ -315,7 +314,10 @@ def test_region_is_the_shared_extraction_input(declarations):
     """Local catalog freshness is keyed by the selected reader parameters."""
     for label in ("wf1", "wf3"):
         _workflow, rule = declarations[label]
-        assert list(rule.input.keys()) == ["region_geojson"], label
+        # Plus the source extracts a default-route store is prepared from (t069).
+        assert [key for key in rule.input.keys() if not key.startswith("extract_")] == [
+            "region_geojson"
+        ], label
         assert "era5" in rule.params.catalog_bindings
 
 
@@ -423,19 +425,15 @@ def test_chirps_branch_declares_and_consumes_one_orography_path(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# WF0 — equivalence under binding, not byte-identity
+# WF0 — analysis extracts, apart from forcing stores (t069)
 # ---------------------------------------------------------------------------
 #
-# `analyze_climate.smk` is the one workflow that does NOT carry a byte-identical
-# copy of the store declaration. It GENERATES one concrete rule per candidate
-# source because selected CHIRPS forcing and comparison-only CHIRPS have
-# different output sets, while a Snakemake rule has a fixed output set.
-#
-# The invariant that replaces byte-identity: BINDING THE GENERATED RULE TO
-# `climate.selected` MUST YIELD THE SHARED CONTRACT. If it does not, WF0
-# and WF1 would extract into the same directory from different params -- the
-# re-extraction oscillation the shared contract exists to prevent, arriving
-# through a rule name instead of through a diverging input set.
+# `analyze_climate.smk` GENERATES one concrete rule per candidate source, each
+# an `analysis_store_rule` extract under `data/climate/analysis/`. WF1 declares
+# the same extracts for the shared map reference (1.03b), so the invariant is
+# equality of the two declarations per source, rule name aside. A difference
+# would make WF0 and WF1 extract the same directory from different params --
+# the re-extraction oscillation the shared contract exists to prevent.
 
 
 def _wf0_rule(workflow, source):
@@ -444,54 +442,51 @@ def _wf0_rule(workflow, source):
 
 
 @pytest.mark.workflow_contract
-def test_wf0_primary_source_rule_equals_the_shared_contract(tmp_path):
-    """WF0's generated rule for the project's own source == WF1's declaration."""
+def test_wf0_writes_only_analysis_extracts(tmp_path):
+    """WF0 extracts every source under ``analysis/``; forcing stores are WF1's.
 
-    cfg_path = CONFIG_FN
+    With CHIRPS as a named forcing set, WF0 used to extract the mixed
+    CHIRPS + ERA5 forcing store, as WF1 declared that folder (t014). Since
+    t069 no WF0 rule writes or reads a forcing store, which now lives under
+    ``models/hydrology/source_forcing/``.
+    """
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "chirps"])
+    cfg["workflows"]["build_model"]["historical_forcings"] = ["era5", "chirps"]
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_analysis_only")
     wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
     wf1 = _parse_workflow("build_model.smk", cfg_path)
 
-    cfg = load_composed_config(CONFIG_FN)
-    primary = cfg["climate"]["selected"]
-
-    generated = _wf0_rule(wf0, primary)
-    shared = wf1.get_rule(RULE_NAME)
-
-    # Script, inputs, outputs and params -- everything content- or
-    # execution-determining. The rule NAME differs by construction and is the
-    # one difference this test allows.
-    assert Path(generated.script).name == Path(shared.script).name
-    assert sorted(map(str, generated.input)) == sorted(map(str, shared.input))
-    assert sorted(map(str, generated.output)) == sorted(map(str, shared.output))
-    for key in shared.params.keys():
-        assert str(generated.params[key]) == str(shared.params[key]), (
-            f"params.{key}: wf0 {generated.params[key]!r} != wf1 {shared.params[key]!r}"
-        )
+    for rule in wf0.rules:
+        for path in (*rule.output, *rule.input):
+            assert "/models/hydrology/source_forcing/" not in str(path).replace(
+                "\\", "/"
+            ), (
+                rule.name,
+                path,
+            )
+    for source in ("era5", "chirps"):
+        extract = str(_wf0_rule(wf0, source).output.climate_nc).replace("\\", "/")
+        assert f"/data/climate/analysis/{source}_" in extract
+    forcing = str(wf1.get_rule(f"{RULE_NAME}_chirps").output.climate_nc)
+    assert "/models/hydrology/source_forcing/chirps_" in forcing.replace("\\", "/")
 
 
 @pytest.mark.workflow_contract
-def test_wf0_candidate_source_gets_its_own_store_and_family_outputs(tmp_path):
-    """A comparison-only CHIRPS store carries no forcing-only sidecar."""
+def test_wf0_chirps_extract_reads_no_companion_source(tmp_path):
+    """A CHIRPS analysis extract is precipitation only, whatever the forcing sets.
 
+    No orography sidecar, no ERA5 catalog input and no recipe: the forcing
+    set pairing CHIRPS with ERA5 is WF1's store, not WF0's.
+    """
     cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "chirps"])
     cfg_path = write_config(tmp_path, cfg, stem="project_config_two_sources")
 
-    wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
-    era5 = _wf0_rule(wf0, "era5")
-    chirps = _wf0_rule(wf0, "chirps")
-
-    # Distinct stores, both under the ONE historical bin -- a candidate that
-    # wins the comparison is then already extracted where WF1 would look.
-    era5_nc = str(era5.output.climate_nc)
-    chirps_nc = str(chirps.output.climate_nc)
-    assert era5_nc != chirps_nc
-    assert "/data/climate/historical/era5_" in era5_nc.replace("\\", "/")
-    assert "/data/climate/historical/chirps_" in chirps_nc.replace("\\", "/")
-
-    # Every named forcing set may drive WF1 (t037 retired comparison-only
-    # candidates), so the CHIRPS set's store is forcing-ready with its sidecar.
-    assert "oro_nc" in chirps.output.keys()
-    assert "forcing_required" not in chirps.params.keys()
+    chirps = _wf0_rule(_parse_workflow("analyze_climate.smk", cfg_path), "chirps")
+    assert "oro_nc" not in chirps.output.keys()
+    assert chirps.params.forcing_required is False
+    assert "forcing" not in chirps.params.keys()
+    assert "prepared_store_dir" not in chirps.params.keys()
+    assert not [key for key in chirps.input.keys() if "era5" in key]
 
 
 def _store_producer(workflow, climate_nc):
@@ -507,81 +502,102 @@ def _store_producer(workflow, climate_nc):
 
 @pytest.mark.workflow_contract
 @pytest.mark.parametrize("executed", [["era5", "chirps"], ["era5"]])
-def test_named_recipe_store_has_one_contract_in_wf0_and_wf1(tmp_path, executed):
-    """A recipe sharing a candidate's folder is declared identically by both.
+def test_wf0_and_wf1_declare_each_analysis_extract_identically(tmp_path, executed):
+    """WF1's map candidates (1.03b) are WF0's extracts, rule name aside.
 
-    WF0 used to relax a non-selected CHIRPS candidate while WF1 extracted the
-    same folder as a forcing store, so each run re-extracted the other's. This
-    holds whether or not WF1 executes the recipe (t014).
+    Whichever workflow runs first extracts, and neither re-extracts the
+    other's, whether or not WF1 executes a recipe of the source (t014).
     """
-
-    cfg = load_composed_config(CONFIG_FN)
-    climate = cfg["climate"]
-    climate.pop("selected")
-    climate.pop("forcing", None)
-    climate["sources"] = ["era5", "chirps"]
-    climate["forcings"] = {
-        "era5": {"precip_source": "era5"},
-        "chirps": {"precip_source": "chirps", "temp_source": "era5"},
-    }
-    climate["default_forcing"] = "era5"
-    build = cfg["workflows"]["build_model"]
-    build["historical_forcings"] = executed
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "chirps"])
+    cfg["workflows"]["build_model"]["historical_forcings"] = executed
     cfg_path = write_config(tmp_path, cfg, stem="project_config_named_stores")
 
     wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
     wf1 = _parse_workflow("build_model.smk", cfg_path)
-    generated = _wf0_rule(wf0, "chirps")
-    shared = _store_producer(wf1, str(generated.output.climate_nc))
-
-    assert "enforce_min_years" not in generated.params.keys()
-    assert "forcing_required" not in generated.params.keys()
-    assert sorted(map(str, generated.input)) == sorted(map(str, shared.input))
-    assert sorted(map(str, generated.output)) == sorted(map(str, shared.output))
-    assert sorted(generated.params.keys()) == sorted(shared.params.keys())
-    for key in shared.params.keys():
-        assert str(generated.params[key]) == str(shared.params[key]), key
+    for source in ("era5", "chirps"):
+        generated = _wf0_rule(wf0, source)
+        shared = _store_producer(wf1, str(generated.output.climate_nc))
+        assert shared.name != RULE_NAME
+        assert Path(generated.script).name == Path(shared.script).name
+        assert _iofile_signature(generated.input) == _iofile_signature(shared.input)
+        assert _iofile_signature(generated.output) == _iofile_signature(shared.output)
+        assert _params_signature(generated.params) == _params_signature(shared.params)
 
 
 @pytest.mark.workflow_contract
-def test_an_external_only_source_is_compared_from_its_external_store(tmp_path):
-    """WF0 compares, not extracts, a dataset that only an external set supplies.
+def test_forcing_stores_are_prepared_from_extracts_every_workflow_declares(tmp_path):
+    """A CHIRPS forcing store reads the CHIRPS and ERA5 source extracts (t069).
 
-    The folder is readable (`<source>_<window>_external`, no digest) and WF0
-    declares it with WF1's contract, so neither workflow rebuilds the other's.
+    WF1 and WF3 each declare those extracts exactly as WF0 does, so forcing
+    preparation never reads a dataset that another workflow already extracted,
+    and WF3 still runs without WF0 or WF1.
     """
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["chirps", "era5"])
+    cfg["workflows"]["build_model"]["historical_forcings"] = ["chirps"]
+    cfg_path = write_config(tmp_path, cfg, stem="project_config_extract_inputs")
+    workflows = {
+        name: _parse_workflow(snakefile, cfg_path)
+        for name, snakefile in (
+            ("wf0", "analyze_climate.smk"),
+            ("wf1", "build_model.smk"),
+            ("wf3", "generate_scenarios.smk"),
+        )
+    }
+    for name in ("wf1", "wf3"):
+        store = next(
+            rule
+            for rule in workflows[name].rules
+            if any(
+                "/models/hydrology/source_forcing/chirps_" in str(p)
+                for p in rule.output
+            )
+        )
+        extracts = {
+            key: str(path).replace("\\", "/")
+            for key, path in store.input.items()
+            if key.startswith("extract_")
+        }
+        assert sorted(extracts) == ["extract_chirps", "extract_era5"], name
+        for source in ("chirps", "era5"):
+            assert f"/data/climate/analysis/{source}_" in extracts[f"extract_{source}"]
+            generated = _wf0_rule(workflows["wf0"], source)
+            producer = _store_producer(workflows[name], extracts[f"extract_{source}"])
+            assert _iofile_signature(generated.input) == _iofile_signature(
+                producer.input
+            ), (name, source)
+            assert _iofile_signature(generated.output) == _iofile_signature(
+                producer.output
+            ), (name, source)
+            assert _params_signature(generated.params) == _params_signature(
+                producer.params
+            ), (name, source)
+            assert generated.params.native_coordinates is True
 
+
+@pytest.mark.workflow_contract
+def test_wf0_extracts_an_external_only_source_from_the_catalog(tmp_path):
+    """A prepared store feeds forcing only; WF0 reads the catalog source.
+
+    Before t069 WF0 compared the ``<source>_<window>_external`` store. Now it
+    extracts the dataset from the catalog under ``analysis/``, and WF1 keeps
+    the external forcing store.
+    """
     prepared = tmp_path / "eobs_store"
     prepared.mkdir()
-    cfg = load_composed_config(CONFIG_FN)
-    climate = cfg["climate"]
-    climate.pop("selected")
-    climate.pop("forcing", None)
-    climate["sources"] = ["era5", "eobs"]
-    climate["forcings"] = {
-        "era5": {"precip_source": "era5"},
-        "eobs_rain": {
-            "precip_source": "eobs",
-            "temp_source": "era5",
-            "prepared_store_dir": str(prepared),
-        },
-    }
-    climate["default_forcing"] = "era5"
-    cfg["workflows"]["build_model"]["historical_forcings"] = ["era5", "eobs_rain"]
+    cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"])
+    cfg["climate"]["forcings"]["eobs"]["prepared_store_dir"] = str(prepared)
+    cfg["workflows"]["build_model"]["historical_forcings"] = ["era5", "eobs"]
     cfg_path = write_config(tmp_path, cfg, stem="project_config_external_store")
 
     wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
     wf1 = _parse_workflow("build_model.smk", cfg_path)
     generated = _wf0_rule(wf0, "eobs")
-    shared = _store_producer(wf1, str(generated.output.climate_nc))
 
-    store = Path(str(generated.output.climate_nc)).parent.name
-    assert store.startswith("eobs_") and store.endswith("_external")
-    assert generated.params["prepared_store_dir"] == str(prepared.resolve())
-    assert sorted(map(str, generated.output)) == sorted(map(str, shared.output))
-    assert sorted(generated.params.keys()) == sorted(shared.params.keys())
-    for key in shared.params.keys():
-        assert str(generated.params[key]) == str(shared.params[key]), key
+    assert Path(str(generated.output.climate_nc)).parent.parent.name == "analysis"
+    assert "prepared_store_dir" not in generated.params.keys()
+    external = wf1.get_rule(f"{RULE_NAME}_eobs")
+    assert Path(str(external.output.climate_nc)).parent.name.endswith("_external")
+    assert external.params["prepared_store_dir"] == str(prepared.resolve())
 
 
 @pytest.mark.workflow_contract
@@ -648,43 +664,38 @@ def test_wf0_binds_each_source_extractor_to_its_job(tmp_path):
 @pytest.mark.workflow_contract
 @pytest.mark.parametrize("default", ["era5", "eobs"])
 def test_a_store_has_the_same_params_in_every_workflow(tmp_path, default):
-    """WF0, WF1 and WF3 declare equal params and script for each shared store.
+    """Every declarer of one store path declares equal params and script.
 
     Snakemake's params trigger compares against the last producing job, so a
     param one workflow adds for one store reruns it after every switch. WF0
     used to add ``extraction_script`` to every candidate once any candidate
-    used another extractor (t063).
+    used another extractor (t063). Analysis extracts are shared by WF0 and
+    WF1, the default forcing store by WF1 and WF3.
     """
     cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "eobs"], default)
     cfg["workflows"]["build_model"]["historical_forcings"] = ["era5", "eobs"]
     cfg_path = write_config(tmp_path, cfg, stem="project_config_store_params")
-    wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
-    others = {
+    workflows = {
+        "wf0": _parse_workflow("analyze_climate.smk", cfg_path),
         "wf1": _parse_workflow("build_model.smk", cfg_path),
         "wf3": _parse_workflow("generate_scenarios.smk", cfg_path),
     }
 
-    compared = set()
-    for source in ("era5", "eobs"):
-        generated = _wf0_rule(wf0, source)
-        climate_nc = str(generated.output.climate_nc)
-        for label, workflow in others.items():
-            shared = [
-                rule
-                for rule in workflow.rules
-                if climate_nc in {str(path) for path in rule.output}
-            ]
-            if not shared:
-                continue
-            (shared,) = shared
-            assert _params_signature(generated.params) == _params_signature(
-                shared.params
-            ), f"{source}: wf0 vs {label}"
-            assert Path(generated.script).name == Path(shared.script).name
-            compared.add((source, label))
-    # The default store is shared by all three; WF1 also extracts the other.
-    assert {(default, "wf1"), (default, "wf3")} <= compared
-    assert {("era5", "wf1"), ("eobs", "wf1")} <= compared
+    producers = {}
+    for label, workflow in workflows.items():
+        for rule in workflow.rules:
+            for path in rule.output:
+                if str(path).endswith("/extract_historical.nc"):
+                    producers.setdefault(str(path), []).append((label, rule))
+    shared = {path: rules for path, rules in producers.items() if len(rules) > 1}
+    for rules in shared.values():
+        (_, first), *others = rules
+        for label, rule in others:
+            assert _params_signature(rule.params) == _params_signature(first.params)
+            assert Path(rule.script).name == Path(first.script).name, label
+    pairs = {tuple(label for label, _ in rules) for rules in shared.values()}
+    assert ("wf0", "wf1") in pairs
+    assert ("wf1", "wf3") in pairs
 
 
 @pytest.mark.workflow_contract
@@ -745,11 +756,10 @@ def test_wf0_and_wf1_share_declared_catalog_producers(tmp_path, default):
     assert _iofile_signature(candidate.input) == _iofile_signature(shared.input)
     assert _iofile_signature(candidate.output) == _iofile_signature(shared.output)
     assert _params_signature(candidate.params) == _params_signature(shared.params)
-    assert ("oro_nc" in candidate.output.keys()) == (default == "radar_qpe")
-    if default == "era5":
-        assert candidate.params.forcing_required is False
-    else:
-        assert candidate.params.forcing["temp_correction"] is False
+    # An analysis extract whatever the default: precipitation, no recipe.
+    assert "oro_nc" not in candidate.output.keys()
+    assert candidate.params.forcing_required is False
+    assert "forcing" not in candidate.params.keys()
 
 
 @pytest.mark.workflow_contract
@@ -814,27 +824,24 @@ def test_only_a_relaxed_store_carries_the_flag():
     )
     assert spec.params["enforce_min_years"] is False
     # Everything else is unchanged -- the flag is not a second store key.
-    assert "/data/climate/historical/chirps_20000101_20201231" in spec.store_dir
+    assert "/models/hydrology/source_forcing/chirps_20000101_20201231" in spec.store_dir
 
 
 @pytest.mark.workflow_contract
-def test_wf0_relaxes_the_floor_for_candidates_only(tmp_path):
-    """The primary keeps the floor; the extras relax it.
+def test_wf0_relaxes_the_floor_and_forcing_stores_keep_it(tmp_path):
+    """Analysis extracts end at a figure; forcing stores feed the generator.
 
-    This is what stops a short candidate store from being promoted silently: WF1
-    and WF3 declare the store WITHOUT the flag, so switching
-    `climate.selected` onto a candidate changes the params Snakemake
-    recorded and re-extracts it under the floor.
+    WF1 and WF3 declare forcing stores WITHOUT the flag, in their own folders,
+    so no relaxed extract can serve forcing.
     """
-
     cfg = set_forcings(load_composed_config(CONFIG_FN), ["era5", "chirps"])
     cfg_path = write_config(tmp_path, cfg, stem="project_config_floor_split")
 
     wf0 = _parse_workflow("analyze_climate.smk", cfg_path)
-    # Named forcing sets only (t037): every set may drive WF1, so none relaxes
-    # the floor; the params stay as the default path wrote them.
+    wf3 = _parse_workflow("generate_scenarios.smk", cfg_path)
     for source in ("era5", "chirps"):
-        assert "enforce_min_years" not in _wf0_rule(wf0, source).params.keys()
+        assert _wf0_rule(wf0, source).params.enforce_min_years is False
+    assert "enforce_min_years" not in wf3.get_rule(RULE_NAME).params.keys()
 
 
 @pytest.mark.workflow_contract

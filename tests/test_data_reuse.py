@@ -17,6 +17,10 @@ from shapely.geometry import box
 from blueearth_cst.experiment.content_identity import netcdf_content_sha256
 from blueearth_cst.shared import data_reuse
 from blueearth_cst.shared.forcing_recipe import normalize_forcing_recipe
+from blueearth_cst.shared.layout_paths import (
+    CLIMATE_STORE_DIRS,
+    LEGACY_SOURCE_FORCING_DIR,
+)
 
 REGION = gpd.GeoDataFrame(geometry=[box(9.66, 0.35, 9.86, 0.48)], crs=4326)
 
@@ -94,8 +98,10 @@ def _write_fresh(ds, path: Path, region_file: Path, *, time_units=None) -> Path:
     return path
 
 
-def _store(project: Path, name: str, ds, record, region_file) -> Path:
-    store = project / "data" / "climate" / "historical" / name
+def _store(
+    project: Path, name: str, ds, record, region_file, namespace="source_forcing"
+) -> Path:
+    store = project / CLIMATE_STORE_DIRS[namespace] / name
     _write_fresh(ds, store / "extract_historical.nc", region_file)
     if record is not None:
         data_reuse.write_store_record(store, record)
@@ -108,8 +114,8 @@ def _find(sources, record, region=REGION, start="1995", end="2014"):
     candidates = [
         store
         for source in sources
-        if (source / data_reuse.HISTORICAL_STORE_DIR).is_dir()
-        for store in sorted((source / data_reuse.HISTORICAL_STORE_DIR).iterdir())
+        if (source / data_reuse.SOURCE_FORCING_STORE_DIR).is_dir()
+        for store in sorted((source / data_reuse.SOURCE_FORCING_STORE_DIR).iterdir())
     ]
     hit = next(
         data_reuse.covering_stores(
@@ -236,7 +242,7 @@ def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
 
     found, slice_start, reasons = _find([source], _record(catalog))
 
-    assert found == source / "data/climate/historical/era5_wide"
+    assert found == source / "models/hydrology/source_forcing/era5_wide"
     # The store's own one-day offset (interval-end labels) carries over.
     assert slice_start == pd.Timestamp("1995-01-02")
     assert reasons == [
@@ -246,6 +252,64 @@ def test_covering_store_is_found_and_others_are_reported(tmp_path, region_file):
         "v2/outputs/era5_19910101_20201231_old: no extraction record",
         "v2/outputs/era5_20000101_20101231: holds 2000-01-02..2010-12-31",
     ]
+
+
+def test_a_store_the_source_cut_short_serves_requests_starting_by_its_data(
+    tmp_path, region_file
+):
+    """A source that begins after a store's window serves later windows from its data (t069).
+
+    Same bindings, same files: a fresh 1960 extraction also starts at the
+    store's first stamp. A request starting inside the data is still refused,
+    since the store's labels need not be the ones that request would read.
+    """
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    source = tmp_path / "v2" / "outputs"
+    _store(
+        source,
+        "chirps_19800101_20141231",
+        _dataset("1991-01-02", "2015-01-01"),
+        _record(catalog, "1980", "2014"),
+        region_file,
+    )
+
+    found, slice_start, reasons = _find(
+        [source], _record(catalog, "1985", "2014"), start="1985"
+    )
+    assert (
+        found == source / "models/hydrology/source_forcing/chirps_19800101_20141231"
+    ), reasons
+    assert slice_start == pd.Timestamp("1991-01-02")
+
+    found, _, reasons = _find([source], _record(catalog, "1995", "2014"), start="1995")
+    assert found is None
+    assert reasons == ["v2/outputs/chirps_19800101_20141231: source starts 1991-01-02"]
+
+
+def test_a_float32_extract_never_serves_a_native_precision_one(tmp_path):
+    """Source extracts keep the source's coordinate precision (t069).
+
+    An extract written before records no ``coordinates``, so it is extracted
+    again rather than sliced; forcing stores record none and keep matching.
+    """
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    native = data_reuse.store_record(
+        catalogs=str(catalog),
+        clim_source="era5",
+        forcing_required=True,
+        recipe=normalize_forcing_recipe("era5"),
+        hydrography="merit_hydro_ihu",
+        region=REGION,
+        starttime="1995-01-01T00:00:00",
+        endtime="2014-12-31T00:00:00",
+        method=METHOD,
+        native_coordinates=True,
+    )
+    old = _record(catalog)
+    assert native["coordinates"] == "native"
+    assert "coordinates" not in old
+    differing = [f for f in data_reuse.MATCH_FIELDS if old.get(f) != native.get(f)]
+    assert differing == ["coordinates"]
 
 
 def test_a_store_for_another_region_serves_when_it_holds_the_cells(
@@ -266,7 +330,7 @@ def test_a_store_for_another_region_serves_when_it_holds_the_cells(
     )
 
     found, _, reasons = _find([source], _record(catalog))
-    assert found == source / "data/climate/historical/era5_19910101_20201231"
+    assert found == source / "models/hydrology/source_forcing/era5_19910101_20201231"
 
     beyond = gpd.GeoDataFrame(geometry=[box(9.5, 0.35, 9.86, 0.48)], crs=4326)
     found, _, reasons = _find([source], _record(catalog), region=beyond)
@@ -286,7 +350,7 @@ def test_candidates_are_own_store_then_project_then_sources(tmp_path, region_fil
     other = _store(project, "era5_19900101_20201231_dry", data, record, region_file)
     chirps = {**record, "clim_source": "chirps"}
     _store(project, "era5_19950101_20141231_chirps", data, chirps, region_file)
-    (project / data_reuse.HISTORICAL_STORE_DIR / "source_comparison").mkdir()
+    (project / data_reuse.SOURCE_FORCING_STORE_DIR / "source_comparison").mkdir()
     remote = _store(sibling, "era5_19950101_20141231", data, record, region_file)
 
     assert data_reuse.candidate_stores(own, [sibling, own.parent], "era5") == [
@@ -294,8 +358,66 @@ def test_candidates_are_own_store_then_project_then_sources(tmp_path, region_fil
         other.resolve(),
         remote.resolve(),
     ]
-    absent = project / data_reuse.HISTORICAL_STORE_DIR / "era5_new"
+    absent = project / data_reuse.SOURCE_FORCING_STORE_DIR / "era5_new"
     assert data_reuse.candidate_stores(absent, [], "era5")[0] == other.resolve()
+
+
+def test_a_forcing_store_searches_the_pre_t069_folder(tmp_path, region_file):
+    """t069 moved forcing stores to models/hydrology/source_forcing/.
+
+    A retained project's store, and a sibling trial's, in the old folder are
+    candidates, so the job slices them instead of reading the source again.
+    An analysis extract never searches the old folder.
+    """
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    record = _record(catalog)
+    project, sibling = tmp_path / "trial" / "outputs", tmp_path / "v2" / "outputs"
+    data = _dataset("1995-01-02", "2014-12-31")
+    legacy = Path(LEGACY_SOURCE_FORCING_DIR)
+    old = project / legacy / "era5_19950101_20141231"
+    _write_fresh(data, old / "extract_historical.nc", region_file)
+    data_reuse.write_store_record(old, record)
+    remote = sibling / legacy / "era5_19950101_20141231"
+    _write_fresh(data, remote / "extract_historical.nc", region_file)
+    data_reuse.write_store_record(remote, record)
+    own = project / data_reuse.SOURCE_FORCING_STORE_DIR / "era5_19950101_20141231"
+
+    assert data_reuse.candidate_stores(own, [sibling], "era5") == [
+        old.resolve(),
+        remote.resolve(),
+    ]
+    analysis = project / data_reuse.ANALYSIS_STORE_DIR / "era5_19950101_20141231"
+    assert data_reuse.candidate_stores(analysis, [sibling], "era5") == []
+
+
+def test_analysis_extracts_and_forcing_stores_never_serve_each_other(
+    tmp_path, region_file
+):
+    """Reuse stays inside the job's namespace, here and in reuse sources (t069).
+
+    A WF0 analysis extract slicing a forcing store would couple WF0 to WF1's
+    stores again; the reverse would feed a relaxed extract to the model.
+    """
+    catalog = _catalog(tmp_path / "catalog.yml", "x")
+    record = _record(catalog)
+    project, sibling = tmp_path / "trial" / "outputs", tmp_path / "v2" / "outputs"
+    data = _dataset("1995-01-02", "2014-12-31")
+    forcing = _store(project, "era5_19950101_20141231", data, record, region_file)
+    remote_forcing = _store(
+        sibling, "era5_19950101_20141231", data, record, region_file
+    )
+    analysis = project / data_reuse.ANALYSIS_STORE_DIR / "era5_new"
+    remote = _store(
+        sibling, "era5_19950101_20141231", data, record, region_file, "analysis"
+    )
+
+    assert data_reuse.candidate_stores(analysis, [sibling], "era5") == [
+        remote.resolve()
+    ]
+    assert data_reuse.candidate_stores(forcing, [sibling], "era5") == [
+        forcing.resolve(),
+        remote_forcing.resolve(),
+    ]
 
 
 @pytest.mark.parametrize("time_units", [None, "days since 1950-01-02"])
@@ -399,7 +521,7 @@ def test_interval_end_store_slices_like_a_fresh_yearly_file_read(tmp_path, regio
 
     catalog = _catalog(tmp_path / "catalog.yml", "x")
     source = tmp_path / "default" / "outputs"
-    store = source / "data/climate/historical/era5_19910101_20201231"
+    store = source / "models/hydrology/source_forcing/era5_19910101_20201231"
     _write_fresh(
         _dataset("1991-01-02", "2021-01-01"),
         store / "extract_historical.nc",
@@ -476,7 +598,8 @@ def test_record_round_trips(tmp_path):
     record = _record(catalog)
     path = data_reuse.write_store_record(tmp_path / "store", record)
     assert json.loads(path.read_text(encoding="utf-8")) == record
-    assert set(data_reuse.MATCH_FIELDS) <= set(record)
+    # `coordinates` is recorded by source extracts only (t069).
+    assert set(data_reuse.MATCH_FIELDS) - {"coordinates"} <= set(record)
 
 
 def test_project_label_names_trial_and_project_dir(tmp_path):

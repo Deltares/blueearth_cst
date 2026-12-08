@@ -1,7 +1,9 @@
 # Hermetic DAG fixture in the installed HydroMT catalog schema.
 # Only era5_orography.nc is staged; dry-runs never read other data.
+# No meta.root: entries resolve against this file's folder, HydroMT's default,
+# from any working directory. A relative root would depend on it, and launches
+# refuse one when they stage the catalog.
 meta:
-  root: tests/data
   name: tests_data_catalog
 era5:
   data_type: RasterDataset

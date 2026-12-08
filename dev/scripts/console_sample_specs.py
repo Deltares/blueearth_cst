@@ -31,7 +31,7 @@ WF0 = Workflow(
     tokens={
         # analyze_climate.smk:280 -- the historical ROOT, not one store.
         "data": "p:/wflow_global/hydromt",
-        "climate": f"{PROJECT}/data/climate/historical",
+        "climate": f"{PROJECT}/models/hydrology/source_forcing",
     },
     rules=[
         Rule("0.01", "delineate_region"),
@@ -438,7 +438,7 @@ WF1 = Workflow(
     tokens={
         "data": "p:/wflow_global/hydromt",
         "model": f"{PROJECT}/hydrology_model",
-        "climate": f"{PROJECT}/data/climate/historical/era5",
+        "climate": f"{PROJECT}/models/hydrology/source_forcing/era5",
     },
     rules=[
         Rule("1.01", "delineate_region"),
@@ -586,7 +586,7 @@ WF3 = Workflow(
     details={"experiment": "experiment_rapid"},
     tokens={
         "data": "p:/wflow_global/hydromt",
-        "climate": f"{PROJECT}/data/climate/historical/era5",
+        "climate": f"{PROJECT}/models/hydrology/source_forcing/era5",
     },
     rules=[
         Rule("3.01", "delineate_region"),

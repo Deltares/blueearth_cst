@@ -55,7 +55,6 @@ from blueearth_cst.shared.run_log_core import (
 )
 from blueearth_cst.shared.wf3_science import ADVANCED_SETTINGS
 from blueearth_cst.shared.workflow_config_snapshot import (
-    CapturedSource,
     archive_lock,
     capture_sources,
     file_reference,
@@ -147,11 +146,23 @@ def _write_once(path: Path, data: bytes) -> None:
 
 
 def stage_shared_dependency(
-    project_root: Path, dependency_id: str, source: Path
+    project_root: Path,
+    dependency_id: str,
+    source: Path,
+    *,
+    catalog: bool = False,
+    write: bool = True,
 ) -> Path:
-    """Stage one immutable dependency at its cross-workflow canonical path."""
+    """Stage one immutable dependency at its cross-workflow canonical path.
+
+    A ``catalog`` is staged through ``anchored_catalog_bytes``, so its relative
+    locators keep resolving against the authored file's directory. Without
+    ``write`` only the path is returned.
+    """
     source = Path(source).resolve(strict=True)
     data = source.read_bytes()
+    if catalog:
+        data = anchored_catalog_bytes(data, source)
     digest = short_digest(hashlib.sha256(data).hexdigest())
     suffix = source.suffix.lower()
     if suffix == ".yaml":
@@ -166,7 +177,8 @@ def stage_shared_dependency(
         / digest
         / f"{dependency_id}{suffix}"
     )
-    _write_once(destination, data)
+    if write:
+        _write_once(destination, data)
     return destination
 
 
@@ -260,38 +272,67 @@ def _file_specifications(
     return result
 
 
-def _check_relocatable_yaml(source: CapturedSource) -> None:
-    if "catalog" not in source.role:
-        return
-    value = yaml.safe_load(source.data)
-    roots = value.get("meta", {}).get("roots", []) if isinstance(value, Mapping) else []
-    if roots and all(
-        isinstance(root, str)
-        and (
-            Path(root).is_absolute()
-            or root.startswith("/")
-            or "://" in root
-            or (len(root) > 2 and root[1:3] in {":/", ":\\"})
-        )
-        for root in roots
-    ):
-        return
+def _absolute_locator(value: Any) -> bool:
+    return isinstance(value, str) and (
+        Path(value).is_absolute()
+        or value.startswith("/")
+        or "://" in value
+        or (len(value) > 2 and value[1:3] in {":/", ":\\"})
+    )
 
-    def inspect(item: Any) -> None:
+
+def anchored_catalog_bytes(data: bytes, source: Path) -> bytes:
+    """Catalog bytes whose relative locators resolve as they did beside ``source``.
+
+    The staged copy lives under the project's ``_engine/``, where HydroMT's
+    default root (the catalog's own directory) would point relative ``uri``s at
+    nothing. A catalog with an absolute ``meta.root`` or absolute ``meta.roots``,
+    or without relative ``uri``s, is returned unchanged, so its staged path and
+    every rule that declares it stay the same. Otherwise ``meta.root`` is set to
+    the authored file's directory, HydroMT's own default for that file.
+
+    Raises:
+        ValueError: If a relative ``meta.root`` or ``meta.roots`` entry would
+            make the anchor depend on the working directory.
+    """
+    value = yaml.safe_load(data)
+    if not isinstance(value, Mapping):
+        return data
+    meta = value.get("meta") or {}
+    if not isinstance(meta, Mapping):
+        return data
+    if "root" in meta:
+        declared = [meta["root"]]
+    else:
+        declared = meta.get("roots") or []
+    if declared and all(_absolute_locator(root) for root in declared):
+        return data
+
+    def relative_uris(item: Any) -> bool:
         if isinstance(item, Mapping):
-            for key, child in item.items():
-                if key == "uri" and isinstance(child, str):
-                    if "://" not in child and not Path(child).is_absolute():
-                        raise ValueError(
-                            f"catalog has relative URI requiring an anchored execution view: "
-                            f"{source.original_path}: {child}"
-                        )
-                inspect(child)
-        elif isinstance(item, list):
-            for child in item:
-                inspect(child)
+            return any(
+                (
+                    key == "uri"
+                    and isinstance(child, str)
+                    and not _absolute_locator(child)
+                )
+                or relative_uris(child)
+                for key, child in item.items()
+            )
+        if isinstance(item, list):
+            return any(relative_uris(child) for child in item)
+        return False
 
-    inspect(value)
+    if not relative_uris({k: v for k, v in value.items() if k != "meta"}):
+        return data
+    if declared:
+        raise ValueError(
+            f"catalog {source} declares a relative root; give meta.root or "
+            "meta.roots as absolute paths"
+        )
+    anchored = dict(value)
+    anchored["meta"] = {**meta, "root": Path(source).resolve().parent.as_posix()}
+    return yaml.safe_dump(anchored, sort_keys=False, allow_unicode=True).encode("utf-8")
 
 
 def _replace_paths(item: Any, paths: Mapping[Path, Path]) -> Any:
@@ -347,11 +388,17 @@ def prepare_workflow(
     overrides: Mapping[str, Any] | None = None,
     entry_point: str = "scripts/run_workflow.py",
     invocation_id: str | None = None,
-) -> tuple[Path, Path]:
+    plan_only: bool = False,
+) -> tuple[Path, Path] | Path | None:
     """Capture, stage, and publish one exact WF0--WF2 archive.
 
     Returns the generated execution project config and launch context path.
     P3 can call this with its child command/id without changing capture logic.
+
+    ``plan_only`` writes nothing: it returns the execution project config a
+    real launch would use when an earlier launch already staged it, else
+    ``None``. A dry run plans against that config, so its catalog paths and
+    params are the ones a real run passes and its rerun verdicts agree (t069).
     """
     if workflow not in WORKFLOWS:
         raise ValueError(f"unsupported capture workflow: {workflow}")
@@ -359,7 +406,7 @@ def prepare_workflow(
     project_root = Path(project_root).resolve()
     existing = project_root / "config" / workflow
     previous = None
-    if existing.exists():
+    if existing.exists() and not plan_only:
         try:
             previous = read_archive(project_root, workflow, f"config/{workflow}")
             retain_archive(project_root, existing)
@@ -378,8 +425,6 @@ def prepare_workflow(
     if declared_root != project_root:
         raise ValueError(f"project root differs from captured config: {declared_root}")
     custom = capture_sources(_file_specifications(workflow, composed))
-    for source in custom:
-        _check_relocatable_yaml(source)
     sources = (*initial, *custom)
     # Content-addressed by the FILE's own bytes, in a bucket shared across
     # workflows -- not nested under this workflow's own `stage` (bundle digest).
@@ -412,10 +457,16 @@ def prepare_workflow(
     # hash, so this stays content-addressed.
     pair_ids = {"projection_catalog", "projection_index"}
     pair_sources = [source for source in custom if source.id in pair_ids]
+    pair_data = {
+        source.id: anchored_catalog_bytes(source.data, source.original_path)
+        if "catalog" in source.role
+        else source.data
+        for source in pair_sources
+    }
     pair_hash = None
     if len(pair_sources) == len(pair_ids):
         combined = b"".join(
-            hashlib.sha256(source.data).digest()
+            hashlib.sha256(pair_data[source.id]).digest()
             for source in sorted(pair_sources, key=lambda item: item.id)
         )
         pair_hash = short_digest(hashlib.sha256(combined).hexdigest())
@@ -423,27 +474,27 @@ def prepare_workflow(
         dependency_dir = (
             "projection_catalog" if source.id == "projection_index" else source.id
         )
-        content_hash = (
-            pair_hash
-            if source.id in pair_ids and pair_hash is not None
-            else short_digest(hashlib.sha256(source.data).hexdigest())
-        )
         if pair_hash is None or source.id not in pair_ids:
             destination = stage_shared_dependency(
-                project_root, dependency_dir, source.original_path
+                project_root,
+                dependency_dir,
+                source.original_path,
+                catalog="catalog" in source.role,
+                write=not plan_only,
             )
         else:
             destination = (
                 dependency_root
                 / dependency_dir
-                / content_hash
+                / pair_hash
                 / (
                     "cmip6_store_index.json"
                     if source.id == "projection_index"
                     else "projection_catalog.yml"
                 )
             )
-            _write_once(destination, source.data)
+            if not plan_only:
+                _write_once(destination, pair_data[source.id])
         generated_paths.append((f"execution_{source.id}", destination))
         replacements[source.original_path] = destination
     workflow_source = next(
@@ -527,6 +578,10 @@ def prepare_workflow(
     stage = (
         project_root / "config" / "_engine" / "execution_configs" / workflow / digest
     )
+    if plan_only:
+        # Content-addressed: an existing file at this path holds these bytes.
+        staged = stage / "project.yml"
+        return staged if staged.is_file() else None
     if workflow_source is not None:
         execution_workflow = stage / "workflow.yml"
         _write_once(
@@ -614,6 +669,27 @@ def prepare_workflow(
         ).encode("utf-8"),
     )
     return execution_project, context
+
+
+def dry_run_execution_config(
+    workflow: str, project_config: Path, project_root: Path
+) -> Path | None:
+    """The staged config a real launch would execute, or ``None``; writes nothing.
+
+    Capture failures leave the dry run on the authored config, as before.
+    """
+    try:
+        staged = prepare_workflow(
+            workflow,
+            project_config,
+            project_root,
+            command=(),
+            targets=(),
+            plan_only=True,
+        )
+    except Exception:  # noqa: BLE001 -- a dry run never fails over its plan
+        return None
+    return staged if isinstance(staged, Path) else None
 
 
 #: Snakemake options under which no rule body runs and nothing scientific is
@@ -800,15 +876,18 @@ def _run_workflow_started(
     command.extend(forwarded)
     with archive_lock(Path(project_root).resolve(), "project-execution"):
         if dry_run:
-            # Dry-runs do not publish creator archives. They may parse the raw
-            # config for diagnostics, and do not claim exact source capture.
+            # Dry-runs do not publish creator archives. They plan against the
+            # config a real run would execute when one staged it already, so
+            # catalog paths and params match; otherwise against the authored one.
             from blueearth_cst.shared.windows_job import run_project_child
 
+            environment = {**os.environ, **execution_outputs.environment(path, record)}
+            staged = dry_run_execution_config(workflow, project_config, project_root)
+            if staged is not None:
+                command[command.index("--configfile") + 1] = str(staged)
+                environment[CATALOG_OVERLAYS_AUTHORED_ENV] = json.dumps(overlays)
             result = run_project_child(
-                command,
-                cwd=runtime_dir,
-                env={**os.environ, **execution_outputs.environment(path, record)},
-                writing=False,
+                command, cwd=runtime_dir, env=environment, writing=False
             )
             invocation_history.finish(path, record, exit_code=result)
             return result

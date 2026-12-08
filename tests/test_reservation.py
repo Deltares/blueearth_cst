@@ -402,6 +402,28 @@ def test_request_comparison_accepts_matching_subfields(api, value):
     api.compare_request(value, copy.deepcopy(value))
 
 
+def test_a_delta_selection_bound_before_t069_names_the_moved_store(api):
+    """t069 moved forcing stores under the same key; another key still differs."""
+
+    def request(path):
+        historical = {"path": path, "source": "era5", "recipe": None}
+        return {
+            "selection": {
+                "mode": "delta-generation",
+                "delta": {"historical": historical},
+            }
+        }
+
+    key = "era5_19800101_20101231/extract_historical.nc"
+    retained = request(f"data/climate/historical/{key}")
+    api.compare_request(retained, request(f"models/hydrology/source_forcing/{key}"))
+    assert retained["selection"]["delta"]["historical"]["path"].startswith("data/")
+    with pytest.raises(ValueError, match="historical.path"):
+        api.compare_request(
+            retained, request("models/hydrology/source_forcing/era5_other/x.nc")
+        )
+
+
 @pytest.mark.parametrize(
     "record,field,value",
     [

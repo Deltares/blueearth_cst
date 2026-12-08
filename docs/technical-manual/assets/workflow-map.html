@@ -203,7 +203,7 @@
                   <tr class="is-shared"><td>0.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Delineate basins, subbasins and upstream catchments, map the river network and reporting locations, and save the hydrography grids.</td></tr>
                   <tr class="is-shared"><td>0.02a</td><th scope="row"><code>plot_basin_map</code><span class="sr-only"> (shared)</span></th><td>Map basin elevation and subbasin boundaries alongside rivers and reporting locations.</td></tr>
                   <tr class="is-shared"><td>0.02b</td><th scope="row"><code>write_spatial_figure_index</code><span class="sr-only"> (shared)</span></th><td>Compile titles and captions for the available spatial maps.</td></tr>
-                  <tr class="is-shared"><td>0.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract each historical climate dataset over the study area and identify the grid cells that intersect the basin.</td></tr>
+                  <tr class="is-shared"><td>0.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract each historical climate dataset&rsquo;s own variables over the study area into data/climate/analysis/ and identify the grid cells that intersect the basin.</td></tr>
                   <tr class="is-shared"><td>0.03b</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Set the common map extent and color classes for comparing historical climate sources.</td></tr>
                   <tr class="is-shared"><td>0.03c</td><th scope="row"><code>prepare_historical_map_fields</code><span class="sr-only"> (shared)</span></th><td>Calculate climatological fields for precipitation, temperature and potential evapotranspiration (PET), where available, on each source’s native grid.</td></tr>
                   <tr><td>0.04</td><th scope="row"><code>compute_climate_diagnostics</code></th><td>Calculate basin and subbasin climate summaries, including monthly and annual series, climatologies, trends and drought diagnostics.</td></tr>
@@ -227,7 +227,7 @@
                   <tr class="is-shared"><td>1.02</td><th scope="row"><code>delineate_subbasins_and_rivers</code><span class="sr-only"> (shared)</span></th><td>Delineate basins, subbasins and upstream catchments, map the river network and reporting locations, and save the hydrography grids.</td></tr>
                   <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets</code><span class="sr-only"> (shared)</span></th><td>Extract the selected historical climate dataset over the study area and identify the grid cells that intersect the basin.</td></tr>
                   <tr class="is-shared"><td>1.03</td><th scope="row"><code>extract_climate_datasets_&lt;forcing&gt;</code><span class="sr-only"> (shared)</span></th><td>Extract historical climate for each additional forcing set that requires a distinct combination of source data.</td></tr>
-                  <tr class="is-shared"><td>1.03b</td><th scope="row"><code>extract_map_candidates</code><span class="sr-only"> (shared)</span></th><td>Extract additional historical climate sources needed for the common forcing-map extent and color classes.</td></tr>
+                  <tr class="is-shared"><td>1.03b</td><th scope="row"><code>extract_map_candidates</code><span class="sr-only"> (shared)</span></th><td>Extract each historical climate dataset into data/climate/analysis/, as historical climate analysis does, for the common forcing-map extent and color classes.</td></tr>
                   <tr class="is-shared"><td>1.03c</td><th scope="row"><code>produce_historical_map_reference</code><span class="sr-only"> (shared)</span></th><td>Set a common map extent and color classes for comparing model-grid forcing with historical climate sources.</td></tr>
                   <tr class="is-shared"><td>1.03d</td><th scope="row"><code>prepare_historical_map_fields</code><span class="sr-only"> (shared)</span></th><td>Calculate climatological fields for precipitation, temperature and potential evapotranspiration (PET), where available, on each source’s native grid.</td></tr>
                   <tr><td>1.05</td><th scope="row"><code>prepare_land_and_soil_maps</code></th><td>Align land cover, leaf area index and soil properties with the spatial grid used to prepare the model inputs.</td></tr>
@@ -349,7 +349,7 @@
                   <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>delineate_subbasins_and_rivers</code></button></th>
                   <td class="member">✓</td><td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="absent">–</td>
                 </tr>
-                <tr data-members="wf0 wf1 wf3" data-output="Historical climate on the source grid (extract_historical.nc), the grid cells that intersect the basin (basin_cells.csv), and an elevation grid (orography.nc) where required for forcing preparation.">
+                <tr data-members="wf0 wf1 wf3" data-output="Historical climate on the source grid (extract_historical.nc) and the grid cells that intersect the basin (basin_cells.csv): forcing stores under models/hydrology/source_forcing/ with an elevation grid (orography.nc) where forcing preparation requires it, and per-source analysis extracts under data/climate/analysis/.">
                   <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>extract_climate_datasets</code> variants</button></th>
                   <td class="member">✓</td><td class="member">✓</td><td class="absent">–</td><td class="member">✓*</td><td class="absent">–</td>
                 </tr>
@@ -365,7 +365,7 @@
                   <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>prepare_historical_map_fields</code></button></th>
                   <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
                 </tr>
-                <tr data-members="wf0 wf1" data-output="Common map boundaries and color scales saved in data/climate/historical/_engine/map_reference.json.">
+                <tr data-members="wf0 wf1" data-output="Common map boundaries and color scales saved in data/climate/analysis/_engine/map_reference.json.">
                   <th scope="row"><button class="rule-trigger" type="button" aria-pressed="false"><code>produce_historical_map_reference</code></button></th>
                   <td class="member">✓</td><td class="member">✓‡</td><td class="absent">–</td><td class="absent">–</td><td class="absent">–</td>
                 </tr>

@@ -281,7 +281,7 @@ Entries resolve relative `uri`s against their own catalog root. Catalogs later i
 #### Prepared stores {#prepared-stores}
 
 `prepared_store_dir` names a folder holding `extract_historical.nc` (and `orography.nc` when the set
-regrids a companion), such as another trial's `data/climate/historical/<store>/`. The set's other keys
+regrids a companion), such as another trial's `models/hydrology/source_forcing/<store>/`. The set's other keys
 still state what the store must contain. No catalog dataset is read: the store is checked over the
 current basin and climate window, cut to the basin's cells and written to a folder of its own beside the
 toolbox stores, `<dataset>_<window>_external/`, or `<dataset>_<window>_<set>_external/` when the set
@@ -314,7 +314,7 @@ set's store must carry that set's extraction attributes.
 
 The extraction record contains sources, required variables and corrections performed during extraction.
 Non-default extraction settings select a separate store named after the forcing set,
-`data/climate/historical/<dataset>_<window>_<set>/`. Folder names never carry digests; the store's
+`models/hydrology/source_forcing/<dataset>_<window>_<set>/`. Folder names never carry digests; the store's
 `_engine/extraction_record.json` identifies its contents. Each folder holds one store: changing the set's
 extraction settings replaces it on the next run, and a run that fails while replacing it restores the
 previous store on the next run (a prepared store is cut again from `prepared_store_dir` instead).
@@ -349,11 +349,11 @@ python scripts/run_workflows.py --config showcase/project_config.yml --reuse-dat
 
 Sources are only read.
 
-- A historical climate store is reused when it was extracted with the same extraction method revision, from the same datasets as the current catalogs resolve them and with the same extraction settings, whatever its forcing set or folder is called, and it holds the grid cells around the basin and the dates of the climate window. The basin outline need not match: the cells are cut from the store, and the cells the basin touches are recalculated from the current basin. The result equals a fresh extraction.
+- A historical climate store is reused when it was extracted with the same extraction method revision, from the same datasets as the current catalogs resolve them and with the same extraction settings, whatever its forcing set or folder is called, and it holds the grid cells around the basin and the dates of the climate window. The basin outline need not match: the cells are cut from the store, and the cells the basin touches are recalculated from the current basin. A store whose dataset begins after its window started, such as CHIRPS from 1981 in a 1950 store, also serves any window starting by 1981, from 1981. The result equals a fresh extraction.
 - The same check runs within one trial before any dataset is read. After a toolbox update that does not change extraction results, or a basin change that stays within the stored cells, the existing store is cut down instead. A larger basin, an earlier or later window, or another dataset reads the datasets again.
 - Datasets are compared as the catalogs resolve them, including their data location, so reuse works between trials whose catalogs point at the same data.
 - Stores without an extraction record, or extracted with another extraction method revision, are never reused. Stores written before extraction records named a method revision are extracted again once, except ERA5 stores, whose values the change left unchanged; those are reused.
-- The datasets are not read again while a covering store exists, even when a file was replaced at the same location. To read them again, delete the store's folder under `data/climate/historical/`.
+- The datasets are not read again while a covering store exists, even when a file was replaced at the same location. To read them again, delete the store's folder under `models/hydrology/source_forcing/`.
 - A CMIP6 raw slice is reused when it was downloaded for the same model, scenario, member, store version, variables and buffer, and its grid cells include the cells the basin needs. The basin outline need not match: the slice is cut to the basin's cells, so the result equals a fresh download, and the basin averages are recalculated for the current basin. The same check runs within one trial before anything is downloaded, so a basin change within the stored cells downloads nothing. Slices downloaded before this rule are reused only for the basin outline they were downloaded for.
 
 Each decision is logged by the extraction or fetch rule; reuse changes no rerun decision and no run's record

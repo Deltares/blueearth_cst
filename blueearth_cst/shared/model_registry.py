@@ -40,7 +40,8 @@ RECORD_PATH = "_engine/model.json"
 RECORD_SCHEMA_VERSION = 1
 ORIGINS = ("built", "user_managed")
 #: Folders beside the models that are not models.
-RESERVED_NAMES = frozenset({"comparisons"})
+#: ``source_forcing`` holds the shared forcing stores (t069).
+RESERVED_NAMES = frozenset({"comparisons", "source_forcing"})
 _NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
 #: Paths the toolbox writes inside a model folder; never part of its identity.
 _TOOLBOX_OWNED = ("historical/", "historical_comparison/", "_engine/")

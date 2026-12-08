@@ -120,7 +120,7 @@ def test_workflow_progress_tracks_actual_attempts(tmp_path: Path) -> None:
     project = tmp_path / "outputs"
     history = project / "config/_engine/invocations"
     page = project / "interactive_viewer.html"
-    figure = _write(project / "data/climate/historical/era/plots/map.svg", "<svg/>")
+    figure = _write(project / "data/climate/analysis/era/plots/map.svg", "<svg/>")
 
     def execution(day: int, workflow: str | None, **fields: object) -> None:
         stamp = f"2026-01-{day:02}T12:00:00+00:00"
@@ -185,7 +185,7 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "River & Coast"
-    _write(root / "data/climate/historical/era5/plots/map.svg", "<svg/>")
+    _write(root / "data/climate/analysis/era5/plots/map.svg", "<svg/>")
     assert main(["--project", str(root)]) == 0
     output = root / "interactive_viewer.html"
     html = output.read_text(encoding="utf-8")
@@ -208,7 +208,7 @@ def test_rendered_catalogue_overview_precedes_browser_interaction(
 
 def test_historical_only_links_are_escaped_and_portable(tmp_path: Path) -> None:
     root = tmp_path / "outputs"
-    unit = root / "data/climate/historical/era5_19910101_20201231"
+    unit = root / "data/climate/analysis/era5_19910101_20201231"
     figure = _write(
         unit / "plots/map #%.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>'
     )
@@ -223,7 +223,7 @@ def test_historical_only_links_are_escaped_and_portable(tmp_path: Path) -> None:
     (item,) = group["products"]
     assert (
         item["href"]
-        == "../outputs/data/climate/historical/era5_19910101_20201231/plots/map%20%23%25.svg"
+        == "../outputs/data/climate/analysis/era5_19910101_20201231/plots/map%20%23%25.svg"
     )
     assert item["label"] == title and item["preview"]
     assert title not in output.read_text(encoding="utf-8")
@@ -235,7 +235,7 @@ def test_historical_subsections_pair_figures_with_their_own_subbasin(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "outputs"
-    unit = root / "data/climate/historical/era5"
+    unit = root / "data/climate/analysis/era5"
     for basin in ("101", "102"):
         _write(
             unit / f"plots/subbasins/era5_precip_monthly_cycle_sub{basin}.png", "figure"
@@ -253,13 +253,13 @@ def test_historical_subsections_pair_figures_with_their_own_subbasin(
         expected = f"Subbasin {basin}"
         assert (
             paths[
-                f"data/climate/historical/era5/plots/subbasins/era5_precip_monthly_cycle_sub{basin}.png"
+                f"data/climate/analysis/era5/plots/subbasins/era5_precip_monthly_cycle_sub{basin}.png"
             ]
             == expected
         )
         assert (
             paths[
-                f"data/climate/historical/era5/tables/subbasins/subbasin_{basin}/precip_climatology.csv"
+                f"data/climate/analysis/era5/tables/subbasins/subbasin_{basin}/precip_climatology.csv"
             ]
             == expected
         )

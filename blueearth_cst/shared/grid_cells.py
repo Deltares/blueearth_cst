@@ -64,16 +64,24 @@ def cells_touching(geometry, lats, lons) -> list:
     Returns them in row-major order. Empty when the geometry misses the grid
     entirely — callers decide what that means, since it is a real answer for a
     subbasin outside the extraction and a defect for a basin inside it.
+
+    Boxes are built on the float32 grid every forcing store carries (WG-1),
+    also for a source extract that keeps the source's own precision (t069). A
+    cell that only touches the geometry along an edge has zero overlap, and
+    whether it counts depends on that rounding, so the extract and the forcing
+    store prepared from it must round alike. The native centres are returned.
     """
     from shapely.geometry import box
 
-    half_lat, half_lon = _half_steps(lats, lons)
+    lats32 = [float(np.float32(v)) for v in lats]
+    lons32 = [float(np.float32(v)) for v in lons]
+    half_lat, half_lon = _half_steps(lats32, lons32)
     return [
         (la, lo)
-        for la in lats
-        for lo in lons
+        for la, la32 in zip(lats, lats32)
+        for lo, lo32 in zip(lons, lons32)
         if geometry.intersects(
-            box(lo - half_lon, la - half_lat, lo + half_lon, la + half_lat)
+            box(lo32 - half_lon, la32 - half_lat, lo32 + half_lon, la32 + half_lat)
         )
     ]
 

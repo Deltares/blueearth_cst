@@ -36,7 +36,7 @@ FORBIDDEN = ("blueearth_cst.shared", "pandas", "yaml", "xarray", "snakemake", "h
 
 
 def _historical(project: Path) -> Path:
-    return project / "data/climate/historical"
+    return project / "data/climate/analysis"
 
 
 def _source_dirs(project: Path) -> dict[str, Path]:

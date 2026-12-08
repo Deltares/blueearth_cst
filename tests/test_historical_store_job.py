@@ -63,7 +63,7 @@ def _job(
     region = project / "data" / "spatial" / "geoms" / "region.geojson"
     region.parent.mkdir(parents=True, exist_ok=True)
     gpd.GeoDataFrame(geometry=[box(*bbox)], crs=4326).to_file(region)
-    store = project / data_reuse.HISTORICAL_STORE_DIR / f"{clim_source}_{STORE[7:]}"
+    store = project / data_reuse.SOURCE_FORCING_STORE_DIR / f"{clim_source}_{STORE[7:]}"
     store.mkdir(parents=True, exist_ok=True)
     return SimpleNamespace(
         params=SimpleNamespace(

@@ -36,6 +36,7 @@ from blueearth_cst.plotting.positron import outside_raster
 from blueearth_cst.plotting.prepared_maps import RasterMap, draw_raster_map
 from blueearth_cst.plotting.preset import use_preset
 from blueearth_cst.shared.forcing_labels import dataset_name, variable_label
+from blueearth_cst.shared.layout_paths import MAP_REFERENCE_PATH
 from blueearth_cst.shared.map_frames import (
     basin_frame,
     map_caption,
@@ -226,7 +227,7 @@ def prepared_map(
         )
     info = {
         "reference_id": reference["reference_id"],
-        "reference_path": "data/climate/historical/_engine/map_reference.json",
+        "reference_path": MAP_REFERENCE_PATH,
         "frame": reference["frame"],
         "display_frame": {
             "extent": list(frame.extent),

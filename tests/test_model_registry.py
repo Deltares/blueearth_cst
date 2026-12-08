@@ -60,7 +60,16 @@ def test_valid_names(name):
 
 @pytest.mark.parametrize(
     "name",
-    ["Wflow", "wflow-v2", "2wflow", "", "comparisons", "wflow_staging_era5", None],
+    [
+        "Wflow",
+        "wflow-v2",
+        "2wflow",
+        "",
+        "comparisons",
+        "source_forcing",
+        "wflow_staging_era5",
+        None,
+    ],
 )
 def test_invalid_names(name):
     with pytest.raises(ModelSelectionError):
@@ -130,6 +139,7 @@ def test_listing_skips_non_models(tmp_path):
     _register(calibrated, "wflow_calibrated")
     home = tmp_path / "models" / "hydrology"
     (home / "comparisons" / "a").mkdir(parents=True)
+    (home / "source_forcing" / "era5_19800101_20101231").mkdir(parents=True)
     (home / "wflow_staging_era5").mkdir()
     (home / "empty").mkdir()
     entries = list_models(tmp_path)

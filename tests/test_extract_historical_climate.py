@@ -524,6 +524,184 @@ def test_aligning_chunks_keeps_each_catalogs_root(tmp_path):
     assert not aligned.contains_source("absent")
 
 
+def _adapted_source(tmp_path):
+    """A real catalog whose entry renames, rescales and shifts time, like era5."""
+    import hydromt as real_hydromt
+    import pandas as pd
+    import xarray as xr
+
+    time = pd.date_range("2001-01-01", "2001-12-31")
+    xr.Dataset(
+        {"t2m": (("time", "lat", "lon"), np.full((time.size, 4, 5), 300.0, "f4"))},
+        coords={
+            "time": time,
+            "lat": np.linspace(0.025, 0.175, 4),
+            "lon": np.linspace(9.025, 9.225, 5),
+        },
+    ).to_netcdf(tmp_path / "raw.nc")
+    catalog_path = tmp_path / "catalog.yml"
+    catalog_path.write_text(
+        "src:\n  data_type: RasterDataset\n  uri: raw.nc\n"
+        "  driver:\n    name: raster_xarray\n"
+        "  data_adapter:\n    rename: {t2m: temp}\n"
+        "    unit_add: {temp: -273.15, time: 86400}\n"
+        "  metadata:\n    crs: 4326\n    category: meteo\n",
+        encoding="utf-8",
+    )
+    return real_hydromt.DataCatalog(data_libs=[str(catalog_path)])
+
+
+def test_an_extract_is_read_back_without_its_adapter(tmp_path):
+    """The extract already holds the renames, units and time shift (t069).
+
+    Read through its overriding entry it must equal the adapted dataset read:
+    no second +1 day, no second Kelvin conversion, the source's metadata kept.
+    """
+    catalog = _adapted_source(tmp_path)
+    window = ("2001-01-02", "2001-12-31")
+    direct = catalog.get_rasterdataset("src", time_range=window)
+    extract = tmp_path / "extract.nc"
+    direct.to_dataset().to_netcdf(extract)
+
+    ehc._read_from_extracts(catalog, {"src": extract})
+    again = catalog.get_rasterdataset("src", time_range=window)
+
+    assert again.name == "temp"
+    np.testing.assert_array_equal(again.time.values, direct.time.values)
+    np.testing.assert_allclose(again.values, direct.values)
+    assert float(again.isel(time=0).max()) == pytest.approx(26.85, abs=1e-4)
+    assert catalog.get_source("src").metadata.category == "meteo"
+
+
+def test_extracts_serve_only_the_default_extraction(tmp_path):
+    with pytest.raises(ValueError, match="default extraction only"):
+        ehc.prep_historical_climate(
+            region_fn=None,
+            fn_out=tmp_path / "out.nc",
+            data_libs=[],
+            clim_source="chirps",
+            starttime="2001-01-01T00:00:00",
+            endtime="2001-12-31T00:00:00",
+            bbox=(9.0, 0.0, 9.2, 0.2),
+            forcing={"temp_correction": False},
+            source_extracts={"chirps": tmp_path / "x.nc"},
+        )
+
+
+def test_a_companion_extract_short_of_the_precipitation_cells_is_refused():
+    import xarray as xr
+
+    companion = xr.DataArray(
+        np.zeros((2, 3), "f4"),
+        coords={"latitude": [0.5, 0.25], "longitude": [9.5, 9.75, 10.0]},
+        dims=("latitude", "longitude"),
+    )
+    ehc._require_extract_covers(companion, (9.4, 0.2, 10.1, 0.6), "era5", "chirps")
+    with pytest.raises(ValueError, match="era5 extract covers .* short of the chirps"):
+        ehc._require_extract_covers(companion, (9.4, 0.2, 10.2, 0.6), "era5", "chirps")
+
+
+def test_the_basin_mask_of_a_native_extract_equals_its_forcing_stores(tmp_path):
+    """Cells are selected on the float32 grid, written with native values (t069).
+
+    The basin's southern edge lies on the northern cell's float32 edge, as on
+    Gabon-Ntoum, so that cell touches the basin with zero overlap. Its float64
+    edge falls 5e-8 degrees short; the mask must not depend on the precision.
+    """
+    import geopandas as gpd
+    import pandas as pd
+    import xarray as xr
+    from shapely.geometry import box
+
+    lats = np.array([0.52499941, 0.47499941])
+    lat32 = lats.astype("float32").astype("float64")
+    edge = float(lat32[0]) + abs(float(lat32[0]) - float(lat32[1])) / 2
+    region = gpd.GeoDataFrame(geometry=[box(9.6, edge, 9.7, edge + 0.1)], crs=4326)
+    masks = {}
+    for dtype in ("float64", "float32"):
+        nc = tmp_path / f"{dtype}.nc"
+        xr.Dataset(
+            {"precip": (("latitude", "longitude"), np.ones((2, 2), "f4"))},
+            coords={
+                "latitude": lats.astype(dtype),
+                "longitude": np.array([9.625, 9.675], dtype),
+            },
+        ).to_netcdf(nc)
+        masks[dtype] = ehc.write_basin_cell_mask(nc, region, tmp_path / f"{dtype}.csv")
+    assert len(masks["float32"]) == len(masks["float64"]) == 2
+    written = pd.read_csv(tmp_path / "float64.csv")
+    assert set(written.latitude) == {lats[0]}
+
+
+def test_source_extracts_keep_the_source_coordinate_precision():
+    """Forcing stores cast lat/lon to float32 (WG-1); source extracts do not."""
+    import xarray as xr
+
+    ds = xr.Dataset(
+        {"precip": (("latitude", "longitude"), np.ones((2, 2)))},
+        coords={
+            "latitude": [0.52499941, 0.47499941],
+            "longitude": [9.6249994, 9.6749994],
+        },
+    )
+    store = ehc._coerce_store_dtypes(ds)
+    extract = ehc._coerce_store_dtypes(ds, coordinates=False)
+    assert store.latitude.dtype == np.float32 and store.precip.dtype == np.float32
+    assert extract.latitude.dtype == np.float64 and extract.precip.dtype == np.float32
+    np.testing.assert_array_equal(extract.longitude.values, ds.longitude.values)
+
+
+@pytest.mark.parametrize("time_chunk, grouped", [(1, True), (30, False)])
+def test_day_chunked_sources_are_read_in_365_day_chunks(tmp_path, time_chunk, grouped):
+    """Only a one-day time chunk is regrouped; spatial chunks stay encoded (t069).
+
+    Real hydromt over two yearly netCDFs stored at ``(time_chunk, 4, 5)``.
+    """
+    import hydromt as real_hydromt
+    import pandas as pd
+    import xarray as xr
+
+    for year in (2001, 2002):
+        time = pd.date_range(f"{year}-01-01", f"{year}-12-31")
+        xr.Dataset(
+            {"precip": (("time", "lat", "lon"), np.ones((time.size, 8, 10), "f4"))},
+            coords={
+                "time": time,
+                "lat": np.linspace(0.0, 0.35, 8),
+                "lon": np.linspace(9.0, 9.45, 10),
+            },
+        ).to_netcdf(
+            tmp_path / f"p_{year}.nc",
+            encoding={"precip": {"chunksizes": (time_chunk, 4, 5)}},
+        )
+    catalog_path = tmp_path / "catalog.yml"
+    catalog_path.write_text(
+        "src:\n  data_type: RasterDataset\n  uri: p_{year}.nc\n"
+        "  driver:\n    name: raster_xarray\n"
+        "    options:\n      combine: by_coords\n"
+        "  metadata:\n    crs: 4326\n",
+        encoding="utf-8",
+    )
+    catalog = ehc._align_chunks_to_store(
+        real_hydromt.DataCatalog(data_libs=[str(catalog_path)]), ["src"]
+    )
+
+    data = ehc._read_source(
+        catalog,
+        "src",
+        requested=("2001-01-01", "2002-12-31"),
+        time_range=("2001-01-01", "2002-12-31"),
+    )
+
+    sizes = data.chunksizes
+    if grouped:
+        assert max(sizes["time"]) == 365
+        assert catalog.get_source("src").driver.options.chunks == {"time": 365}
+    else:
+        assert max(sizes["time"]) == time_chunk
+    assert set(sizes["lat"]) == {4} and set(sizes["lon"]) == {5}
+
+
 def test_chirps_global_branch_requests_precip_only_from_chirps(
     tmp_path, fake_chirps_catalog
 ):
@@ -1237,3 +1415,59 @@ def test_region_source_is_stamped_relative_to_the_output(
         region_source=region,
     )
     assert written[-1]["region_source"] == "../../../spatial/geoms/region.geojson"
+
+
+def _staged_catalog(tmp_path, record):
+    """A catalog stub whose `chirps` entry reads a staged glob with ``record``."""
+    import json
+    from types import SimpleNamespace
+
+    folder = tmp_path / "chirps"
+    folder.mkdir()
+    (folder / "_coverage.json").write_text(json.dumps(record), encoding="utf-8")
+    entry = SimpleNamespace(
+        full_uri=str(folder / "CHIRPS_rainfall_{year}.nc"),
+        data_adapter=SimpleNamespace(
+            rename={"precipitation": "precip"}, unit_add={"time": 86400}
+        ),
+    )
+    return SimpleNamespace(
+        contains_source=lambda name: name == "chirps", get_source=lambda name: entry
+    )
+
+
+def _chirps_record(**changes):
+    record = {
+        "schema": "stage-coverage/1",
+        "state": "complete",
+        "requested": {"bbox": [8.5, -0.5, 11.0, 1.5]},
+        "staged": {
+            "cell_edges": [8.5, -0.5, 11.0, 1.5],
+            "variables": {"precipitation": ["1981-01-01", "2020-12-31"]},
+        },
+        "upstream": {"time": ["1981-01-01", "2023-12-31"]},
+        "gaps": [],
+    }
+    record.update(changes)
+    return record
+
+
+def test_a_staged_copy_short_of_what_upstream_holds_is_refused_by_name(tmp_path):
+    catalog = _staged_catalog(tmp_path, _chirps_record())
+    with pytest.raises(ValueError, match=r"'chirps'.*2021-01-01\.\.2021-12-31"):
+        ehc._require_staged_coverage(
+            catalog, "chirps", ("2000-01-02", "2022-01-01"), (9, 0, 10, 1), ["precip"]
+        )
+    # Interval-end stamps: the window's last day is the staged file's 2020-12-31.
+    ehc._require_staged_coverage(
+        catalog, "chirps", ("1950-01-02", "2021-01-01"), (9, 0, 10, 1), ["precip"]
+    )
+
+
+def test_a_dataset_being_staged_is_refused(tmp_path):
+    record = {"schema": "stage-coverage/1", "state": "in_progress", "started": "t"}
+    catalog = _staged_catalog(tmp_path, record)
+    with pytest.raises(ValueError, match="being staged"):
+        ehc._require_staged_coverage(
+            catalog, "chirps", ("2000-01-02", "2001-01-01"), None, ["precip"]
+        )

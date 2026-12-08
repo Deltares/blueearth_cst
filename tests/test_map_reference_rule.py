@@ -64,16 +64,17 @@ def test_reference_and_extra_extractions_are_identical_in_both_dags(tmp_path, se
             for path in preparation_code
             for name in ("map_reference.py", "prepared_maps.py", "climate_figures.py")
         )
-    extra = "chirps" if selected == "era5" else "era5"
-    ar = a.get_rule(f"extract_climate_datasets_{extra}")
-    br = b.get_rule(f"extract_map_candidates_{extra}")
-    for name, signature in _COMPARED.items():
-        if name != "name":
-            assert signature(a, ar) == signature(b, br), name
-    # Every named set may drive WF1 (t037), so no store relaxes the floor.
-    assert "enforce_min_years" not in br.params.keys()
-    if extra == "era5":
-        assert "forcing_required" not in dict(br.params.items())
+    # Both DAGs declare every source's analysis extract (t069), whichever
+    # source is selected; it relaxes the floor and carries no recipe.
+    for source in ("era5", "chirps"):
+        ar = a.get_rule(f"extract_climate_datasets_{source}")
+        br = b.get_rule(f"extract_map_candidates_{source}")
+        for name, signature in _COMPARED.items():
+            if name != "name":
+                assert signature(a, ar) == signature(b, br), (source, name)
+        assert br.params.enforce_min_years is False
+        assert "forcing" not in br.params.keys()
+        assert ("forcing_required" in br.params.keys()) == (source == "chirps")
 
 
 def test_wf0_tolerances_follow_the_project_map_reference(tmp_path):

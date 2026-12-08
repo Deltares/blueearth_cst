@@ -231,20 +231,13 @@ def report_coverage(
 # The CONSUMER side: what a store on disk holds
 # ---------------------------------------------------------------------------
 #
-# Relaxing the floor for wf0's candidates opens exactly one hole, and it is the
-# reuse the design deliberately built: candidate stores land in the SAME
-# ``data/climate/historical/<source>_<window>/`` family WF1 and WF3 read from, so
-# a candidate that wins the comparison costs no re-extraction.
-#
-# Switching ``shared.clim_historical`` onto such a candidate changes the params
-# WF1/WF3 declare for the store rule (the relaxed store carries
-# ``enforce_min_years``, theirs does not), and params is a Snakemake rerun
-# trigger — so the ordinary case re-extracts under the floor and fails in the
-# producer. That trigger reads ``.snakemake/`` metadata under the WORKING
-# DIRECTORY, though, and AGENTS.md documents at length that one ``project_dir``
-# driven from two checkouts gets two independent stores of it. A checkout with no
-# record of the wf0 run decides by mtime alone, finds the store present and
-# newer than the catalog, and never re-extracts.
+# WF0 relaxes the floor for its source extracts under ``data/climate/analysis/``.
+# Since t069 those never serve a forcing store, which lives under
+# ``models/hydrology/source_forcing/`` and is extracted under the floor. A store
+# a consumer reads can still fall short of it: a prepared store, or one a second
+# checkout left behind (Snakemake's params trigger reads ``.snakemake/`` metadata
+# under the WORKING DIRECTORY, so a checkout with no record of the run decides by
+# mtime alone).
 #
 # So the consumers check the store they actually read. Cheap — one time axis off
 # an already-declared input — and it fails where the store is named.

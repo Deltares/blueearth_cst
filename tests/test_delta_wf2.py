@@ -118,7 +118,7 @@ def wf2_settings(**changes):
     }
 
 
-STORE = "data/climate/historical/era5_1980-2010/extract_historical.nc"
+STORE = "models/hydrology/source_forcing/era5_1980-2010/extract_historical.nc"
 ERA5 = ("temp", "temp_min", "temp_max", "precip", "press_msl", "kin", "kout")
 
 
@@ -357,7 +357,7 @@ def test_derived_historical_uses_the_stochastic_store_rule(tmp_path):
     assert binding["source"] == "era5"
     assert binding["pet_method"] in {"debruin", "makkink"}
     assert binding["path"].name == "extract_historical.nc"
-    assert binding["path"].parent.parent == tmp_path / "data/climate/historical"
+    assert binding["path"].parent.parent == tmp_path / "models/hydrology/source_forcing"
     override = {**OVERRIDE_FILE, "path": str(tmp_path / "own.nc")}
     assert historical_binding(config, wf2_settings(historical_override=override)) == {
         "path": tmp_path / "own.nc",
