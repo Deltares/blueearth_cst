@@ -16,12 +16,16 @@ from contextlib import ExitStack, contextmanager
 
 _SETUP_TIMEOUT = 5.0
 _ATTEMPTS = 3
+#: WSAEADDRINUSE: connect() drew a local port whose 4-tuple is still in
+#: TIME_WAIT. Seen once WF2 had made thousands of remote reads (Gabon-Ntoum,
+#: 2026-12-08); a new attempt draws a new port.
+_ADDRESS_IN_USE = 10048
 
 
 def _socketpair(
     family: int = socket.AF_INET, type: int = socket.SOCK_STREAM, proto: int = 0
 ) -> tuple[socket.socket, socket.socket]:
-    """Create a peer-checked TCP pair, retrying only setup timeouts.
+    """Create a peer-checked TCP pair, retrying setup timeouts and busy ports.
 
     Each attempt has a five-second connect/accept budget. Returned sockets
     have normal blocking behavior; no data-transfer timeout is imposed.
@@ -55,19 +59,26 @@ def _socketpair(
                 client.settimeout(None)
                 pair.pop_all()
                 return server, client
-        except TimeoutError as exc:
+        except OSError as exc:
+            busy = getattr(exc, "winerror", None) == _ADDRESS_IN_USE
+            if not (isinstance(exc, TimeoutError) or busy):
+                raise
+            reason = "found its port in use" if busy else "timed out"
             if attempt == _ATTEMPTS:
                 raise TimeoutError(
-                    f"Windows socket-pair setup timed out after {_ATTEMPTS} attempts. "
+                    f"Windows socket-pair setup {reason} after {_ATTEMPTS} attempts. "
                     "Preserve outputs and resume with --rerun-incomplete; if this "
                     "persists, investigate local loopback filtering or socket resources."
                 ) from exc
             print(
-                "WARNING: Windows socket-pair setup timed out "
+                f"WARNING: Windows socket-pair setup {reason} "
                 f"(attempt {attempt}/{_ATTEMPTS}); retrying.",
                 file=sys.stderr,
                 flush=True,
             )
+            if busy:
+                # Let the system hand out a fresh ephemeral port.
+                time.sleep(attempt)
     raise AssertionError("Socket-pair attempt loop did not return or raise")
 
 
