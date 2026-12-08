@@ -63,7 +63,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "9539c497a7705736afa4b14b10862e0d302fd61b527f891374e0cfd6a6163374",
+      "closure_sha256": "fc854b7a4459fcc2e00511a8883e5212babf812d802833109807a32da33fd645",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -103,7 +103,7 @@
         },
         {
           "path": "blueearth_cst/shared/data_reuse.py",
-          "sha256": "d50439eb222a68e7451a563cbf3bf48a529c84f8adca481b62fd8b8fcf739076"
+          "sha256": "fb722335dd450f109e0d19e340ea58a4c1421d4dd2e3c94c42c6da1f37121ce0"
         },
         {
           "path": "blueearth_cst/shared/forcing_data.py",
@@ -144,7 +144,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "A store the source cut short at its start serves requests starting by its data, equal to a fresh extraction (t069)"
+        "reason": "Raw CMIP6 slice candidates also searched in a staged-sources root; historical store reuse unchanged"
       },
       "revision": 3
     },

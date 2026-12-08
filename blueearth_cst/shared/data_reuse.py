@@ -805,6 +805,9 @@ def project_label(path: str | os.PathLike) -> str:
 
 #: Where WF2 keeps each ensemble's raw slices, below a project directory.
 PROJECTION_DIR = Path("data") / "climate" / "projections"
+#: The same folders in a staged-sources tree, such as a case's
+#: ``shared/sources/``, where ``stage_cmip6.py`` slices are kept (t069).
+STAGED_PROJECTION_DIR = Path("climate") / "projections"
 
 
 def raw_slice_candidates(
@@ -816,7 +819,9 @@ def raw_slice_candidates(
 
     The project's own slices of the same name in other ensembles come first,
     then each source project's: its slice at the same relative path, then its
-    other ensembles'. The slice's name is its series key, so only a slice of
+    other ensembles'. A source may also be a staged-sources root holding
+    ``climate/projections/<ensemble>/raw/`` without the ``data/`` level, as
+    ``stage_cmip6.py`` slices are kept. The slice's name is its series key, so only a slice of
     the same model, experiment and member is listed; identity, admission and
     containment decide (``fetch_gcm_raw.fetch_raw_slice``).
     """
@@ -830,7 +835,12 @@ def raw_slice_candidates(
     for root in (project, *sources):
         same = Path(root) / relative
         others = sorted((Path(root) / PROJECTION_DIR).glob(f"*/raw/{raw.name}"))
-        for candidate in (same, *others):
+        staged = (
+            sorted((Path(root) / STAGED_PROJECTION_DIR).glob(f"*/raw/{raw.name}"))
+            if root is not project
+            else []
+        )
+        for candidate in (same, *others, *staged):
             resolved = candidate.resolve()
             if resolved not in seen and candidate.is_file():
                 seen.add(resolved)

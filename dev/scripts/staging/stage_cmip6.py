@@ -10,8 +10,10 @@ Snakemake run.
 **The slices are WF2-cache-compatible.** Each file is stamped with the same
 ``cst_raw_digest`` and native-cell record (``cst_native_cells``) the pipeline
 writes, so a slice placed in a project's
-``data/climate/projections/<clim_project>/raw/`` (or a project named by
-``reuse_data_from``) serves WF2's fetch without a download. That is the point
+``data/climate/projections/<clim_project>/raw/``, in a project named by
+``reuse_data_from``, or under ``climate/projections/<clim_project>/raw/`` of a
+staged-sources folder named there (such as a case's ``shared/sources``) serves
+WF2's fetch without a download. That is the point
 of the tool: every new project on the same basin would otherwise re-pay the
 remote open, measured at **1142 s per source** (``fetch_gcm_raw`` docstring).
 Stage once here, reuse everywhere.
