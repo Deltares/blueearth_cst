@@ -111,7 +111,9 @@ def estimate_grid_payload(
 
     with (Path(basin_dir) / toml_name).open("rb") as handle:
         config = tomllib.load(handle)
-    with netCDF4.Dataset(Path(basin_dir) / "staticmaps.nc") as ds:
+    from blueearth_cst.shared.netcdf_lock import netcdf4_lock
+
+    with netcdf4_lock(), netCDF4.Dataset(Path(basin_dir) / "staticmaps.nc") as ds:
         variable = ds.variables[config["input"]["subbasin_location__count"]]
         cells = math.prod(variable.shape)
         layers = max(
@@ -163,8 +165,10 @@ def _netcdf_timesteps(path):
         import netCDF4
     except Exception:  # noqa: BLE001 -- absent backend must not break a parse
         return None
+    from blueearth_cst.shared.netcdf_lock import netcdf4_lock
+
     try:
-        with netCDF4.Dataset(str(path)) as ds:
+        with netcdf4_lock(), netCDF4.Dataset(str(path)) as ds:
             steps = ds.dimensions["time"].size
     except Exception:  # noqa: BLE001 -- unreadable anchor is "no estimate"
         return None

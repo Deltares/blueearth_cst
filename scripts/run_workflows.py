@@ -607,6 +607,12 @@ def _unusual_exit_diagnosis(exit_code: int | None) -> str | None:
             "ended cleanly despite it -- a clean ending there points to a "
             "process-teardown race rather than a rule failure"
         )
+    # A process that died mid-run (0xC0000005 on 2026-12-08) never released
+    # its working-directory lock, and the next run refused to start.
+    note += (
+        "; a run that died mid-way leaves its Snakemake lock: once no Snakemake "
+        "process is running, clear it by rerunning with -- --unlock"
+    )
     return note
 
 

@@ -593,6 +593,27 @@ def test_raw_slice_candidates_list_existing_source_slices_in_order(tmp_path):
     assert candidates == [first / raw, second / raw]
 
 
+def test_raw_slice_candidates_include_a_staged_sources_root(tmp_path):
+    """A case's shared/sources/ keeps stage_cmip6.py slices without data/ (t069).
+
+    On Gabon-Ntoum its 395 staged slices carried the very digests WF2 then
+    fetched again for hours, because only project folders were searched.
+    """
+    own = tmp_path / "trial" / "outputs"
+    name = "cmip6_INM_INM-CM5-0_ssp245_r1i1p1f1.nc"
+    raw = Path("data/climate/projections/cmip6/raw") / name
+    sources = tmp_path / "shared" / "sources"
+    staged = sources / "climate/projections/cmip6/raw" / name
+    staged.parent.mkdir(parents=True)
+    staged.write_text("slice", encoding="utf-8")
+    # The project's own tree keeps its data/ layout: a project folder named
+    # climate/ is not a staged-sources tree.
+    (own / "climate/projections/cmip6/raw").mkdir(parents=True)
+    (own / "climate/projections/cmip6/raw" / name).write_text("x", encoding="utf-8")
+
+    assert data_reuse.raw_slice_candidates([sources], own, own / raw) == [staged]
+
+
 def test_record_round_trips(tmp_path):
     catalog = _catalog(tmp_path / "catalog.yml", "x")
     record = _record(catalog)

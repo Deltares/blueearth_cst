@@ -140,6 +140,31 @@ def _contract(toml, static):
     Path(str(toml) + ".grid.toml").write_text(tomli_w.dumps(contract), encoding="utf-8")
 
 
+def test_grid_reads_wait_for_the_shared_netcdf_lock(tmp_path):
+    """Direct netCDF4 reads hold xarray's lock (2026-12-08).
+
+    Two WF4 indicator sets validating grids in Snakemake run: threads crashed
+    the process (0xC0000005) after misreading a grid's variables.
+    """
+    import threading
+
+    from xarray.backends.netCDF4_ import NETCDF4_PYTHON_LOCK
+
+    from blueearth_cst.shared.netcdf_lock import netcdf4_lock
+
+    assert netcdf4_lock() is NETCDF4_PYTHON_LOCK
+    member, grid = _pair(tmp_path)
+    finished = threading.Event()
+    worker = threading.Thread(
+        target=lambda: (validate_grid(grid, member.toml_path), finished.set())
+    )
+    with netcdf4_lock():
+        worker.start()
+        assert not finished.wait(0.5)
+    worker.join(30)
+    assert finished.is_set()
+
+
 def test_truncated_grid_rejects(tmp_path):
     member, grid = _pair(tmp_path)
     assert validate_grid(grid, member.toml_path)["timesteps"] == 2
