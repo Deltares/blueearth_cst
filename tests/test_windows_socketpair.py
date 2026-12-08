@@ -2,6 +2,7 @@
 
 import asyncio
 import socket
+import struct
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +26,19 @@ def test_pair_transfers_both_ways_without_setup_timeout(family):
         client.sendall(b"client")
         assert server.recv(6) == b"client"
     assert socket.getdefaulttimeout() == original_timeout
+
+
+def test_pairs_close_without_leaving_time_wait():
+    """Both ends linger 0, so a closed pair holds no port (2026-12-08)."""
+    server, client = bounded._socketpair()
+    with server, client:
+        for end in (server, client):
+            onoff, seconds = struct.unpack(
+                "hh", end.getsockopt(socket.SOL_SOCKET, socket.SO_LINGER, 4)
+            )
+            assert (onoff, seconds) == (1, 0)
+        client.sendall(b"wake")
+        assert server.recv(4) == b"wake"
 
 
 @pytest.mark.parametrize("stage", ["connect", "accept"])

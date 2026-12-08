@@ -9,6 +9,7 @@ global network timeouts. Native socketpair implementations are left alone.
 from __future__ import annotations
 
 import socket
+import struct
 import sys
 import time
 from collections.abc import Iterator
@@ -16,10 +17,17 @@ from contextlib import ExitStack, contextmanager
 
 _SETUP_TIMEOUT = 5.0
 _ATTEMPTS = 3
-#: WSAEADDRINUSE: connect() drew a local port whose 4-tuple is still in
-#: TIME_WAIT. Seen once WF2 had made thousands of remote reads (Gabon-Ntoum,
-#: 2026-12-08); a new attempt draws a new port.
+#: WSAEADDRINUSE: connect() found no free local port. A last resort: the
+#: pairs now close without TIME_WAIT (``_ABORTIVE_CLOSE``).
 _ADDRESS_IN_USE = 10048
+#: ``SO_LINGER`` on with a zero timeout: close() resets the connection instead
+#: of leaving its ports in TIME_WAIT. Snakemake opens an event loop, and so a
+#: pair, on every scheduler poll; on 2026-12-08 a Gabon-Ntoum WF2 run polling
+#: for hours ran the ephemeral ports out and the scheduler died. Measured:
+#: 3000 pairs left 3806 loopback sockets in TIME_WAIT closed normally, 3 with
+#: this option. The pair carries only in-process wake-up bytes, so nothing
+#: unsent is lost that matters.
+_ABORTIVE_CLOSE = struct.pack("hh", 1, 0)
 
 
 def _socketpair(
@@ -55,6 +63,8 @@ def _socketpair(
                     or client.getsockname() != server.getpeername()
                 ):
                     raise ConnectionError("Unexpected socket-pair peer connection")
+                for end in (server, client):
+                    end.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, _ABORTIVE_CLOSE)
                 server.settimeout(socket.getdefaulttimeout())
                 client.settimeout(None)
                 pair.pop_all()
