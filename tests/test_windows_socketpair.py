@@ -71,6 +71,61 @@ def test_setup_timeout_retries_and_closes_failed_sockets(
     assert capsys.readouterr().err.count("retrying") == (2 if persistent else 1)
 
 
+@pytest.mark.parametrize("persistent", [False, True])
+def test_a_busy_port_retries_and_closes_failed_sockets(monkeypatch, capsys, persistent):
+    """WinError 10048 on connect: the drawn port is still in TIME_WAIT.
+
+    Seen after WF2 had made thousands of remote reads (Gabon-Ntoum,
+    2026-12-08); a new attempt draws a new port.
+    """
+    real_socket = socket.socket
+    created, connects, pauses = [], [], []
+
+    class BusySocket(real_socket):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            created.append(self)
+
+        def connect(self, address):
+            connects.append(address)
+            if persistent or len(connects) == 1:
+                error = OSError("injected busy port")
+                error.winerror = 10048
+                raise error
+            return super().connect(address)
+
+    monkeypatch.setattr(socket, "socket", BusySocket)
+    monkeypatch.setattr(bounded.time, "sleep", pauses.append)
+    if persistent:
+        with pytest.raises(TimeoutError, match="port in use after 3 attempts"):
+            bounded._socketpair()
+        assert len(connects) == 3
+    else:
+        server, client = bounded._socketpair()
+        with server, client:
+            client.sendall(b"recovered")
+            assert server.recv(9) == b"recovered"
+        assert len(connects) == 2
+    assert pauses == ([1, 2] if persistent else [1])
+    assert all(sock.fileno() == -1 for sock in created)
+    assert capsys.readouterr().err.count("port in use") == (2 if persistent else 1)
+
+
+def test_another_connect_error_is_not_retried(monkeypatch):
+    real_socket = socket.socket
+    connects = []
+
+    class RefusedSocket(real_socket):
+        def connect(self, address):
+            connects.append(address)
+            raise ConnectionRefusedError("injected refusal")
+
+    monkeypatch.setattr(socket, "socket", RefusedSocket)
+    with pytest.raises(ConnectionRefusedError):
+        bounded._socketpair()
+    assert len(connects) == 1
+
+
 def test_unexpected_peer_fails_without_retry_and_closes_pair(monkeypatch):
     real_socket = socket.socket
     created = []
