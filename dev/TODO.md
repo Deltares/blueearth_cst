@@ -7,6 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                    | Area     | Status        |
 | ------ | ------------------------ | ------------------------------------------------------- | -------- | ------------- |
+|        | [t070][]                 | Finalize the results catalogue viewer                   | figures  | backlog (0/4) |
 |        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3) |
 |        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)  |
 |        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1) |
@@ -19,6 +20,7 @@ cssclasses: [todo-board]
 |        | [t034][]                 | Review scientific explanations and contributor guidance | docs     | someday       |
 |        | [t030][]                 | Recheck example notebooks before publication            | docs     | someday       |
 
+[t070]: tasks/t070/t070-finalize-the-results-catalogue-viewer.md
 [t068]: tasks/t068/t068-make-a-preview-plan-the-same-work-as-a.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
 [t001]: tasks/t001/t001-align-workflow-and-processing-step-names.md
