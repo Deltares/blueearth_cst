@@ -1679,6 +1679,7 @@ def test_unusual_exit_code_points_at_the_snakemake_log_for_cross_check(
     assert (
         "exit code 120 is not one Snakemake's own CLI ever raises (only 0 or 1)" in out
     )
+    assert "clear it by rerunning with -- --unlock" in " ".join(out.split())
 
 
 def test_a_launch_error_still_closes_with_a_report(
