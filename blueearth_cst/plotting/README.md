@@ -7,7 +7,39 @@ figure code; it is not a separately distributed plotting package.
 
 ## Offline project catalogue
 
-Use `collect_project_results(project, output)` in [project_viewer.py](project_viewer.py) for the catalogue or a report. It collects workflow status, result links relative to the intended output, and table previews. It also refreshes linked annual experiment pages. [catalogue_render.py](catalogue_render.py) combines that inventory with the [workflow descriptions](catalogue/workflows.json) and renders the [page](project-viewer.html) with Jinja2. Edit the [overview](catalogue/overview.html) for the landing page and the [shared components](catalogue/components.html) for workflow titles, counts and status badges. The renderer embeds the [CSS](catalogue/catalogue.css) and [JavaScript](catalogue/catalogue.js) so each generated catalogue opens offline. JavaScript adds links to individual topics and handles chapter navigation and result selection.
+Use `collect_project_results(project, output, text)` in [project_viewer.py](project_viewer.py) for the catalogue or a report. It collects workflow status, result links relative to the intended output, and table previews. It also refreshes linked annual experiment pages. [catalogue_render.py](catalogue_render.py) combines that inventory with the [workflow descriptions](catalogue/workflows.json) and renders the [page](project-viewer.html) with Jinja2. The renderer embeds the [CSS](catalogue/catalogue.css) and [JavaScript](catalogue/catalogue.js) so each generated catalogue opens offline from disk.
+
+| To change | Edit |
+|---|---|
+| Chapter names, texts and highlights | [workflows.json](catalogue/workflows.json): `nav` names the contents entry, `title` the page |
+| Landing page | [overview.html](catalogue/overview.html) |
+| Data and Workflows pages, workflow diagram | [data.html](catalogue/data.html), [workflows.html](catalogue/workflows.html), [connections.html](catalogue/connections.html) |
+| Contents list | [project-viewer.html](project-viewer.html); `_OVERVIEW_PAGES` in [catalogue_render.py](catalogue_render.py) lists the entries under the Overview |
+| Chapter page: controls, large figure, thumbnails, table, explorer | [chapter.html](catalogue/chapter.html) |
+| All outputs: chapter chooser and index | [outputs.html](catalogue/outputs.html) |
+| Contents entries, status marks, fact strips and selectors | [components.html](catalogue/components.html) |
+
+Every page has an entry in the contents list beside it, an ordered list that scrolls by itself when it outgrows the window and wraps above the page below 72rem. Entries may be nested; Data and Workflows sit under the Overview, each in a `<template data-page>` with a fixed address. `_section_numbers` numbers the entries in contents order, with chapters in the order of `workflows.json`, and the `section_number` macro shows the number in the list, headings, cards and chapter links. Fixed sections within a page continue its number in the template. The Overview's own headings, figure titles, which change with the selection, the workflow diagram and All outputs have none. The `basin-and-locations` section has no entry: the landing page shows its first map, the Data page shows the others with the rows of `reporting_locations`, and its files stay under All outputs. The Data page also shows the rows of `climate_sources`, the source comparison table with the producer's display headers and remarks; a single-source case writes no table and the section is left out. `models` lists the land cover, vegetation and soil maps as the first group of the hydrological model, because the model-building workflow draws them. Jinja renders each chapter into inert `<template>` elements, so a browser loads only the figures of the open view. JavaScript shows the selected view, figure and variant, opens figures in the enlarged view, redraws thumbnails from the full images, and builds the All outputs browser from the embedded inventory. The Experiments chapter embeds the response surface explorer in a frame opened with `?embedded`; the explorer then hides its own heading and reports its height with `postMessage`, because browsers isolate local pages from each other. A selector shows up to five choices side by side and becomes a drop-down list beyond that; a single choice appears as text. `render_catalogue` supplies `project_title` and `project_summary` to the landing page from the inventory's optional `title` and `summary`, defaulting to the project name and a generic introduction. Keep workflow ids out of the page texts; where a reader must run something, `missing` gives the workflow's name and its entry-point file.
+
+A case supplies its own words with `view_results.py --project <outputs> --text <file>`. `read_project_text` accepts a YAML mapping with only `title` and `summary`, each optional nonempty plain text, and refuses anything else, including an empty file. Line breaks become spaces and markup is shown literally. The title replaces only the Overview heading; the masthead and the document title keep the project name. The file is not stored with the project, so pass it again to keep the words when refreshing the catalogue.
+
+The address holds the state, so links and the Back and Forward buttons work:
+
+| Address | Page |
+|---|---|
+| `#overview`, `#data`, `#workflows` | Landing page and the pages nested under it |
+| `#<chapter id>?view=<group>&figure=<title>&variant=<name>` | Chapter; a parameter appears only where there is a choice |
+| `#all-outputs[/<chapter id>[/<context>…]][?topic=…&location=…]` | All outputs |
+
+An unknown name selects the first choice. Links use names, not positions, so they survive a regenerated catalogue as long as the names do. `viewer_io.check_output` recognises an existing catalogue by the page's `<title>` and the `project-viewer-data` id near the top of the file; keep both there.
+
+### Highlights and facts
+
+Each chapter in [workflows.json](catalogue/workflows.json) curates its result figures in `highlights`, an ordered list of `{title, match, variantLabel?}`, and may name one key `table` as `{title, match}`. `match` is a regular expression searched in the percent-decoded file name of a linked figure or table, so a source prefix such as `era5_` needs no handling. Anchor it where one product name is contained in another. A named group `variant` marks a figure repeated by subbasin or location, and `variantLabel` names that dimension. `validate_definitions` refuses unknown or missing keys, unusable expressions and other named groups when the file is loaded.
+
+`catalogue_chapters` adds `views` and `facts` to every chapter. `chapter_views` resolves the highlights separately in each top-level result group, in inventory order: the first match, or every match when the expression has a `variant` group. A highlight without a match is left out of that group and never filled from another one. A group with no figure, table or explorer has no view. A view holds `key` (group label), `name` (label without its `_YYYYMMDD_YYYYMMDD` suffix), `figures` (`title`, `variantLabel?`, `variants` of `name?`, `label`, `href`, `caption?`), `table?` (`title`, `label`, `href`, `caption?`, `tablePreview?`, `notice?`) and `explorers?` (`label`, `href`). The table search continues into named indicator sets, taking a set labelled `default` before the others and otherwise the first match; its `label` then starts with the set name. `notice` carries the owner's `latestUpdateFailure`. Matching uses file names only, so figures that differ only by folder, such as several projection periods, resolve to the first.
+
+Facts are `{label, value}` pairs read from inventory labels and paths. A fact the inventory does not support is omitted. `overview_facts` supplies the landing page's list to the template.
 
 ## Find the right component
 

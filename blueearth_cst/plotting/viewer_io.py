@@ -83,16 +83,23 @@ def check_output(output: Path, project: Path, template: str) -> None:
         ):
             raise ValueError(f"Choose an output outside scientific results: {output}")
     if output.exists():
-        title, marker = {
+        # The explorer's earlier title still identifies explorers written before the rename.
+        titles, marker = {
             "project-viewer.html": (
-                "Project results | BlueEarth CST",
+                ("Project results | BlueEarth CST",),
                 'id="project-viewer-data"',
             ),
-            "annual-viewer.html": ("Climate Surface Explorer", 'id="data"'),
+            "annual-viewer.html": (
+                ("Response surface explorer", "Climate Surface Explorer"),
+                'id="data"',
+            ),
         }[template]
         with output.open(encoding="utf-8") as stream:
             existing = stream.read(64 * 1024)
-        if f"<title>{title}</title>" not in existing or marker not in existing:
+        if (
+            not any(f"<title>{title}</title>" in existing for title in titles)
+            or marker not in existing
+        ):
             raise ValueError(
                 f"Choose an output that does not replace another file: {output}"
             )

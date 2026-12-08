@@ -1,20 +1,87 @@
-{% macro workflow_title(chapter) -%}
-  {% if chapter.tag %}<span class="wf-tag">{{ chapter.tag }}</span> {% endif %}{{ chapter.title }}
+{% set states = {"complete": ("✓", "Complete"), "incomplete": ("◐", "Incomplete"), "not-started": ("○", "Not started")} %}
+
+{% macro status_badge(status) -%}
+  {% set symbol, label = states[status.state] -%}
+  <span class="badge {{ status.state }}" title="{{ status.reason }}"><span aria-hidden="true">{{ symbol }}</span> {{ label }}</span>
 {%- endmacro %}
 
-{% macro status_badge(status, compact=false) -%}
-  {% set states = {"complete": ("✓", "Complete"), "incomplete": ("◐", "Incomplete"), "not-started": ("○", "Not started")} -%}
-  {% set symbol, label = states[status.state] -%}
-  <span class="{{ 'nav-symbol' if compact else 'workflow-status ' ~ status.state }}" title="{{ label }}. {{ status.reason }}"><span class="symbol" aria-hidden="true">{{ symbol }}</span>{% if compact %}<span class="sr-only">, {{ label }}</span>{% else %}<span>{{ label }}</span>{% endif %}</span>
+{% macro section_number(number) -%}
+  {#- Only a single level ends in a point: "1.", "1.1", "1.1.1". -#}
+  <span class="number">{{ number }}{{ "." if "." not in number }}</span>{{ " " }}
+{%- endmacro %}
+
+{% macro contents_link(id, name, number=none, entry={}) -%}
+  {% set empty = entry.has_results is defined and not entry.has_results -%}
+  {% set state = entry.status.state if entry.status is defined and entry.status else none -%}
+  <a href="#{{ id }}" data-id="{{ id }}"{% if empty %} class="is-empty"{% endif %}><span>{% if number %}{{ section_number(number) }}{% endif %}{{ name }}
+    {%- if state %}<span class="sr-only">, {{ states[state][1] | lower }}</span>{% endif %}
+    {%- if empty %}<span class="sr-only">, no saved results</span>{% endif -%}
+  </span>{% if state %}<span class="mark {{ state }}" aria-hidden="true">{{ states[state][0] }}</span>{% endif %}</a>
 {%- endmacro %}
 
 {% macro result_counts(chapter) -%}
-  <p class="counts">{% for unit, count in chapter.counts.items() %}{{ count }} {{ unit }}{{ 's' if count != 1 }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+  <p class="counts">{% for unit, count in chapter.counts.items() if count %}{{ count }} {{ unit }}{{ 's' if count != 1 }}{{ ', ' if not loop.last }}{% endfor %}</p>
 {%- endmacro %}
 
-{% macro workflow_header(chapter, heading_id) -%}
-  <h2 id="{{ heading_id }}" tabindex="-1">{{ workflow_title(chapter) }}</h2>
-  <p class="lead">{{ chapter.intro }}</p>
-  {% if chapter.status %}<p class="status-detail">{{ status_badge(chapter.status) }} <span>{{ chapter.status.reason }}</span></p>{% endif %}
-  {% if chapter.has_results %}{{ result_counts(chapter) }}{% endif %}
+{% macro neighbours(previous=none, next=none) -%}
+  {# Each side is an (id, number, name) triple, or none. #}
+  <nav class="neighbours" aria-label="Previous and next pages">
+    {% if previous %}
+    <a href="#{{ previous[0] }}"><small>Previous</small><span>{{ section_number(previous[1]) }}{{ previous[2] }}</span></a>
+    {% endif %}
+    {% if next %}
+    <a class="next" href="#{{ next[0] }}"><small>Next</small><span>{{ section_number(next[1]) }}{{ next[2] }}</span></a>
+    {% endif %}
+  </nav>
+{%- endmacro %}
+
+{% macro fact_strip(facts) -%}
+  {% if facts %}
+  <div class="facts"><dl>
+    {% for fact in facts %}
+    <div><dt>{{ fact.label }}</dt><dd{% if fact.value | length > 40 %} class="long"{% endif %}>{{ fact.value }}</dd></div>
+    {% endfor %}
+  </dl></div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro map_button(figure, position) -%}
+  {# The position is the map's place in the basin section, where the script looks it up. #}
+  <button type="button" class="enlarge" data-figure="{{ position }}" aria-haspopup="dialog" aria-label="Enlarge figure: {{ figure.title }}"><img src="{{ figure.variants[0].href }}" alt="" decoding="async"></button>
+{%- endmacro %}
+
+{% macro choice(label, name, options) -%}
+  {# Up to five options stay visible side by side. A control's value is the option's position. #}
+  {% if options | length > 5 %}
+  <label class="choice"><span class="choice-label">{{ label }}</span>
+    <select name="{{ name }}">
+      {% for option in options %}
+      <option value="{{ loop.index0 }}">{{ option }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% else %}
+  <fieldset class="choice"><legend class="choice-label">{{ label }}</legend>
+    <div class="segments">
+      {% for option in options %}
+      <label><input type="radio" name="{{ name }}" value="{{ loop.index0 }}"><span>{{ option }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+{%- endmacro %}
+
+{% macro variant_choice(figure, name) -%}
+  {% if figure.variants | length == 1 %}
+  <p class="choice"><strong>{{ figure.variants[0].name }}</strong></p>
+  {% else %}
+  {# "Subbasin 101" under the label "Subbasin" reads as "101". #}
+  {% set label = figure.variantLabel | default("Figure") %}
+  {% set options = [] %}
+  {% for variant in figure.variants %}
+  {% set text = variant.name | default(variant.label) %}
+  {% set _ = options.append(text[label | length:] | trim if text.startswith(label ~ " ") else text) %}
+  {% endfor %}
+  {{ choice(label, name, options) }}
+  {% endif %}
 {%- endmacro %}

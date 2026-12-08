@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Climate Surface Explorer</title>
+        <title>Response surface explorer</title>
         <style>
             * {
                 box-sizing: border-box;
@@ -303,6 +303,24 @@
             button:not(:disabled):hover {
                 background: var(--mint);
             }
+            /* Inside the project catalogue, which shows the heading and sizes the frame. */
+            .embedded,
+            .embedded body {
+                background: transparent;
+                overflow-y: hidden;
+            }
+            .embedded main {
+                max-width: none;
+                margin: 0;
+                padding: 14px 16px 4px;
+            }
+            .embedded h1 {
+                display: none;
+            }
+            /* A share of the frame's own height would grow the frame without end. */
+            .embedded .plot {
+                max-height: 520px;
+            }
             @media (max-width: 800px) {
                 .layout {
                     grid-template-columns: 1fr;
@@ -372,7 +390,7 @@
             <header class="topbar">
                 <div>
                     <div class="eyebrow" id="experiment"></div>
-                    <h1>Climate Surface Explorer</h1>
+                    <h1>Response surface explorer</h1>
                 </div>
                 <div class="selection">
                     <label>Location<select id="loc"></select></label
@@ -769,7 +787,7 @@
                 );
                 if (el("mode").options[1].disabled) el("mode").value = "absolute";
                 el("title").textContent =
-                    (metric?.title || "No published indicators") + " · " + el("loc").value;
+                    (metric?.title || "No indicators") + " · " + el("loc").value;
                 el("description").textContent = metric?.description || "";
                 configure();
             }
@@ -1685,6 +1703,15 @@
             };
             el("reset").onclick = () => configure(shown(reference));
             setOptions();
+            if (window.parent !== window && location.search === "?embedded") {
+                document.documentElement.classList.add("embedded");
+                new ResizeObserver(() =>
+                    window.parent.postMessage(
+                        { explorerHeight: document.body.scrollHeight },
+                        "*",
+                    ),
+                ).observe(document.querySelector("main"));
+            }
         </script>
     </body>
 </html>
