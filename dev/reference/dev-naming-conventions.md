@@ -156,7 +156,7 @@ Different file classes follow different conventions; this guide does not unify t
 | Python modules / R scripts | snake_case | `prepare_climate_data_catalog.py`, `generate_weather.R` |
 | Snakemake entry points | `<verb>_<noun>.smk` | `build_model.smk`, `analyze_climate.smk` |
 | Markdown planning docs under `dev/` | kebab-case | `naming-conventions-design.md` |
-| Standard root-level files | upstream | `CLAUDE.md`, `README.md`, `LICENSE` |
+| Standard root-level files | upstream | `AGENTS.md`, `README.md`, `LICENSE` |
 | Config / data / catalog YAML | tool contract | `project_config_rapid.yml`, `deltares_data.yml` |
 | Outputs in `project_dir/` | `snake_case`; exemptions below | `q_group_indicators.csv`, `inmaps_run_01.nc` |
 
