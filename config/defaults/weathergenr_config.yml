@@ -1,4 +1,4 @@
-# Weather generator settings for weathergenr 2.1.0 (pinned in pixi.toml).
+# Weather generator settings for weathergenr 2.2.1 (pinned in dev/scripts/install_weathergenr.R).
 #
 # Each section is a weathergenr function and each key is one of its argument
 # names, so `?<section>` in R documents every key. Arguments absent here are
@@ -59,8 +59,8 @@ apply_climate_perturbations:
                              # temperature, pressure and radiation
   pet_method: hargreaves     # used only if compute_pet is enabled
   qm_fit_method: mme         # quantile-mapping fit method
-  scale_var_with_mean: true
-  enforce_target_mean: true
+  scale_var_with_mean: true  # variance factor = precip.variance level x mean factor squared;
+                             # false uses the precip.variance level alone
   precip_intensity_threshold: 0
   precip_occurrence_transient: true
                              # inert: no occurrence factor is supplied; kept as the

@@ -51,18 +51,21 @@ minimum is used.
 
 Temperature offsets are added equally to daily mean, minimum and maximum temperature; the supplied settings
 therefore leave the daily temperature range unchanged. Precipitation is adjusted through Gamma quantile
-mapping of positive daily amounts, fitted using the method of moments. The supplied settings enforce the
-target wet-day mean, disable additional extreme-tail amplification and set no precipitation cap or floor. Its
+mapping of positive daily amounts, fitted using the method of moments. For each calendar month and grid
+cell, one correction then matches the wet-day mean to its target over the full simulation period, so wetter
+and drier years keep their relative differences. The supplied settings disable additional extreme-tail
+amplification and set no precipitation cap or floor. The
 intensity threshold is zero; this differs from historical climate analysis's default 1 mm/day threshold for
 reporting wet days.
 
 ### Variance control
 
 In the supplied generator settings, `scale_var_with_mean: true` sets the target wet-day variance factor to the
-square of the precipitation mean factor. For a constant mean factor of 1.2, the variance factor is 1.44.
+square of the precipitation mean factor, multiplied by the `precip.variance` level. For a constant mean factor
+of 1.2, the variance factor is 1.44 at a variance level of 1.0 and 1.58 at a level of 1.1.
 
-Separate `precip.variance.min/max` values are passed to the generator but ignored under this setting. To use
-those bounds, set `scale_var_with_mean: false` in the generator settings. Their levels follow the
+Keep `precip.variance.min/max` at 1.0 to scale variance with the mean alone. To use the variance levels
+without the mean scaling, set `scale_var_with_mean: false` in the generator settings. The levels follow the
 precipitation level index; they do not add a third grid axis. These are distributional targets, not guarantees
 that a finite generated sample has exactly the specified variance.
 
@@ -77,8 +80,8 @@ Thus, the selected values describe the arithmetic mean of the annual imposed set
 or a guaranteed change in the realized whole-period climate. Changes are constant within each calendar year
 for a given month; they are not interpolated daily.
 
-The variance factor is ramped separately: with default mean-linked variance, its endpoint is twice
-the squared mean factor minus 1. The generator floors precipitation mean and variance factors at
+The variance level is ramped in the same way as the mean factor. With default mean-linked variance, each
+year's variance factor is that year's variance level times the square of that year's mean factor. The generator floors precipitation mean and variance factors at
 0.01. Strong drying can reach that floor and break the intended average-change relationship. A
 single-calendar-year transient run receives the initial, unchanged settings. Whole-period indicators
 from transient runs combine changing conditions and cannot represent a constant endpoint climate.
@@ -97,8 +100,8 @@ bounds are 0.8 and 1.2 with three levels. This creates nine paired climate condi
 For the +1 °C, 1.2 precipitation condition, a constant run applies +1 °C and a 20% wet-day mean
 increase throughout. A five-calendar-year transient run instead applies temperature offsets of
 0, 0.5, 1, 1.5 and 2 °C, and precipitation factors of 1, 1.1, 1.2, 1.3 and 1.4.
-Its default variance factors run from 1 to 1.88, rather than being the square of each annual mean
-factor. The lookup still records the selected +1 °C and +20% settings, so read it together with
+Its default variance factors are the squares of the annual mean factors: 1, 1.21, 1.44, 1.69 and 1.96.
+The lookup still records the selected +1 °C and +20% settings, so read it together with
 the saved trajectory and generator settings.
 
 `perturbation_lookup.csv` contains twelve monthly rows per design point and expresses precipitation mean and

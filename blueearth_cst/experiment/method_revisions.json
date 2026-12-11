@@ -419,7 +419,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "12f164abf2f4ad5e6f0351564d4a1ed1460e5cbaf82802da9b3010046e51c215",
+      "closure_sha256": "7d8d860b80862d70daf6f067cce45f0ef06dfa879d6deadedf61972fe2159006",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -451,7 +451,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "8835c4d1e8627ea292abf4818a293447d9d5acfd67202c2e4e78005606f97f2e"
+          "sha256": "c8f2d4241c395ba6aeebf63f18545f2b21cf1fff6a4b8e74158869d904dc76d7"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -467,7 +467,7 @@
         },
         {
           "path": "blueearth_cst/experiment/scenario_collection_v2.py",
-          "sha256": "83a74ceafeafe73dc94ad71f9b87495fcec9ec7eaadbec68f7a1981685369c88"
+          "sha256": "84ccf2514d71b0492badd335621d3f2b84c49ecc6984c797c0959296366546bb"
         },
         {
           "path": "blueearth_cst/experiment/scenario_provider.py",
@@ -519,7 +519,7 @@
         },
         {
           "path": "blueearth_cst/weathergen/impose_climate_change.R",
-          "sha256": "3e70061648ad4f4db46166dfb90de453d5121a5242dc3cf112a748680ed5810e"
+          "sha256": "91c91b5cf7d513e4460931d2e0b35e7f3626aebfa278870da9109e26bed0facb"
         },
         {
           "path": "blueearth_cst/weathergen/member_helpers.R",
@@ -531,13 +531,13 @@
         }
       ],
       "last_record": {
-        "kind": "no-numerical-change",
-        "reason": "Direct netCDF4 reads take xarray's netCDF4/HDF5 lock so in-process run: threads cannot corrupt each other (2026-12-08); values unchanged"
+        "kind": "bump",
+        "reason": "weathergenr 2.2.1: period-pooled wet-day mean correction, variance level multiplied by the squared mean factor; enforce_target_mean retired"
       },
-      "revision": 2
+      "revision": 3
     },
     "wf4-simulation": {
-      "closure_sha256": "a99e0cc26fc0d3a0989a9a81af02db6641605ed4ed562176ff2245a0c493abd9",
+      "closure_sha256": "9b593ba3b7167e874a252527f1d5acae042b737c6ea1bd3249aa3647775cb9fc",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -609,7 +609,7 @@
         },
         {
           "path": "blueearth_cst/experiment/scenario_collection_v2.py",
-          "sha256": "83a74ceafeafe73dc94ad71f9b87495fcec9ec7eaadbec68f7a1981685369c88"
+          "sha256": "84ccf2514d71b0492badd335621d3f2b84c49ecc6984c797c0959296366546bb"
         },
         {
           "path": "blueearth_cst/experiment/shared_orography.py",
@@ -706,7 +706,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Direct netCDF4 reads take xarray's netCDF4/HDF5 lock so in-process run: threads cannot corrupt each other (2026-12-08); values unchanged"
+        "reason": "Saved collections holding a retired generator argument stay readable (weathergenr 2.2.1); values unchanged"
       },
       "revision": 1
     }

@@ -156,6 +156,16 @@ This rebuilds map fields and their reference without forcing climate extraction.
 - Projects generated before the current scenario-set layout may still hold top-level copies and
   `scenarios/_engine/current.json`; these are no longer refreshed and can be deleted.
 
+### weathergenr 2.2.1
+
+Run `pixi run install` (or `pixi run install-rdeps`) after updating the toolbox: scenario generation needs the pinned version.
+
+- **Scenario sets re-key.** The generator version and the `stochastic-collection` method revision both enter the collection identity, so regenerating creates a new set with different values. Saved sets stay readable and selectable; start a new WF4 experiment for a regenerated set.
+- **Retired setting.** A project file named by `generator_config_path` must drop `apply_climate_perturbations.enforce_target_mean`. weathergenr always matches wet-day means now, once per calendar month and cell over the full period instead of separately in every year. A new request that still sets the key is refused by name.
+- **Precipitation variance bounds now act.** With `scale_var_with_mean: true` (the default), `climate_perturbations.precip.variance` was ignored; it now multiplies the squared mean factor. Bounds of 1.0 keep the mean-only scaling. Review any project with other bounds before regenerating.
+- **Transient runs** now square each year's mean factor for the variance, instead of ramping towards twice the squared selected factor minus 1.
+- **Evaluation figures** compare the full observed conditioning period with the full simulated period, not a randomly placed window of equal length.
+
 ### Historical model evaluation and comparison
 
 - Per-run discharge figures now generate under `plots/locations/`, with inventories under `_engine/plots/locations/`. Rerun model evaluation with location figures enabled to regenerate them. Earlier `plots/stations/` figures and `_engine/plots/stations/` inventories remain on disk and can be archived after verifying the replacements.

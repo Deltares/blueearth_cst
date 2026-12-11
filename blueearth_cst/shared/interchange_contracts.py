@@ -395,7 +395,6 @@ _WG3_PERTURBATION_KEYS = (
     "pet_method",
     "qm_fit_method",
     "scale_var_with_mean",
-    "enforce_target_mean",
     "precip_intensity_threshold",
     "precip_occurrence_transient",
     "exaggerate_extremes",

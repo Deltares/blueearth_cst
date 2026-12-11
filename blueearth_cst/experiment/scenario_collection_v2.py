@@ -23,6 +23,7 @@ from blueearth_cst.experiment.generation_plan import (
     GENERATION_KEY_PACKAGES,
     GENERATOR_SEED_FIELDS,
     generator_seed_projection,
+    saved_seed_fields,
 )
 from blueearth_cst.shared.workflow_config_snapshot import (
     resolve_file_reference,
@@ -139,9 +140,12 @@ def _generator(value: Any, resolved_seed: int, expected_settings: Any) -> None:
         "generate_weather": {"plot_dpi", "plot_device"},
         "write_netcdf": {"file_suffix", "out_dir"},
     }
-    for section, (included, excluded) in GENERATOR_SEED_FIELDS.items():
+    for section, (_, excluded) in GENERATOR_SEED_FIELDS.items():
         fields = value[section]
-        if type(fields) is not dict or set(fields) != included | excluded:
+        if (
+            type(fields) is not dict
+            or set(fields) != saved_seed_fields(section, fields) | excluded
+        ):
             raise ValueError(f"weathergen.{section} has missing or unknown arguments")
         for key in optional.get(section, set()):
             maybe = _fields(fields[key], {"present", "value"}, f"{section}.{key}")
@@ -153,7 +157,7 @@ def _generator(value: Any, resolved_seed: int, expected_settings: Any) -> None:
         raise ValueError("installed generator seed differs from resolution")
     if value["generate_weather"]["out_dir"] is not None:
         raise ValueError("embedded generator out_dir must be null")
-    if generator_seed_projection(value) != expected_settings:
+    if generator_seed_projection(value, saved=True) != expected_settings:
         raise ValueError(
             "seed material generator settings differ from resolved arguments"
         )

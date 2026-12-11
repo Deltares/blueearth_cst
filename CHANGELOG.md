@@ -9,6 +9,8 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Update the weather generator to weathergenr 2.2.1. Precipitation means are matched over the full simulation period, so differences between wetter and drier years are retained, and precipitation variance bounds now act together with the default scaling of variance with the mean. Regenerated scenario sets get new identities and values; saved sets stay readable. The generator setting `enforce_target_mean` is removed. Rerun `pixi run install` and see the [migration notes](dev/reference/pre-release-migration.md#weathergenr-221).
+
 - Keep raw HydroMT log records off the run console. The run command and every workflow print library records as compact rows throughout, including during admission and Snakefile parsing, and drop the overwrite warnings of declared catalog overlays, which the rule logs keep. The **catalog overlay** setting lists one bounded row per overlay catalog. No outputs rerun.
 
 - Compare daily rainfall from declared project-catalog entries in WF0. Historical forcing also admits canonical daily temperature companions and direct PET from project catalogs, with source-file records for reuse.

@@ -28,11 +28,11 @@
 #
 # Idempotent: returns early only when both version and GitHub commit match.
 #
-# The v2.1.0 tag is not published. Pin the verified, published implementation
-# by immutable commit rather than depending on a moving branch or missing tag.
+# Pin the release by the immutable commit its tag points to, not by the tag,
+# which can be moved.
 
-required_version <- "2.1.0"
-required_sha <- "a2f97631ab0d43c9d2ffa76f622dcd697ec6554f"
+required_version <- "2.2.1"
+required_sha <- "eec19542f51689e6797b693f84f1b3b7695ef80f"
 
 # Read DESCRIPTION without loading the package, so post-install verification
 # cannot report metadata from a previously loaded namespace.
