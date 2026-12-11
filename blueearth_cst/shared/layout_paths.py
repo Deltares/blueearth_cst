@@ -484,7 +484,8 @@ def declarations() -> tuple[Declaration, ...]:
             f"{root}/weathergenr/output/{{sim_dates|resampled_dates}}.csv",
             f"{root}/series/{{run}}.nc",
             f"{root}/weathergenr/output/{{run}}.nc",
-            f"{root}/weathergenr/evaluation/plots/{{segment}}.{{png|pdf}}",
+            # Sets generated before 2026-12-11 keep `evaluation/plots/`.
+            f"{root}/weathergenr/{{?evaluation/}}plots/{{segment}}.{{png|pdf}}",
         )
     d += _declare(
         "wf3",

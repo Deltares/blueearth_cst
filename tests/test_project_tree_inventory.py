@@ -300,6 +300,8 @@ COVERED: dict[str, list[str]] = {
         f"scenarios/{PK}/weathergenr/output/resampled_dates.csv",
         f"scenarios/{PK}/weathergenr/output/sim_dates.csv",
         f"scenarios/{PK}/weathergenr/evaluation/plots/daily_mean.png",
+        "scenarios/stochastic-2040-2060/weathergenr/evaluation/plots/daily_mean.png",
+        "scenarios/stochastic-2040-2060/weathergenr/plots/daily_mean.png",
         "scenarios/collections.csv",
         "scenarios/stochastic-2040-2060/_engine/collection.json",
         "scenarios/stochastic-2040-2060/series/run_001.nc",

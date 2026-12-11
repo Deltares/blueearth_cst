@@ -232,7 +232,7 @@ def test_reuse_preserves_creator_storage_for_every_output(tmp_path, legacy_stora
         ("generator_input", "weathergenr/weather_generation_input.yml"),
         ("scenario_run_lookup", "scenario_run_lookup.csv"),
         ("perturbation_lookup", "perturbation_lookup.csv"),
-        ("diagnostic_root", "weathergenr/evaluation/plots"),
+        ("diagnostic_root", "weathergenr/plots"),
     ):
         assert outputs[name] == f"{data}/{suffix}"
     for group in ("series", "temporary_members", "date_products"):

@@ -727,7 +727,7 @@ def build_create_plan(
             {"role": role, "path": f"{data}/weathergenr/output/{role}.csv"}
             for role in ("sim_dates", "resampled_dates")
         ],
-        "diagnostic_root": f"{data}/weathergenr/evaluation/plots",
+        "diagnostic_root": f"{data}/weathergenr/plots",
     }
     return {
         "schema_version": "generation-plan/1",

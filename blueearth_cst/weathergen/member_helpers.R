@@ -16,7 +16,7 @@
 #
 # SOURCES NOTHING and calls no weathergenr function, so a test needs neither.
 
-#' The generator subtree's output/ and evaluation/plots/ directories.
+#' The generator subtree's output/ and plots/ directories.
 #'
 #' No trailing slash survives: weathergenr joins with file.path(), so a slash
 #' on the root landed as `output//rlz_1_st_0.nc` on every path row it printed.
@@ -24,7 +24,7 @@ weathergen_paths <- function(out_dir) {
   root <- sub("/+$", "", out_dir)
   list(
     output = file.path(root, "output"),
-    plots = file.path(root, "evaluation", "plots")
+    plots = file.path(root, "plots")
   )
 }
 
