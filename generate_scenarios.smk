@@ -4,6 +4,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+import yaml
 sys.path.insert(0, str(Path(workflow.basedir)))
 from blueearth_cst.shared.config_composition import compose_config
 from blueearth_cst.shared.workflow_archive_launch import non_producing_invocation
@@ -88,6 +89,10 @@ if V2_MODE:
     PERTURB_CLIMATE_REALIZATIONS = RULES.logged(
         "3.08", "perturb_climate_realizations",
         summary="produce one scenario per stochastic realization",
+    )
+    PLOT_CLIMATE_PERTURBATIONS = RULES.logged(
+        "3.08b", "plot_climate_perturbations",
+        summary="compare the perturbed and unperturbed weather",
     )
 if V2_MODE:
     PUBLISH_SCENARIO_COLLECTION = RULES.banner_only("3.09", "publish_scenario_collection", summary="validate the scenario artifacts and mark the collection ready")
@@ -235,6 +240,13 @@ if V2_MODE and V2_PLAN["decision"] == "create":
         publish_generation,
         validate_provider_inputs,
     )
+    from blueearth_cst.experiment.perturbation_figures import (
+        baseline_runs,
+        declared_figures,
+        draw_perturbation_figures,
+        figure_groups,
+        read_rows,
+    )
     from blueearth_cst.experiment.scenario_provider import (
         SourceInputs,
         generate_roots,
@@ -283,6 +295,23 @@ if V2_MODE and V2_PLAN["decision"] == "create":
             if item["rlz"] == row["rlz"] and not item["st_id"]
         )
         return _v2_raw[root["run_id"]].as_posix()
+
+    # Drawn under the generator's own switch, `generate_weather.save_plots`.
+    # Groups are empty when the grid holds no change on either axis.
+    _v2_plot_dir = _v2_root / V2_PLAN["outputs"]["diagnostic_root"]
+    _v2_figure_groups = ()
+    if yaml.safe_load(_v2_yaml.read_text(encoding="utf-8"))["generate_weather"]["save_plots"]:
+        _v2_figure_groups = figure_groups(read_rows(_v2_lookup), V2_PLAN["rows"])
+    _v2_figure_runs = list(baseline_runs(V2_PLAN["rows"])) + [
+        run_id for group in _v2_figure_groups
+        for scenario in group.scenarios for run_id in scenario.run_ids
+    ]
+    # Never `directory()`: the generator writes its diagnostics beside these.
+    # The return-level figure needs ten complete years, so it is not declared;
+    # publication inventories whatever the folder holds.
+    _v2_figures = [
+        path.as_posix() for path in declared_figures(_v2_figure_groups, _v2_plot_dir)
+    ]
 
     rule generate_weather_realizations:
         message: GENERATE_WEATHER_REALIZATIONS.banner()
@@ -359,6 +388,30 @@ if V2_MODE and V2_PLAN["decision"] == "create":
                 from blueearth_cst.shared.run_log_core import log_row
                 log_row(f"{row.run_id}: unperturbed baseline ready", module="generation")
 
+    if _v2_figure_groups:
+        rule plot_climate_perturbations:
+            message: PLOT_CLIMATE_PERTURBATIONS.banner()
+            input:
+                series=[_v2_series[run_id].as_posix() for run_id in _v2_figure_runs],
+                cells=_v2_input("basin_cells").as_posix(),
+                # The generator's own figures go to the same folder first.
+                dates=[(_v2_root / item["path"]).as_posix() for item in V2_PLAN["outputs"]["date_products"]],
+            output:
+                _v2_figures,
+            log:
+                PLOT_CLIMATE_PERTURBATIONS.log()
+            benchmark:
+                PLOT_CLIMATE_PERTURBATIONS.benchmark()
+            run:
+                draw_perturbation_figures(
+                    _v2_figure_groups,
+                    baseline_runs(V2_PLAN["rows"]),
+                    _v2_series,
+                    basin_cells=Path(input.cells),
+                    output_dir=_v2_plot_dir,
+                    log_path=Path(log[0]),
+                )
+
     rule publish_scenario_collection:
         message: PUBLISH_SCENARIO_COLLECTION.banner()
         input:
@@ -368,6 +421,7 @@ if V2_MODE and V2_PLAN["decision"] == "create":
             generator=_v2_yaml.as_posix(),
             scenario_lookup=(_v2_root / V2_PLAN["outputs"]["scenario_run_lookup"]).as_posix(),
             perturbation_lookup=_v2_lookup.as_posix(),
+            figures=_v2_figures,
         output:
             V2_MARKER
         run:

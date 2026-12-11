@@ -120,3 +120,19 @@ style_cst_time_series <- function(plot, tokens, observed_color,
       linewidth = tokens$grid_width * pt_to_mm)
   )
 }
+
+# The shared weather theme for weathergenr's perturbation comparisons. Their
+# lines, bands and scenario colours stay native: the baseline's white edge and
+# heavier line keep it readable above up to eight scenarios.
+cst_perturbation_style <- function(root = "config/plotting") {
+  tokens <- yaml::read_yaml(file.path(root, "style.yml"))$charts$time_series
+  colors <- yaml::read_yaml(file.path(root, "colors.yml"))$neutral
+  style <- read_cst_weather_style(root)
+  style$theme <- style$theme + ggplot2::theme(
+    panel.grid.major.x = ggplot2::element_blank(),
+    panel.grid.major.y = ggplot2::element_line(
+      colour = grDevices::adjustcolor(colors$time_series_grid, alpha.f = tokens$grid_alpha),
+      linewidth = tokens$grid_width * 25.4 / 72.27)
+  )
+  style
+}

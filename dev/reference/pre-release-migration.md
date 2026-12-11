@@ -1,6 +1,6 @@
 # Pre-release migration notes
 
-Last updated: 2026-12-01
+Last updated: 2026-12-11
 
 Owner notes for cases, settings and output directories written by pre-release toolbox versions. Public
 documentation describes current behaviour only; renamed-setting, deprecation and migration notes live here.
@@ -228,6 +228,10 @@ set `project.project_dir` to a new folder and rerun. Existing directories are no
   [map preparation after an upgrade](#map-preparation-after-an-upgrade).
 - **Model building `historical_run`.** The setting is ignored; see
   [deprecated settings](#deprecated-settings).
+- **Weather-generator figures.** New scenario sets save them in `weathergenr/plots/`. Sets generated before
+  2026-12-11 keep `weathergenr/evaluation/plots/`; do not move those files, because the set record lists them by
+  path. Perturbation figures drawn later for such a set are not in its record, so the results catalogue does not
+  show them.
 - **Saved scenario sets.** Sets from earlier versions are kept in `scenarios/_engine/data/<id>/` and
   `scenarios/_engine/collections/<id>/`.
 - **Reuse of older stores and slices** (moved from the configuration reference's data-reuse list):

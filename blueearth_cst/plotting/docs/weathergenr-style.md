@@ -1,6 +1,6 @@
 # Styling weathergenr figures in CST
 
-Last updated: 2026-11-08
+Last updated: 2026-12-11
 
 Use this reference when styling or exporting ggplot2 figures returned by weathergenr in CST. It covers
 appearance, panel layout and export settings for those figures, rather than a general style for all
@@ -75,9 +75,15 @@ spectrum uses a light-gray quantile band, black mean, blue observations and red 
 its axes are `Period (years)` and `mm² day⁻²`. Its vertical extent is derived from the supplied data,
 not a basin-specific fixed upper bound.
 
+The perturbation comparisons (`perturbation_<axis>_*.png`) take the shared theme and time-series guides through
+`cst_perturbation_style()` but keep weathergenr's native marks: a heavy dark baseline with a white edge above up
+to eight scenario colors, and minimum-to-maximum bands. They keep their native 180 × 90 mm canvas and an inside
+legend. [`perturbation_figures.py`](../../experiment/perturbation_figures.py) chooses the members and
+[`plot_perturbations.R`](../../weathergen/plot_perturbations.R) draws them.
+
 ## Delivery and integration
 
-The 15 diagnostic filenames remain unchanged; exports overwrite the matching PNGs. CST owns export DPI
+All figures go to `weathergenr/plots/` in the scenario set; exports overwrite the matching PNGs. CST owns export DPI
 and non-facet canvas dimensions. Faceted diagnostics use measured stored dimensions. Captions in the
 comparison HTML identify colors and summary meanings; they remain outside the exported plot objects.
 
