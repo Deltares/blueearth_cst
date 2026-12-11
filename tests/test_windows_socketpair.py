@@ -33,10 +33,13 @@ def test_pairs_close_without_leaving_time_wait():
     server, client = bounded._socketpair()
     with server, client:
         for end in (server, client):
+            size = struct.calcsize(bounded._LINGER_FORMAT)
             onoff, seconds = struct.unpack(
-                "hh", end.getsockopt(socket.SOL_SOCKET, socket.SO_LINGER, 4)
+                bounded._LINGER_FORMAT,
+                end.getsockopt(socket.SOL_SOCKET, socket.SO_LINGER, size),
             )
-            assert (onoff, seconds) == (1, 0)
+            # Windows reports the flag as 1; other systems may use any nonzero.
+            assert onoff and seconds == 0
         client.sendall(b"wake")
         assert server.recv(4) == b"wake"
 

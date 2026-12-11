@@ -27,7 +27,10 @@ _ADDRESS_IN_USE = 10048
 #: 3000 pairs left 3806 loopback sockets in TIME_WAIT closed normally, 3 with
 #: this option. The pair carries only in-process wake-up bytes, so nothing
 #: unsent is lost that matters.
-_ABORTIVE_CLOSE = struct.pack("hh", 1, 0)
+#: ``struct linger`` holds two shorts on Windows and two ints elsewhere, where
+#: only the tests create these pairs.
+_LINGER_FORMAT = "hh" if sys.platform == "win32" else "ii"
+_ABORTIVE_CLOSE = struct.pack(_LINGER_FORMAT, 1, 0)
 
 
 def _socketpair(
