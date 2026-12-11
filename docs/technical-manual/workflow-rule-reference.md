@@ -105,6 +105,7 @@ See [climate-scenario generation](workflow-generate-scenarios.md) for inputs, se
 | `prepare_weather_generator_settings` (launch-command preparation step) | Write weather-generator input settings. |
 | `generate_weather_realizations` | Generate unperturbed series. |
 | `perturb_climate_realizations` | Transform every delivered scenario, including unperturbed references. |
+| `plot_climate_perturbations` | Compare perturbed and unperturbed weather in figures. |
 | `publish_scenario_collection` | Check that all requested weather scenarios are complete. |
 
 ## Hydrological simulation and indicators {#simulate-system}

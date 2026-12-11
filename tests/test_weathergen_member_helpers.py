@@ -118,7 +118,7 @@ def test_weathergen_paths_carry_no_double_slash(root):
     out = _out(f'p <- weathergen_paths("{root}"); cat(p$output, p$plots, sep = "\\n")')
     assert out.splitlines() == [
         "exp/climate/weathergenr/output",
-        "exp/climate/weathergenr/evaluation/plots",
+        "exp/climate/weathergenr/plots",
     ]
 
 

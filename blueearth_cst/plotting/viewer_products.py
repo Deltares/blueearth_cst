@@ -120,6 +120,8 @@ def _projection_topic(path: Path) -> str:
 def _scenario_topic(path: Path) -> str:
     """Group retained generator diagnostics by the quantity being assessed."""
     name = path.stem
+    if name.startswith("perturbation_"):
+        return "Climate perturbations"
     if "correlation" in name:
         return "Correlations"
     if "spell" in name or "wetdry" in name:

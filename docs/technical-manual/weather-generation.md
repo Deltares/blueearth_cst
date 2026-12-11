@@ -34,7 +34,8 @@ create new historical evidence about rare events or multidecadal variability.
 The generation workflow produces diagnostic plots. The supplied generator settings limit the evaluation plots
 to 25 grid cells, so those plots do not constitute an exhaustive spatial check for larger domains.
 Review basin-wide statistics and the cells or subregions relevant to the assessment, particularly
-where climate gradients are strong.
+where climate gradients are strong. The [perturbation figures](workflow-generate-scenarios.md#perturbation-figures)
+compare the generated weather with its perturbed versions.
 
 ## Climate perturbations and temporal trajectories
 

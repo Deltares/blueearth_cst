@@ -77,6 +77,8 @@ which is then listed as an alias. Names are not part of a set's record of inputs
   precipitation changes for each grid point.
 - **Generation settings (`config/` and `weathergenr/`).** Configuration, weather-generator settings and
   generation products.
+- **Generator figures (`weathergenr/plots/`).** Checks of the generated weather, and the
+  [perturbation figures](#perturbation-figures) that compare it with the perturbed weather.
 - **Set record (`_engine/collection.json`).** Completion, the record of inputs and settings, and the checked
   file inventory used by hydrological simulation.
 - **Index (`scenarios/collections.csv`).** Every set in the project: `name, aliases, method, id,
@@ -101,5 +103,28 @@ reuse requirements.
   adjust spell lengths without expanding the temperature–precipitation grid.
 - **Reuse.** Saved inputs identify the weather experiment represented by each set of scenarios.
   Changed generation settings or incompatible source coverage cannot be silently substituted into it.
+
+### Perturbation figures {#perturbation-figures}
+
+The `perturbation_temp_*.png` and `perturbation_precip_*.png` figures compare the unperturbed weather
+(Baseline) with the levels of one axis. The other axis stays at its level nearest to no change; when that level
+is not zero, the legend names it. Each group has a seasonal cycle, an annual series and, with at least ten
+complete years, return levels of the wettest and hottest day of the year.
+
+- All values are averages over the basin's climate-grid cells, so single cells can be more extreme.
+- Bands span the lowest to highest realization. They widen with the number of realizations and do not
+  represent total climate uncertainty. Lines follow one realization, or the median in the return-level figure.
+- A legend label gives the average change over the simulated years, or its mean over the twelve months when the
+  change varies by month. With a transient trajectory the annual series ramps to twice that change.
+- Return levels come from distributions fitted to resampled historical days, so long return periods rest on
+  few independent events.
+- At most eight levels are drawn per axis. The run log lists any level left out.
+
+The figures follow the generator setting `generate_weather.save_plots`. Reusing a saved set does not redraw
+them. Draw them for an existing set with:
+
+```powershell
+python scripts/plot_stochastic_scenarios.py --manifest <set>/_engine/collection.json
+```
 
 See the [processing rule reference](workflow-rule-reference.md#generate-scenarios) for individual steps.

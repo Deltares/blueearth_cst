@@ -170,7 +170,7 @@ KNOWN_MISPLACED = {
     "scenarios/_engine/data/{hex12}/weathergenr/output/{sim_dates|resampled_dates}.csv",
     "scenarios/_engine/data/{hex12}/series/{run}.nc",
     "scenarios/_engine/data/{hex12}/weathergenr/output/{run}.nc",
-    "scenarios/_engine/data/{hex12}/weathergenr/evaluation/plots/{segment}.{png|pdf}",
+    "scenarios/_engine/data/{hex12}/weathergenr/{?evaluation/}plots/{segment}.{png|pdf}",
     # WF4 (R9, R11, R17)
     "experiments/{experiment}/_engine/indicator_sets/{hex12}/data/{indicator_table}.csv",
 }

@@ -9,6 +9,10 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Add WF3 figures comparing the unperturbed weather with each temperature and precipitation level: seasonal cycle, annual series, and return levels of the wettest and hottest day of the year. New scenario sets get them in `weathergenr/plots/`; `scripts/plot_stochastic_scenarios.py` draws them for existing sets. No scenarios rerun.
+
+- Save the weather generator's figures in `weathergenr/plots/` of a scenario set instead of `weathergenr/evaluation/plots/`. Existing sets keep their folder and stay reusable.
+
 - Update the weather generator to weathergenr 2.2.1. Precipitation means are matched over the full simulation period, so differences between wetter and drier years are retained, and precipitation variance bounds now act together with the default scaling of variance with the mean. Regenerated scenario sets get new identities and values; saved sets stay readable. The generator setting `enforce_target_mean` is removed. Rerun `pixi run install` and see the [migration notes](dev/reference/pre-release-migration.md#weathergenr-221).
 
 - Keep raw HydroMT log records off the run console. The run command and every workflow print library records as compact rows throughout, including during admission and Snakefile parsing, and drop the overwrite warnings of declared catalog overlays, which the rule logs keep. The **catalog overlay** setting lists one bounded row per overlay catalog. No outputs rerun.
