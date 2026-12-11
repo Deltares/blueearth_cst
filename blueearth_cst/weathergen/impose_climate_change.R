@@ -136,7 +136,6 @@ rlz_future <- weathergenr::apply_climate_perturbations(
    compute_pet        = acp$compute_pet,
    qm_fit_method      = acp$qm_fit_method,
    scale_var_with_mean = acp$scale_var_with_mean,
-   enforce_target_mean = acp$enforce_target_mean,
    exaggerate_extremes = acp$exaggerate_extremes,
    extreme_prob_threshold = acp$extreme_prob_threshold,
    extreme_k          = acp$extreme_k,

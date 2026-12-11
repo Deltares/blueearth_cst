@@ -294,7 +294,10 @@ def validate_request(request: dict, project_root: Path | str) -> dict:
     if generation is None and selection["mode"] == "project-generation":
         raise ValueError("unresolved project-generation requires generation request")
     if generation is not None:
-        from blueearth_cst.experiment.generation_plan import GENERATOR_SEED_FIELDS
+        from blueearth_cst.experiment.generation_plan import (
+            GENERATOR_SEED_FIELDS,
+            saved_seed_fields,
+        )
         from blueearth_cst.experiment.scenario_collection_v2 import _perturbations
 
         _fields(
@@ -335,8 +338,14 @@ def validate_request(request: dict, project_root: Path | str) -> dict:
             _integer(generation["requested_seed"], "requested_seed")
         settings = generation["generator_settings"]
         _fields(settings, set(GENERATOR_SEED_FIELDS), "generator settings")
-        for section, (included, _) in GENERATOR_SEED_FIELDS.items():
-            _fields(settings[section], included, f"generator settings.{section}")
+        for section in GENERATOR_SEED_FIELDS:
+            # Reservations saved before an argument was retired still hold it.
+            fields = settings[section] if type(settings[section]) is dict else {}
+            _fields(
+                settings[section],
+                saved_seed_fields(section, fields),
+                f"generator settings.{section}",
+            )
         source = _fields(
             generation["source_request"],
             {

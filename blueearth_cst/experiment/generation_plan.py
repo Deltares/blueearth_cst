@@ -83,7 +83,7 @@ GENERATOR_SEED_FIELDS = {
     ),
     "apply_climate_perturbations": (
         set(
-            "compute_pet pet_method qm_fit_method scale_var_with_mean enforce_target_mean "
+            "compute_pet pet_method qm_fit_method scale_var_with_mean "
             "precip_intensity_threshold precip_occurrence_transient exaggerate_extremes "
             "extreme_prob_threshold extreme_k precip_cap_mm_day precip_floor_mm_day "
             "precip_cap_quantile diagnostic".split()
@@ -96,6 +96,16 @@ GENERATOR_SEED_FIELDS = {
     ),
     "temp": ({"transient_change"}, set()),
     "precip": ({"transient_change"}, set()),
+}
+
+# Seed-included arguments that weathergenr removed, with the sentence a project
+# still setting one needs. New requests refuse them; collections and reservations
+# saved with them stay readable.
+RETIRED_GENERATOR_FIELDS = {
+    "apply_climate_perturbations": {
+        "enforce_target_mean": "removed in weathergenr 2.2.0, which always matches "
+        "wet-day means over the full period; delete the key"
+    }
 }
 
 
@@ -146,8 +156,17 @@ GENERATION_KEY_PACKAGES = (
 )
 
 
-def generator_seed_projection(generator):
-    """Select effective value dependencies, refusing unclassified arguments."""
+def saved_seed_fields(section, fields):
+    """Return a saved section's seed-included names, with retired ones it holds."""
+    retired = set(RETIRED_GENERATOR_FIELDS.get(section, {}))
+    return GENERATOR_SEED_FIELDS[section][0] | (retired & set(fields))
+
+
+def generator_seed_projection(generator, *, saved=False):
+    """Select effective value dependencies, refusing unclassified arguments.
+
+    ``saved`` admits retired arguments, for settings read from a saved collection.
+    """
     unknown = set(generator) - set(GENERATOR_SEED_FIELDS)
     if unknown:
         raise ValueError(
@@ -156,6 +175,12 @@ def generator_seed_projection(generator):
     projection = {}
     for section, values in generator.items():
         included, excluded = GENERATOR_SEED_FIELDS[section]
+        if saved:
+            included = saved_seed_fields(section, values)
+        else:
+            for key, reason in RETIRED_GENERATOR_FIELDS.get(section, {}).items():
+                if key in values:
+                    raise ValueError(f"{section}.{key}: {reason}")
         unknown = set(values) - included - excluded
         if unknown:
             raise ValueError(

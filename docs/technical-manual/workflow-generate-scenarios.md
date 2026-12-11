@@ -41,7 +41,7 @@ Relative paths remain anchored beside their declaring workflow YAML.
 | `climate_perturbations.precip.mean.min/max` | Monthly precipitation multipliers; 1 is unchanged. |
 | `n_levels` within each axis | Number of sampled levels along that axis. |
 | `trajectory` within each axis | `constant` or `transient` application of the change. |
-| Precipitation `variance.min/max` | Variability bounds when `scale_var_with_mean` is false. |
+| Precipitation `variance.min/max` | Wet-day variance multipliers; 1 adds no change beyond [scaling with the mean](weather-generation.md#variance-control). |
 | `spell_factors.dry/wet` | Changes in spell length, without adding grid axes. |
 
 []{#field-constraints-and-refusals}
@@ -96,8 +96,8 @@ reuse requirements.
 - **Trajectories.** A constant trajectory applies the full change from the start; a transient trajectory
   ramps from unchanged conditions to twice the selected change, subject to the generator's factor floor.
   These choices define different climate experiments and affect interpretation of the response.
-- **Variability and spells.** The default generator settings derive precipitation variance from the mean
-  factor; separate variance bounds apply only when `scale_var_with_mean` is false. Dry- and wet-spell factors
+- **Variability and spells.** The default generator settings scale precipitation variance with the
+  square of the mean factor, multiplied by the variance bounds. Dry- and wet-spell factors
   adjust spell lengths without expanding the temperature–precipitation grid.
 - **Reuse.** Saved inputs identify the weather experiment represented by each set of scenarios.
   Changed generation settings or incompatible source coverage cannot be silently substituted into it.

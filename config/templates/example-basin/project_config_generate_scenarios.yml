@@ -62,7 +62,7 @@ stochastic:
         min: 0.7
         # Upper precipitation multiplier. Input: one positive number or 12 (January–December).
         max: 1.3
-      # Scale year-to-year precipitation variability. Input: multiplier mappings; 1.0 leaves variability unchanged.
+      # Scale wet-day precipitation variance beyond its scaling with the mean. Input: multiplier mappings; 1.0 adds no change.
       variance:
         # Lower variability multiplier. Input: one positive number or 12 (January–December).
         min: 1.0

@@ -53,7 +53,7 @@ export_cst_weather_plots <- function(run, output_dir, root = "config/plotting") 
     }
     if (id == "precip_cond_cor") {
       # The native facet_grid shares x scales by variable and y scales by regime.
-      # weathergenr 2.1.0's panel arranger retrains each panel independently,
+      # weathergenr's panel arranger (2.1.0 onwards) retrains each panel independently,
       # then fails its axis-range assertion. Preserve the grid and its scales.
       p <- plots[[id]] + effective$theme
     } else {

@@ -47,7 +47,7 @@ def test_excluded_fields_leave_draw_projection_unchanged(
     [
         ("generate_weather", "warm_signif", 0.9),
         ("generate_weather", "wet_q", 0.3),
-        ("apply_climate_perturbations", "enforce_target_mean", False),
+        ("apply_climate_perturbations", "scale_var_with_mean", False),
         ("write_netcdf", "calendar", "standard"),
         ("write_netcdf", "signif_digits", 4),
     ],
@@ -66,6 +66,14 @@ def test_unclassified_fields_fail_closed(generator, section):
         generator[section]["future_argument"] = True
     with pytest.raises(ValueError, match="seed-dependency declaration"):
         generator_seed_projection(generator)
+
+
+def test_retired_argument_is_refused_in_requests_but_read_from_saved(generator):
+    generator["apply_climate_perturbations"]["enforce_target_mean"] = True
+    with pytest.raises(ValueError, match="removed in weathergenr 2.2.0"):
+        generator_seed_projection(generator)
+    saved = generator_seed_projection(generator, saved=True)
+    assert saved["apply_climate_perturbations"]["enforce_target_mean"] is True
 
 
 @pytest.mark.parametrize("value", [True, None, 0])
