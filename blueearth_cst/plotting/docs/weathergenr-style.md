@@ -46,8 +46,11 @@ Native marks and facet strips are retained; canvas height follows the number of 
 
 ## Panel layout in CST
 
-The weather profile sets 70 × 70 mm plotting rectangles, preferred columns `[3, 2]` and a
-180 mm maximum complete width in `weathergenr.yml`. The CST adapter passes these settings and
+The weather profile sets 45 × 45 mm plotting rectangles, preferred columns `[3, 2]` and a
+180 mm maximum complete width in `weathergenr.yml`; three columns with their tick labels fit
+that width, which 70 mm panels never did. A figure with exactly two panels uses
+`two_panel_layout` (74 × 60 mm) instead, so it fills the page at about 175 × 80 mm like the wide
+figures. Single-panel time series and spectra are 180 × 80 mm; `obs_power_spectra` is 140 × 80 mm. The CST adapter passes these settings and
 the raster DPI from `style.yml` to `weathergenr::style_weather_plot()`. The generic
 [panel contract](panel-layout.md) governs candidate measurement,
 fit, dimensions and comparison across renderers.
@@ -81,7 +84,7 @@ The perturbation comparisons (`perturbation_*.png`) take the shared theme and ti
 to eight scenario lines, and minimum-to-maximum bands. Scenario colors come from the `ipcc_ar6_diverging`
 change-map palettes: brown for drying and teal for wetting, blue for cooling and red for warming. The panel's
 largest change takes the palette end and smaller changes step towards the pale centre, skipping its four palest
-classes on each side. They keep their native 180 × 90 mm canvas, but each
+classes on each side. They use a 180 × 80 mm canvas, matching the other wide figures, but each
 panel comes from its own weathergenr draw: precipitation levels in a), temperature levels in b), each with
 its own inside legend. [`perturbation_figures.py`](../../experiment/perturbation_figures.py) chooses the members and
 [`plot_perturbations.R`](../../weathergen/plot_perturbations.R) draws them.

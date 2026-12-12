@@ -126,7 +126,7 @@ for (id in unique(unlist(lapply(drawn, names)))) {
   attr(figure, "weathergenr_text_size") <- attr(panels[[1]], "weathergenr_text_size")
   weathergenr::export_weather_plot(
     figure, file.path(request$output_dir, paste0(id, ".png")),
-    width = 90 * length(panels), height = 90, dpi = dpi
+    width = 90 * length(panels), height = 80, dpi = dpi
   )
 }
 log_row("Perturbation figures saved: ", request$output_dir)
