@@ -1,6 +1,6 @@
 # Styling weathergenr figures in CST
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 Use this reference when styling or exporting ggplot2 figures returned by weathergenr in CST. It covers
 appearance, panel layout and export settings for those figures, rather than a general style for all
@@ -77,7 +77,10 @@ not a basin-specific fixed upper bound.
 
 The perturbation comparisons (`perturbation_*.png`) take the shared theme and time-series guides through
 `cst_perturbation_style()` but keep weathergenr's native marks: a heavy dark baseline with a white edge above up
-to eight scenario colors, and minimum-to-maximum bands. They keep their native 180 × 90 mm canvas, but each
+to eight scenario lines, and minimum-to-maximum bands. Scenario colors come from the `ipcc_ar6_diverging`
+change-map palettes: brown for drying and teal for wetting, blue for cooling and red for warming. The panel's
+largest change takes the palette end and smaller changes step towards the pale centre, skipping its four palest
+classes on each side. They keep their native 180 × 90 mm canvas, but each
 panel comes from its own weathergenr draw: precipitation levels in a), temperature levels in b), each with
 its own inside legend. [`perturbation_figures.py`](../../experiment/perturbation_figures.py) chooses the members and
 [`plot_perturbations.R`](../../weathergen/plot_perturbations.R) draws them.

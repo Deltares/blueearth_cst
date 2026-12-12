@@ -71,6 +71,21 @@ one_panel <- function(plot, variable, log_x) {
   plot + legend
 }
 
+# Scenario colours from the diverging change-map palettes (colors.yml): no
+# change at the pale centre, the group's largest change at the palette end.
+# The four palest classes on each side are skipped so that the smallest change
+# still reads against white. A request without changes keeps the defaults.
+change_colors <- function(axis, changes) {
+  if (!any(changes != 0)) {
+    return(NULL)
+  }
+  palette <- unlist(yaml::read_yaml("config/plotting/colors.yml")$ipcc_ar6_diverging[[axis]])
+  centre <- (length(palette) + 1L) / 2
+  skip <- 4L
+  steps <- skip + round((centre - 1L - skip) * abs(changes) / max(abs(changes)))
+  palette[centre + sign(changes) * steps]
+}
+
 baseline <- lapply(request$baseline, read_basin_mean)
 style <- cst_perturbation_style()
 dpi <- yaml::read_yaml("config/plotting/style.yml")$page$raster_dpi
@@ -85,8 +100,13 @@ for (group in request$groups) {
     lapply(scenario$series, read_basin_mean)
   })
   names(scenarios) <- labels
+  changes <- vapply(group$scenarios, function(scenario) {
+    if (is.null(scenario$change)) 0 else as.numeric(scenario$change)
+  }, numeric(1))
+  group_style <- style
+  group_style$ensemble_palette <- change_colors(group$axis, changes)
   drawn[[group$axis]] <- withCallingHandlers(
-    weathergenr::plot_perturbation_ensemble(baseline, scenarios, dates, plot_style = style),
+    weathergenr::plot_perturbation_ensemble(baseline, scenarios, dates, plot_style = group_style),
     message = function(m) {
       log_row(trimws(conditionMessage(m)))
       invokeRestart("muffleMessage")

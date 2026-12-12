@@ -26,10 +26,12 @@ FIGURES = ("seasonal_cycle", "annual_series")
 
 @dataclass(frozen=True)
 class Scenario:
-    """One perturbation level: its legend label and its run per realization."""
+    """One perturbation level: its legend label, its run per realization and
+    its mean change along the axis, which places its colour."""
 
     label: str
     run_ids: tuple[str, ...]
+    change: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -148,7 +150,9 @@ def figure_groups(
                 axis,
                 tuple(
                     Scenario(
-                        labels[i], tuple(runs[members[i]][rlz] for rlz in realizations)
+                        labels[i],
+                        tuple(runs[members[i]][rlz] for rlz in realizations),
+                        _mean(own[members[i]][:12]),
                     )
                     for i in kept
                 ),
@@ -203,6 +207,7 @@ def draw_perturbation_figures(
                 "scenarios": [
                     {
                         "label": scenario.label,
+                        "change": scenario.change,
                         "series": [
                             Path(series[run_id]).as_posix()
                             for run_id in scenario.run_ids
