@@ -10,3 +10,10 @@ panel_layout:
   preferred_columns: [3, 2]
   max_width_mm: 180
   single_panel_heading: false
+# Annual series and monthly cycles: one categorical colour per stochastic trace
+# (default_cycle names; blue stays the observed colour of other diagnostics) and
+# a darker, heavier historical record drawn above them.
+traces:
+  palette: [terracotta, original_green, amber, violet, rose, cyan, slate]
+  observed_color: '#17303c'
+  observed_width: 2.0
