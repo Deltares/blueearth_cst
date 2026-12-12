@@ -1,4 +1,4 @@
-# Weather generator settings for weathergenr 2.2.1 (pinned in dev/scripts/install_weathergenr.R).
+# Weather generator settings for weathergenr 2.2.2 (pinned in dev/scripts/install_weathergenr.R).
 #
 # Each section is a weathergenr function and each key is one of its argument
 # names, so `?<section>` in R documents every key. Arguments absent here are
