@@ -49,10 +49,15 @@ def test_folders_a_product_or_running_invocation_needs_are_kept(tmp_path):
 
 def test_nothing_is_deleted_without_the_flag(tmp_path, capsys):
     root = _project(tmp_path)
+    # main() ages folders against the real clock, so the recent one is dated from it.
+    recent = (datetime.now(timezone.utc) - timedelta(days=1)).strftime(
+        "%Y-%m-%d_%H-%M-%SZ__build-model"
+    )
+    (root / "logs" / recent).mkdir()
     assert prune_logs.main(["--project-dir", str(root), "--older-than", "30"]) == 0
     assert (root / "logs" / OLD).is_dir()
     assert "nothing deleted" in capsys.readouterr().out
     prune_logs.main(["--project-dir", str(root), "--older-than", "30", "--delete"])
     assert not (root / "logs" / OLD).exists()
-    assert (root / "logs" / NEW).is_dir()
+    assert (root / "logs" / recent).is_dir()
     assert (root / "logs/notes").is_dir()
