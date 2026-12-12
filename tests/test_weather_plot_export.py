@@ -80,8 +80,13 @@ built <- ggplot_build(styled)
 stopifnot(length(built$data) == 3L)
 stopifnot(identical(lapply(p$layers, function(layer) layer$aes_params), before))
 pt <- 25.4 / 72.27
-stopifnot(styled$layers[[1]]$aes_params$linewidth == tokens$observed_width * pt,
-  styled$layers[[2]]$aes_params$linetype == "solid")
+traces <- yaml::read_yaml("config/plotting/weathergenr.yml")$traces
+observed <- styled$layers[[3]]
+stopifnot(observed$aes_params$linewidth == traces$observed_width * pt,
+  observed$aes_params$colour == traces$observed_color,
+  styled$layers[[1]]$aes_params$linetype == "solid",
+  is.null(styled$layers[[1]]$aes_params$colour),
+  !is.null(styled$layers[[1]]$mapping$colour))
 ggsave(file.path(commandArgs(trailingOnly=TRUE)[[1]], "styled.png"), styled,
   width=80, height=50, units="mm", dpi=72)
 """

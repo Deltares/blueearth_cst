@@ -90,6 +90,12 @@ style_cst_time_series <- function(plot, tokens, observed_color,
       style_cst_time_series(panel, tokens, observed_color, root)
     })
   }
+  # Each stochastic trace takes its own categorical colour; the historical
+  # record is drawn darker and heavier above them (weathergenr.yml traces).
+  traces <- yaml::read_yaml(file.path(root, "weathergenr.yml"))$traces
+  cycle <- yaml::read_yaml(file.path(root, "colors.yml"))$default_cycle
+  palette <- unname(unlist(cycle[unlist(traces$palette)]))
+  on_top <- logical(length(plot$layers))
   for (i in seq_along(plot$layers)) {
     # Copy the layer so the source plot keeps its styling. A ggproto(NULL, layer)
     # child recurses without bound when ggplot2 4 (S7) builds the plot.
@@ -101,16 +107,28 @@ style_cst_time_series <- function(plot, tokens, observed_color,
       layer$mapping$linetype <- NULL
       layer$aes_params$linetype <- "solid"
       layer$aes_params$linewidth <- pt_to_mm * if (observed) {
-        tokens$observed_width
+        traces$observed_width
       } else {
         tokens$line_width
+      }
+      group <- layer$mapping$group
+      if (is.null(group)) group <- plot$mapping$group
+      on_top[[i]] <- observed
+      if (observed) {
+        layer$aes_params$colour <- traces$observed_color
+      } else if (!is.null(group)) {
+        layer$mapping$colour <- rlang::quo(factor(!!rlang::quo_get_expr(group)))
+        layer$aes_params$colour <- NULL
       }
     } else if (inherits(layer$geom, "GeomPoint")) {
       layer$aes_params$size <- tokens$marker_size * pt_to_mm
     }
     plot$layers[[i]] <- layer
   }
+  plot$layers <- c(plot$layers[!on_top], plot$layers[on_top])
   colors <- yaml::read_yaml(file.path(root, "colors.yml"))$neutral
+  plot <- suppressMessages(plot + ggplot2::scale_colour_manual(
+    values = rep_len(palette, 64L), guide = "none"))
   plot + ggplot2::theme(
     panel.grid.major.x = ggplot2::element_blank(),
     panel.grid.minor = ggplot2::element_blank(),

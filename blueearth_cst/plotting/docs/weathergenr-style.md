@@ -37,8 +37,9 @@ Native marks and facet strips are retained; canvas height follows the number of 
   repeats its observed x-axis title. Medians are not renamed as means.
 - Boxplots retain their existing statistical definitions and mean diamonds. Observations use blue;
   simulations use gray fills and black outlines. Outlier dots are 1.3 mm at alpha 0.25.
-- Annual time series use the shared template's line weights and opaque gray observations;
-  realization traces retain alpha 0.60. Keep annual minor ticks and five-year major labels.
+- Annual time series use the shared template's trace weight. Each realization trace takes its own
+  categorical color (`traces.palette` in `weathergenr.yml`, the default cycle without its blue) and
+  retains alpha 0.60; the historical record is drawn above them in dark ink at 2.0 pt. Keep annual minor ticks and five-year major labels.
   Axis labels are `Serial year` and `mm day⁻¹`; the first data value is not forced to zero.
 - Monthly cycles use the same trace/observation weights, separate precipitation/temperature units
   in the panel headings, and a `Month` title below each panel. No ensemble mean is added.
