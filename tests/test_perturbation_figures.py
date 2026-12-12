@@ -86,7 +86,7 @@ def test_more_levels_than_colours_keep_the_ends_and_report_the_rest():
 
 def test_a_missing_figure_fails_the_step(tmp_path):
     grid, runs = _rows([0.0, 1.0], [0.0])
-    with pytest.raises(FileNotFoundError, match="perturbation_temp_seasonal_cycle"):
+    with pytest.raises(FileNotFoundError, match="perturbation_seasonal_cycle"):
         draw_perturbation_figures(
             figure_groups(grid, runs),
             baseline_runs(runs),
@@ -108,23 +108,29 @@ def _weathergenr_available() -> bool:
     return result.returncode == 0
 
 
-@pytest.mark.parametrize("years", [2, 10])
+# Two years and one changed axis draw one panel; ten years and both axes draw
+# both panels, return levels included.
+@pytest.mark.parametrize(("years", "precips"), [(2, [0.0]), (10, [0.0, 20.0])])
 @pytest.mark.skipif(
     not _weathergenr_available(), reason="Rscript with weathergenr is required"
 )
 def test_figures_are_drawn_and_return_levels_need_ten_years(
-    tmp_path, monkeypatch, years
+    tmp_path, monkeypatch, years, precips
 ):
     monkeypatch.chdir(REPO_ROOT)
-    grid, runs = _rows([0.0, 2.0], [0.0])
+    grid, runs = _rows([0.0, 2.0], precips)
+    change = {
+        row["st_id"]: (float(row["temp_change"]), float(row["precip_change"]))
+        for row in grid
+    }
     time = xr.date_range(
         "2040-01-01", periods=365 * years, calendar="noleap", use_cftime=True
     )
     draws = np.random.default_rng(1).gamma(0.5, 8, (2, 2, 2, time.size))
     series = {}
     for row in runs:
-        warming = 2.0 if row["st_id"] == "02" else 0.0
-        precip = draws[int(row["rlz"]) - 1].astype("float32")
+        warming, wetting = change.get(row["st_id"], (0.0, 0.0))
+        precip = draws[int(row["rlz"]) - 1].astype("float32") * (1 + wetting / 100)
         temp = np.full_like(precip, 20.0 + warming) + precip / 50
         dims = ("longitude", "latitude", "time")
         path = tmp_path / f"{row['run_id']}.nc"
@@ -147,5 +153,5 @@ def test_figures_are_drawn_and_return_levels_need_ten_years(
     )
     expected = {path.name for path in declared_figures(groups, output)}
     if years >= 10:
-        expected.add("perturbation_temp_return_levels.png")
+        expected.add("perturbation_return_levels.png")
     assert {path.name for path in output.iterdir()} == expected

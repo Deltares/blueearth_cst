@@ -75,10 +75,11 @@ spectrum uses a light-gray quantile band, black mean, blue observations and red 
 its axes are `Period (years)` and `mm² day⁻²`. Its vertical extent is derived from the supplied data,
 not a basin-specific fixed upper bound.
 
-The perturbation comparisons (`perturbation_<axis>_*.png`) take the shared theme and time-series guides through
+The perturbation comparisons (`perturbation_*.png`) take the shared theme and time-series guides through
 `cst_perturbation_style()` but keep weathergenr's native marks: a heavy dark baseline with a white edge above up
-to eight scenario colors, and minimum-to-maximum bands. They keep their native 180 × 90 mm canvas and an inside
-legend. [`perturbation_figures.py`](../../experiment/perturbation_figures.py) chooses the members and
+to eight scenario colors, and minimum-to-maximum bands. They keep their native 180 × 90 mm canvas, but each
+panel comes from its own weathergenr draw: precipitation levels in a), temperature levels in b), each with
+its own inside legend. [`perturbation_figures.py`](../../experiment/perturbation_figures.py) chooses the members and
 [`plot_perturbations.R`](../../weathergen/plot_perturbations.R) draws them.
 
 ## Delivery and integration

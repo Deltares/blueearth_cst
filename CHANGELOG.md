@@ -9,7 +9,7 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
-- Add WF3 figures comparing the unperturbed weather with each temperature and precipitation level: seasonal cycle, annual series, and return levels of the wettest and hottest day of the year. New scenario sets get them in `weathergenr/plots/`; `scripts/plot_stochastic_scenarios.py` draws them for existing sets. No scenarios rerun.
+- Add three WF3 figures comparing the unperturbed weather with the perturbed levels, precipitation levels in panel a) and temperature levels in panel b): seasonal cycle, annual series, and return levels of the wettest and hottest day of the year. New scenario sets get them in `weathergenr/plots/`; `scripts/plot_stochastic_scenarios.py` draws them for existing sets. No scenarios rerun.
 
 - Save the weather generator's figures in `weathergenr/plots/` of a scenario set instead of `weathergenr/evaluation/plots/`. Existing sets keep their folder and stay reusable.
 
