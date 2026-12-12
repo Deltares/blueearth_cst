@@ -62,7 +62,13 @@ one_panel <- function(plot, variable, log_x) {
   plot$data <- keep(plot$data)
   legend_data <- plot$data
   legend_data$variable <- factor("precip")
-  plot + weathergenr:::.perturbation_inside_legend(legend_data, 90, log_x = log_x)
+  legend <- weathergenr:::.perturbation_inside_legend(legend_data, 90, log_x = log_x)
+  # A crowded corner adds a blank headroom row, labelled "precip" like the data
+  # it came from; label it back so it extends this panel instead of adding one.
+  if (!is.null(legend[[1L]])) {
+    legend[[1L]]$data$variable <- factor(variable)
+  }
+  plot + legend
 }
 
 baseline <- lapply(request$baseline, read_basin_mean)
