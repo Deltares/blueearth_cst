@@ -42,7 +42,7 @@ read_basin_mean <- function(path) {
 
 # Keep one variable's panel of a weathergenr figure. weathergenr places the
 # legend from the precipitation values, so it is placed again from this
-# variable's values (an internal of the pinned weathergenr 2.2.1).
+# variable's values (an internal of the pinned weathergenr 2.2.2).
 one_panel <- function(plot, variable, log_x) {
   keep <- function(data) {
     if (!is.data.frame(data) || is.null(data$variable)) {

@@ -51,22 +51,15 @@ export_cst_weather_plots <- function(run, output_dir, root = "config/plotting") 
     if (id == "obs_power_spectra") {
       effective$colors[["observed"]] <- weather$colors$wavelet_observed
     }
-    if (id == "precip_cond_cor") {
-      # The native facet_grid shares x scales by variable and y scales by regime.
-      # weathergenr's panel arranger (2.1.0 onwards) retrains each panel independently,
-      # then fails its axis-range assertion. Preserve the grid and its scales.
-      p <- plots[[id]] + effective$theme
-    } else {
-      # A two-panel figure takes the wide figures' canvas (weathergenr.yml).
-      panels <- tryCatch(nrow(ggplot2::ggplot_build(plots[[id]])$layout$layout),
-        error = function(e) NA_integer_)
-      effective_layout <- layout
-      if (identical(panels, 2L)) {
-        effective_layout[names(weather$two_panel_layout)] <- weather$two_panel_layout
-      }
-      p <- weathergenr::style_weather_plot(plots[[id]], id,
-        plot_style = effective, panel_layout = effective_layout)
+    # A two-panel figure takes the wide figures' canvas (weathergenr.yml).
+    panels <- tryCatch(nrow(ggplot2::ggplot_build(plots[[id]])$layout$layout),
+      error = function(e) NA_integer_)
+    effective_layout <- layout
+    if (identical(panels, 2L)) {
+      effective_layout[names(weather$two_panel_layout)] <- weather$two_panel_layout
     }
+    p <- weathergenr::style_weather_plot(plots[[id]], id,
+      plot_style = effective, panel_layout = effective_layout)
     if (temporal) {
       p <- style_cst_time_series(p, style$charts$time_series,
         effective$colors[["observed"]], root)
@@ -74,10 +67,6 @@ export_cst_weather_plots <- function(run, output_dir, root = "config/plotting") 
     stem <- if (id %in% names(filenames)) filenames[[id]] else id
     faceted <- !is.null(attr(p, "weathergenr_panel_layout"))
     height <- style$charts$heights$single
-    if (id == "precip_cond_cor") {
-      panels <- ggplot2::ggplot_build(p)$layout$layout
-      height <- length(unique(panels$ROW)) * layout$panel_height_mm
-    }
     weathergenr::export_weather_plot(p,
       file.path(output_dir, paste0(stem, ".png")),
       # The wavelet field and its spectrum read best narrower than the page.

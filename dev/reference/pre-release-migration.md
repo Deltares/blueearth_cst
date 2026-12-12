@@ -1,6 +1,6 @@
 # Pre-release migration notes
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 Owner notes for cases, settings and output directories written by pre-release toolbox versions. Public
 documentation describes current behaviour only; renamed-setting, deprecation and migration notes live here.
@@ -155,6 +155,13 @@ This rebuilds map fields and their reference without forcing climate extraction.
   as `retained-<id>`.
 - Projects generated before the current scenario-set layout may still hold top-level copies and
   `scenarios/_engine/current.json`; these are no longer refreshed and can be deleted.
+
+### weathergenr 2.2.2
+
+Run `pixi run install` (or `pixi run install-rdeps`) after updating the toolbox.
+
+- **Scenario sets re-key.** The WARM filter now compares candidates with the whole observed record instead of its last years, so the same seed selects different realizations. Regenerating creates a new set; saved sets stay readable and selectable. Start a new WF4 experiment for a regenerated set.
+- **Diagnostic figures change.** The conditional precipitation correlation figure takes one square panel per regime and variable pair, the wavelet figures share their period and power axes, and year axes scale their ticks with the span.
 
 ### weathergenr 2.2.1
 
