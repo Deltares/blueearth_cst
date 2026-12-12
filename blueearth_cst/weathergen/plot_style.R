@@ -57,8 +57,15 @@ export_cst_weather_plots <- function(run, output_dir, root = "config/plotting") 
       # then fails its axis-range assertion. Preserve the grid and its scales.
       p <- plots[[id]] + effective$theme
     } else {
+      # A two-panel figure takes the wide figures' canvas (weathergenr.yml).
+      panels <- tryCatch(nrow(ggplot2::ggplot_build(plots[[id]])$layout$layout),
+        error = function(e) NA_integer_)
+      effective_layout <- layout
+      if (identical(panels, 2L)) {
+        effective_layout[names(weather$two_panel_layout)] <- weather$two_panel_layout
+      }
       p <- weathergenr::style_weather_plot(plots[[id]], id,
-        plot_style = effective, panel_layout = layout)
+        plot_style = effective, panel_layout = effective_layout)
     }
     if (temporal) {
       p <- style_cst_time_series(p, style$charts$time_series,
@@ -73,7 +80,8 @@ export_cst_weather_plots <- function(run, output_dir, root = "config/plotting") 
     }
     weathergenr::export_weather_plot(p,
       file.path(output_dir, paste0(stem, ".png")),
-      width = if (faceted) NULL else style$page$figure_width_mm,
+      # The wavelet field and its spectrum read best narrower than the page.
+      width = if (faceted) NULL else if (id == "obs_power_spectra") style$charts$widths$mid else style$page$figure_width_mm,
       height = if (faceted) NULL else height,
       dpi = style$page$raster_dpi)
     plots[[id]] <- p
