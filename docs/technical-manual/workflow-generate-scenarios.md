@@ -106,10 +106,11 @@ reuse requirements.
 
 ### Perturbation figures {#perturbation-figures}
 
-The `perturbation_temp_*.png` and `perturbation_precip_*.png` figures compare the unperturbed weather
-(Baseline) with the levels of one axis. The other axis stays at its level nearest to no change; when that level
-is not zero, the legend names it. Each group has a seasonal cycle, an annual series and, with at least ten
-complete years, return levels of the wettest and hottest day of the year.
+The `perturbation_*.png` figures compare the unperturbed weather (Baseline) with the perturbed levels: panel a)
+shows precipitation under the precipitation levels and panel b) temperature under the temperature levels. In
+each panel the other axis stays at its level nearest to no change; when that level is not zero, the legend
+names it. There are three figures: the seasonal cycle, the annual series and, with at least ten complete
+years, return levels of the wettest and hottest day of the year. An axis without levels leaves its panel out.
 
 - All values are averages over the basin's climate-grid cells, so single cells can be more extreme.
 - Bands span the lowest to highest realization. They widen with the number of realizations and do not
@@ -118,7 +119,7 @@ complete years, return levels of the wettest and hottest day of the year.
   change varies by month. With a transient trajectory the annual series ramps to twice that change.
 - Return levels come from distributions fitted to resampled historical days, so long return periods rest on
   few independent events.
-- At most eight levels are drawn per axis. The run log lists any level left out.
+- At most eight levels are drawn per panel. The run log lists any level left out.
 
 The figures follow the generator setting `generate_weather.save_plots`. Reusing a saved set does not redraw
 them. Draw them for an existing set with:

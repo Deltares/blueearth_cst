@@ -1,9 +1,10 @@
 """Compare the unperturbed and perturbed weather of one stochastic scenario set.
 
-One figure group per stress axis: the levels of that axis, with the other axis
-held at its level nearest to no change. weathergenr draws the figures
-(``weathergen/plot_perturbations.R``); this module chooses the members. It is
-presentation only and no part of the generator's method.
+One group of levels per stress axis: the levels of that axis, with the other
+axis held at its level nearest to no change. Each figure shows the precipitation
+levels in panel a) and the temperature levels in panel b). weathergenr draws the
+panels (``weathergen/plot_perturbations.R``); this module chooses the members.
+It is presentation only and no part of the generator's method.
 """
 
 import csv
@@ -33,7 +34,7 @@ class Scenario:
 
 @dataclass(frozen=True)
 class FigureGroup:
-    """The levels of one stress axis drawn together."""
+    """The levels of one stress axis, drawn together in that axis's panel."""
 
     axis: str
     scenarios: tuple[Scenario, ...]
@@ -161,11 +162,9 @@ def declared_figures(
     groups: Iterable[FigureGroup], output_dir: Path
 ) -> tuple[Path, ...]:
     """Figures every draw of ``groups`` writes; return levels come on top."""
-    return tuple(
-        Path(output_dir) / f"perturbation_{group.axis}_{figure}.png"
-        for group in groups
-        for figure in FIGURES
-    )
+    if not tuple(groups):
+        return ()
+    return tuple(Path(output_dir) / f"perturbation_{figure}.png" for figure in FIGURES)
 
 
 def _execute(command: list[str], log_path: Path) -> None:
