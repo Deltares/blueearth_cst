@@ -15,5 +15,5 @@ panel_layout:
 # a darker, heavier historical record drawn above them.
 traces:
   palette: [terracotta, original_green, amber, violet, rose, cyan, slate]
-  observed_color: '#17303c'
-  observed_width: 2.0
+  observed_color: '#4b5966'
+  observed_width: 1.3
