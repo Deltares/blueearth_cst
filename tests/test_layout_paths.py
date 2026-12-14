@@ -165,7 +165,7 @@ KNOWN_MISPLACED = {
     # WF3 (R7)
     "scenarios/_engine/data/{hex12}/config/sources/{segment}",
     "scenarios/_engine/data/{hex12}/config/{?catalogs/}{segment}",
-    "scenarios/_engine/data/{hex12}/weathergenr/weather_generation_input.yml",
+    "scenarios/_engine/data/{hex12}/weathergenr/{weathergenr_input|weather_generation_input}.yml",
     "scenarios/_engine/data/{hex12}/{scenario_run_lookup|perturbation_lookup}.csv",
     "scenarios/_engine/data/{hex12}/weathergenr/output/{sim_dates|resampled_dates}.csv",
     "scenarios/_engine/data/{hex12}/series/{run}.nc",

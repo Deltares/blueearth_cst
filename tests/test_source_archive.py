@@ -510,6 +510,30 @@ def test_source_index_maps_flat_names_to_original_directories(tmp_path):
     index = snapshot.write_source_index(sources)
     assert f"| `project_config.yml` | `{project.parent}` |" in index
     assert f"| `catalogs/catalog.yml` | `{catalog.parent}` |" in index
+    assert "Generated inputs" not in index
+
+
+def test_source_index_points_to_generated_inputs(tmp_path):
+    """A generated file outside the archive is named so readers can find it."""
+    project = tmp_path / "project_config.yml"
+    project.write_bytes(b"project: {}\n")
+    sources = capture_sources([("project", "project_config", project)])
+    generated = {
+        "role": "weather_generation_input",
+        "file": {
+            "schema_version": "artifact-reference/1",
+            "path_base": "project_root",
+            "path": "scenarios/set/weathergenr/weathergenr_input.yml",
+            "sha256": "0" * 64,
+            "size_bytes": 1,
+        },
+    }
+    index = snapshot.write_source_index(sources, [generated])
+    assert "## Generated inputs" in index
+    assert (
+        "| `weather_generation_input` | "
+        "`scenarios/set/weathergenr/weathergenr_input.yml` | project root |"
+    ) in index
 
 
 def test_file_reference_refuses_tampered_bytes_and_unbound_paths(tmp_path):

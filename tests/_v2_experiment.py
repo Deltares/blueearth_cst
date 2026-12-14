@@ -382,7 +382,12 @@ def _archive(
 
 
 def _publish_collection(
-    project: Path, config: Path, capacity: int, *, legacy_storage: bool = False
+    project: Path,
+    config: Path,
+    capacity: int,
+    *,
+    legacy_storage: bool = False,
+    generator_name: str = "weathergenr_input.yml",
 ) -> Path:
     """Write a ready scenario-collection/3 the way WF3 publication does."""
     from blueearth_cst.experiment.content_identity import (
@@ -413,7 +418,7 @@ def _publish_collection(
     for role, name in (
         ("sim_dates", "output/sim_dates.csv"),
         ("resampled_dates", "output/resampled_dates.csv"),
-        ("weather_generation_input", "weather_generation_input.yml"),
+        ("weather_generation_input", generator_name),
     ):
         path = data / "weathergenr" / name
         path.write_bytes(role.encode())
@@ -662,6 +667,7 @@ def build_v2_experiment(
     publish: bool = True,
     legacy_storage: bool = False,
     include_unperturbed: bool = True,
+    generator_name: str = "weathergenr_input.yml",
 ) -> V2Experiment:
     """Build one retained v2 experiment under ``base``.
 
@@ -679,7 +685,11 @@ def build_v2_experiment(
     layout_stamp.write(project)
     config = _write_configs(base, project)
     marker = _publish_collection(
-        project, config, capacity, legacy_storage=legacy_storage
+        project,
+        config,
+        capacity,
+        legacy_storage=legacy_storage,
+        generator_name=generator_name,
     )
     if not include_unperturbed:
         from blueearth_cst.experiment.scenario_collection_v2 import read_collection_v2
