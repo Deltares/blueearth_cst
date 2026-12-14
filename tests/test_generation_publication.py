@@ -72,7 +72,7 @@ def test_provider_binding_rejects_wrong_seed_rows_and_member_mapping(
     series_dir = data_root / "series"
     historical = root / "historical.nc"
     cells = root / "cells.csv"
-    generator_yaml = data_root / "weathergenr/weather_generation_input.yml"
+    generator_yaml = data_root / "weathergenr/weathergenr_input.yml"
     lookup = data_root / "perturbation_lookup.csv"
     for path, content in (
         (historical, b"climate"),

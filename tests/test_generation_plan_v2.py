@@ -201,11 +201,20 @@ def test_candidate_intent_uses_wf3_only_seed_projection(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("legacy_storage", [False, True], ids=["engine-data", "legacy"])
-def test_reuse_preserves_creator_storage_for_every_output(tmp_path, legacy_storage):
+@pytest.mark.parametrize(
+    "generator_name",
+    ["weathergenr_input.yml", "weather_generation_input.yml"],
+    ids=["current-name", "pre-rename"],
+)
+def test_reuse_preserves_creator_storage_for_every_output(
+    tmp_path, legacy_storage, generator_name
+):
     from blueearth_cst.experiment.content_identity import read_canonical_json
     from tests._v2_experiment import build_v2_experiment
 
-    case = build_v2_experiment(tmp_path, legacy_storage=legacy_storage)
+    case = build_v2_experiment(
+        tmp_path, legacy_storage=legacy_storage, generator_name=generator_name
+    )
     marker = read_canonical_json(case.collection_marker)
     intent = read_canonical_json(
         case.collection_marker.parent / "collection_intent.json"
@@ -229,7 +238,7 @@ def test_reuse_preserves_creator_storage_for_every_output(tmp_path, legacy_stora
     assert outputs["data_root"] == data
     for name, suffix in (
         ("archive_root", "config"),
-        ("generator_input", "weathergenr/weather_generation_input.yml"),
+        ("generator_input", f"weathergenr/{generator_name}"),
         ("scenario_run_lookup", "scenario_run_lookup.csv"),
         ("perturbation_lookup", "perturbation_lookup.csv"),
         ("diagnostic_root", "weathergenr/plots"),

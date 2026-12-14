@@ -708,7 +708,7 @@ def build_create_plan(
         "data_root": data,
         "record_root": record,
         "archive_root": f"{data}/config",
-        "generator_input": f"{data}/weathergenr/weather_generation_input.yml",
+        "generator_input": f"{data}/weathergenr/weathergenr_input.yml",
         "scenario_run_lookup": f"{data}/scenario_run_lookup.csv",
         "perturbation_lookup": f"{data}/perturbation_lookup.csv",
         "series": [
@@ -803,6 +803,16 @@ def build_reuse_plan(settings: dict, candidate: dict, marker_path: Path) -> dict
         creator_archive=marker["archive"],
         collection_revision=marker["collection_revision"],
     )
+    # The creator's own generator file: sets made before the rename stored it
+    # as weathergenr/weather_generation_input.yml, which their archive binds.
+    (stored,) = (
+        item["file"]
+        for item in marker["provider_products"]
+        if item["role"] == "weather_generation_input"
+    )
+    if stored["path_base"] != "project_root":
+        raise ValueError("ready creator generator input has an unexpected base")
+    plan["outputs"]["generator_input"] = stored["path"]
     return plan
 
 

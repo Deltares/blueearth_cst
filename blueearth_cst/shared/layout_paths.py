@@ -475,7 +475,8 @@ def declarations() -> tuple[Declaration, ...]:
             "settings",
             f"{root}/config/sources/{{segment}}",
             f"{root}/config/{{?catalogs/}}{{segment}}",
-            f"{root}/weathergenr/weather_generation_input.yml",
+            # Collections made before the rename keep weather_generation_input.yml.
+            f"{root}/weathergenr/{{weathergenr_input|weather_generation_input}}.yml",
         )
         d += _declare(
             "wf3",

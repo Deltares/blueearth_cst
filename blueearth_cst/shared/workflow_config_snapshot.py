@@ -343,7 +343,10 @@ def source_archive_paths(sources: Sequence[CapturedSource]) -> dict[str, str]:
     return paths
 
 
-def write_source_index(sources: Sequence[CapturedSource]) -> str:
+def write_source_index(
+    sources: Sequence[CapturedSource],
+    generated_inputs: Sequence[Mapping[str, Any]] = (),
+) -> str:
     """Render ``SOURCES.md``: the archive-name -> original-directory map.
 
     Generated at publish time from the same data as ``run_record.yml``'s
@@ -351,6 +354,8 @@ def write_source_index(sources: Sequence[CapturedSource]) -> str:
     of truth, and carries no bytes of its own for :func:`validate_archive` to
     check. Read this when the flat name alone does not say where a file came
     from; read ``run_record.yml`` when you need the fact to be load-bearing.
+    Files the run generated from these sources, such as a generator's resolved
+    settings, are listed after them: they live outside this directory.
     """
     paths = source_archive_paths(sources)
     rows = sorted(
@@ -367,6 +372,25 @@ def write_source_index(sources: Sequence[CapturedSource]) -> str:
         "|---|---|",
     ]
     lines.extend(f"| `{archived}` | `{directory}` |" for archived, directory in rows)
+    generated = sorted(
+        (item["role"], item["file"]["path"], item["file"]["path_base"])
+        for item in generated_inputs
+    )
+    if generated:
+        lines += [
+            "",
+            "## Generated inputs",
+            "",
+            "The run wrote these files from the sources above. They are not captured",
+            "here; `run_record.yml`'s `generated_inputs` records their hashes.",
+            "",
+            "| role | file | relative to |",
+            "|---|---|---|",
+        ]
+        lines.extend(
+            f"| `{role}` | `{path}` | {base.replace('_', ' ')} |"
+            for role, path, base in generated
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -469,6 +493,8 @@ def run_record_document(
             raise ValueError("generated input must use archive-generated-input/1")
         if item["file"]["schema_version"] != "artifact-reference/1":
             raise ValueError("unknown generated input reference")
+    if generated:
+        payloads["SOURCES.md"] = write_source_index(sources, generated).encode("utf-8")
     rerun = {
         "project_source": "project",
         "workflow": workflow,

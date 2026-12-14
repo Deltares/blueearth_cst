@@ -225,7 +225,7 @@ def test_collection_v2_requires_marker_and_matching_data(tmp_path, monkeypatch):
     for role, name in (
         ("sim_dates", "output/sim_dates.csv"),
         ("resampled_dates", "output/resampled_dates.csv"),
-        ("weather_generation_input", "weather_generation_input.yml"),
+        ("weather_generation_input", "weathergenr_input.yml"),
     ):
         path = data / "weathergenr" / name
         path.write_bytes(role.encode())

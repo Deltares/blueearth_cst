@@ -1,6 +1,6 @@
 # Pre-release migration notes
 
-Last updated: 2026-12-12
+Last updated: 2026-12-14
 
 Owner notes for cases, settings and output directories written by pre-release toolbox versions. Public
 documentation describes current behaviour only; renamed-setting, deprecation and migration notes live here.
@@ -155,6 +155,10 @@ This rebuilds map fields and their reference without forcing climate extraction.
   as `retained-<id>`.
 - Projects generated before the current scenario-set layout may still hold top-level copies and
   `scenarios/_engine/current.json`; these are no longer refreshed and can be deleted.
+- New sets write the generator settings as `weathergenr/weathergenr_input.yml`; earlier sets keep
+  `weathergenr/weather_generation_input.yml`. Both stay readable, because each set's record names its
+  own file; new sets also list it in `config/SOURCES.md`. Scripts that open the file by name should
+  read the path from `config/run_record.yml` (`generated_inputs`) instead.
 
 ### weathergenr 2.2.2
 

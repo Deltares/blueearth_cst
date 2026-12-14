@@ -63,7 +63,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "ed3adaf941e962e5b06de9a011e944526deace1f37f2175f91f28c30becac72b",
+      "closure_sha256": "5bfeff3c440db0eb7f2127405fc45124415761191dbe80bff881dda0384a6af2",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -127,7 +127,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "518b85b75a06c3576a6700c416919656309ba72e1ec28b091f02898e324cea74"
+          "sha256": "37ca271da08a19b2a8b2ac578dff209237278b347ec19202e32c95b944155223"
         },
         {
           "path": "blueearth_cst/shared/stage_coverage.py",
@@ -144,7 +144,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Weather-generator figures move from weathergenr/evaluation/plots to weathergenr/plots; values unchanged"
+        "reason": "Layout declares both generator settings file names"
       },
       "revision": 3
     },
@@ -419,7 +419,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "5f1107c9a7f6d2da82c149e8f2cdf948f162b0d3d50c1fe4ccdb9eea250fb433",
+      "closure_sha256": "11a6305b2d8edca0fe5f2e0138e3fe91a58eae8918983bda4a8f6373ebb1bf47",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -451,7 +451,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "3e348093c7fa642bfb22a9ca1849233e4eb0a89ee5a82efa5f49af912f3a70b1"
+          "sha256": "7c340de40deb13435d474be964afafe29ea31995c19f020923eccb734e0f3437"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -495,7 +495,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "518b85b75a06c3576a6700c416919656309ba72e1ec28b091f02898e324cea74"
+          "sha256": "37ca271da08a19b2a8b2ac578dff209237278b347ec19202e32c95b944155223"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -532,12 +532,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Weather-generator figures move from weathergenr/evaluation/plots to weathergenr/plots; values unchanged"
+        "reason": "Rename the generator settings file to weathergenr_input.yml; reuse keeps the creator's stored path"
       },
       "revision": 3
     },
     "wf4-simulation": {
-      "closure_sha256": "587002bf90874ac11693d84a45d221e27c9f9c7a3e13f5a86eb07a7b4560a01f",
+      "closure_sha256": "18af7608180363a5484a1fd659aee29153b9921d3ff90c5c1f2fc5a5d62e73f5",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -665,7 +665,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "518b85b75a06c3576a6700c416919656309ba72e1ec28b091f02898e324cea74"
+          "sha256": "37ca271da08a19b2a8b2ac578dff209237278b347ec19202e32c95b944155223"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -706,7 +706,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Weather-generator figures move from weathergenr/evaluation/plots to weathergenr/plots; values unchanged"
+        "reason": "Layout declares both generator settings file names"
       },
       "revision": 1
     }
