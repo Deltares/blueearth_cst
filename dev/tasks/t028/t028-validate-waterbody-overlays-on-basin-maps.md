@@ -5,7 +5,7 @@ sequence: 28
 status: blocked
 area: figures
 created: 2026-08-09
-updated: 2026-11-28
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -13,7 +13,9 @@ updated: 2026-11-28
 >
 > **Outcome** — A public fixture verifies that basin plots include intersecting waterbodies.
 >
-> **Size and unknowns** — Small. Unknown which fixture provides a suitable intersection.
+> **Effort** — Low. One public fixture and a plot check.
+>
+> **Risk** — Low. It adds test coverage only. Unknown: which fixture provides a suitable intersection.
 
 ## Progress
 

@@ -6,7 +6,7 @@ status: backlog
 area: pipeline
 queue:
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -14,7 +14,9 @@ updated: 2026-12-05
 >
 > **Outcome** — On an unchanged, completed project a preview reports each workflow up to date, exactly as the real command does, so the guide's advice to check the preview before running holds.
 >
-> **Size and unknowns** — Medium. Unknown: whether a preview can resolve the saved execution configuration without writing to the project.
+> **Effort** — Medium. Reproduce the difference, fix how previews resolve inputs, and add a contract test.
+>
+> **Risk** — Medium. The fix touches how workflows decide what to run. Unknown: whether a preview can resolve the saved execution configuration without writing to the project.
 
 ## Progress
 

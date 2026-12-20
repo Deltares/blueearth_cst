@@ -5,7 +5,7 @@ sequence: 1
 status: backlog
 area: pipeline
 created: 2026-11-01
-updated: 2026-11-28
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -13,7 +13,9 @@ updated: 2026-11-28
 >
 > **Outcome** — The names and their compatibility implications are documented and consistent.
 >
-> **Size and unknowns** — Medium. Unknown how many user-facing names need a transition.
+> **Effort** — Medium. An inventory across the code and documentation, then consistent names.
+>
+> **Risk** — Medium. Renaming could break names that users rely on. Unknown: how many user-facing names need a transition.
 
 ## Progress
 

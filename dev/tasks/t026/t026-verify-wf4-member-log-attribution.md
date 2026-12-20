@@ -5,7 +5,7 @@ sequence: 26
 status: blocked
 area: pipeline
 created: 2026-08-07
-updated: 2026-11-28
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -13,7 +13,9 @@ updated: 2026-11-28
 >
 > **Outcome** — A concurrent test verifies that member identifiers match the work reported in the logs.
 >
-> **Size and unknowns** — Small. Unknown which fixture reproduces concurrent execution.
+> **Effort** — Low. One fixture and one test.
+>
+> **Risk** — Low. It adds test coverage only. Unknown: which fixture reproduces concurrent execution.
 
 ## Progress
 

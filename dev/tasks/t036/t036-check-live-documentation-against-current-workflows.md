@@ -5,7 +5,7 @@ sequence: 36
 status: active
 area: docs
 created: 2026-11-16
-updated: 2026-12-04
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -13,7 +13,9 @@ updated: 2026-12-04
 >
 > **Outcome** — The live documentation describes the current supported workflow and identifies its principal entry points; every finding in the review is fixed, verified by a run or settled by a recorded decision.
 >
-> **Size and unknowns** — Medium: six page fixes, one run of the rapid example and four owner decisions. Unknown: whether that run changes the rule names and output paths the pages give for model building.
+> **Effort** — Medium. Five owner decisions, a read of the method and reference pages, and a site rebuild.
+>
+> **Risk** — Low. It changes documentation only, which is easy to correct.
 
 ## Progress
 

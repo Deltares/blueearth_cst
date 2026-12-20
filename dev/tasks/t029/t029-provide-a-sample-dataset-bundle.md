@@ -5,7 +5,7 @@ sequence: 29
 status: backlog
 area: data
 created: 2026-08-19
-updated: 2026-11-06
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -13,7 +13,9 @@ updated: 2026-11-06
 >
 > **Outcome** — The project documents the supported example workflows and provides a dataset bundle with clear provenance and reuse terms.
 >
-> **Size and unknowns** — Medium. Unknown which input datasets can be redistributed.
+> **Effort** — Medium. Choose the inputs, check their reuse terms, then package and document them.
+>
+> **Risk** — Medium. Data published without reuse rights is hard to take back. Unknown: which input datasets can be redistributed.
 
 ## Progress
 

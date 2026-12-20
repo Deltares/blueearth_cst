@@ -5,20 +5,20 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #      | ID                       | Item                                                    | Area     | Status        |
-| ------ | ------------------------ | ------------------------------------------------------- | -------- | ------------- |
-|        | [t070][]                 | Finalize the results catalogue viewer                   | figures  | backlog (0/4) |
-|        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3) |
-|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)  |
-|        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1) |
-|        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1) |
-|        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1) |
-|        | [t026][]                 | Verify WF4 member log attribution                       | pipeline | blocked (0/1) |
-|        | [t035][]                 | Evaluate extracting shared plotting code                | code     | someday       |
-|        | [t032][]                 | Clarify names for generation input snapshots            | pipeline | someday       |
-|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup             | code     | someday       |
-|        | [t034][]                 | Review scientific explanations and contributor guidance | docs     | someday       |
-|        | [t030][]                 | Recheck example notebooks before publication            | docs     | someday       |
+| #      | ID                       | Item                                                    | Area     | Status         |
+| ------ | ------------------------ | ------------------------------------------------------- | -------- | -------------- |
+|        | [t070][]                 | Finalize the results catalogue viewer                   | figures  | backlog (0/4)  |
+|        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3)  |
+|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)   |
+|        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1)  |
+|        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1)  |
+|        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1)  |
+|        | [t026][]                 | Verify WF4 member log attribution                       | pipeline | blocked (0/1)  |
+|        | [t035][]                 | Evaluate extracting shared plotting code                | code     | backlog (idea) |
+|        | [t034][]                 | Review scientific explanations and contributor guidance | docs     | backlog (idea) |
+|        | [t032][]                 | Clarify names for generation input snapshots            | pipeline | backlog (idea) |
+|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup             | code     | backlog (idea) |
+|        | [t030][]                 | Recheck example notebooks before publication            | docs     | backlog (idea) |
 
 [t070]: tasks/t070/t070-finalize-the-results-catalogue-viewer.md
 [t068]: tasks/t068/t068-make-a-preview-plan-the-same-work-as-a.md
@@ -28,7 +28,7 @@ cssclasses: [todo-board]
 [t028]: tasks/t028/t028-validate-waterbody-overlays-on-basin-maps.md
 [t026]: tasks/t026/t026-verify-wf4-member-log-attribution.md
 [t035]: tasks/t035/t035-evaluate-extracting-shared-plotting-code.md
+[t034]: tasks/t034/t034-review-scientific-explanations-and-contributor-guidance.md
 [t032]: tasks/t032/t032-clarify-names-for-generation-input-snapshots.md
 [t031]: tasks/t031/t031-evaluate-a-julia-sysimage-for-wflow-startup.md
-[t034]: tasks/t034/t034-review-scientific-explanations-and-contributor-guidance.md
 [t030]: tasks/t030/t030-recheck-example-notebooks-before-publication.md

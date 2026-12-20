@@ -6,7 +6,7 @@ status: backlog
 area: figures
 queue:
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -14,7 +14,9 @@ updated: 2026-12-08
 >
 > **Outcome** — The catalogue is reviewed on a representative run, its rendering and navigation work, and the user guide matches it.
 >
-> **Size and unknowns** — Medium. Unknown how many layout fixes the first browser review finds.
+> **Effort** — Medium. A browser review, the fixes it finds, and matching guides.
+>
+> **Risk** — Low. It changes layout and documentation, not results. Unknown: how many layout fixes the first browser review finds.
 
 ## Progress
 
