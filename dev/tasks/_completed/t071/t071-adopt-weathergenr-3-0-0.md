@@ -2,14 +2,18 @@
 title: Adopt weathergenr 3.0.0
 type: todo-item
 sequence: 71
-status: active
+status: closed
 area: pipeline
-waiting_on: owner
-waiting_for: review the branch and approve or decline landing
 queue:
-branch: chore/t071
+branch: main
 created: 2026-12-24
 updated: 2026-12-24
+outcome: shipped
+closed_at: '2026-12-24T15:19:07.572171+00:00'
+result: 'Scenarios are generated with weathergenr 3.0.0, with matching settings, contracts,
+  figures, documentation and a new baseline (baseline-comparison.md). Landed on main
+  at b76dbbd7, not pushed. Flow test: t072; local bundle: t073.'
+last_event: 1
 ---
 
 > [!note] Overview
@@ -23,14 +27,12 @@ updated: 2026-12-24
 
 ## Progress
 
-Next: The owner reviews the branch and decides on landing
-
 - [x] S1 Install 3.0.0 in an isolated session runtime
 - [x] S2 Update settings, contracts, output listings and figures
 - [x] S3 Update documentation and migration notes
 - [x] S4 Pass affected tests and run the rapid case through WF3 and WF4
 - [x] S5 Compare a fresh baseline run with the manifest, then record it
-- [ ] S6 Owner reviews the branch and decides on landing
+- [x] S6 Owner reviews the branch and decides on landing
 
 ## Limits
 
@@ -66,21 +68,34 @@ On the content of `e1dd5107`, in the session's own runtime with weathergenr 3.0.
 - Generation with R warnings shown: no warning about `annual_knn_n`, only the ARIMA convergence warning that 2.2.2 also gives.
 - Sets saved with 2.1.0 and 2.2.2 read as ready. The figures were inspected with 2 and 12 realizations.
 
-## Open decisions for the owner
+## Landing
 
-- Approve landing on `main`.
-- Whether to test the flow differences between 2.2.2 and 3.0.0 with more realizations before landing: about 20 realizations and 40 Wflow runs per version, roughly one hour in total.
-
-## After landing
-
-- Run `pixi run install-rdeps` in the main checkout when no session borrows its runtime.
-- Copy `test_case/test_local` from `session-2` to the main checkout before `session-2` is reused or reseeded: it is the only copy of the new baseline run. The other worktrees need it too. Until then `test_wg1_integration` and `test_wg3_integration` fail against the old fixture.
+- The owner approved landing on 2026-12-24, together with the update of the main checkout. Nothing was pushed.
+- The main checkout has weathergenr 3.0.0 and the new baseline fixture; its environment check passes, and so do the tests that load the package or read the fixture. `check_baseline.py check` matches all five numerical targets there. The two run records differ only in the path of the checkout that recorded them.
+- The previous fixture is kept as `test_case/test_local_2026-11-29` in the main checkout and in `session-2`.
+- The fixtures in `session-1` and `session-3` are still the old ones. `feat/t070` cannot borrow the main runtime until it takes over the new `main`.
+- Left open: t072 tests the flow differences from 2.2.2 to 3.0.0 with more realizations, and t073 restages the local end-to-end bundle.
 
 ## Work location
 
-- Session: `session-2`, branch `chore/t071`, implementation commit `e1dd5107`, head `229ed932` with the baseline, not merged.
+- On `main` at `b76dbbd7`. Made in `session-2` on branch `chore/t071`: implementation `e1dd5107`, baseline `229ed932`.
 
 ## References
 
 - [Baseline comparison](baseline-comparison.md): the moved targets, their causes and the generated weather, reviewed before recording
 - [weathergenr 3.0.0 release](https://github.com/Deltares-research/weathergenr/releases/tag/v3.0.0) and its [upgrade guide](https://github.com/Deltares-research/weathergenr/blob/v3.0.0/NEWS.md)
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-24T15:19:07.572171+00:00",
+    "action": "close",
+    "result": "Scenarios are generated with weathergenr 3.0.0, with matching settings, contracts, figures, documentation and a new baseline (baseline-comparison.md). Landed on main at b76dbbd7, not pushed. Flow test: t072; local bundle: t073.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
