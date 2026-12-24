@@ -48,12 +48,15 @@ export_cst_weather_plots <- function(run, output_dir, root = "config/plotting") 
       effective$colors[["observed"]] <- yaml::read_yaml(
         file.path(root, "colors.yml"))$neutral$time_series_observed
     }
+    # Drawn over a gray band, so it takes the darker colour of the annual traces.
+    if (id == "monthly_cycle") {
+      effective$colors[["observed"]] <- weather$traces$observed_color
+    }
     if (id == "obs_power_spectra") {
       effective$colors[["observed"]] <- weather$colors$wavelet_observed
     }
     # A two-panel figure takes the wide figures' canvas (weathergenr.yml).
-    panels <- tryCatch(nrow(ggplot2::ggplot_build(plots[[id]])$layout$layout),
-      error = function(e) NA_integer_)
+    panels <- nrow(attr(plots[[id]], "weathergenr_panel_layout")$cells)
     effective_layout <- layout
     if (identical(panels, 2L)) {
       effective_layout[names(weather$two_panel_layout)] <- weather$two_panel_layout
@@ -65,20 +68,21 @@ export_cst_weather_plots <- function(run, output_dir, root = "config/plotting") 
         effective$colors[["observed"]], root)
     }
     stem <- if (id %in% names(filenames)) filenames[[id]] else id
-    faceted <- !is.null(attr(p, "weathergenr_panel_layout"))
+    # The page of the component maps follows from the shape of the domain.
+    native <- !is.null(attr(p, "weathergenr_panel_layout")) || id == "warm_annual_components"
     height <- style$charts$heights$single
     weathergenr::export_weather_plot(p,
       file.path(output_dir, paste0(stem, ".png")),
       # The wavelet field and its spectrum read best narrower than the page.
-      width = if (faceted) NULL else if (id == "obs_power_spectra") style$charts$widths$mid else style$page$figure_width_mm,
-      height = if (faceted) NULL else height,
+      width = if (native) NULL else if (id == "obs_power_spectra") style$charts$widths$mid else style$page$figure_width_mm,
+      height = if (native) NULL else height,
       dpi = style$page$raster_dpi)
     plots[[id]] <- p
   }
   invisible(plots)
 }
 
-# Apply the shared template after native styling; keep ensemble opacity and data.
+# Apply the shared template after native styling; keep the data.
 style_cst_time_series <- function(plot, tokens, observed_color,
                                   root = "config/plotting") {
   pt_to_mm <- 25.4 / 72.27
@@ -93,6 +97,7 @@ style_cst_time_series <- function(plot, tokens, observed_color,
   cycle <- yaml::read_yaml(file.path(root, "colors.yml"))$default_cycle
   palette <- unname(unlist(cycle[unlist(traces$palette)]))
   on_top <- logical(length(plot$layers))
+  labelled <- FALSE
   for (i in seq_along(plot$layers)) {
     # Copy the layer so the source plot keeps its styling. A ggproto(NULL, layer)
     # child recurses without bound when ggplot2 4 (S7) builds the plot.
@@ -100,7 +105,12 @@ style_cst_time_series <- function(plot, tokens, observed_color,
     layer <- rlang::env_clone(source_layer)
     class(layer) <- class(source_layer)
     if (inherits(layer$geom, "GeomLine")) {
-      observed <- identical(layer$aes_params$colour, observed_color)
+      # A legend names its lines with a constant, such as aes(colour = "Observed").
+      label <- layer$mapping$colour
+      if (rlang::is_quosure(label)) label <- rlang::quo_get_expr(label)
+      labelled <- labelled || is.character(label)
+      observed <- identical(layer$aes_params$colour, observed_color) ||
+        identical(label, "Observed")
       layer$mapping$linetype <- NULL
       layer$aes_params$linetype <- "solid"
       layer$aes_params$linewidth <- pt_to_mm * if (observed) {
@@ -108,14 +118,12 @@ style_cst_time_series <- function(plot, tokens, observed_color,
       } else {
         tokens$line_width
       }
-      group <- layer$mapping$group
-      if (is.null(group)) group <- plot$mapping$group
       on_top[[i]] <- observed
-      if (observed) {
+      # A labelled line keeps the figure's own scale, so that its legend agrees.
+      if (observed && !is.character(label)) {
         layer$aes_params$colour <- traces$observed_color
-      } else if (!is.null(group)) {
-        layer$mapping$colour <- rlang::quo(factor(!!rlang::quo_get_expr(group)))
-        layer$aes_params$colour <- NULL
+      } else if (!is.null(label) && !is.character(label)) {
+        layer$aes_params$alpha <- traces$opacity
       }
     } else if (inherits(layer$geom, "GeomPoint")) {
       layer$aes_params$size <- tokens$marker_size * pt_to_mm
@@ -124,8 +132,10 @@ style_cst_time_series <- function(plot, tokens, observed_color,
   }
   plot$layers <- c(plot$layers[!on_top], plot$layers[on_top])
   colors <- yaml::read_yaml(file.path(root, "colors.yml"))$neutral
-  plot <- suppressMessages(plot + ggplot2::scale_colour_manual(
-    values = rep_len(palette, 64L), guide = "none"))
+  if (!labelled) {
+    plot <- suppressMessages(plot + ggplot2::scale_colour_manual(
+      values = rep_len(palette, 64L), guide = "none"))
+  }
   plot + ggplot2::theme(
     panel.grid.major.x = ggplot2::element_blank(),
     panel.grid.minor = ggplot2::element_blank(),

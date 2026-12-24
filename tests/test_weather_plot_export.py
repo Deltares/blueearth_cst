@@ -28,10 +28,10 @@ style <- yaml::read_yaml("config/plotting/style.yml")
 tokens <- style$charts$time_series
 dat <- data.frame(year=rep(2000:2009, 2), value=c(1:10, 2:11),
   series=rep(c("observed", "simulated"), each=10))
-p <- ggplot(dat, aes(year, value, group=series)) +
+p <- ggplot(dat, aes(year, value)) +
   geom_line(data=dat[dat$series == "observed", ], colour="black") +
-  geom_line(data=dat[dat$series == "simulated", ], colour="grey50",
-    linetype="dashed") + geom_point()
+  geom_line(data=dat[dat$series == "simulated", ], aes(colour=series),
+    linetype="dashed", alpha=0.1) + geom_point()
 before <- lapply(p$layers, function(layer) layer$aes_params)
 styled <- style_cst_time_series(p, tokens, "black")
 built <- ggplot_build(styled)
@@ -43,8 +43,16 @@ observed <- styled$layers[[3]]
 stopifnot(observed$aes_params$linewidth == traces$observed_width * pt,
   observed$aes_params$colour == traces$observed_color,
   styled$layers[[1]]$aes_params$linetype == "solid",
-  is.null(styled$layers[[1]]$aes_params$colour),
+  styled$layers[[1]]$aes_params$alpha == traces$opacity,
   !is.null(styled$layers[[1]]$mapping$colour))
+# monthly_cycle names its lines in a legend: keep its scale, colours and entries.
+q <- ggplot(dat[dat$series == "observed", ], aes(year)) +
+  geom_line(aes(y=value, colour="Observed")) +
+  scale_colour_manual(NULL, values=c(Observed="#123456"))
+q <- style_cst_time_series(q, tokens, "#123456")
+stopifnot(identical(unique(ggplot_build(q)$data[[1]]$colour), "#123456"),
+  is.null(q$scales$get_scales("colour")$name),
+  q$layers[[1]]$aes_params$linewidth == traces$observed_width * pt)
 ggsave(file.path(commandArgs(trailingOnly=TRUE)[[1]], "styled.png"), styled,
   width=80, height=50, units="mm", dpi=72)
 """

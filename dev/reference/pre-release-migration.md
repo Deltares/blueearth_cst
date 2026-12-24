@@ -160,6 +160,29 @@ This rebuilds map fields and their reference without forcing climate extraction.
   own file; new sets also list it in `config/SOURCES.md`. Scripts that open the file by name should
   read the path from `config/run_record.yml` (`generated_inputs`) instead.
 
+### weathergenr 3.0.0
+
+Run `pixi run install` (or `pixi run install-rdeps`) after updating the toolbox: scenario generation needs the pinned version. The package's [release notes](https://github.com/Deltares-research/weathergenr/blob/v3.0.0/NEWS.md) describe every change.
+
+- **Scenario sets re-key.** The annual model and the daily resampling both changed, so the same seed gives different weather. Regenerating creates a new set; saved sets stay readable and selectable. Start a new WF4 experiment for a regenerated set. Compare sets by their evaluation, not by seed.
+- **Retired setting.** A project file named by `generator_config_path` must drop `generate_weather.annual_knn_n`, which weathergenr now ignores. A new request that still sets it is refused by name.
+- **New required settings.** The same file must state seven settings under `generate_weather`. A new request without one is refused, and the message gives the line to add. These values keep the package defaults:
+
+  ```yaml
+  generate_weather:
+    n_components: 3       # 0 = simulate the area average alone, as before
+    obs_period: null      # null = the longest run of complete years
+    wet_threshold: 1      # mm/day; null = the previous definition of a wet day
+    heat_var: null
+    cold_var: null
+    hot_q: 0.95
+    cold_q: 0.05
+  ```
+
+  `n_components` and `obs_period` change the generated weather. The other five change only the evaluation tables and figures.
+- **New files.** `weathergenr/output/` gets `ensemble_check.csv` and `fit_summary.csv`, and `weathergenr/plots/` gets `warm_annual_components.png`.
+- **Diagnostic figures change.** Wet days are now days above 1 mm in every cell and month, and a spell counts once at its full length, so spell and wet-day figures cannot be compared with those of earlier sets. The annual precipitation figure has one panel per series, and the monthly cycle shows the realizations as a range.
+
 ### weathergenr 2.2.2
 
 Run `pixi run install` (or `pixi run install-rdeps`) after updating the toolbox.

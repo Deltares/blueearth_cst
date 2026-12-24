@@ -339,7 +339,8 @@ def validate_request(request: dict, project_root: Path | str) -> dict:
         settings = generation["generator_settings"]
         _fields(settings, set(GENERATOR_SEED_FIELDS), "generator settings")
         for section in GENERATOR_SEED_FIELDS:
-            # Reservations saved before an argument was retired still hold it.
+            # Reservations saved before an argument was retired still hold it, and
+            # those saved before one was added lack it.
             fields = settings[section] if type(settings[section]) is dict else {}
             _fields(
                 settings[section],

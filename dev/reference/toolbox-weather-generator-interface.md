@@ -1,6 +1,6 @@
 # Weather-generator interface
 
-Last updated: 2026-12-01
+Last updated: 2026-12-24
 
 Use this reference when changing scenario generation, replacing the generator, or handing generated forcing
 to a simulator. **WG** stands for **weather generator**. WG-1 through WG-6 are stable interface identifiers.
@@ -66,6 +66,10 @@ identities and perturbations.
 and the R readers under [`weathergen/`](../../blueearth_cst/weathergen) own this upstream binding. Preserve
 weathergenr argument spellings. `_WG3_SECTIONS` and `validate_wg3` check consumed keys and types, not the
 generator algorithm or all parameter ranges. A replacement generator may use another configuration surface.
+
+Every setting the toolbox runs on is stated in the settings file, and `GENERATOR_SEED_FIELDS` in [`generation_plan.py`](../../blueearth_cst/experiment/generation_plan.py) rules whether it can change generated values. When a package version removes an argument, list it in `RETIRED_GENERATOR_FIELDS`; when it adds one, list it in `ADDED_GENERATOR_FIELDS`. New requests then refuse a retired or missing key by name, while saved sets and reservations made with the earlier arguments stay readable. weathergenr's `plot_caption` is left out on purpose: it acts only when the package saves its figures, and CST exports them itself.
+
+The generator also writes `ensemble_check.csv` and `fit_summary.csv` beside its date tables. They are evaluation output for readers: no workflow reads them and they do not enter the collection identity.
 
 ## WG-4 — durable generated forcing
 

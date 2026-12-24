@@ -31,8 +31,8 @@
 # Pin the release by the immutable commit its tag points to, not by the tag,
 # which can be moved.
 
-required_version <- "2.2.2"
-required_sha <- "fdbeb1abea60757ea5ea6360ad500d8af55c84a4"
+required_version <- "3.0.0"
+required_sha <- "2a689c52fbc336b62fc40456adf96426fbb5e516"
 
 # Read DESCRIPTION without loading the package, so post-install verification
 # cannot report metadata from a previously loaded namespace.

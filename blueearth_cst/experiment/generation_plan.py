@@ -74,11 +74,13 @@ GENERATOR_SEED_FIELDS = {
     "generate_weather": (
         set(
             "vars warm_var warm_signif warm_pool_size warm_filter_bounds relax_order "
-            "annual_knn_n wet_q extreme_q start_year n_years n_realizations "
+            "n_components obs_period wet_q extreme_q start_year n_years n_realizations "
             "year_start_month dry_spell_factor wet_spell_factor".split()
         ),
+        # The evaluation settings change its tables and figures, never the weather.
         set(
-            "parallel n_cores verbose save_plots plot_dpi plot_device seed out_dir".split()
+            "parallel n_cores verbose save_plots plot_dpi plot_device seed out_dir "
+            "wet_threshold heat_var cold_var hot_q cold_q".split()
         ),
     ),
     "apply_climate_perturbations": (
@@ -105,6 +107,25 @@ RETIRED_GENERATOR_FIELDS = {
     "apply_climate_perturbations": {
         "enforce_target_mean": "removed in weathergenr 2.2.0, which always matches "
         "wet-day means over the full period; delete the key"
+    },
+    "generate_weather": {
+        "annual_knn_n": "ignored since weathergenr 3.0.0, which weights the nearest "
+        "observed years by rank; delete the key"
+    },
+}
+
+# Arguments that weathergenr added, with the package default a settings file can
+# state. New requests refuse a file without them, so no setting is left to the
+# package; collections and reservations saved before them stay readable.
+ADDED_GENERATOR_FIELDS = {
+    "generate_weather": {
+        "n_components": "3",
+        "obs_period": "null",
+        "wet_threshold": "1",
+        "heat_var": "null",
+        "cold_var": "null",
+        "hot_q": "0.95",
+        "cold_q": "0.05",
     }
 }
 
@@ -157,9 +178,20 @@ GENERATION_KEY_PACKAGES = (
 
 
 def saved_seed_fields(section, fields):
-    """Return a saved section's seed-included names, with retired ones it holds."""
+    """Return the seed-included names a saved section must hold.
+
+    Retired and added names count only when the section holds them.
+    """
     retired = set(RETIRED_GENERATOR_FIELDS.get(section, {}))
-    return GENERATOR_SEED_FIELDS[section][0] | (retired & set(fields))
+    absent = set(ADDED_GENERATOR_FIELDS.get(section, {})) - set(fields)
+    return (GENERATOR_SEED_FIELDS[section][0] | (retired & set(fields))) - absent
+
+
+def saved_generator_fields(section, fields):
+    """Return every argument name a saved section must hold."""
+    absent = set(ADDED_GENERATOR_FIELDS.get(section, {})) - set(fields)
+    excluded = GENERATOR_SEED_FIELDS[section][1] - absent
+    return saved_seed_fields(section, fields) | excluded
 
 
 def generator_seed_projection(generator, *, saved=False):
@@ -181,6 +213,12 @@ def generator_seed_projection(generator, *, saved=False):
             for key, reason in RETIRED_GENERATOR_FIELDS.get(section, {}).items():
                 if key in values:
                     raise ValueError(f"{section}.{key}: {reason}")
+            for key, default in ADDED_GENERATOR_FIELDS.get(section, {}).items():
+                if key not in values:
+                    raise ValueError(
+                        f"{section}.{key} is missing: weathergenr 3.0.0 added it; "
+                        f"add `{key}: {default}` to keep the package default"
+                    )
         unknown = set(values) - included - excluded
         if unknown:
             raise ValueError(

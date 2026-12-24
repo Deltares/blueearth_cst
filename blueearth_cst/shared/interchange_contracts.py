@@ -370,9 +370,15 @@ _WG3_GENERATE_WEATHER_KEYS = (
     # reaches nothing -- the C34 defect this contract exists to prevent
     # (t2608121742, closed by the upgrade).
     "relax_order",
-    "annual_knn_n",
+    "n_components",
+    "obs_period",
     "wet_q",
     "extreme_q",
+    "wet_threshold",
+    "heat_var",
+    "cold_var",
+    "hot_q",
+    "cold_q",
     "dry_spell_factor",
     "wet_spell_factor",
     "seed",
