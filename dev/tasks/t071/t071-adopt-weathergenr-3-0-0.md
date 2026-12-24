@@ -4,8 +4,8 @@ type: todo-item
 sequence: 71
 status: active
 area: pipeline
-waiting_on: agent
-waiting_for: implement and verify on the session branch
+waiting_on: owner
+waiting_for: review the branch and approve or decline landing
 queue:
 branch: chore/t071
 created: 2026-12-24
@@ -23,13 +23,13 @@ updated: 2026-12-24
 
 ## Progress
 
-Next: Compare the fresh baseline run with the manifest and explain every moved target before recording
+Next: The owner reviews the branch and decides on landing
 
 - [x] S1 Install 3.0.0 in an isolated session runtime
 - [x] S2 Update settings, contracts, output listings and figures
 - [x] S3 Update documentation and migration notes
 - [x] S4 Pass affected tests and run the rapid case through WF3 and WF4
-- [ ] S5 Compare a fresh baseline run with the manifest, then record it
+- [x] S5 Compare a fresh baseline run with the manifest, then record it
 - [ ] S6 Owner reviews the branch and decides on landing
 
 ## Limits
@@ -57,9 +57,11 @@ Next: Compare the fresh baseline run with the manifest and explain every moved t
 
 On the content of `e1dd5107`, in the session's own runtime with weathergenr 3.0.0:
 
-- `test-fast` selection: 6737 passed, 1 failed. The failure, `test_wg3_integration`, reads the baseline fixture made with the old settings; repeat it after the new baseline run.
+- `test-fast` selection: 6737 passed, 1 failed. The failure, `test_wg3_integration`, read the baseline fixture made with the old settings; it passes with the new one.
 - `test-contract` selection: 235 passed.
 - Rapid case, all five workflows from an empty project: exit 0, log names 3.0.0, 558 output paths and none undeclared. Weather statistics and flow indicators equal those of the earlier 3.0.0 run with the old settings.
+- Fresh baseline run, all five workflows: exit 0. The moved targets were reviewed in [the comparison](baseline-comparison.md) and then recorded; `check_baseline.py check` exits with 0.
+- With the new fixture, on `229ed932`: every test file that reads it passes in both tiers. One of them looked for the climate store in its folder from before 2026-12-07 and is corrected.
 - Sets saved with 2.1.0 and 2.2.2 read as ready. The figures were inspected with 2 and 12 realizations.
 
 ## Open decisions for the owner
@@ -74,8 +76,9 @@ On the content of `e1dd5107`, in the session's own runtime with weathergenr 3.0.
 
 ## Work location
 
-- Session: `session-2`, branch `chore/t071`, implementation commit `e1dd5107`, not merged.
+- Session: `session-2`, branch `chore/t071`, implementation commit `e1dd5107`, head `229ed932` with the baseline, not merged.
 
 ## References
 
+- [Baseline comparison](baseline-comparison.md): the moved targets, their causes and the generated weather, reviewed before recording
 - [weathergenr 3.0.0 release](https://github.com/Deltares-research/weathergenr/releases/tag/v3.0.0) and its [upgrade guide](https://github.com/Deltares-research/weathergenr/blob/v3.0.0/NEWS.md)
