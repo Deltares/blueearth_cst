@@ -7,7 +7,7 @@ cssclasses: [todo-board]
 
 | #      | ID                       | Item                                                    | Area     | Status         | Waiting on                                        |
 | ------ | ------------------------ | ------------------------------------------------------- | -------- | -------------- | ------------------------------------------------- |
-|        | [t071][]                 | Adopt weathergenr 3.0.0                                 | pipeline | active (0/6)   | Agent: implement and verify on the session branch |
+|        | [t071][]                 | Adopt weathergenr 3.0.0                                 | pipeline | active (4/6)   | Agent: implement and verify on the session branch |
 |        | [t070][]                 | Finalize the results catalogue viewer                   | figures  | backlog (0/4)  |                                                   |
 |        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3)  |                                                   |
 |        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)   |                                                   |
