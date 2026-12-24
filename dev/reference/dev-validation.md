@@ -1,6 +1,6 @@
 # Validation ladder — tiering, configs, and CI
 
-Last updated: 2026-11-11
+Last updated: 2026-12-24
 
 Choose checks from changed behavior, affected claims and consumers. This page owns acceptance and
 evidence-reuse policy. [Validation procedures](dev-validation-procedures.md) gives the infrequent
@@ -195,8 +195,9 @@ Record the baseline only from the baseline config; never point `check_baseline.p
 unresolvable fixture). Treat 2 as no evidence; `--workflow generate_scenarios` has no non-figure
 target and returns 2 by construction.
 
-The tracked baseline manifest was re-recorded on 2026-11-29 from a fresh all-five baseline run after
-the E-OBS catalog additions; only the two run-record hashes moved. Re-record it whenever inputs, catalogs or output placement change;
+The tracked baseline manifest was re-recorded on 2026-12-24 from a fresh all-five baseline run with
+weathergenr 3.0.0. The previous one dates from weathergenr 2.1.0, so the moved indicators cover every update since.
+Model discharge kept its values and gained the last day of the run period. Re-record it whenever inputs, catalogs or output placement change;
 agreement with an older manifest does not accept current inputs, and a predecessor comparison with
 changed settings cannot isolate a layout or numerical effect.
 

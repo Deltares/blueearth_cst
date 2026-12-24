@@ -1,18 +1,18 @@
 {
   "project_dir": "test_case/test_local",
   "recorded_by": {
-    "branch": "chore/baseline-rerecord",
-    "commit": "13bfe516a02901f8533002abb84515b7408695e1",
+    "branch": "chore/t071",
+    "commit": "e1dd5107aa0c1fc5da9bcad8e127dd6ba7e7444a",
     "dirty": false
   },
   "targets": {
     "test_case/test_local/config/analyze_projections/run_record.yml": {
-      "sha256": "73ed7a46e56979120f6dd9209c2f3266ca6254254381884d1c4fbf6913877229",
+      "sha256": "be4b3cbf335d1e7114f55b210cc67d4d70f78b39bf140deb38b346e9f8a41278",
       "template": "{project_dir}/config/analyze_projections/run_record.yml",
       "type": "run_record"
     },
     "test_case/test_local/config/build_model/run_record.yml": {
-      "sha256": "14e288c3deead8a98f6d7821b5e4a12b1c363258f3e6a636b2566084a039b6bb",
+      "sha256": "ebd49dad7170ccb2b838d981d2888f2e1f5f31308f149a79e79cc2e919666195",
       "template": "{project_dir}/config/build_model/run_record.yml",
       "type": "run_record"
     },
@@ -60,8 +60,8 @@
     },
     "test_case/test_local/models/hydrology/wflow/historical/default/run/output_q.csv": {
       "column": "1010",
-      "mean_ref": 10.82449694,
-      "n_rows": 6209,
+      "mean_ref": 10.82482729,
+      "n_rows": 6210,
       "ref_series": "discharge_ref/af7003f9821cd978.csv",
       "template": "{project_dir}/models/hydrology/wflow/historical/default/run/output_q.csv",
       "type": "discharge"
