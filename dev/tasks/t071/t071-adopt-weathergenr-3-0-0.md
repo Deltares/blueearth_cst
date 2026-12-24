@@ -52,6 +52,7 @@ Next: The owner reviews the branch and decides on landing
 - In a rapid comparison of 2.2.2 and 3.0.0 with 2 realizations, the mean annual maximum flow was 5 to 10% lower, the 10-year flood 11 to 15% lower and the 7-day minimum flow up to 82% lower (from values below 0.2 m3/s). Whether this is only sampling is not tested; do not report it as harmless.
 
 - The sealed local end-to-end bundle no longer works with `main`: model construction needs an ERA5 value stamped 2017-01-01, and the bundle ends on 2016-12-31. This is unrelated to weathergenr; the bundle needs to be staged again.
+- In the `perturbation_*` figures the line for a level without change is nearly white, so its legend entry looks empty. This is the same with 2.2.2 and is not changed here.
 
 ## Verification
 
@@ -62,17 +63,18 @@ On the content of `e1dd5107`, in the session's own runtime with weathergenr 3.0.
 - Rapid case, all five workflows from an empty project: exit 0, log names 3.0.0, 558 output paths and none undeclared. Weather statistics and flow indicators equal those of the earlier 3.0.0 run with the old settings.
 - Fresh baseline run, all five workflows: exit 0. The moved targets were reviewed in [the comparison](baseline-comparison.md) and then recorded; `check_baseline.py check` exits with 0.
 - With the new fixture, on `229ed932`: every test file that reads it passes in both tiers. One of them looked for the climate store in its folder from before 2026-12-07 and is corrected.
+- Generation with R warnings shown: no warning about `annual_knn_n`, only the ARIMA convergence warning that 2.2.2 also gives.
 - Sets saved with 2.1.0 and 2.2.2 read as ready. The figures were inspected with 2 and 12 realizations.
 
 ## Open decisions for the owner
 
 - Approve landing on `main`.
-- Whether to test the flow differences with more realizations.
+- Whether to test the flow differences between 2.2.2 and 3.0.0 with more realizations before landing: about 20 realizations and 40 Wflow runs per version, roughly one hour in total.
 
 ## After landing
 
 - Run `pixi run install-rdeps` in the main checkout when no session borrows its runtime.
-- Baseline fixtures in the other worktrees become stale; refresh them from the new baseline run.
+- Copy `test_case/test_local` from `session-2` to the main checkout before `session-2` is reused or reseeded: it is the only copy of the new baseline run. The other worktrees need it too. Until then `test_wg1_integration` and `test_wg3_integration` fail against the old fixture.
 
 ## Work location
 
