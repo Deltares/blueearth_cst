@@ -5,21 +5,23 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #      | ID                       | Item                                                    | Area     | Status         |
-| ------ | ------------------------ | ------------------------------------------------------- | -------- | -------------- |
-|        | [t070][]                 | Finalize the results catalogue viewer                   | figures  | backlog (0/4)  |
-|        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3)  |
-|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)   |
-|        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1)  |
-|        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1)  |
-|        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1)  |
-|        | [t026][]                 | Verify WF4 member log attribution                       | pipeline | blocked (0/1)  |
-|        | [t035][]                 | Evaluate extracting shared plotting code                | code     | backlog (idea) |
-|        | [t034][]                 | Review scientific explanations and contributor guidance | docs     | backlog (idea) |
-|        | [t032][]                 | Clarify names for generation input snapshots            | pipeline | backlog (idea) |
-|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup             | code     | backlog (idea) |
-|        | [t030][]                 | Recheck example notebooks before publication            | docs     | backlog (idea) |
+| #      | ID                       | Item                                                    | Area     | Status         | Waiting on                                        |
+| ------ | ------------------------ | ------------------------------------------------------- | -------- | -------------- | ------------------------------------------------- |
+|        | [t071][]                 | Adopt weathergenr 3.0.0                                 | pipeline | active (0/6)   | Agent: implement and verify on the session branch |
+|        | [t070][]                 | Finalize the results catalogue viewer                   | figures  | backlog (0/4)  |                                                   |
+|        | [t068][]                 | Make a preview plan the same work as a real run         | pipeline | backlog (0/3)  |                                                   |
+|        | [t036][]                 | Check live documentation against current workflows      | docs     | active (4/7)   |                                                   |
+|        | [t001][]                 | Align workflow and processing-step names                | pipeline | backlog (0/1)  |                                                   |
+|        | [t029][]                 | Provide a sample dataset bundle                         | data     | backlog (0/1)  |                                                   |
+|        | [t028][]                 | Validate waterbody overlays on basin maps               | figures  | blocked (0/1)  |                                                   |
+|        | [t026][]                 | Verify WF4 member log attribution                       | pipeline | blocked (0/1)  |                                                   |
+|        | [t035][]                 | Evaluate extracting shared plotting code                | code     | backlog (idea) |                                                   |
+|        | [t034][]                 | Review scientific explanations and contributor guidance | docs     | backlog (idea) |                                                   |
+|        | [t032][]                 | Clarify names for generation input snapshots            | pipeline | backlog (idea) |                                                   |
+|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup             | code     | backlog (idea) |                                                   |
+|        | [t030][]                 | Recheck example notebooks before publication            | docs     | backlog (idea) |                                                   |
 
+[t071]: tasks/t071/t071-adopt-weathergenr-3-0-0.md
 [t070]: tasks/t070/t070-finalize-the-results-catalogue-viewer.md
 [t068]: tasks/t068/t068-make-a-preview-plan-the-same-work-as-a.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
