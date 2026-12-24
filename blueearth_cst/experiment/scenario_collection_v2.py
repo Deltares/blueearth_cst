@@ -23,7 +23,7 @@ from blueearth_cst.experiment.generation_plan import (
     GENERATION_KEY_PACKAGES,
     GENERATOR_SEED_FIELDS,
     generator_seed_projection,
-    saved_seed_fields,
+    saved_generator_fields,
 )
 from blueearth_cst.shared.workflow_config_snapshot import (
     resolve_file_reference,
@@ -140,11 +140,10 @@ def _generator(value: Any, resolved_seed: int, expected_settings: Any) -> None:
         "generate_weather": {"plot_dpi", "plot_device"},
         "write_netcdf": {"file_suffix", "out_dir"},
     }
-    for section, (_, excluded) in GENERATOR_SEED_FIELDS.items():
+    for section in GENERATOR_SEED_FIELDS:
         fields = value[section]
-        if (
-            type(fields) is not dict
-            or set(fields) != saved_seed_fields(section, fields) | excluded
+        if type(fields) is not dict or set(fields) != saved_generator_fields(
+            section, fields
         ):
             raise ValueError(f"weathergen.{section} has missing or unknown arguments")
         for key in optional.get(section, set()):

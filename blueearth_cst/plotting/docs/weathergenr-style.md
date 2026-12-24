@@ -1,6 +1,6 @@
 # Styling weathergenr figures in CST
 
-Last updated: 2026-12-12
+Last updated: 2026-12-24
 
 Use this reference when styling or exporting ggplot2 figures returned by weathergenr in CST. It covers
 appearance, panel layout and export settings for those figures, rather than a general style for all
@@ -14,35 +14,22 @@ on returned plots. It reads [style](../../../config/plotting/style.yml),
 [overrides](../../../config/plotting/weathergenr.yml) at render time, after scientific identity is resolved.
 These presentation settings do not enter generator or scenario identity.
 
-The conditional precipitation-correlation diagnostic retains its native facet grid and receives
-the shared theme directly. Its x axes remain shared by variable and its y axes by wet/dry regime.
-This avoids an assertion in weathergenr (2.1.0 onwards) when independently arranging panels with shared scales.
-Native marks and facet strips are retained; canvas height follows the number of regime rows.
+From weathergenr 3.0.0 on, `style_weather_plot()` draws a diagnostic again from its data, so every change after it, such as the time-series template, belongs in the adapter's later steps. The package owns the marks, legends and statistics of its figures; CST sets the theme, the semantic colors, the panel sizes and the exceptions below.
 
 ## Figure conventions
 
-- Time-series products use the [standard time-series template](cst-style.md#standard-time-series-template),
-  including thicker gray observations, solid lines and the shared horizontal guides. The adapter applies
-  these after native styling and retains ensemble opacity and synthetic serial-year labels.
-  Observations and agreement guides in other diagnostics are blue; stochastic traces/ranges are gray; central ensemble
-  summaries are black. Significance thresholds and cone-of-influence guides are red. The wavelet
-  significance contour stays black and its observed spectrum retains plain blue.
+- Time-series products use the [standard time-series template](cst-style.md#standard-time-series-template), including solid lines and the shared horizontal guides. The adapter applies these after native styling.
+  Observations and agreement guides in other diagnostics are blue; stochastic ranges, points and summaries are gray. Significance thresholds and cone-of-influence guides are red. The wavelet significance contour stays black and its observed spectrum retains plain blue.
 - Use 7 pt labels/headings and 6 pt tick labels from shared chart tokens, with DejaVu Sans where
   configured. Explicit partial-theme entries win. Fonts and marks retain physical sizes across grids.
 - Facets use white, left-aligned lettered headings, horizontal major gridlines and darker borders.
   A single panel omits its heading and letter. Follow
   [the panel contract](panel-layout.md).
-- Comparison medians use gray-filled, black-outlined 1.9 mm circles (fill alpha 0.30, stroke 0.30 mm).
-  Gray ranges use 0.80 mm and alpha 0.85; the blue 1:1 guide is 0.30 mm behind the data. Each panel
-  repeats its observed x-axis title. Medians are not renamed as means.
-- Boxplots retain their existing statistical definitions and mean diamonds. Observations use blue;
-  simulations use gray fills and black outlines. Outlier dots are 1.3 mm at alpha 0.25.
-- Annual time series use the shared template's trace weight. Each realization trace takes its own
-  categorical color (`traces.palette` in `weathergenr.yml`, the default cycle without its blue) and
-  retains alpha 0.60; the historical record is drawn above them in dark slate at 1.3 pt. Keep annual minor ticks and five-year major labels.
-  Axis labels are `Serial year` and `mm day⁻¹`; the first data value is not forced to zero.
-- Monthly cycles use the same trace/observation weights, separate precipitation/temperature units
-  in the panel headings, and a `Month` title below each panel. No ensemble mean is added.
+- Comparison panels show the median realization as a point and the full range as a bar, against the 1:1 guide. Each panel repeats its observed x-axis title. Medians are not renamed as means.
+- Boxplots retain weathergenr's statistical definitions, with blue observations and gray simulations.
+- `warm_annual_precip` overlays the traces of the annual model: each takes its own categorical color (`traces.palette` in `weathergenr.yml`, the default cycle without its blue) at `traces.opacity`, because the package's own opacity leaves a few traces barely visible. The historical record is drawn above them in dark slate at 1.3 pt.
+- `annual_precip` has one panel per series on shared axes, the historical record first, each with the observed mean and range. Its page grows with the number of realizations. Annual axis labels are `Serial year` and `mm/day`.
+- `monthly_cycle` shows the realizations as a gray range and the historical record in the dark slate of the annual traces. Its first panel holds the legend, and the panel headings hold the units. No ensemble mean is added.
 
 ## Panel layout in CST
 
@@ -73,11 +60,7 @@ Observed wavelet power keeps its heatmap colors, red dashed guides, black signif
 aligned period coordinates across the two panes. The right pane has no y-axis labels/ticks; both
 x-axis titles share a baseline, and the panel gap is 1.5 mm. Zero is not added to the period scale.
 
-WARM annual statistics retain four narrow panels in one row, with gray outlined realization points,
-blue zero agreement guides and horizontal dodge used only to separate realizations. The WARM global
-spectrum uses a light-gray quantile band, black mean, blue observations and red dashed significance;
-its axes are `Period (years)` and `mm² day⁻²`. Its vertical extent is derived from the supplied data,
-not a basin-specific fixed upper bound.
+`warm_annual_stats` lists the statistics of the annual model in one panel, with a point per realization, the range behind them and a blue zero guide. `warm_annual_wavelet` uses a light-gray range, gray mean, blue observations and red dashed significance. `warm_annual_components` keeps weathergenr's own page, because its height follows from the shape of the domain; its purple-to-orange scale carries no meaning of wet or dry.
 
 The perturbation comparisons (`perturbation_*.png`) take the shared theme and time-series guides through
 `cst_perturbation_style()` but keep weathergenr's native marks: a heavy dark baseline with a white edge above up

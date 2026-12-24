@@ -168,6 +168,7 @@ KNOWN_MISPLACED = {
     "scenarios/_engine/data/{hex12}/weathergenr/{weathergenr_input|weather_generation_input}.yml",
     "scenarios/_engine/data/{hex12}/{scenario_run_lookup|perturbation_lookup}.csv",
     "scenarios/_engine/data/{hex12}/weathergenr/output/{sim_dates|resampled_dates}.csv",
+    "scenarios/_engine/data/{hex12}/weathergenr/output/{ensemble_check|fit_summary}.csv",
     "scenarios/_engine/data/{hex12}/series/{run}.nc",
     "scenarios/_engine/data/{hex12}/weathergenr/output/{run}.nc",
     "scenarios/_engine/data/{hex12}/weathergenr/{?evaluation/}plots/{segment}.{png|pdf}",

@@ -19,11 +19,7 @@ from which the temperature–precipitation grid is produced.
 
 ## Generation methods and spatial dependence
 
-The generator combines three statistical operations. A wavelet autoregressive model represents
-low-frequency variation in area-average annual precipitation. A Markov-chain component represents
-daily weather-state transitions, and nearest-neighbour resampling produces daily, multivariable
-weather fields consistent with the generated annual conditions. Distributional adjustments then
-apply the specified climate perturbations.
+The generator combines three statistical operations. A wavelet autoregressive model represents low-frequency variation in annual precipitation. It simulates the leading principal components of annual precipitation over the grid cells, three by default (`n_components`), so that years that are wet in different parts of the basin stay distinct; a single grid cell uses one. A Markov-chain component represents daily weather-state transitions, and nearest-neighbour resampling produces daily, multivariable weather fields consistent with the generated annual conditions. Distributional adjustments then apply the specified climate perturbations.
 
 Resampling related variables and grid cells together retains relationships present in the historical
 record, rather than generating independent weather at every cell. Nevertheless, spatial dependence,
@@ -31,11 +27,9 @@ temperature–precipitation relationships and the persistence of wet and dry per
 to evaluate. Longer synthetic sequences explore combinations permitted by the generator; they do not
 create new historical evidence about rare events or multidecadal variability.
 
-The generation workflow produces diagnostic plots. The supplied generator settings limit the evaluation plots
-to 25 grid cells, so those plots do not constitute an exhaustive spatial check for larger domains.
-Review basin-wide statistics and the cells or subregions relevant to the assessment, particularly
-where climate gradients are strong. The [perturbation figures](workflow-generate-scenarios.md#perturbation-figures)
-compare the generated weather with its perturbed versions.
+The generation workflow produces diagnostic plots and two evaluation tables. `ensemble_check.csv` compares the realizations with the historical record for annual totals, dry and wet years, spells, extremes, heat waves and cold spells, with the 95% sampling range of the record where one applies. `fit_summary.csv` gives the difference of each realization. A value outside the sampling range deserves attention; the tables draw no conclusion themselves. In both, a wet day has more than 1 mm of precipitation (`wet_threshold`).
+
+The supplied generator settings limit the evaluation to 25 grid cells, so it does not constitute an exhaustive spatial check for larger domains. Review basin-wide statistics and the cells or subregions relevant to the assessment, particularly where climate gradients are strong. The [perturbation figures](workflow-generate-scenarios.md#perturbation-figures) compare the generated weather with its perturbed versions.
 
 ## Climate perturbations and temporal trajectories
 

@@ -483,6 +483,8 @@ def declarations() -> tuple[Declaration, ...]:
             "product",
             f"{root}/{{scenario_run_lookup|perturbation_lookup}}.csv",
             f"{root}/weathergenr/output/{{sim_dates|resampled_dates}}.csv",
+            # Evaluation tables, written from weathergenr 3.0.0 on.
+            f"{root}/weathergenr/output/{{ensemble_check|fit_summary}}.csv",
             f"{root}/series/{{run}}.nc",
             f"{root}/weathergenr/output/{{run}}.nc",
             # Sets generated before 2026-12-11 keep `evaluation/plots/`.

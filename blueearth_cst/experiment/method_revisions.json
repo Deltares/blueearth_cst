@@ -63,7 +63,7 @@
       "revision": 2
     },
     "historical-extraction": {
-      "closure_sha256": "5bfeff3c440db0eb7f2127405fc45124415761191dbe80bff881dda0384a6af2",
+      "closure_sha256": "46e37128de1f065a422fbcfb2874fc859acc9fd12e420931708896bc1b7e75b6",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -127,7 +127,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "37ca271da08a19b2a8b2ac578dff209237278b347ec19202e32c95b944155223"
+          "sha256": "7f75a16fc8136a4699e5fd05a8ab6e4199dc21e93478f8661a5fe19d30abdbfd"
         },
         {
           "path": "blueearth_cst/shared/stage_coverage.py",
@@ -144,7 +144,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Layout declares both generator settings file names"
+        "reason": "Layout declares the generator evaluation tables"
       },
       "revision": 3
     },
@@ -419,7 +419,7 @@
       "revision": 1
     },
     "stochastic-collection": {
-      "closure_sha256": "11a6305b2d8edca0fe5f2e0138e3fe91a58eae8918983bda4a8f6373ebb1bf47",
+      "closure_sha256": "b1462e6b504336b2978f7b2ea13a9f0ed1a2610e86b576e3bcd401d9cc7591f3",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -451,7 +451,7 @@
         },
         {
           "path": "blueearth_cst/experiment/generation_plan.py",
-          "sha256": "7c340de40deb13435d474be964afafe29ea31995c19f020923eccb734e0f3437"
+          "sha256": "c5f762b5ec795a42318bc14b15f0d2627c400e1d9725fa46b10435c1345da3b8"
         },
         {
           "path": "blueearth_cst/experiment/generation_sources.py",
@@ -467,7 +467,7 @@
         },
         {
           "path": "blueearth_cst/experiment/scenario_collection_v2.py",
-          "sha256": "84ccf2514d71b0492badd335621d3f2b84c49ecc6984c797c0959296366546bb"
+          "sha256": "f6d3c717760dc756b74eceeaa57744a660bdb83695271be5d8b35e26b462b965"
         },
         {
           "path": "blueearth_cst/experiment/scenario_provider.py",
@@ -495,7 +495,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "37ca271da08a19b2a8b2ac578dff209237278b347ec19202e32c95b944155223"
+          "sha256": "7f75a16fc8136a4699e5fd05a8ab6e4199dc21e93478f8661a5fe19d30abdbfd"
         },
         {
           "path": "blueearth_cst/shared/named_forcings.py",
@@ -532,12 +532,12 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Rename the generator settings file to weathergenr_input.yml; reuse keeps the creator's stored path"
+        "reason": "weathergenr 3.0.0: annual_knn_n retired, evaluation and component settings required, evaluation tables declared; the package version keys the changed values"
       },
       "revision": 3
     },
     "wf4-simulation": {
-      "closure_sha256": "18af7608180363a5484a1fd659aee29153b9921d3ff90c5c1f2fc5a5d62e73f5",
+      "closure_sha256": "271db1dd1de396904bda71359e9f141d6f1cdfe56a98422c0b08c8fc13f90fbe",
       "files": [
         {
           "path": "blueearth_cst/__init__.py",
@@ -609,7 +609,7 @@
         },
         {
           "path": "blueearth_cst/experiment/scenario_collection_v2.py",
-          "sha256": "84ccf2514d71b0492badd335621d3f2b84c49ecc6984c797c0959296366546bb"
+          "sha256": "f6d3c717760dc756b74eceeaa57744a660bdb83695271be5d8b35e26b462b965"
         },
         {
           "path": "blueearth_cst/experiment/shared_orography.py",
@@ -665,7 +665,7 @@
         },
         {
           "path": "blueearth_cst/shared/layout_paths.py",
-          "sha256": "37ca271da08a19b2a8b2ac578dff209237278b347ec19202e32c95b944155223"
+          "sha256": "7f75a16fc8136a4699e5fd05a8ab6e4199dc21e93478f8661a5fe19d30abdbfd"
         },
         {
           "path": "blueearth_cst/shared/native_locations.py",
@@ -706,7 +706,7 @@
       ],
       "last_record": {
         "kind": "no-numerical-change",
-        "reason": "Layout declares both generator settings file names"
+        "reason": "Saved collections without the arguments added in weathergenr 3.0.0 stay readable; values unchanged"
       },
       "revision": 1
     }

@@ -1,4 +1,4 @@
-# Weather generator settings for weathergenr 2.2.2 (pinned in dev/scripts/install_weathergenr.R).
+# Weather generator settings for weathergenr 3.0.0 (pinned in dev/scripts/install_weathergenr.R).
 #
 # Each section is a weathergenr function and each key is one of its argument
 # names, so `?<section>` in R documents every key. Arguments absent here are
@@ -8,8 +8,7 @@
 # it in generate_weather.R or impose_climate_change.R.
 #
 # Values that deliberately differ from weathergenr's defaults: warm_signif 0.80,
-# warm_pool_size 25000, annual_knn_n 100, wet_q 0.2, verbose, compute_pet false
-# and diagnostic false.
+# warm_pool_size 25000, verbose, compute_pet false and diagnostic false.
 #
 # A project replaces this file with `stochastic.generator_config_path`.
 
@@ -25,8 +24,14 @@ run_weather_generator:
 generate_weather:
   vars: [precip, temp, temp_min, temp_max]  # variables to generate
 
+  obs_period: null           # first and last observed year to use, such as [1991, 2020]; at
+                             # least 16 complete years. null = the longest run of complete years
+
   # Wavelet / WARM low-frequency modelling.
   warm_var: precip           # variable driving the wavelet analysis (do not change)
+  n_components: 3            # principal components of annual warm_var over the grid cells, each
+                             # simulated separately; 0 = the area average alone. A single
+                             # grid cell uses one
   warm_signif: 0.80          # signal significance level (suggested 0.80-0.95)
   warm_pool_size: 25000      # initial annual precip series generated (suggested 10,000-30,000)
   warm_filter_bounds: []     # [] = weathergenr's filter_warm_bounds_defaults(); must be
@@ -36,9 +41,16 @@ generate_weather:
                              # underfills (weathergenr's default, spelled out)
 
   # Daily resampling and Markov chain.
-  annual_knn_n: 100          # repeated samples per simulated year (suggested 100-120)
   wet_q: 0.2                 # quantile threshold defining wet weather
   extreme_q: 0.8             # quantile threshold defining very wet weather
+
+  # Evaluation of the realizations: changes its tables and figures, never the weather.
+  wet_threshold: 1           # a day is wet above this precipitation (mm/day); null = the wet_q
+                             # quantile of each cell and month, which hides the dry season
+  heat_var: null             # variable for heat waves; null = temp_max, or temp without it
+  cold_var: null             # variable for cold spells; null = temp_min, or temp without it
+  hot_q: 0.95                # a heat wave is 3 days or more above this observed quantile
+  cold_q: 0.05               # a cold spell is 3 days or more below this observed quantile
 
   # Execution. `seed` is injected (generate_scenarios `seed:`) and shared with
   # apply_climate_perturbations, so generation and perturbation reproduce together.

@@ -39,8 +39,8 @@ def test_wf4_only_evidence_does_not_enter_seed_or_collection_identity():
     original_id = intent["collection_id"]
     assert intent["documents"]["generation_config"]["seed_resolution"][
         "projection_sha256"
-    ] == ("6d204c70151eab4a6914636d9c16efa8011d2316877076ff454681e8e89bb769")
-    assert original_seed == 1436558129
+    ] == ("e6ac0cb1888d04870f940ae01355f535ba80883af4e5e966a05ee8e34fa58246")
+    assert original_seed == 1495754315
     assert (
         original_id
         != "e129e7f83e925771dc8d9cfbf1553b615a01c39f5561876c81f29f6e6f870a92"

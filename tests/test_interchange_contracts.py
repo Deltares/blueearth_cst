@@ -31,6 +31,7 @@ import pytest
 import yaml
 
 from blueearth_cst.shared import interchange_contracts as ic  # noqa: E402
+from blueearth_cst.shared.layout_paths import SOURCE_FORCING_DIR
 from blueearth_cst.shared.layout_stamp import STAMP
 from blueearth_cst.shared.snake_utils import (  # noqa: E402
     historical_window_bounds,
@@ -50,7 +51,7 @@ _EXP = join(_FIXTURE, "experiments", "experiment_01")
 # future tree move has ONE place to change here instead of a dozen literals.
 #
 #   _MODEL_DIR  <- basin_dir  = {project_dir}/models/hydrology/wflow
-#   _STORE_ROOT <- store_dir  = {project_dir}/data/climate/historical/<key>
+#   _STORE_ROOT <- store_dir  = {project_dir}/models/hydrology/source_forcing/<key>
 #   _RUNS_DIR   <- {exp_dir}/_engine (run settings, temp() forcing; layout 5)
 #   _RESULTS    <- {exp_dir}/simulations/<run>/output_<var>.csv (R17, layout 5)
 #
@@ -63,7 +64,7 @@ _EXP = join(_FIXTURE, "experiments", "experiment_01")
 # code that reads it, so neither could have caught this. Keeping the roots here,
 # derived and commented, is what makes the next move a one-line edit.
 _MODEL_DIR = join(_FIXTURE, "models", "hydrology", "wflow")
-_STORE_ROOT = join(_FIXTURE, "data", "climate", "historical")
+_STORE_ROOT = join(_FIXTURE, *SOURCE_FORCING_DIR.split("/"))
 _RUNS_DIR = join(_EXP, "_engine")
 _RESULTS = join(_EXP, "simulations")
 # One forcing recipe folder per model (R16, layout 4); `default` for one recipe.

@@ -6,7 +6,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from blueearth_cst.experiment.generation_plan import generator_seed_projection
+from blueearth_cst.experiment.generation_plan import (
+    ADDED_GENERATOR_FIELDS,
+    generator_seed_projection,
+    saved_generator_fields,
+)
 
 
 @pytest.fixture
@@ -32,6 +36,8 @@ def generator():
         ("write_netcdf", "compression", 1),
         ("write_netcdf", "file_prefix", "elsewhere"),
         ("write_netcdf", "verbose", False),
+        ("generate_weather", "wet_threshold", None),
+        ("generate_weather", "hot_q", 0.9),
     ],
 )
 def test_excluded_fields_leave_draw_projection_unchanged(
@@ -47,6 +53,8 @@ def test_excluded_fields_leave_draw_projection_unchanged(
     [
         ("generate_weather", "warm_signif", 0.9),
         ("generate_weather", "wet_q", 0.3),
+        ("generate_weather", "n_components", 0),
+        ("generate_weather", "obs_period", [1991, 2020]),
         ("apply_climate_perturbations", "scale_var_with_mean", False),
         ("write_netcdf", "calendar", "standard"),
         ("write_netcdf", "signif_digits", 4),
@@ -68,12 +76,40 @@ def test_unclassified_fields_fail_closed(generator, section):
         generator_seed_projection(generator)
 
 
-def test_retired_argument_is_refused_in_requests_but_read_from_saved(generator):
-    generator["apply_climate_perturbations"]["enforce_target_mean"] = True
-    with pytest.raises(ValueError, match="removed in weathergenr 2.2.0"):
+@pytest.mark.parametrize(
+    ("section", "key", "value", "message"),
+    [
+        (
+            "apply_climate_perturbations",
+            "enforce_target_mean",
+            True,
+            "removed in weathergenr 2.2.0",
+        ),
+        ("generate_weather", "annual_knn_n", 100, "ignored since weathergenr 3.0.0"),
+    ],
+)
+def test_retired_argument_is_refused_in_requests_but_read_from_saved(
+    generator, section, key, value, message
+):
+    generator[section][key] = value
+    with pytest.raises(ValueError, match=message):
         generator_seed_projection(generator)
     saved = generator_seed_projection(generator, saved=True)
-    assert saved["apply_climate_perturbations"]["enforce_target_mean"] is True
+    assert saved[section][key] == value
+
+
+@pytest.mark.parametrize("key", sorted(ADDED_GENERATOR_FIELDS["generate_weather"]))
+def test_added_argument_is_required_in_requests_but_not_in_saved(generator, key):
+    """Sets saved before weathergenr 3.0.0 lack these keys and stay readable."""
+    default = ADDED_GENERATOR_FIELDS["generate_weather"][key]
+    assert generator["generate_weather"].pop(key) == yaml.safe_load(default)
+    with pytest.raises(ValueError, match=f"{key} is missing.*add `{key}: "):
+        generator_seed_projection(generator)
+    assert (
+        key not in generator_seed_projection(generator, saved=True)["generate_weather"]
+    )
+    fields = generator["generate_weather"]
+    assert key not in saved_generator_fields("generate_weather", fields)
 
 
 @pytest.mark.parametrize("value", [True, None, 0])

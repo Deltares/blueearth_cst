@@ -8,7 +8,10 @@ import yaml
 
 from blueearth_cst.experiment import generation_publication as publication
 from blueearth_cst.experiment.content_identity import atomic_record
-from blueearth_cst.experiment.generation_plan import generator_seed_projection
+from blueearth_cst.experiment.generation_plan import (
+    ADDED_GENERATOR_FIELDS,
+    generator_seed_projection,
+)
 from blueearth_cst.shared.workflow_config_snapshot import file_reference
 
 
@@ -85,7 +88,11 @@ def test_provider_binding_rejects_wrong_seed_rows_and_member_mapping(
         path.write_bytes(content)
     generator = {
         "run_weather_generator": {},
-        "generate_weather": {"seed": 123, "n_realizations": 1},
+        "generate_weather": {
+            "seed": 123,
+            "n_realizations": 1,
+            **ADDED_GENERATOR_FIELDS["generate_weather"],
+        },
         "apply_climate_perturbations": {"diagnostic": False},
         "write_netcdf": {},
         "temp": {},

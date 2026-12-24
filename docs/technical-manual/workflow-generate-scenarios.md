@@ -77,6 +77,7 @@ which is then listed as an alias. Names are not part of a set's record of inputs
   precipitation changes for each grid point.
 - **Generation settings (`config/` and `weathergenr/`).** Configuration, weather-generator settings and
   generation products.
+- **Generator evaluation (`weathergenr/output/`).** `ensemble_check.csv` compares the realizations with the historical record, and `fit_summary.csv` lists each realization's difference; see [weather generation](weather-generation.md#generation-methods-and-spatial-dependence). Sets made before weathergenr 3.0.0 do not have them.
 - **Generator figures (`weathergenr/plots/`).** Checks of the generated weather, and the
   [perturbation figures](#perturbation-figures) that compare it with the perturbed weather.
 - **Set record (`_engine/collection.json`).** Completion, the record of inputs and settings, and the checked

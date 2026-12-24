@@ -11,11 +11,13 @@ panel_layout:
   preferred_columns: [3, 2]
   max_width_mm: 180
   single_panel_heading: false
-# Annual series and monthly cycles: one categorical colour per stochastic trace
-# (default_cycle names; blue stays the observed colour of other diagnostics) and
-# a darker, heavier historical record drawn above them.
+# Annual series: one categorical colour per stochastic trace (default_cycle names;
+# blue stays the observed colour of other diagnostics) and a darker, heavier
+# historical record drawn above them. Monthly cycles use the record's colour and width.
 traces:
   palette: [terracotta, original_green, amber, violet, rose, cyan, slate]
+  # weathergenr's own opacity leaves a few traces barely visible.
+  opacity: 0.6
   observed_color: '#4b5966'
   observed_width: 1.3
 # A two-panel figure fills the page width, at the canvas of the wide figures.
