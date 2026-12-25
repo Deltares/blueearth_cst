@@ -4,8 +4,10 @@ type: todo-item
 sequence: 26
 status: blocked
 area: pipeline
+waiting_on: time
+waiting_for: a suitable run with several members at once
 created: 2026-08-07
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 > [!note] Overview

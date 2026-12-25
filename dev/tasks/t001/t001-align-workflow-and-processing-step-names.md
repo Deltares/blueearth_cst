@@ -4,8 +4,10 @@ type: todo-item
 sequence: 1
 status: backlog
 area: pipeline
+waiting_on: agent
+waiting_for: list the names in use across code and documentation
 created: 2026-11-01
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 > [!note] Overview

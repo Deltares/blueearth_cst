@@ -5,26 +5,26 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #      | ID                       | Item                                                                        | Area     | Status         |
-| ------ | ------------------------ | --------------------------------------------------------------------------- | -------- | -------------- |
-|        | [t070][]                 | Finalize the results catalogue viewer                                       | figures  | backlog (0/4)  |
-|        | [t068][]                 | Make a preview plan the same work as a real run                             | pipeline | backlog (0/3)  |
-|        | [t036][]                 | Check live documentation against current workflows                          | docs     | active (4/7)   |
-|        | [t001][]                 | Align workflow and processing-step names                                    | pipeline | backlog (0/1)  |
-|        | [t029][]                 | Provide a sample dataset bundle                                             | data     | backlog (0/1)  |
-|        | [t028][]                 | Validate waterbody overlays on basin maps                                   | figures  | blocked (0/1)  |
-|        | [t026][]                 | Verify WF4 member log attribution                                           | pipeline | blocked (0/1)  |
-|        | [t073][]                 | Restage the local end-to-end bundle                                         | data     | backlog (idea) |
-|        | [t072][]                 | Test the flow change from weathergenr 2.2.2 to 3.0.0 with more realizations | pipeline | backlog (idea) |
-|        | [t035][]                 | Evaluate extracting shared plotting code                                    | code     | backlog (idea) |
-|        | [t034][]                 | Review scientific explanations and contributor guidance                     | docs     | backlog (idea) |
-|        | [t032][]                 | Clarify names for generation input snapshots                                | pipeline | backlog (idea) |
-|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                                 | code     | backlog (idea) |
-|        | [t030][]                 | Recheck example notebooks before publication                                | docs     | backlog (idea) |
+| #      | ID                       | Item                                                                        | Area     | Status         | Waiting on                                                   |
+| ------ | ------------------------ | --------------------------------------------------------------------------- | -------- | -------------- | ------------------------------------------------------------ |
+|        | [t070][]                 | Finalize the results catalogue viewer                                       | figures  | backlog (0/4)  | You: review the new catalogue layout and approve landing     |
+|        | [t036][]                 | Check live documentation against current workflows                          | docs     | active (4/7)   | You: decide the five open documentation questions (D1-D5)    |
+|        | [t068][]                 | Make a preview plan the same work as a real run                             | pipeline | backlog (0/3)  | Agent: reproduce the difference on the rapid example         |
+|        | [t001][]                 | Align workflow and processing-step names                                    | pipeline | backlog (0/1)  | Agent: list the names in use across code and documentation   |
+|        | [t029][]                 | Provide a sample dataset bundle                                             | data     | backlog (0/1)  | Agent: list the smallest set of inputs and their reuse terms |
+|        | [t028][]                 | Validate waterbody overlays on basin maps                                   | figures  | blocked (0/1)  | Time: a test basin with a waterbody inside it                |
+|        | [t026][]                 | Verify WF4 member log attribution                                           | pipeline | blocked (0/1)  | Time: a suitable run with several members at once            |
+|        | [t073][]                 | Restage the local end-to-end bundle                                         | data     | backlog (idea) |                                                              |
+|        | [t072][]                 | Test the flow change from weathergenr 2.2.2 to 3.0.0 with more realizations | pipeline | backlog (idea) |                                                              |
+|        | [t035][]                 | Evaluate extracting shared plotting code                                    | code     | backlog (idea) |                                                              |
+|        | [t034][]                 | Review scientific explanations and contributor guidance                     | docs     | backlog (idea) |                                                              |
+|        | [t032][]                 | Clarify names for generation input snapshots                                | pipeline | backlog (idea) |                                                              |
+|        | [t031][]                 | Evaluate a Julia sysimage for Wflow startup                                 | code     | backlog (idea) |                                                              |
+|        | [t030][]                 | Recheck example notebooks before publication                                | docs     | backlog (idea) |                                                              |
 
 [t070]: tasks/t070/t070-finalize-the-results-catalogue-viewer.md
-[t068]: tasks/t068/t068-make-a-preview-plan-the-same-work-as-a.md
 [t036]: tasks/t036/t036-check-live-documentation-against-current-workflows.md
+[t068]: tasks/t068/t068-make-a-preview-plan-the-same-work-as-a.md
 [t001]: tasks/t001/t001-align-workflow-and-processing-step-names.md
 [t029]: tasks/t029/t029-provide-a-sample-dataset-bundle.md
 [t028]: tasks/t028/t028-validate-waterbody-overlays-on-basin-maps.md

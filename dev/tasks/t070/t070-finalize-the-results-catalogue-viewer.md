@@ -4,9 +4,11 @@ type: todo-item
 sequence: 70
 status: backlog
 area: figures
+waiting_on: owner
+waiting_for: review the new catalogue layout and approve landing
 queue:
 created: 2026-12-08
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 > [!note] Overview

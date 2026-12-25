@@ -4,8 +4,10 @@ type: todo-item
 sequence: 36
 status: active
 area: docs
+waiting_on: owner
+waiting_for: decide the five open documentation questions (D1-D5)
 created: 2026-11-16
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 > [!note] Overview
@@ -52,7 +54,8 @@ Done when: every F and V item in the review is fixed or shown correct, D1–D5 a
 
 - 2026-12-05 rapid-example run for S4 on `cbd78f32`: all five workflows completed (exit 0), and a rerun of the unchanged command reported every workflow up to date. Landing of the resulting corrections (`75a6fde2`) passed the same two test files (18 tests).
 
-## Refs
+## References
 
+- [Documentation review](documentation-review.md): the 2026-12-04 findings this task works through
 - The v0.5.0 release (2026-11-19) carried the page-by-page rewrite of the User Guide and Technical Manual; see `CHANGELOG.md`. This task continues from that state.
 - [Documentation conventions](../../reference/dev-documentation.md) own terminology and presentation; the [validation ladder](../../reference/dev-validation.md) owns the checks for changed commands and examples.

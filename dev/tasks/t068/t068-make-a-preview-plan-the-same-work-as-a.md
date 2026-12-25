@@ -4,9 +4,11 @@ type: todo-item
 sequence: 68
 status: backlog
 area: pipeline
+waiting_on: agent
+waiting_for: reproduce the difference on the rapid example
 queue:
 created: 2026-12-05
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 > [!note] Overview

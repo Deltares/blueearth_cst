@@ -4,8 +4,10 @@ type: todo-item
 sequence: 29
 status: backlog
 area: data
+waiting_on: agent
+waiting_for: list the smallest set of inputs and their reuse terms
 created: 2026-08-19
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 > [!note] Overview

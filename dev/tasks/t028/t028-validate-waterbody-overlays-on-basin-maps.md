@@ -4,8 +4,10 @@ type: todo-item
 sequence: 28
 status: blocked
 area: figures
+waiting_on: time
+waiting_for: a test basin with a waterbody inside it
 created: 2026-08-09
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 > [!note] Overview
