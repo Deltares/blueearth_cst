@@ -344,14 +344,14 @@ _ANSI_DONE = "92"  # bright green
 
 
 #: What an up-to-date run prints in place of Snakemake's "Nothing to be done".
-_UP_TO_DATE_LINE = "Up to date"
+_UP_TO_DATE_LINE = "Up to date — no jobs scheduled"
 
 
 _ANSI_DIM = "38;5;243"  # dim grey -- the plan block's up-to-date rows
 
 
 _ANSI_OPEN_BAND = "1;36"  # bold cyan -- the band that opens a workflow
-_ANSI_CLOSE_BAND = "1;92"  # bold green -- the band that closes a successful one
+_ANSI_VERDICT = "1;92"  # bold green -- the line that closes a successful one
 
 
 # Rule name -> its ``W.NN`` number, filled by every ``rule_banner`` call at
@@ -877,19 +877,18 @@ def run_summary(
         experiment (``logs/_parts/<experiment>``), so a derived ``logs/_parts``
         would send the reader to the parent of the directory they want.
 
-    The verdict is the workflow's CLOSING BAND (:func:`workflow_band`, light
-        rule): the opening band marks where a workflow starts, this one where it
-        ends, so the boundary between two workflows in a batch cannot be missed.
+    The verdict is a plain line. Only the opening band (:func:`workflow_band`)
+        carries a rule, so a rule always means that a workflow starts.
 
         A SUCCESS is that one line, and the asymmetry is the point: on success rule
         ``all`` has just listed every target it produced, the log and the benchmark
         table among them, so a block repeating two of those paths said nothing new.
         On FAILURE rule ``all`` never ran, the merged log does not exist yet, and
-        the log-parts directory is the only record there is -- so the band is
+        the log-parts directory is the only record there is -- so the verdict is
         followed by a blank and the row that names it.
 
-        Painted only on a colour console: green (``_ANSI_CLOSE_BAND``) on success,
-        wholly red (``_ANSI_FAIL``) on failure. Both are coloured because the band
+        Painted only on a colour console: green (``_ANSI_VERDICT``) on success,
+        wholly red (``_ANSI_FAIL``) on failure. Both are coloured because the verdict
         is a boundary to find while scrolling; the words ``completed`` and
         ``FAILED`` still carry the outcome without colour.
     """
@@ -921,9 +920,9 @@ def run_summary(
     # else -- every Snakefile writes it to stderr and no log receives it --
     # so painting it here cannot leak. Asked of stderr for the same reason.
     head = _paint_body(
-        workflow_band(head, _CLOSE_BAND),
+        head,
         _console_colour(sys.stderr),
-        _ANSI_FAIL if failed else _ANSI_CLOSE_BAND,
+        _ANSI_FAIL if failed else _ANSI_VERDICT,
     )
     if not failed:
         # ONE LINE on success. The `log` and `benchmarks` rows this used to
@@ -1964,9 +1963,7 @@ class _ConsoleHandler(logging.StreamHandler):
                 )
             self._opened = True
             _HEADER_PRINTED = True
-            lines.extend(
-                ["", self._paint(_UP_TO_DATE_LINE + " — no jobs scheduled", _ANSI_DONE)]
-            )
+            lines.extend(["", self._paint(_UP_TO_DATE_LINE, _ANSI_DONE)])
             lines.extend(_drain_deferred_warnings(self._color))
             return "\n".join(lines)
         if _dry_run() and event in {
@@ -2701,32 +2698,30 @@ def title_rule(text):
     return "-" * len(text)
 
 
-#: Rule characters of the bands that open (heavy) and close (light) a workflow.
+#: Rule character of the band that opens a workflow.
 _OPEN_BAND = "━"
-_CLOSE_BAND = "─"
 
 #: Widest band: wide enough to separate workflows at a glance, narrow enough to
 #: sit inside a split pane. A narrower terminal gets a band of its own width.
 _BAND_WIDTH = 100
 
 
-def workflow_band(text, rule=_OPEN_BAND):
-    """A full-width rule carrying ``text``: where one workflow starts or ends.
+def workflow_band(text):
+    """A full-width rule carrying ``text``: where a workflow starts.
 
-    A bare title or verdict line looked like any other row in a long scroll, so
-    the switch between workflows was easy to miss. The opening band is heavy
-    and the closing band light, so the two ends read differently even without
-    colour. Sized on the terminal (``COLUMNS`` when redirected or relayed by a
+    A bare title looked like any other row in a long scroll, so the switch
+    between workflows was easy to miss. Sized on the terminal (``COLUMNS`` when redirected or relayed by a
     launcher), never below the text plus a short rule on each side.
     """
     columns = shutil.get_terminal_size(fallback=(_BAND_WIDTH, 24)).columns
     width = min(_BAND_WIDTH, columns - 1)
+    rule = _OPEN_BAND
     # A stderr that cannot encode the rule (a cp1252 pipe) gets ASCII instead
     # of a logging error -- the same probe `progress._stream_glyphs` makes.
     try:
         rule.encode(getattr(sys.stderr, "encoding", None) or "ascii")
     except (LookupError, UnicodeEncodeError):
-        rule = "=" if rule == _OPEN_BAND else "-"
+        rule = "="
     head = f"{rule * 2} {text} "
     return head + rule * max(3, width - len(head))
 
@@ -2736,6 +2731,21 @@ def up_to_date_verdict(stream):
     return "\n" + _paint_body(
         _UP_TO_DATE_LINE, _console_colour(stream), _ANSI_DONE
     ).rstrip("\n")
+
+
+def up_to_date_block(workflow, stream):
+    """A no-op workflow whose launcher starts no Snakemake process.
+
+    The console handler prints the same block for a Snakemake no-op, plus the
+    command; there is no command to show here.
+    """
+    colour = _console_colour(stream)
+    lines = ["", _paint_body(workflow_band(workflow), colour, _ANSI_OPEN_BAND)]
+    lines.extend(
+        _paint_body(line, colour, "1;36" if tier == "section" else _ANSI_BODY)
+        for line, tier in historical_forcing_lines()
+    )
+    return "\n".join([*lines, up_to_date_verdict(stream)])
 
 
 class _UpToDateVerdict(logging.Filter):

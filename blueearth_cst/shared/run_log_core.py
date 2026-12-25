@@ -1063,22 +1063,24 @@ _TEE_CONSOLE_MUTED = (
     # attributes a twenty-minute wait to a source, and a stall nobody can
     # attribute is the defect these rows exist to prevent.
     #
-    # `gcsfs extended-filesystem switch = 'false'` is the value this module
+    # `Remote-read setting: ...='false'` is the value this module
     # needs, reported once per fetch job -- one identical row per slice, and a
     # full staging run is 161 of them. The muted spelling PINS `'false'`:
     # `hns_switch_row` reports every other value at WARNING, which carries a
     # level field and so cannot match here, which is what keeps the row that
     # explains a 14x slowdown out of reach of a mute added for volume.
-    ("fetch", "gcsfs extended-filesystem switch = 'false'"),
+    ("fetch", "Remote-read setting: GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT='false'"),
+    # Phase durations, for diagnosing a slow fetch from its log part.
+    ("fetch", "Timing "),
     # `store calendar=noleap (tas)` -- a property of the store, stamped on the
     # slice as `cst_calendar`, so the console copy is the transient one.
     ("fetch", "store calendar="),
-    # `Wrote raw <key>.nc (0.07 MB, 780 steps)` -- the completion row. Under
+    # `Basin slice written → <key>.nc (0.07 MB, 780 time steps)` -- the completion row. Under
     # Snakemake the rule's DONE line already says the job finished, and under
     # `stage_cmip6.py` the tool's own entry restates the size beside the
     # elapsed time; either way this row lands next to a second statement of
     # itself. The size and step count stay in the log part.
-    ("fetch", "Wrote raw "),
+    ("fetch", "Basin slice written "),
     # WF1's model build, one row per derived LAYER or written GEOMETRY: about
     # thirty rows a build that restate the parameterization steps the build's
     # own summary row names (`model - Wflow-SBM model written ...; steps:`).
@@ -1087,6 +1089,29 @@ _TEE_CONSOLE_MUTED = (
     ("geoms", "Writing to "),
     ("wflow_base", "toml_output set to None"),
 )
+
+
+#: Rows the console states more briefly than the log part, as (pattern,
+#: replacement). A reused CMIP6 slice names its source file, usually the same
+#: name as the result, and what was relabelled or cut; the console needs only
+#: which slice it was. Done here rather than in `fetch_gcm_raw.py` because an
+#: edit to that `script:` file refetches every slice of every project.
+_TEE_CONSOLE_SHORTENED = (
+    (
+        re.compile(
+            r"^(\d\d:\d\d:\d\d - fetch - )"
+            r"(?:Basin slice taken from .*|Reusing cached basin slice) → (\S+)(\n?)$"
+        ),
+        r"\1Reused slice \2\3",
+    ),
+)
+
+
+def _shorten_console_rows(text):
+    """The console copy of ``text``, with ``_TEE_CONSOLE_SHORTENED`` applied."""
+    for pattern, replacement in _TEE_CONSOLE_SHORTENED:
+        text = pattern.sub(replacement, text)
+    return text
 
 
 def _muted_matches(message, muted):
@@ -1431,6 +1456,7 @@ class _Tee:
         if _redraw:
             shown, self._in_redraw = out, False
         shown = _shorten_console_paths(shown, self._project_root, self._tokens)
+        shown = _shorten_console_rows(shown)
         if shown and not _muted_on_console(shown):
             # The CONSOLE copy only. `out` below feeds `_pending` and the log
             # file, and the module's standing contract is that no escape code

@@ -2084,9 +2084,10 @@ def test_tee_keeps_a_local_data_source_read_on_the_console(tmp_path, capsys):
 @pytest.mark.parametrize(
     "message",
     [
-        "gcsfs extended-filesystem switch = 'false'",
+        "Remote-read setting: GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT='false'",
+        "Timing cache validation and reuse: wall=8.092s, cpu=5.875s",
         "store calendar=noleap (tas)",
-        "Wrote raw cmip6_NCC_NorESM2-MM_ssp245_r1i1p1f1.nc (0.07 MB, 1032 steps)",
+        "Basin slice written → cmip6_NCC_NorESM2-MM_ssp245_r1i1p1f1.nc (0.07 MB, 1032 time steps)",
     ],
 )
 def test_tee_mutes_the_fetch_rows_that_repeat_the_run_or_the_artifact(
@@ -2104,6 +2105,36 @@ def test_tee_mutes_the_fetch_rows_that_repeat_the_run_or_the_artifact(
         log_row(message, module="fetch")
     assert message not in capsys.readouterr().out
     assert message in log.read_text(encoding="utf-8")
+
+
+def test_the_muted_switch_row_is_the_one_the_fetch_prints():
+    """The mute is by wording, so rewording the row brings it back per slice."""
+    from blueearth_cst.projections.fetch_gcm_raw import hns_switch_row
+    from blueearth_cst.shared.run_log_core import _muted_on_console
+
+    message, _ = hns_switch_row("false")
+    assert _muted_on_console(f"13:26:56 - fetch - {message}\n")
+
+
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "Basin slice taken from a slice of {name} "
+        "(unit labels corrected for ['precip', 'temp'])",
+        "Basin slice taken from a slice of ntoum/outputs ()",
+        "Reusing cached basin slice",
+    ],
+)
+def test_tee_names_a_reused_slice_once_on_one_console_line(tmp_path, capsys, opening):
+    name = "cmip6_EC-Earth-Consortium_EC-Earth3-Veg-LR_historical_r1i1p1f1.nc"
+    row = f"{opening.format(name=name)} → {name}"
+    log = tmp_path / "rule.log"
+    with tee_to_log(log, heartbeat_interval=0):
+        log_row(row, module="fetch")
+    shown = capsys.readouterr().out.strip()
+    assert shown.endswith(f" - fetch - Reused slice {name}")
+    assert len(shown) <= 100
+    assert row in log.read_text(encoding="utf-8"), "the log part keeps the detail"
 
 
 def test_tee_keeps_the_fetch_row_that_says_which_slice_is_being_read(tmp_path, capsys):
@@ -3885,7 +3916,8 @@ def test_nothing_to_be_done_is_restated_as_an_up_to_date_verdict(monkeypatch, co
         None,
     )
     assert cs._UpToDateVerdict().filter(record) is True
-    expected = f"\033[{cs._ANSI_DONE}mUp to date\033[0m" if colour else "Up to date"
+    line = "Up to date — no jobs scheduled"
+    expected = f"\033[{cs._ANSI_DONE}m{line}\033[0m" if colour else line
     assert record.getMessage() == "\n" + expected
 
 
@@ -4449,7 +4481,7 @@ def test_a_rule_log_header_defines_every_token_its_rows_use(declare_folders, tmp
 
 
 def test_run_summary_closes_a_success_in_one_line():
-    """The closing band with the duration, and nothing else.
+    """The verdict with the duration, no rule around it, and nothing else.
 
     The `log` and `benchmarks` rows this used to carry are already among rule
     `all`'s targets, printed just above. What survives is the one fact stated
@@ -4464,9 +4496,7 @@ def test_run_summary_closes_a_success_in_one_line():
         "wf3_benchmarks.md",
         elapsed_seconds=176,
     )
-    assert out.splitlines() == [
-        cs.workflow_band("wf3 run_stress_test completed in 0:02:56", cs._CLOSE_BAND)
-    ]
+    assert out.splitlines() == ["wf3 run_stress_test completed in 0:02:56"]
 
 
 def test_warning_tally_counts_across_processes(tmp_path, monkeypatch):
@@ -4557,16 +4587,14 @@ def test_run_summary_verdict_carries_the_warning_count(tmp_path, monkeypatch):
     out = cs.run_summary(
         "wf1", "p", "l.log", "b.md", elapsed_seconds=436, warnings=su.warning_count()
     )
-    assert out.splitlines()[0] == cs.workflow_band(
-        "wf1 completed in 0:07:16  |  1 warning", cs._CLOSE_BAND
-    )
+    assert out.splitlines()[0] == "wf1 completed in 0:07:16  |  1 warning"
     su.note_warning("plot")
     out = cs.run_summary(
         "wf1", "p", "l.log", "b.md", elapsed_seconds=436, warnings=su.warning_count()
     )
-    assert out.splitlines()[0].startswith(
-        "── wf1 completed in 0:07:16  |  2 warnings "
-    ), out
+    assert out.splitlines()[0].startswith("wf1 completed in 0:07:16  |  2 warnings"), (
+        out
+    )
     # Naming the modules says where in the log to look.
     out = cs.run_summary(
         "wf1",
@@ -4578,7 +4606,7 @@ def test_run_summary_verdict_carries_the_warning_count(tmp_path, monkeypatch):
         warning_modules=su.warning_modules(),
     )
     assert out.splitlines()[0].startswith(
-        "── wf1 completed in 0:07:16  |  2 warnings (heartbeat, plot) "
+        "wf1 completed in 0:07:16  |  2 warnings (heartbeat, plot)"
     ), out
 
 
@@ -4591,9 +4619,7 @@ def test_run_summary_says_nothing_when_a_run_printed_no_warning(tmp_path, monkey
     out = cs.run_summary(
         "wf1", "p", "l.log", "b.md", elapsed_seconds=436, warnings=su.warning_count()
     )
-    assert out.splitlines() == [
-        cs.workflow_band("wf1 completed in 0:07:16", cs._CLOSE_BAND)
-    ]
+    assert out.splitlines() == ["wf1 completed in 0:07:16"]
 
 
 def test_run_summary_ignores_a_tally_it_was_not_handed(tmp_path, monkeypatch):
@@ -4607,9 +4633,7 @@ def test_run_summary_ignores_a_tally_it_was_not_handed(tmp_path, monkeypatch):
     monkeypatch.setenv(su._WARNING_TALLY_ENV, str(tmp_path / "t"))
     su.note_warning("someone else's run")
     out = cs.run_summary("wf1", "p", "l.log", "b.md", elapsed_seconds=436)
-    assert out.splitlines() == [
-        cs.workflow_band("wf1 completed in 0:07:16", cs._CLOSE_BAND)
-    ]
+    assert out.splitlines() == ["wf1 completed in 0:07:16"]
 
 
 def test_run_summary_failure_verdict_carries_it_too(tmp_path, monkeypatch):
@@ -4625,9 +4649,7 @@ def test_run_summary_failure_verdict_carries_it_too(tmp_path, monkeypatch):
         elapsed_seconds=249,
         warnings=su.warning_count(),
     )
-    assert out.splitlines()[0] == cs.workflow_band(
-        "wf1 FAILED in 0:04:09  |  1 warning", cs._CLOSE_BAND
-    )
+    assert out.splitlines()[0] == "wf1 FAILED in 0:04:09  |  1 warning"
 
 
 def test_run_summary_paints_the_closing_band_by_outcome(monkeypatch):
@@ -4639,13 +4661,9 @@ def test_run_summary_paints_the_closing_band_by_outcome(monkeypatch):
     monkeypatch.setattr(sys, "stderr", _FakeTTY())
     failed = cs.run_summary("wf3", "p", "l.log", "b.md", failed=True)
     ok = cs.run_summary("wf3", "p", "l.log", "b.md")
-    assert failed.splitlines()[0] == su._ansi(
-        cs.workflow_band("wf3 FAILED", cs._CLOSE_BAND), su._ANSI_FAIL
-    )
+    assert failed.splitlines()[0] == su._ansi("wf3 FAILED", su._ANSI_FAIL)
     assert su._ANSI_FAIL not in ok
-    assert ok.splitlines()[0] == su._ansi(
-        cs.workflow_band("wf3 completed", cs._CLOSE_BAND), cs._ANSI_CLOSE_BAND
-    )
+    assert ok.splitlines()[0] == su._ansi("wf3 completed", cs._ANSI_VERDICT)
 
 
 def test_run_summary_verdict_is_plain_when_stderr_is_not_a_console(monkeypatch):
@@ -4694,7 +4712,7 @@ def test_run_summary_failure_keeps_the_block_a_success_no_longer_needs():
         log_parts_dir="test_case/test_rapid/logs/_parts/experiment_rapid",
     )
     assert out.splitlines() == [
-        cs.workflow_band("wf3 run_stress_test FAILED", cs._CLOSE_BAND),
+        "wf3 run_stress_test FAILED",
         "",
         "log parts  test_case/test_rapid/logs/_parts/experiment_rapid/",
         "",

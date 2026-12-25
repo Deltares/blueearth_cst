@@ -124,7 +124,12 @@ def test_success_and_ready_reuse_index_the_selected_collection(
     # already states realizations, perturbations and scenario series.
     assert "Scenario request" not in console
     if ready:
-        assert captured.err == "\nUp to date\n"
+        # The launcher starts no Snakemake process here, so it opens the
+        # workflow's block itself.
+        blank, band, gap, verdict = captured.err.splitlines()
+        assert (blank, gap) == ("", "")
+        assert " wf3 generate_scenarios " in band and band.startswith(("━━", "=="))
+        assert verdict == "Up to date — no jobs scheduled"
         assert "Reusing scenario collection" not in console
         assert plan["collection_id"] not in console
         assert "_engine" not in console

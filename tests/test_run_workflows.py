@@ -1737,7 +1737,7 @@ def test_console_unicode_is_limited_to_selected_sequence_arrow(
     flags["analyze_projections"] = "false"
     _, out, _ = _run_and_capture(tmp_path, capsys, flags)
     out.encode("utf-8")
-    # The light rule is the closing band's, with an ASCII fallback (`_rule`).
+    # The batch summary's light rule, with an ASCII fallback (`_rule`).
     assert set(out) - set(map(chr, range(128))) == {"↓", "·", "─"}
 
 
