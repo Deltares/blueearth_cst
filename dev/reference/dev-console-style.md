@@ -10,8 +10,8 @@ Rule implementations retain their compact `log_row` output. Vendored `dev/script
 ## Workflow blocks
 
 Each workflow opens with a heavy full-width band carrying its identity (`━━ wf1 build_model ━━…`, bold
-cyan) and closes with a light band carrying its verdict (`── wf1 build_model completed in 0:03:02  |
-5 warnings ──…`, green, or red on failure), so workflow boundaries stand out in a batch. Bands span the
+cyan) and closes with a plain verdict line (`wf1 build_model completed in 0:03:02  |  5 warnings`, green, or
+red on failure). Only the opening carries a band, so a band always marks the start of a workflow. Bands span the
 terminal up to 100 columns. The opening order is the band, **Snakemake command**, applicable **Historical forcing settings** and
 **Input checks**, **Work plan**, **Run settings**, **Paths**, then the labelled **Execution log**
 boundary, which the first job row follows directly. Section headings are cyan; scheduled plan rows are
@@ -66,7 +66,7 @@ outermost launch also ends the declaration. The batch opening lists the complete
 A dry run prominently states **DRY RUN — no jobs will execute** before its plan and ends the header with
 **Planning complete**. It emits no live RUN rows or Execution log boundary. Scheduling a fetch during a dry
 run does not prove remote availability. A no-op prints only the workflow's opening band, the actual command
-and **Up to date — no jobs scheduled**, with forcing settings when this is the batch's first forcing consumer and any independently relevant warnings.
+and **Up to date — no jobs scheduled**, with forcing settings when this is the batch's first forcing consumer and any independently relevant warnings. WF3 reusing an existing scenario set starts no Snakemake process, so its launcher prints the same block without a command.
 
 The batch runner opens with the same flat sections: **Run settings** (project, cores per workflow, basin,
 experiment when known, toolbox), **Paths** (`config`, `<project>`, `repository`), **Datasets**, **Warnings**, and **Workflow sequence**. The experiment row shows the planned name and action from a read-only selection. The runner checks the selection at the first workflow that needs it and reports it there if the opening could not show it or the selection changed. **Datasets** lists the configured climate and basin sources and all declared overlay sources, with each source shown once against its effective local catalog. **Warnings** appears when a batch writes inside the toolbox source tree outside the fixture directory. The batch reports this once in its opening. Standalone workflows report it during their own startup.

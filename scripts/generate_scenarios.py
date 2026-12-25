@@ -23,8 +23,7 @@ from blueearth_cst.experiment.generation_publication import initialize_generatio
 from blueearth_cst.shared import execution_outputs, invocation_history, layout_stamp
 from blueearth_cst.shared.config_composition import compose_config
 from blueearth_cst.shared.console_style import (
-    historical_forcing_lines,
-    up_to_date_verdict,
+    up_to_date_block,
     workflow_band,
 )
 from blueearth_cst.shared.output_capture import captured_output
@@ -275,10 +274,11 @@ def run_owned(
                 }
                 history["configuration"]["archive_state"] = "retained_creator"
                 invocation_history.update(history_path, history)
-            forcing = historical_forcing_lines()
-            if forcing:
-                print("\n".join(line for line, _ in forcing), file=sys.stderr)
-            print(up_to_date_verdict(sys.stderr), file=sys.stderr, flush=True)
+            print(
+                up_to_date_block("wf3 generate_scenarios", sys.stderr),
+                file=sys.stderr,
+                flush=True,
+            )
             return 0
     lookup_path = (
         Path(settings["request_path"]).parent

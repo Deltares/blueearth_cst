@@ -404,7 +404,7 @@ def build_command(
 # alone does not establish the encoding of child output.
 
 _RULE_WIDTH = 80
-# The light rule every workflow's closing band uses, not a heavier `=` of its own.
+# A light rule for the batch summary; the heavy one opens a workflow.
 _RULE = "─" * _RULE_WIDTH
 
 

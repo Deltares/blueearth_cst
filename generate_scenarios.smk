@@ -350,7 +350,7 @@ if V2_MODE and V2_PLAN["decision"] == "create":
             generate_roots(root_rows, source_inputs, log_path=Path(log[0]))
 
     rule perturb_climate_realizations:
-        message: PERTURB_CLIMATE_REALIZATIONS.banner(context="run {wildcards.run_id}")
+        message: PERTURB_CLIMATE_REALIZATIONS.banner(context="{wildcards.run_id}")
         input:
             receipt=_v2_receipt.as_posix(),
             ancestor=_v2_ancestor,

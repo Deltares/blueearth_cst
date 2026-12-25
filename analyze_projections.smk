@@ -119,9 +119,8 @@ CONFIG_REFERENCES = [
 EFFECTIVE_CONFIG_DIGEST = CAPTURE_DIGESTS[0] if CAPTURE_DIGESTS else effective_config_digest(
     config, ADVANCED_SETTINGS, CONFIG_PROJECTION
 )
-# Threaded through rule 2.01's params: so the record re-fires when the
-# checkout, the lock files, or a referenced catalog's bytes move -- not only
-# when the config is edited.
+# For the run journal. Never a rule param: it covers the toolbox commit, so it
+# would rerun the rule on every commit.
 CONFIGURATION_INPUTS_DIGEST = CAPTURE_DIGESTS[1] if CAPTURE_DIGESTS else configuration_inputs_digest(
     EFFECTIVE_CONFIG_DIGEST,
     toolbox_identity(),
@@ -1185,12 +1184,17 @@ rule derive_change_factors:
         stats = stats,
         stage_b_hash = STAGE_B_HASH,
         effective_config_sha256 = EFFECTIVE_CONFIG_DIGEST,
-        # WF2 needs no new sidecar file: _engine/provenance.json already
-        # carries the narrow digest, so it gains the WIDE one beside it. That
-        # is the field the staleness test uses -- the narrow one cannot see a
-        # toolbox move or an in-place catalog edit. Verified not to be in
-        # dev/baseline/manifest.json, so this does not touch the baseline.
-        configuration_inputs_sha256 = CONFIGURATION_INPUTS_DIGEST,
+        # provenance.json also records the WIDE digest, which covers the toolbox
+        # commit. The script reads that one from the captured archive: as a
+        # param it would rerun this rule on every commit. The refresh digest
+        # keeps the rest of it a trigger, as in 1.16 write_run_metadata.
+        config_path = config_path,
+        refresh_digest = configuration_inputs_digest(
+            EFFECTIVE_CONFIG_DIGEST,
+            {},
+            CAPTURE_RECORD["environment"] if CAPTURE_RECORD else environment_file_hashes(),
+            CAPTURE_RECORD["referenced_inputs"] if CAPTURE_RECORD else referenced_inputs_for_digest(CONFIG_REFERENCES),
+        ),
         min_reference = MIN_REFERENCE,
         max_flagged_months = MAX_FLAGGED_MONTHS,
         variable_spec = {k: list(v) for k, v in VARIABLE_SPEC.items()},
