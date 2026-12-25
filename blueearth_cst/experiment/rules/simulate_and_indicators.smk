@@ -362,9 +362,6 @@ if not _simulation_complete:
         # calls the other workflows used. Deferred rather than printed
         # because this is parse time -- `defer_warning` says why.
         defer_warning(sizing.warning, module='batching')
-    _batch_native_inputs = {
-        run: [f"{work_dir}/wflow_runs/{member}.csv" for member in members]
-        for members in split_evenly(RUN_IDS, sizing.batch_size) for run in members}
     for batch, members in enumerate(split_evenly(RUN_IDS, sizing.batch_size)):
         # 4.05  run_wflow_simulations_batch_<b> — one bounded batch of retained runs
         rule:
@@ -405,28 +402,35 @@ if not _simulation_complete:
                      str(log[0]), "--", *shlex.split(params.julia),
                      str(REPOSITORY / "blueearth_cst/experiment/run_wflow_batch.jl")])
 
+    # 4.05b  convert_wflow_responses — one job for every run: a conversion takes a
+    # fraction of a second, a job of its own several. Its inputs do not depend on
+    # the batch split, which may change between attempts. The native CSVs are
+    # temp(), so they stay until every run has converted and a failure here
+    # never costs a simulation.
     rule convert_wflow_responses:
-        message: CONVERT_WFLOW_RESPONSES.banner(context="{wildcards.run_id}")
+        message: CONVERT_WFLOW_RESPONSES.banner(context=plural(len(RUN_IDS), "scenario run"))
         input:
             simulation=_frozen_simulation,
-            csv=f"{work_dir}/wflow_runs/{{run_id}}.csv",
-            # Keep the complete batch until every member converts. A failed
-            # sibling must not make a partially retired batch look incomplete.
-            batch_csvs=lambda wc: _batch_native_inputs[wc.run_id],
-            toml=f"{work_dir}/run_settings/{{run_id}}.toml",
-            temporal=f"{work_dir}/run_settings/{{run_id}}.temporal.json",
+            csvs=[f"{work_dir}/wflow_runs/{run}.csv" for run in RUN_IDS],
+            tomls=[f"{work_dir}/run_settings/{run}.toml" for run in RUN_IDS],
+            temporal=[f"{work_dir}/run_settings/{run}.temporal.json" for run in RUN_IDS],
         output:
-            # The record describes simulations/<run>/ and mirrors its path in _engine/ (R10).
-            record=f"{work_dir}/simulations/{{run_id}}/response_tables.json",
+            # Each record describes simulations/<run>/ and mirrors its path in _engine/ (R10).
+            records=[f"{work_dir}/simulations/{run}/response_tables.json" for run in RUN_IDS],
         run:
             from blueearth_cst.shared.response_tables import publish_response_tables
             from blueearth_cst.experiment.wflow_response_reader import NativeRunArtifacts
             request = read_simulation_intent_v2(exp_dir)["documents"]["response_request"]
-            publish_response_tables(
-                NativeRunArtifacts(Path(input.csv), Path(input.toml), Path(input.temporal)),
-                Path(sims_dir) / wildcards.run_id,
-                variables=tuple(item["variable"] for item in request["variables"]),
-                decimal_places=request["decimal_places"], record_path=Path(output.record))
+            variables = tuple(item["variable"] for item in request["variables"])
+            for run_id, csv, toml, temporal, record in zip(
+                    RUN_IDS, input.csvs, input.tomls, input.temporal, output.records, strict=True):
+                try:
+                    publish_response_tables(
+                        NativeRunArtifacts(Path(csv), Path(toml), Path(temporal)),
+                        Path(sims_dir) / run_id, variables=variables,
+                        decimal_places=request["decimal_places"], record_path=Path(record))
+                except Exception as error:
+                    raise RuntimeError(f"response conversion failed for {run_id}: {error}") from error
 
     # 4.06  publish_wflow_outputs
     rule publish_wflow_outputs:

@@ -91,32 +91,42 @@ def test_native_temp_survives_failed_conversion_and_retires_after_verified_table
     from blueearth_cst.shared.response_tables import open_table_responses
     from tests._v2_experiment import NATIVE_CSV, NATIVE_TOML, TEMPORAL
 
-    # The same temp(update(...)) boundary as the live batch rule, with real
-    # conversion rather than a stubbed retained-response writer.
+    # The live shape: temp(update(...)) native outputs from separate jobs, and one
+    # job converting every run. Real conversion, not a stubbed writer.
     snakefile = """
 from pathlib import Path
 import shutil
 from blueearth_cst.shared.response_tables import publish_response_tables
 from blueearth_cst.experiment.wflow_response_reader import NativeRunArtifacts
+RUNS = ["run_1", "run_2"]
+RECORDS = [f"output/{run}/_engine/response_tables.json" for run in RUNS]
 rule all:
-    input: "output/run_1/_engine/response_tables.json"
+    input: RECORDS
 rule native:
     input: "seed.csv"
-    output: temp(update("output/run_1.csv"))
+    output: temp(update("output/{run}.csv"))
+    wildcard_constraints: run="run_[0-9]+"
     run:
         shutil.copyfile(input[0], output[0])
+        with open("native_calls.txt", "a") as calls:
+            calls.write(wildcards.run + "\\n")
 rule convert:
     input:
-        csv="output/run_1.csv", toml="run.toml", temporal="temporal.json"
-    output: "output/run_1/_engine/response_tables.json"
+        csvs=[f"output/{run}.csv" for run in RUNS],
+        tomls=[f"{run}.toml" for run in RUNS],
+        temporal="temporal.json",
+    output: RECORDS
     run:
-        publish_response_tables(
-            NativeRunArtifacts(Path(input.csv), Path(input.toml), Path(input.temporal)),
-            Path("output/run_1"), variables=("gwr",), decimal_places=5)
+        for run, csv, toml in zip(RUNS, input.csvs, input.tomls):
+            publish_response_tables(
+                NativeRunArtifacts(Path(csv), Path(toml), Path(input.temporal)),
+                Path("output") / run, variables=("gwr",), decimal_places=5)
 """
     (tmp_path / "Snakefile").write_text(textwrap.dedent(snakefile), encoding="utf-8")
     (tmp_path / "seed.csv").write_text(NATIVE_CSV, encoding="utf-8")
-    toml = tmp_path / "run.toml"
+    (tmp_path / "run_1.toml").write_text(NATIVE_TOML, encoding="utf-8")
+    # The second run fails after the first has already converted.
+    toml = tmp_path / "run_2.toml"
     toml.write_text(
         NATIVE_TOML.replace(
             "soil_water_saturated_zone_top__net_recharge_volume_flux", "wrong_parameter"
@@ -124,18 +134,25 @@ rule convert:
         encoding="utf-8",
     )
     (tmp_path / "temporal.json").write_bytes(canonical_json_bytes(TEMPORAL))
+    natives = [tmp_path / f"output/run_{i}.csv" for i in (1, 2)]
+    records = [
+        tmp_path / f"output/run_{i}/_engine/response_tables.json" for i in (1, 2)
+    ]
     failed = _snakemake(tmp_path)
     assert failed.returncode != 0, failed.stdout + failed.stderr
-    raw = tmp_path / "output/run_1.csv"
-    assert raw.read_text(encoding="utf-8") == NATIVE_CSV
-    record = tmp_path / "output/run_1/_engine/response_tables.json"
-    assert not record.exists()
+    assert [raw.read_text(encoding="utf-8") for raw in natives] == [NATIVE_CSV] * 2
+    assert not any(record.exists() for record in records)
+
     toml.write_text(NATIVE_TOML, encoding="utf-8")
     succeeded = _snakemake(tmp_path)
     assert succeeded.returncode == 0, succeeded.stdout + succeeded.stderr
-    assert not raw.exists()
-    responses = open_table_responses("run_1", record, ResponseRequest(("gwr",)))
-    assert responses[0].values.tolist() == [3.0, 6.0]
+    # The retry converted both runs without simulating either again.
+    calls = (tmp_path / "native_calls.txt").read_text().split()
+    assert sorted(calls) == ["run_1", "run_2"]
+    assert not any(raw.exists() for raw in natives)
+    for run, record in zip(("run_1", "run_2"), records, strict=True):
+        responses = open_table_responses(run, record, ResponseRequest(("gwr",)))
+        assert responses[0].values.tolist() == [3.0, 6.0]
 
 
 @pytest.mark.workflow_contract

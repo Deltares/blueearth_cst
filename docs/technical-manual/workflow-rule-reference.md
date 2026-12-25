@@ -121,7 +121,7 @@ See [hydrological simulation and indicators](workflow-simulate-system.md) for in
 | `snapshot_simulation_inputs` | Checkpoint: save selected scenarios and model settings |
 | `downscale_scenario_series` | Prepare forcing per run |
 | `run_wflow_simulations_batch_<batch>` | Run Wflow for groups of weather scenarios |
-| `convert_wflow_responses` | Save rounded response tables for each run |
+| `convert_wflow_responses` | Save rounded response tables for all runs |
 | `publish_wflow_outputs` | Save and check the simulated variables |
 | `prepare_indicator_plan` | Checkpoint: check inputs for indicator calculations |
 | `derive_system_indicators` | Calculate indicators and record data availability |
