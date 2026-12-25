@@ -9,6 +9,8 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Keep WF2 change factors when only the toolbox commit changed. The rule previously recomputed them after every commit. It runs once more in existing projects.
+
 - Convert the Wflow time series of all WF4 runs in one job instead of one job per run, which shortens the step and the console output. Saved tables are unchanged; the temporary Wflow CSVs stay until every run has converted.
 
 - Add three WF3 figures comparing the unperturbed weather with the perturbed levels, precipitation levels in panel a) and temperature levels in panel b): seasonal cycle, annual series, and return levels of the wettest and hottest day of the year. New scenario sets get them in `weathergenr/plots/`; `scripts/plot_stochastic_scenarios.py` draws them for existing sets. No scenarios rerun.

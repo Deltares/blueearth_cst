@@ -219,7 +219,7 @@ def test_no_complete_year_is_unavailable_but_invalid_start_month_is_hard():
 
 @pytest.mark.parametrize("include_usable", [False, True])
 def test_stage_b_writes_auditable_products_with_unavailable_horizons(
-    tmp_path, include_usable, capsys
+    tmp_path, include_usable, capsys, monkeypatch
 ):
     """Execute the actual Snakemake script using checked local series and geometry."""
     region_path = tmp_path / "region.geojson"
@@ -340,8 +340,16 @@ def test_stage_b_writes_auditable_products_with_unavailable_horizons(
             min_reference={"precip": 0.1},
             catalog_crawled_on="2026-10-13",
             effective_config_sha256="synthetic",
+            config_path="project.yml",
             max_flagged_months=2,
         ),
+    )
+    # The wide digest comes from the captured archive, not from a rule param.
+    monkeypatch.setattr(
+        "blueearth_cst.shared.workflow_archive_launch.require_capture",
+        lambda workflow, config_path, *, dry_run: {
+            "configuration_projection": {"configuration_inputs_sha256": "archived"}
+        },
     )
     runpy.run_path(derive_module.__file__, init_globals={"snakemake": sm})
     console = capsys.readouterr().out
@@ -370,6 +378,7 @@ def test_stage_b_writes_auditable_products_with_unavailable_horizons(
         assert composition["Usable"]["status"] == "resolved"
         assert composition["UsableHigher"]["status"] == "resolved"
     document = json.loads(Path(output.provenance_json).read_text(encoding="utf-8"))
+    assert document["configuration_inputs_sha256"] == "archived"
     assert document["composition"]["usable"] == 2 * int(include_usable)
     assert (
         document["composition"]["unresolved_by_status"]["source_quality_excluded"] == 1
@@ -583,3 +592,19 @@ def test_a_skip_row_stays_empty_in_the_projected_csv(tmp_path):
     assert skip["status"] == "scenario_not_published"
     for column in ("series_key", "reference_series_key", "tier", "n_reference_years"):
         assert skip[column] == ""
+
+
+def test_the_toolbox_commit_is_not_a_rerun_trigger():
+    """A commit that leaves WF2 alone must not recompute the change factors.
+
+    The wide configuration digest covers the toolbox commit, and Snakemake
+    reruns a rule whose params changed.
+    """
+    source = (Path(__file__).parents[1] / "analyze_projections.smk").read_text(
+        encoding="utf-8"
+    )
+    rule = source.split("\nrule derive_change_factors:", 1)[1].split("\nrule ", 1)[0]
+    params = rule.split("    params:", 1)[1].split("    log:", 1)[0]
+    assert "refresh_digest" in params
+    assert "CONFIGURATION_INPUTS_DIGEST" not in params
+    assert "toolbox_identity" not in params

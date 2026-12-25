@@ -540,7 +540,14 @@ def write_composition(path, rows):
 
 
 if "snakemake" in globals():
+    from blueearth_cst.shared.workflow_archive_launch import require_capture
+
     sm = globals()["snakemake"]
+    # The run's archived configuration record, for the provenance digest that
+    # covers the toolbox commit. A param would rerun this rule on every commit.
+    capture = require_capture(
+        "analyze_projections", sm.params.config_path, dry_run=False
+    )
 
     with tee_to_log(sm.log[0]):
         clim_project_dir = sm.params.clim_project_dir
@@ -803,9 +810,9 @@ if "snakemake" in globals():
                 "",
             ),
             effective_config_sha256=sm.params.effective_config_sha256,
-            configuration_inputs_sha256=getattr(
-                sm.params, "configuration_inputs_sha256", None
-            ),
+            configuration_inputs_sha256=capture["configuration_projection"][
+                "configuration_inputs_sha256"
+            ],
             region_fingerprint=region_fp,
             horizons={k: " / ".join(_to_str_tuple(v)) for k, v in horizons.items()},
             weighting_scheme=next(
