@@ -5,6 +5,7 @@ The single maintained project starter is [example-basin](example-basin/README.md
 Its YAML comments explain each setting, expected input and optional choices.
 
 - `example-basin/`: project file, five workflow files, case data and notes, used by `scripts/create_case.py`.
+- `case-instructions.md.tmpl`: quick-reference `INSTRUCTIONS.md` that `scripts/create_case.py` writes into each trial.
 - `indicator_set.template.yml`: optional named selection of registered indicators.
 - `example-basin/data/output_locations.csv`: example outlet to replace.
 - `example-basin/data/observed_daily_discharge_template.csv`: header only, not a usable observed series.

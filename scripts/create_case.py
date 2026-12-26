@@ -355,19 +355,23 @@ def _inventory(previous: bytes | None, slug: str, trial: str, purpose: str) -> b
     return text.encode("utf-8")
 
 
-def _instructions(slug: str, trial: str, destination: Path) -> bytes:
-    """Render the trial's quick reference: commands and generic file roles."""
+def _instructions(
+    slug: str, trial: str, destination: Path, workflow_files: dict[str, str]
+) -> bytes:
+    """Render the trial's quick reference: run commands, settings files, inputs and results."""
     template = Template(_INSTRUCTIONS_TEMPLATE.read_text(encoding="utf-8"))
-    workflow_files = "\n".join(
-        f"| `project_config_{name}.yml` | {code} {label.lower()} settings |"
-        for name, (code, label) in _WORKFLOW_LABELS.items()
+    workflow_rows = "\n".join(
+        f"| {code} | `{name}` | [{path}]({path}) |"
+        for name, (code, _) in _WORKFLOW_LABELS.items()
+        # A workflow without its own file is set in the project file.
+        for path in [workflow_files.get(name, "project_config.yml")]
     )
     return template.substitute(
         slug=slug,
         trial=trial,
         toolbox_root=TOOLBOX_ROOT.as_posix(),
-        config_path=(destination / "project_config.yml").as_posix(),
-        workflow_files=workflow_files,
+        trial_path=destination.as_posix(),
+        workflow_rows=workflow_rows,
     ).encode("utf-8")
 
 
@@ -658,7 +662,14 @@ def _prepare(
         "- Limitations:\n- Evidence (relative paths):\n"
     ).encode("utf-8")
     files[Path(args.trial) / "INSTRUCTIONS.md"] = _instructions(
-        args.case_slug, args.trial, destination
+        args.case_slug,
+        args.trial,
+        destination,
+        {
+            workflow: relative.relative_to(args.trial).as_posix()
+            for relative, _, workflow in documents.values()
+            if workflow
+        },
     )
     for name in ("README.md", ".gitignore"):
         path = _no_links(case / name, root)
