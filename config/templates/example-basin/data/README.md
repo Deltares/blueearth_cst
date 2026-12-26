@@ -20,6 +20,6 @@ toolbox's `docs/technical-manual/rain-gauge-comparison.md` for the full contract
 4. For each sidecar, record source, preparation/retrieval date, transformations and whether values are
    measured, derived or synthetic. Label synthetic examples and replace them before scientific interpretation.
 
-The scaffolded case's `INSTRUCTIONS.md` links the version-identifiable local toolbox documentation.
+The scaffolded case's `notes.md` records the toolbox revision; use that checkout's documentation.
 For a manual copy, record the toolbox revision and use that checkout's guide, not repository-relative
 links inherited from the original starter location.

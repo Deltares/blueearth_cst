@@ -9,6 +9,8 @@ Milestone detail lives in `dev/roadmap.md` and `dev/records/milestones/`.
 
 ## [Unreleased]
 
+- Restructure the `INSTRUCTIONS.md` of new case trials as a short quick reference: run commands, one command per workflow with links to its settings file, inputs and result folders. Existing cases are unchanged.
+
 - Keep WF2 change factors when only the toolbox commit changed. The rule previously recomputed them after every commit. It runs once more in existing projects.
 
 - Show the WF3 heading and **Up to date — no jobs scheduled** when the scenario set already exists. The console rule lines now mark only the start of a workflow; the completed and failed lines are plain. Reused CMIP6 slices take one short console row each; their source, corrections and timings stay in the rule logs.

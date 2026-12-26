@@ -1,62 +1,60 @@
 # $slug / $trial: quick reference
 
-Run from the toolbox root (`$toolbox_root` at creation).
+Run from the toolbox folder (`$toolbox_root`).
 
-## Set the config path
+## Set paths
 
 ```powershell
-$$config = "$config_path"
+$$config = "$trial_path/project_config.yml"
+$$outputs = "$trial_path/outputs"
 ```
 
-## Preview the enabled workflows
+## Run
 
 ```powershell
+# Preview
 pixi run python scripts/run_workflows.py --config $$config --cores 3 -- --dry-run
-```
 
-## Run the enabled workflows
-
-```powershell
+# Run all enabled workflows
 pixi run python scripts/run_workflows.py --config $$config --cores 3
+
+# Start a new experiment
+pixi run python scripts/run_workflows.py --config $$config --cores 3 --new-experiment
+
+# Resume an interrupted run
+pixi run python scripts/run_workflows.py --config $$config --cores 3 -- --rerun-incomplete
+
+# Remove a stale lock (only when nothing is running)
+pixi run python scripts/run_workflows.py --config $$config --cores 3 -- --unlock
 ```
 
-## Start a new simulation experiment
+## Run one workflow
 
 ```powershell
-pixi run python scripts/run_workflows.py --config $$config --cores 3 --new-experiment --note "<reason>"
+pixi run python scripts/run_workflow.py <workflow> --config $$config --project-dir $$outputs --cores 3
 ```
 
-## Preview system simulation (WF4) alone
+| | `<workflow>` | Settings |
+|---|---|---|
+$workflow_rows
 
-```powershell
-pixi run python scripts/simulate_system.py --config $$config --cores 3 --dry-run
-```
+Shared settings and workflow on/off switches: [project_config.yml](project_config.yml)
 
-## List runner options
+## Inputs
 
-```powershell
-pixi run python scripts/run_workflows.py --help
-```
-
-## List simulation options
-
-```powershell
-pixi run python scripts/simulate_system.py --help
-```
-
-## Create a new trial from this one
-
-```powershell
-pixi run create-case $slug --cases-root <cases-root> --trial <name> --from-trial $trial --purpose "<purpose>"
-```
-
-## Files
-
-| File | Role |
+| Path | Content |
 |---|---|
-| `project_config.yml` | Project settings: data, basin, climate, enabled workflows |
-$workflow_files
-| `notes.md` | Trial purpose and run notes |
-| `outputs/` | Results; each run reports a `summary.md` |
+| [../data/](../data/) | Output locations and other input files |
+| `project.catalog` in [project_config.yml](project_config.yml) | Data catalog |
 
-Docs (toolbox): `docs/guide/running.md`, `outputs.md`, `new-case.md`, `troubleshooting.md`.
+## Results
+
+| Path | Content |
+|---|---|
+| `outputs/data/climate/analysis/` | Historical climate plots and tables (WF0) |
+| `outputs/models/hydrology/wflow/` | Wflow model and historical runs (WF1) |
+| `outputs/data/climate/projections/cmip6/` | CMIP6 change factors and plots (WF2) |
+| `outputs/scenarios/` | Scenario sets (WF3) |
+| `outputs/experiments/<name>/results/indicator_sets/` | Indicator tables (WF4) |
+| `outputs/logs/<run>/summary.md` | Run summary |
+| [notes.md](notes.md) | Trial purpose and run notes |

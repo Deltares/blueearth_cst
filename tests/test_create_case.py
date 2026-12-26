@@ -1,5 +1,6 @@
 """Named trial creation, preservation, portability and failure contracts."""
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -80,12 +81,12 @@ def test_instructions_render_from_template(cases):
     text = (trial / "INSTRUCTIONS.md").read_text(encoding="utf-8")
     assert text.startswith("# new-basin / default: quick reference")
     assert f'$config = "{(trial / "project_config.yml").as_posix()}"' in text
-    assert "--from-trial default" in text
-    assert (
-        "| `project_config_simulate_system.yml` | WF4 system simulation settings |"
-        in text
-    )
-    assert "$slug" not in text and "$workflow_files" not in text
+    assert f'$outputs = "{(trial / "outputs").as_posix()}"' in text
+    links = re.findall(r"\]\(([^)]+)\)", text)
+    assert "project_config_simulate_system.yml" in links
+    assert all((trial / link).exists() for link in links)
+    # Only the two PowerShell variables may keep a dollar sign.
+    assert set(re.findall(r"\$\w+", text)) == {"$config", "$outputs"}
 
 
 @pytest.mark.parametrize("mode", ["new", "starter", "copy"])
@@ -140,6 +141,10 @@ def test_copy_preserves_science_and_required_sidecars(cases, monkeypatch, tmp_pa
     )
     assert "User-authored finding." in readme.read_text()
     assert "Complete: old result" not in (case / "v2/notes.md").read_text()
+    assert (
+        "| WF1 | `build_model` | [custom/model.yml](custom/model.yml) |"
+        in (case / "v2/INSTRUCTIONS.md").read_text()
+    )
     assert not (case / "v2/outputs").exists()
     copied = load_composed_config(case / "v2/project_config.yml", "build_model")
     assert copied["workflows"]["build_model"]["enabled"] is True
