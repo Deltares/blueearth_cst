@@ -39,7 +39,7 @@ INFO_ROW = re.compile(r"^\d\d:\d\d:\d\d - weathergen - (?P<message>.*)$")
 #: `Setting LC_CTYPE failed` / `During startup - Warning message:` -- so the
 #: cases below count rows, not lines. Filtering on blankness alone would make
 #: every `len(rows) == n` assertion fail on one CI leg only, which is exactly
-#: the class AGENTS.md records as ten days of red ubuntu behind a green local
+#: the class that once left ubuntu red for ten days behind a green local
 #: suite. A genuinely malformed row is still caught: it fails the unpack or the
 #: `fullmatch`, rather than being silently tolerated.
 ROW = re.compile(r"^\d\d:\d\d:\d\d - ")

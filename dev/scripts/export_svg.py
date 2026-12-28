@@ -30,7 +30,7 @@ Usage (from the repo root, inside pixi)::
     python dev/scripts/export_svg.py page.html -i 1 --theme dark --scale 3
 
 Not part of a run: this is an authoring helper
-(see AGENTS.md, "Three homes for executables").
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 from __future__ import annotations

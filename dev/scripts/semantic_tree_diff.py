@@ -75,8 +75,7 @@ For a CURRENT tree this is not the entry point -- use
 PRE-migration paths only, both milestones are sealed, and no pre-migration tree
 survives to apply them to. Recover either verbatim from its tag -- `r07-layout`,
 `r09-project-tree` -- if an archived tree ever needs re-verification. `p31`
-stays as the `--milestone` default so a bare invocation, the form AGENTS.md's
-validation ladder prescribes, behaves as it always has.
+stays as the `--milestone` default so a bare invocation behaves as it always has.
 """
 
 from __future__ import annotations

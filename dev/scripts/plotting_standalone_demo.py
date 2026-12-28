@@ -19,7 +19,8 @@ map) with the neutral default and again inside ``use_preset`` with an
 explicitly supplied preset, and fails if a CST module, pandas or PyYAML was
 imported or the Matplotlib backend changed at import.
 
-Not part of a run: this is a maintenance proof (AGENTS.md, Repo Map).
+Not part of a run: this is a maintenance proof
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 import argparse

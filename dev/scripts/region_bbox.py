@@ -38,7 +38,7 @@ Usage (from the repo root, inside pixi)::
     python dev/scripts/region_bbox.py --config <cfg> --out some/where/bbox.geojson
 
 Not part of a run: this inspects a project tree
-(see AGENTS.md, "Three homes for executables").
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 from __future__ import annotations

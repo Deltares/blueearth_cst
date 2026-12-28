@@ -39,7 +39,7 @@ Usage (from the repo root, inside pixi)::
         --configfile <cfg> -- --config project_dir=/tmp/probe
 
 Not part of a run: this inspects a workflow, it never executes one
-(see AGENTS.md, "Three homes for executables").
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 from __future__ import annotations

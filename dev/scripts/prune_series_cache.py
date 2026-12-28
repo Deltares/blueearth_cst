@@ -27,7 +27,7 @@ Usage (from the repo root, inside pixi)::
     python dev/scripts/prune_series_cache.py --config <cfg> --delete
 
 Not part of a run: this inspects and maintains a project tree
-(see AGENTS.md, "Three homes for executables").
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 from __future__ import annotations

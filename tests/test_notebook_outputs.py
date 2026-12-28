@@ -1,8 +1,7 @@
 """The tracked notebooks must not carry rendered outputs.
 
 THIS TEST IS THE GATE, not the pre-commit hook beside it. `core.hooksPath` is a
-per-clone setting that cloning does not install (AGENTS.md says so explicitly,
-next to the same caveat for the ruff pre-push hook), so a hook protects only the
+per-clone setting that cloning does not install, so a hook protects only the
 machines that opted in. This runs on both CI legs and on every checkout.
 
 Why it exists: a notebook carrying outputs embeds each figure as base64 PNG and

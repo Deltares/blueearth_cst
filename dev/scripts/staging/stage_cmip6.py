@@ -111,7 +111,7 @@ paths get it, and a slice that failed has a full log part with its traceback in
 it, which the closing report names.
 
 Not part of a run: this is an authoring/staging helper
-(see AGENTS.md, "Three homes for executables").
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 from __future__ import annotations
