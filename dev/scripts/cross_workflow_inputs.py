@@ -9,7 +9,8 @@ layout scaffolder — has to put it on disk first. This module puts it there.
 **The leaf LIST is not defined here.** It moved to
 `blueearth_cst/shared/cross_workflow_leaves.py` on 2026-08-17, when
 `scripts/run_workflows.py` needed it for a preflight: that is a run path, and
-AGENTS.md's invocation-model split makes `dev/scripts/` never part of a run. The
+`dev/scripts/` is never part of a run (dev/reference/dev-repository-layout.md,
+"Three homes for executables"). The
 names are re-exported below, so every consumer of this module is unaffected —
 read the shared module for why the list is one definition rather than three, and
 for the test that proves it complete and minimal.

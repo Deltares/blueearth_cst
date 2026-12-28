@@ -24,8 +24,8 @@ exist) and ``config/catalogs/cmip6_store_index.json`` (which physical
 away). They carry an equal ``crawled_on``; a consumer asserts that equality
 rather than trusting them to be in step.
 
-Not part of a run: this is repository maintenance (see AGENTS.md, "Three homes
-for executables").
+Not part of a run: this is repository maintenance
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 from __future__ import annotations

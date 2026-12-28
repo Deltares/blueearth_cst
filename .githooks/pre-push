@@ -16,7 +16,7 @@
 # What this CANNOT catch: anything platform-specific. The failure that replaced
 # the lint one was four tests asserting Windows path spelling, green on the
 # author's machine and red on the ubuntu leg. No local hook can see that, which
-# is why AGENTS.md also asks you to read the run after you push.
+# is why dev/reference/dev-validation.md also asks you to confirm CI after you push.
 #
 # Install (once per clone; covers linked worktrees too):
 #     git config core.hooksPath .githooks

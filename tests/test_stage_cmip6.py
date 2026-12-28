@@ -14,8 +14,8 @@ Two layers, deliberately:
   hash — the exclusion the whole stage-A split exists for.
 * One FIXTURE case is the real guard: it recomputes the digest for a slice WF2
   itself wrote and asserts equality with the ``cst_raw_digest`` on the file. A
-  drift in either recipe turns it red. It skips without ``test_case/``, and
-  AGENTS.md records that a worktree lacking that tree downgrades rather than
+  drift in either recipe turns it red. It skips without ``test_case/``:
+  a worktree lacking that tree downgrades rather than
   fails — so a green run here is not evidence this case ran.
 """
 

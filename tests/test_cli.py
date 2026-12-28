@@ -298,8 +298,8 @@ def test_baseline_seed_config_does_not_warn(tmp_path):
     # So classify the failure rather than predict it. Skipping was the obvious
     # alternative and is worse: it makes "the gauge CSV is untracked here"
     # indistinguishable from "the DAG is broken" -- the skip-on-absence false
-    # green this repo has been bitten by before (R9-4, and the fixture layer
-    # AGENTS.md describes). Deriving the path from the config rather than
+    # green this repo has been bitten by before (R9-4, and fixture-dependent
+    # tests that skip). Deriving the path from the config rather than
     # spelling it is the same lesson the store-key literal in
     # test_interchange_contracts.py taught on 2026-08-12.
     if result.returncode != 0:

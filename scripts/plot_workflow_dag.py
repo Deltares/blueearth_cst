@@ -37,7 +37,7 @@ belongs, not because it was dangerous.
 Lives in ``scripts/`` rather than ``dev/scripts/`` because it writes a
 user-facing artifact into a production ``project_dir`` from a user's project
 config; every ``dev/scripts/`` tool reports on the repository instead
-(AGENTS.md, "Three homes for executables").
+(dev/reference/dev-repository-layout.md, "Three homes for executables").
 
 Usage (inside ``pixi shell``, or via ``pixi run``, from the repo root)::
 

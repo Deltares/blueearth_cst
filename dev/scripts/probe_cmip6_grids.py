@@ -23,7 +23,7 @@ Usage (from the repo root, inside pixi)::
     python dev/scripts/probe_cmip6_grids.py
 
 Not part of a run: this is a diagnostic
-(see AGENTS.md, "Three homes for executables").
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 import os

@@ -11,7 +11,7 @@ contradicts its scale factor, a nominal layer routed onto a ramp, a duplicate
 output stem quietly overwriting another figure.
 
 The rendering itself is not asserted on here. A figure is verified by looking at
-it (AGENTS.md, "Figures are terminal artifacts"); what these tests protect is
+it (dev/reference/dev-validation.md); what these tests protect is
 everything that decides WHAT gets drawn.
 """
 

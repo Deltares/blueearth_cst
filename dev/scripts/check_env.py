@@ -39,8 +39,8 @@ Usage (from the repo root, inside pixi)::
     python dev/scripts/check_env.py --all      # every registered worktree
     python dev/scripts/check_env.py --root <path>
 
-Not part of a run: this inspects a checkout (see AGENTS.md, "Three homes for
-executables").
+Not part of a run: this inspects a checkout
+(see dev/reference/dev-repository-layout.md, "Three homes for executables").
 """
 
 from __future__ import annotations

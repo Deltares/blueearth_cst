@@ -2,7 +2,7 @@
 """Unit tests for the four evaluation sheets and the station identity they use.
 
 What is worth testing here is not how the figures look — a figure is verified by
-rendering it and looking at it (AGENTS.md, "Figures are terminal artifacts") —
+rendering it and looking at it (dev/reference/dev-validation.md) —
 but the arithmetic and the identity that decide WHAT is drawn and what it is
 called. Each of the invariants below stands for a defect the previous
 implementation had:

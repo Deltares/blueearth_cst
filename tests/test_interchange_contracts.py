@@ -187,7 +187,7 @@ def _wf1_snapshot_present() -> bool:
 # names. The Layer-2 cases below therefore assert the POST-rename path and skip
 # on the SPECIFIC pre-rename shape: the old-token twin present exactly where
 # the new-token artifact is missing. Never a bare existence guard, which is how
-# R9-4 turned a wrong path into a silent pass (AGENTS.md); if NEITHER exists the
+# R9-4 turned a wrong path into a silent pass; if NEITHER exists the
 # helper returns the new path and the caller fails loudly, as it should.
 _PRE_P2_MEMBER_TOKEN = (
     "fixture still carries the pre-P2 `cst_` member token; "

@@ -37,7 +37,7 @@ Notebook-level ``metadata`` is left alone -- ``kernelspec`` and
 ``language_info`` are what make the file openable, and neither is large.
 
 This is enforcement-by-test, not enforcement-by-hook. ``core.hooksPath`` is a
-per-clone setting that cloning does not install (AGENTS.md says so), so a hook
+per-clone setting that cloning does not install, so a hook
 alone protects only the machines that opted in; ``tests/test_notebook_outputs.py``
 runs on both CI legs and is what actually holds the line. The pre-commit hook is
 the fast local echo of that test, not the gate.

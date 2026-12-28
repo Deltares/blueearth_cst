@@ -10,7 +10,7 @@ Two layers, deliberately:
   upgrade does NOT move it on its own. These fire when the fixture is REBUILT
   under a new hydromt -- a model rebuild or a baseline re-record -- which is
   the moment a changed `GridComponent._region_data` would first reach disk.
-  They skip without the fixture, and AGENTS.md records that a worktree lacking
+  They skip without the fixture: a worktree lacking
   `test_case/` downgrades rather than fails, so a green run here is not
   evidence the fixture leg ran at all.
 
