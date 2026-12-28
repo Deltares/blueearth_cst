@@ -14,6 +14,7 @@ cssclasses: [todo-board]
 |     | [t029][]           | Provide a sample dataset bundle                                             | data     | backlog (0/1)  | Agent: list the smallest set of inputs and their reuse terms |
 |     | [t028][]           | Validate waterbody overlays on basin maps                                   | figures  | blocked (0/1)  | Time: a test basin with a waterbody inside it                |
 |     | [t026][]           | Verify WF4 member log attribution                                           | pipeline | blocked (0/1)  | Time: a suitable run with several members at once            |
+|     | [t074][]           | Test GCM-informed changes in wet-day rainfall variability                   | science  | backlog (idea) |                                                              |
 |     | [t073][]           | Restage the local end-to-end bundle                                         | data     | backlog (idea) |                                                              |
 |     | [t072][]           | Test the flow change from weathergenr 2.2.2 to 3.0.0 with more realizations | pipeline | backlog (idea) |                                                              |
 |     | [t035][]           | Evaluate extracting shared plotting code                                    | code     | backlog (idea) |                                                              |
@@ -29,6 +30,7 @@ cssclasses: [todo-board]
 [t029]: tasks/t029/t029-provide-a-sample-dataset-bundle.md
 [t028]: tasks/t028/t028-validate-waterbody-overlays-on-basin-maps.md
 [t026]: tasks/t026/t026-verify-wf4-member-log-attribution.md
+[t074]: tasks/t074/t074-wet-day-variance-experiment.md
 [t073]: tasks/t073/t073-restage-local-e2e-bundle.md
 [t072]: tasks/t072/t072-test-flow-change-weathergenr-3.md
 [t035]: tasks/t035/t035-evaluate-extracting-shared-plotting-code.md
